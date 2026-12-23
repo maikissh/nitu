@@ -112,40 +112,40 @@ La decisión final es la impresión de la persona, con estas cifras como apoyo.
 
 El prototipo no tiene que cumplir `schema/arch/` (estilos, carpetas, tests), pero sí funcionar en Linux y Windows: rutas y shells sin dar por hecho el sistema. Se usa `npm`. No se añaden más dependencias que las de este plan. No se hacen commits.
 
-- [ ] **1. Stack en un solo sitio.** Crear `schema/arch/stack.md` con cada tecnología, su versión, para qué se usa y su estado.
+- [✅] **1. Stack en un solo sitio.** Crear `schema/arch/stack.md` con cada tecnología, su versión, para qué se usa y su estado.
   - Decididos: Tauri 2, Angular 22, SASS y Vitest. En prueba: xterm.js (con `fit` y `webgl`), CodeMirror 6 y `portable-pty`.
   - En `schema/arch/frontend.md`, cambiar la tabla «Stack» por un enlace, conservando las dos normas que tiene debajo (sin librería de UI y dependencias con permiso).
   - En `schema/update.md`, la tabla «Un dato, un sitio» y la descripción de `overview.md` dicen que el stack está en `schema/arch/stack.md`. Ajustar también la mención de `schema/read.md`.
   - En `CLAUDE.md`, añadir `docs/` a «Estructura» y `stack.md` a «Qué leer».
   - Hecho cuando el stack solo está detallado en `stack.md` y los enlaces funcionan.
-- [ ] **2. Proyecto base.** Crear en `prototype/` una app de Tauri 2 con Angular 22 y la pantalla descrita, con los botones aún sin función. Incluir `prototype/.gitignore` con `src-tauri/target/`.
+- [✅] **2. Proyecto base.** Crear en `prototype/` una app de Tauri 2 con Angular 22 y la pantalla descrita, con los botones aún sin función. Incluir `prototype/.gitignore` con `src-tauri/target/`.
   - Hecho cuando `npm run tauri dev` abre la ventana, `npm run tauri build -- --no-bundle` genera el ejecutable y `git status` no muestra archivos compilados.
-- [ ] **3. Terminal.** Con `portable-pty` y xterm.js, el botón «Shell» abre la shell del usuario en la carpeta de trabajo: `$SHELL` en Linux y PowerShell en Windows.
+- [✅] **3. Terminal.** Con `portable-pty` y xterm.js, el botón «Shell» abre la shell del usuario en la carpeta de trabajo: `$SHELL` en Linux y PowerShell en Windows.
   - Escribir, recibir texto, cambiar de tamaño y cerrar el proceso al cerrar la terminal o la app.
   - La salida viaja en bloques de bytes sin romper caracteres como tildes o emojis.
   - Hecho cuando funcionan la shell y un programa de pantalla completa, se adapta al redimensionar y no quedan procesos al cerrar.
-- [ ] **4. Copiar, pegar y WebGL.** Aplicar la tabla de teclas y el interruptor de WebGL. Si WebGL falla, seguir sin él y mostrarlo.
+- [✅] **4. Copiar, pegar y WebGL.** Aplicar la tabla de teclas y el interruptor de WebGL. Si WebGL falla, seguir sin él y mostrarlo.
   - Usar el portapapeles del navegador; solo si falla, añadir el plugin oficial de Tauri (`tauri-plugin-clipboard-manager` 2.x) y anotarlo en `stack.md`.
   - Al pegar varias líneas no se ejecutan una a una si la shell admite pegado protegido.
   - Hecho cuando se cumple cada fila de la tabla, también con otra aplicación.
-- [ ] **5. Editor y medidas.** CodeMirror 6 con TypeScript. «Archivo grande» genera las 50.000 líneas en memoria, sin leer ni guardar nada en disco. Mostrar el tiempo de apertura y los FPS, y añadir un botón que recorra el archivo y otro que saque 100.000 líneas en la terminal, midiendo ambos.
+- [✅] **5. Editor y medidas.** CodeMirror 6 con TypeScript. «Archivo grande» genera las 50.000 líneas en memoria, sin leer ni guardar nada en disco. Mostrar el tiempo de apertura y los FPS, y añadir un botón que recorra el archivo y otro que saque 100.000 líneas en la terminal, midiendo ambos.
   - Hecho cuando se obtienen todas las cifras de «Medidas», con WebGL y sin él en la terminal.
-- [ ] **6. Claude y su estado.** El botón «Claude» lo abre directamente en la terminal, con un `--session-id` nuevo y los hooks HTTP en un fichero temporal pasado con `--settings`. Nunca se tocan los ajustes del usuario.
+- [✅] **6. Claude y su estado.** El botón «Claude» lo abre directamente en la terminal, con un `--session-id` nuevo y los hooks HTTP en un fichero temporal pasado con `--settings`. Nunca se tocan los ajustes del usuario.
   - Localizar `claude` en el `PATH`; en Windows, admitir `.exe` y `.cmd`. Si no está, decirlo en pantalla.
   - Mostrar el estado según la tabla y un registro de eventos con su hora.
   - Registrar las secuencias OSC 7501 que lleguen. Si se ve cómo pregunta Claude por la compatibilidad, probar a responder. Si no se aclara pronto, anotarlo y seguir: no bloquea la tarea.
   - Hecho cuando el estado es correcto en un turno normal, un permiso, una pregunta con opciones y una interrupción con `Esc`, y se sabe si los hooks propios del usuario siguen funcionando.
-- [ ] **7. De CLI a chat y vuelta.** «Pasar a chat» cierra la CLI, **espera a que el proceso termine** y continúa la misma sesión con `claude -p --resume <id> --input-format stream-json --output-format stream-json --verbose`. «Volver a la CLI» hace lo contrario con `claude --resume <id>` y vuelve a pasar `--settings`.
+- [✅] **7. De CLI a chat y vuelta.** «Pasar a chat» cierra la CLI, **espera a que el proceso termine** y continúa la misma sesión con `claude -p --resume <id> --input-format stream-json --output-format stream-json --verbose`. «Volver a la CLI» hace lo contrario con `claude --resume <id>` y vuelve a pasar `--settings`.
   - Chat: lista de mensajes de texto, con los anteriores, y un campo para escribir. Sin formato. Lo que pida permiso se deniega y se muestra.
   - El botón está desactivado mientras Claude trabaja y hasta que haya un primer mensaje.
   - Hecho cuando un dato dicho en la CLI se recuerda en el chat, otro dicho en el chat se recuerda al volver, el id es el mismo y nunca hay dos procesos con la sesión.
-- [ ] **8. Guías y hoja de pruebas.** Escribir en español claro y conciso, con los comandos listos para copiar:
+- [✅] **8. Guías y hoja de pruebas.** Escribir en español claro y conciso, con los comandos listos para copiar:
   - `docs/Windows.md` y `docs/Linux.md`: qué instalar, comprobar la instalación, clonar, arrancar, generar el ejecutable y dónde queda, y problemas frecuentes. Seguir los [requisitos de Tauri](https://v2.tauri.app/start/prerequisites/).
   - Windows: Build Tools con «Desktop development with C++», Rust con `winget install --id Rustlang.Rustup` y `rustup default stable-msvc`, Node, Git, Claude Code y WebView2, que ya viene en Windows actuales.
   - Linux: Arch, Debian/Ubuntu y Fedora. Comprobar los nombres de los paquetes de Arch: `libappindicator-gtk3` no está instalado en este equipo y puede no hacer falta. Incluir los fallos gráficos con NVIDIA.
   - `prototype/Pruebas.md`: pasos de cada prueba con su resultado esperado y una tabla con columnas para Linux y Windows. Incluir pegar una imagen en Claude, tildes, `ñ` y emojis.
   - Hecho cuando los comandos de Linux se han ejecutado, salvo instalar paquetes, y lo no comprobado en Windows está señalado.
-- [ ] **9. Comprobación final en Linux.** Compilar el ejecutable y pasar `prototype/Pruebas.md` con él. Rellenar la columna de Linux con cifras y fallos, y dejar marcado lo que tenga que mirar la persona.
+- [✅] **9. Comprobación final en Linux.** Compilar el ejecutable y pasar `prototype/Pruebas.md` con él. Rellenar la columna de Linux con cifras y fallos, y dejar marcado lo que tenga que mirar la persona.
   - Ejecutar `node scripts/check-styles.mjs` desde la raíz.
   - Hecho cuando el ejecutable arranca, cada prueba tiene resultado o consta como pendiente de la persona, y lo que falla está descrito.
 
