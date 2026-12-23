@@ -104,6 +104,7 @@ Usa `gh`, la herramienta oficial de GitHub, con la sesión de cada persona.
 
 ### 6. Agente en chat
 - [ ] Cambiar entre ver un agente en la terminal (CLI) y verlo como chat.
+- [ ] El chat es como el de Orca: texto con formato, herramientas y cambios a la vista, aceptar o denegar permisos, elegir modelo, `@` para archivos y `/` para comandos.
 
 ### 7. Errores en Angular
 
