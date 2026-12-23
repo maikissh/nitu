@@ -1,0 +1,162 @@
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+body {
+  font: 14px system-ui, sans-serif;
+  background: #16181d;
+  color: #e4e6eb;
+  color-scheme: dark;
+}
+
+app-root {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border-bottom: 1px solid #333842;
+}
+
+.workdir {
+  display: flex;
+  flex: 1 1 280px;
+  align-items: center;
+  gap: 8px;
+
+  input {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.logs {
+  display: flex;
+  flex-basis: 100%;
+  gap: 12px;
+}
+
+.log {
+  flex: 1;
+  min-width: 0;
+  height: 6em;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+  font: 12px/1.5 monospace;
+  user-select: text;
+}
+
+.editor-host {
+  flex: 1;
+  min-height: 0;
+  // Los colores de `basicSetup` son para fondo claro.
+  background: #fff;
+  color: #1b1d21;
+  color-scheme: light;
+
+  .cm-editor {
+    height: 100%;
+  }
+}
+
+.panes {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
+}
+
+.pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+
+  & + & {
+    border-left: 1px solid #333842;
+  }
+}
+
+.placeholder {
+  margin: auto;
+  color: #8a909c;
+}
+
+.terminal-frame {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+// Sin relleno: el ajuste de xterm mide este elemento.
+.terminal-host {
+  position: absolute;
+  inset: 4px;
+  overflow: hidden;
+}
+
+.chat-session {
+  margin: 0;
+  padding: 6px 12px;
+  border-bottom: 1px solid #333842;
+  color: #8a909c;
+  font: 12px monospace;
+  user-select: text;
+}
+
+.chat-messages {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 12px;
+  overflow: auto;
+  list-style: none;
+  user-select: text;
+
+  li {
+    margin-bottom: 12px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  strong {
+    display: block;
+    color: #8a909c;
+  }
+
+  .chat-aviso {
+    color: #e5c07b;
+  }
+}
+
+.chat-form {
+  display: flex;
+  gap: 8px;
+  padding: 8px 12px;
+  border-top: 1px solid #333842;
+
+  input {
+    flex: 1;
+    min-width: 0;
+  }
+}
