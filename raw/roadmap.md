@@ -4,7 +4,8 @@
 
 ## Objetivo
 
-Un IDE propio para usarlo a diario, que compañeros y gente cercana también puedan usar. Nativo (instalable) para **Windows y Linux**.
+Un IDE propio para usarlo a diario, que compañeros y gente cercana también puedan usar.  
+Nativo (instalable) para **Windows y Linux**.
 
 **Regla principal:** nada innecesario, todo útil.
 
@@ -28,6 +29,8 @@ Atajos:
 | Ir a la pestaña 1, 2, 3… | `Alt + número` | `Ctrl + número` |
 | Abrir pestaña | `Ctrl + T` | `Ctrl + T` |
 | Cerrar pestaña | `Ctrl + W` | `Ctrl + W` |
+
+Maqueta orientativa: [maqueta/maqueta.html](maqueta/maqueta.html).
 
 Estilo: cada apartado es un bloque propio (rectángulo redondeado, separado de los demás), no paneles pegados como en Orca.
 
@@ -53,6 +56,8 @@ Cada fase se prueba en Linux y en Windows antes de pasar a la siguiente.
 ### 0. Prueba rápida
 - [ ] En Tauri, una terminal con Claude y un editor con un archivo grande.
 - [ ] Probarlo en Linux y en Windows: que vaya fluido, y copiar, pegar y escribir bien.
+- [ ] Comprobar si se puede saber cuándo un agente ha terminado o está esperando.
+- [ ] Comprobar si se puede pasar de CLI a chat sin perder la conversación.
 
 ### 1. Archivos y editor
 - [ ] Pantalla de inicio sin proyectos: logo, lema, botón "Abrir carpeta" y los atajos principales.

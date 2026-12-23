@@ -1,7 +1,7 @@
 # Nitu — Native IDE for Terminal Users
 
 IDE de escritorio, ligero y open source (MIT), para trabajar con agentes de código en terminales.  
-Windows y Linux, con Tauri y Angular. Basado en Orca IDE.
+Windows y Linux, con Tauri y Angular. Inspirado en Orca IDE.
 
 ## Estructura
 
