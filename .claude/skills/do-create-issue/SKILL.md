@@ -1,13 +1,13 @@
 ---
 name: do-create-issue
-description: Redacta y crea una issue de GitHub de Nitu con el flujo de schema/git (issue-create), con la etiqueta feature o bug, y la deja en la columna Todo del tablero «issues» del proyecto. Usar cuando se pida crear, abrir o dar de alta una issue.
+description: Redacta y crea una issue de GitHub de Nitu con el flujo de schema/git (issue-create), con la etiqueta feature o bug, y la deja en la columna Todo del tablero «nitu» del proyecto. Usar cuando se pida crear, abrir o dar de alta una issue.
 argument-hint: "[qué hay que hacer o qué falla]"
 ---
 
 # /do-create-issue [texto]
 
 Crea **una** issue en el repositorio de Nitu a partir de lo que pide el usuario. Va al Project
-«issues» del mismo dueño, en la columna Todo. La etiqueta `feature` se publica en GitHub como `enhancement`.
+«nitu» del mismo dueño, en la columna Todo. La etiqueta `feature` se publica en GitHub como `enhancement`.
 
 ## Pasos
 

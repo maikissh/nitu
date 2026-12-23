@@ -125,9 +125,12 @@ function finish(n, root) {
 // publish: main avanza hasta el develop remoto. Es lo único que cambia main.
 function publish() {
   fetch();
-  requireThat(ancestor('origin/main', 'origin/' + WORK), 'main contiene commits exclusivos:\n' + history('origin/' + WORK + '..origin/main'));
+  const exists = remoteBranch('main');
+  if (exists && !ancestor('origin/main', 'origin/' + WORK)) {
+    fail('main contiene commits exclusivos:\n' + history('origin/' + WORK + '..origin/main'));
+  }
   const tip = sha('origin/' + WORK);
-  const incoming = history('origin/main..origin/' + WORK);
+  const incoming = history(exists ? 'origin/main..origin/' + WORK : tip);
   const local = git('branch', '--list', 'main');
   if (local && sha('main') !== tip) {
     requireThat(!checkedOutElsewhere('main'), 'main está abierta en un worktree.');

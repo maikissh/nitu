@@ -20,7 +20,7 @@ if (process.env.DEV_FLOW_TEST_BOARD) {
     let out;
     switch (key) {
       case 'repo view': out = {nameWithOwner:'test/nitu'}; break;
-      case 'project list': out = {projects:[{id:'P', number:1, title:'issues', closed:false}]}; break;
+      case 'project list': out = {projects:[{id:'P', number:1, title:'nitu', closed:false}]}; break;
       case 'api graphql':
         out = {data:{repository:{issue:{...state,
           labels:{nodes:state.label ? [{name:state.label}] : []},
@@ -113,6 +113,12 @@ if (process.env.DEV_FLOW_TEST_BOARD) {
     assert.notEqual(git(remote, 'rev-parse', 'main'), git(remote, 'rev-parse', 'develop'));
 
     // Solo publish pone main igual que develop.
+    assert.match(flow(work, ['publish']), /Publicado/);
+    assert.equal(git(remote, 'rev-parse', 'main'), git(remote, 'rev-parse', 'develop'));
+
+    // Sin main todavía, publish la crea.
+    git(work, 'push', '-q', 'origin', '--delete', 'main');
+    git(work, 'branch', '-q', '-D', 'main');
     assert.match(flow(work, ['publish']), /Publicado/);
     assert.equal(git(remote, 'rev-parse', 'main'), git(remote, 'rev-parse', 'develop'));
 

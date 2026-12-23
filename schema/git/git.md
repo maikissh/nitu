@@ -13,7 +13,7 @@ develop ──(git flow-publish, solo si la persona lo decide)──▶ main
 | `develop` | Donde se implementa todo, siempre.                      | Sí                   |
 | `main`    | Lo definitivo. Puede ir muy por detrás de `develop`.    | No, solo se publica  |
 
-No hay más ramas. Al empezar una tarea, antes de editar, ejecuta `git branch --show-current`: si no
+`main` no existe hasta la primera publicación: la crea `git flow-publish`. No hay más ramas. Al empezar una tarea, antes de editar, ejecuta `git branch --show-current`: si no
 estás en `develop`, avisa y no edites. Los comandos del flujo se niegan a ejecutarse fuera de `develop`
 (salvo `issue-create` y `flow-publish`).
 
@@ -40,7 +40,7 @@ carpeta. Al cambiar de ordenador hay que activarlos otra vez. Requiere Node y la
 
 `update` y `commit` llevan el prefijo `flow-` porque Git ignora un alias con el nombre de un comando suyo.
 
-Las issues se crean en el Project **issues** de `ilymaiki` (columnas Todo, In Progress y Done). No son
+Las issues se crean en el Project **nitu** de `ilymaiki` (columnas Todo, In Progress y Done). No son
 obligatorias para commitear: `flow-commit` funciona sin issue. Si hay conflicto al traer `origin/develop`, el
 comando se para antes de subir nada: se resuelven los ficheros y se repite el mismo comando.
 

@@ -2,9 +2,9 @@ import { writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-// Tablero de issues de Nitu: el Project «issues» del dueño del repositorio, con las columnas Status
+// Tablero de issues de Nitu: el Project «nitu» del dueño del repositorio, con las columnas Status
 // Todo, In Progress y Done. Etiquetas de GitHub: bug y enhancement (en el flujo, «feature»).
-const PROJECT_TITLE = 'issues';
+const PROJECT_TITLE = 'nitu';
 export const LABELS = {feature:'enhancement', bug:'bug'};
 
 export function github(run) {

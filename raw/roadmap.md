@@ -21,6 +21,14 @@ Un IDE propio para usarlo a diario, que compañeros y gente cercana también pue
 |---|---|---|
 | Desplegable de proyectos y sus carpetas | Pestañas, como en Orca: terminales, archivos y diffs | Árbol de archivos y cambios |
 
+Atajos:
+
+| Acción | Linux | Windows |
+|---|---|---|
+| Ir a la pestaña 1, 2, 3… | `Alt + número` | `Ctrl + número` |
+| Abrir pestaña | `Ctrl + T` | `Ctrl + T` |
+| Cerrar pestaña | `Ctrl + W` | `Ctrl + W` |
+
 Estilo: cada apartado es un bloque propio (rectángulo redondeado, separado de los demás), no paneles pegados como en Orca.
 
 ## Marca
@@ -35,7 +43,7 @@ Estilo: cada apartado es un bloque propio (rectángulo redondeado, separado de l
 - Letra del título: Liberation Mono, solo para el título (incluirla en la app, porque Windows no la trae).
 - Letra del código y las terminales: JetBrains Mono (en las terminales se puede cambiar).
 - Letra de la interfaz: Geist (por ahora).
-- Colores y letras definidos con tokens desde el principio, para poder cambiarlos en un solo sitio. Normas en [normas-estilos.md](normas-estilos.md).
+- Colores y letras definidos con tokens desde el principio, para poder cambiarlos en un solo sitio. Normas en [schema/arch/styles.md](../schema/arch/styles.md).
 - Lema: "Native IDE for Terminal Users".
 
 ## Fases
@@ -58,6 +66,7 @@ Cada fase se prueba en Linux y en Windows antes de pasar a la siguiente.
 
 ### 2. Terminales
 - [ ] Varias terminales a la vez.
+- [ ] Al cerrar la pestaña de un agente (`Ctrl + W`), preguntar antes.
 - [ ] Dividir la pantalla para verlas a la vez.
 - [ ] Los enlaces se abren en el navegador predeterminado.
 - [ ] Lanzar Claude, Codex y OpenCode.
@@ -78,20 +87,24 @@ Cada fase se prueba en Linux y en Windows antes de pasar a la siguiente.
 **Aquí ya debería servir para el día a día.**
 
 ### 5. Issues de GitHub
-Detalle del flujo en [flujo-git.md](flujo-git.md).
+Solo crear, empezar y terminar. Nitu no hace commits, merges ni push al hacerlo.
 Usa `gh`, la herramienta oficial de GitHub, con la sesión de cada persona.
 - [ ] Avisar si falta `gh`, iniciar sesión o el permiso de tableros (`project`), y explicar cómo arreglarlo.
 - [ ] Elegir un tablero existente o crear uno desde Nitu, ya enlazado al repo y con sus columnas (por hacer, haciendo, hecho).
-- [ ] Crear issues desde Nitu, asignadas a quien las escribe.
+- [ ] Crear issues desde Nitu (`feature` o `bug`), asignadas a quien las escribe, en "por hacer".
 - [ ] Empezar una issue: pasa a "haciendo" en el tablero y abre una pestaña con el agente y la issue ya escrita.
-- [ ] Terminar la issue.
+- [ ] Terminar la issue: pasa a "hecho" y se cierra.
+- [ ] El tablero se elige por proyecto.
 - [ ] Las issues son opcionales: sin configurarlas, Nitu funciona igual.
 
-### 6. Errores en Angular
+### 6. Agente en chat
+- [ ] Cambiar entre ver un agente en la terminal (CLI) y verlo como chat.
 
-### 7. Errores en Java y Spring Boot
+### 7. Errores en Angular
 
-### 8. Para los demás
+### 8. Errores en Java y Spring Boot
+
+### 9. Para los demás
 - [ ] Instaladores para Windows y Linux.
 - [ ] README corto y licencia MIT.
 - [ ] "Creado por Nitu" en el README y en la pantalla "Acerca de".
@@ -106,6 +119,7 @@ Usa `gh`, la herramienta oficial de GitHub, con la sesión de cada persona.
 - Con Tauri, la interfaz usa la vista web del sistema: WebView2 en Windows y WebKitGTK en Linux. Probar las dos pronto.
 - Las terminales y las rutas se comportan distinto en Windows.
 - `jdtls` tarda en arrancar y gasta bastante memoria.
+- La vista de chat hay que integrarla agente por agente (Claude, Codex y OpenCode): es bastante más trabajo que la terminal. Comprobar pronto si se puede seguir la misma conversación al cambiar de vista.
 
 ## Decidido
 

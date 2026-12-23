@@ -21,8 +21,7 @@ entera su página (sobre todo «Decisiones»).
 | Wiki y `raw/`     | La wiki   | La wiki recoge las decisiones actuales del proyecto.      |
 | Código y `schema/`| `schema/` | El código está mal. Avisa al usuario antes de arreglarlo. |
 
-Si algo no está en la wiki, búscalo en `raw/` y en el código. `raw/bruto.md` es la idea original y
-`raw/normas-estilos.md` ya está recogido en `schema/arch/styles.md`: no se leen. Si lo que encuentras sirve
+Si algo no está en la wiki, búscalo en `raw/` y en el código. `raw/bruto.md` es la idea original y no se lee. Si lo que encuentras sirve
 para más tareas, ingrésalo en la wiki.
 
 ## Buscar sin abrir páginas
