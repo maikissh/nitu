@@ -1,0 +1,118 @@
+# Nitu — Roadmap
+
+> Borrador del 23/12/2026, a partir de [bruto.md](bruto.md). Todavía no hay código.
+
+## Objetivo
+
+Un IDE propio para usarlo a diario, que compañeros y gente cercana también puedan usar. Nativo (instalable) para **Windows y Linux**.
+
+**Regla principal:** nada innecesario, todo útil.
+
+## Lo que lo hace destacar
+
+- Solo lo que se usa: archivos, terminales, cambios, errores e issues.
+- Los errores se ven dentro del mismo sitio donde trabajan los agentes.
+- Va rápido.
+- Pensado para TypeScript, Angular y Java (Spring Boot).
+
+## Pantalla
+
+| Izquierda | Centro | Derecha |
+|---|---|---|
+| Desplegable de proyectos y sus carpetas | Pestañas, como en Orca: terminales, archivos y diffs | Árbol de archivos y cambios |
+
+Estilo: cada apartado es un bloque propio (rectángulo redondeado, separado de los demás), no paneles pegados como en Orca.
+
+## Marca
+
+- Nombre: **Nitu**, siglas de **Native IDE for Terminal Users**.
+- Sobria y técnica.
+- **La app va en blanco y negro.** El verde solo para detalles pequeños (pestaña activa, avisos, botón principal), no para fondos.
+- Paleta de verdes (se puede cambiar): `#01190D` `#09492C` `#166F4A` `#26976D` `#32BD8F` (central) `#54D4B0` `#77E4C9` `#9FF4E3` `#C8FEF5`.
+- El rojo se reserva para errores y borrados.
+- Logo: la N de bloques, en [marca/logo-n.svg](marca/logo-n.svg).
+- Paletas completas en [marca/paletas.md](marca/paletas.md).
+- Letra del título: Liberation Mono, solo para el título (incluirla en la app, porque Windows no la trae).
+- Letra del código y las terminales: JetBrains Mono (en las terminales se puede cambiar).
+- Letra de la interfaz: Geist (por ahora).
+- Colores y letras definidos con tokens desde el principio, para poder cambiarlos en un solo sitio. Normas en [normas-estilos.md](normas-estilos.md).
+- Lema: "Native IDE for Terminal Users".
+
+## Fases
+
+Cada fase se prueba en Linux y en Windows antes de pasar a la siguiente.
+
+### 0. Prueba rápida
+- [ ] En Tauri, una terminal con Claude y un editor con un archivo grande.
+- [ ] Probarlo en Linux y en Windows: que vaya fluido, y copiar, pegar y escribir bien.
+
+### 1. Archivos y editor
+- [ ] Pantalla de inicio sin proyectos: logo, lema, botón "Abrir carpeta" y los atajos principales.
+- [ ] Abrir proyectos y cambiar entre ellos desde el desplegable de la izquierda.
+- [ ] Si la carpeta no es un repo de git, preguntar si se quiere abrir igualmente.
+- [ ] Ajustes en una ventana modal grande, con todas las opciones.
+- [ ] Árbol de archivos a la derecha.
+- [ ] Editor con pestañas y guardar.
+- [ ] Buscar archivos por nombre y texto en el proyecto.
+- [ ] Al reabrir, todo como se dejó: proyecto y pestañas.
+
+### 2. Terminales
+- [ ] Varias terminales a la vez.
+- [ ] Dividir la pantalla para verlas a la vez.
+- [ ] Los enlaces se abren en el navegador predeterminado.
+- [ ] Lanzar Claude, Codex y OpenCode.
+- [ ] Copiar y pegar bien.
+- [ ] Al reabrir, las terminales vuelven a su sitio (retomando la conversación del agente cuando se pueda).
+- [ ] Aviso de que un agente ha terminado o está esperando: sonido, icono y notificación del sistema.
+- [ ] Enviar al agente una línea o un bloque marcado, con su archivo y número de línea.
+
+### 3. Cambios
+- [ ] Lista de archivos modificados y su diff.
+- [ ] El editor se actualiza cuando un agente cambia un archivo, sin pisar lo que está sin guardar.
+- [ ] Enviar al agente líneas del diff.
+
+### 4. Errores en TypeScript y JavaScript
+- [ ] Marcados en el editor y en una lista del proyecto.
+- [ ] Enviar un error al agente.
+
+**Aquí ya debería servir para el día a día.**
+
+### 5. Issues de GitHub
+Detalle del flujo en [flujo-git.md](flujo-git.md).
+Usa `gh`, la herramienta oficial de GitHub, con la sesión de cada persona.
+- [ ] Avisar si falta `gh`, iniciar sesión o el permiso de tableros (`project`), y explicar cómo arreglarlo.
+- [ ] Elegir un tablero existente o crear uno desde Nitu, ya enlazado al repo y con sus columnas (por hacer, haciendo, hecho).
+- [ ] Crear issues desde Nitu, asignadas a quien las escribe.
+- [ ] Empezar una issue: pasa a "haciendo" en el tablero y abre una pestaña con el agente y la issue ya escrita.
+- [ ] Terminar la issue.
+- [ ] Las issues son opcionales: sin configurarlas, Nitu funciona igual.
+
+### 6. Errores en Angular
+
+### 7. Errores en Java y Spring Boot
+
+### 8. Para los demás
+- [ ] Instaladores para Windows y Linux.
+- [ ] README corto y licencia MIT.
+- [ ] "Creado por Nitu" en el README y en la pantalla "Acerca de".
+
+## Fuera
+
+- Hacer commits, push o PR desde la interfaz.
+- Navegador integrado.
+
+## A tener en cuenta
+
+- Con Tauri, la interfaz usa la vista web del sistema: WebView2 en Windows y WebKitGTK en Linux. Probar las dos pronto.
+- Las terminales y las rutas se comportan distinto en Windows.
+- `jdtls` tarda en arrancar y gasta bastante memoria.
+
+## Decidido
+
+- Licencia: MIT.
+
+## Ideas para más adelante
+
+- Si la carpeta no es un repo de git, ofrecer convertirla en uno.
+- Ver solo los errores nuevos que ha metido un agente.
+- Worktrees: ahora no hacen falta.

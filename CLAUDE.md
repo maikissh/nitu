@@ -1,0 +1,66 @@
+# Nitu — Native IDE for Terminal Users
+
+IDE de escritorio, ligero y open source (MIT), para trabajar con agentes de código en terminales.  
+Windows y Linux, con Tauri y Angular. Basado en Orca IDE.
+
+## Estructura
+
+
+| Carpeta    | Qué es                       | Quién la escribe                          |
+| ---------- | ---------------------------- | ----------------------------------------- |
+| `raw/`     | Fuentes: ideas, plan y marca | La persona. El agente, solo si se le pide |
+| `wiki/`    | Lo que la app es y hace hoy  | El agente, según `schema/update.md`       |
+| `schema/`  | Reglas de cómo se trabaja    | Se cambian solo con permiso               |
+| `scripts/` | Comprobaciones automáticas   | El agente, con permiso                    |
+
+
+## Qué leer
+
+No lo leas todo: solo lo que necesite la tarea.
+
+
+| Cuándo                                      | Qué                                                              |
+| ------------------------------------------- | ---------------------------------------------------------------- |
+| Siempre                                     | `wiki/index.md`, si ya existe (cómo seguir, en `schema/read.md`) |
+| Para saber qué toca hacer                   | `raw/roadmap.md`                                                 |
+| Antes de tocar Angular                      | `schema/arch/frontend.md`                                        |
+| Antes de crear algo                         | `schema/arch/naming.md` y `schema/arch/recipes.md`               |
+| Antes de tocar estilos o un `.html`         | `schema/arch/styles.md`                                          |
+| Colores y logo                              | `raw/marca/`                                                     |
+| Issues dentro de la app                     | `raw/flujo-git.md`                                               |
+| Ramas, commits e issues de este repositorio | `schema/git/git.md`                                              |
+| Después de un cambio                        | `schema/update.md`                                               |
+
+
+Los planes van en `agents-plan/`.  
+  
+Skills:   
+`/do-plan` y `/do-plan-apply` para planificar y aplicar,   
+`/do-program` para una tarea,  
+`/do-create-issue` para issues.
+
+## Cómo se hace un cambio
+
+1. **Entender:** la wiki y, si no basta, `raw/`. Las dudas se preguntan antes de seguir.
+2. **Decidir:** lo que no esté decidido se propone y se espera respuesta. También cualquier dependencia nueva.
+3. **Implementar:** siguiendo `schema/arch/`.
+4. **Documentar:** la wiki, con su índice y su registro.
+
+## Reglas
+
+1. **Solo lo que está en el roadmap.** Nada de extras.
+2. **Una fase cada vez.** No se pasa a la siguiente sin que la persona la haya revisado y probado.
+3. **Todo el estilo va en `src/styles/`.** En `src/app/` no hay estilos. Colores, medidas y letras salen de tokens.
+4. **La parte en Rust es la mínima:** terminales, git, archivos y servidores de lenguaje.
+5. **Tiene que funcionar en Linux y en Windows:** rutas, terminales y atajos.
+6. **Se trabaja siempre en `develop`.** A `main` solo se pasa cuando la persona lo pida.
+7. **Commits y push solo cuando se pidan**, con el flujo de `schema/git/git.md`.
+8. **La persona es la única autora de los commits.** Nunca se añade `Co-Authored-By` ni ninguna otra mención al agente, ni en commits ni en PR.
+
+## Antes de decir que algo está terminado
+
+- Compila y los tests pasan.
+- `node scripts/check-styles.mjs` dice `OK`, desde la raíz. No se cambia el script para que pase: se arregla el código.
+- La lista de revisión de `schema/arch/recipes.md` no encuentra nada.
+- Se ha probado en la app. Lo que no se haya podido probar (por ejemplo, en Windows), se dice.
+- La wiki describe lo que hace el código.

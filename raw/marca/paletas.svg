@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="520" viewBox="0 0 1080 520" font-family="sans-serif" font-size="14">
+<rect width="1080" height="520" fill="#FFFFFF"/>
+<text x="0" y="22" font-size="20" fill="#111111">Verdes de marca</text>
+<rect x="0" y="36" width="120" height="90" fill="#01190D" stroke="#DDDDDD"/>
+<text x="60.0" y="148" text-anchor="middle" fill="#111111">#01190D</text>
+<rect x="120" y="36" width="120" height="90" fill="#09492C" stroke="#DDDDDD"/>
+<text x="180.0" y="148" text-anchor="middle" fill="#111111">#09492C</text>
+<rect x="240" y="36" width="120" height="90" fill="#166F4A" stroke="#DDDDDD"/>
+<text x="300.0" y="148" text-anchor="middle" fill="#111111">#166F4A</text>
+<rect x="360" y="36" width="120" height="90" fill="#26976D" stroke="#DDDDDD"/>
+<text x="420.0" y="148" text-anchor="middle" fill="#111111">#26976D</text>
+<rect x="480" y="36" width="120" height="90" fill="#32BD8F" stroke="#DDDDDD"/>
+<text x="540.0" y="148" text-anchor="middle" fill="#111111">#32BD8F</text>
+<rect x="600" y="36" width="120" height="90" fill="#54D4B0" stroke="#DDDDDD"/>
+<text x="660.0" y="148" text-anchor="middle" fill="#111111">#54D4B0</text>
+<rect x="720" y="36" width="120" height="90" fill="#77E4C9" stroke="#DDDDDD"/>
+<text x="780.0" y="148" text-anchor="middle" fill="#111111">#77E4C9</text>
+<rect x="840" y="36" width="120" height="90" fill="#9FF4E3" stroke="#DDDDDD"/>
+<text x="900.0" y="148" text-anchor="middle" fill="#111111">#9FF4E3</text>
+<rect x="960" y="36" width="120" height="90" fill="#C8FEF5" stroke="#DDDDDD"/>
+<text x="1020.0" y="148" text-anchor="middle" fill="#111111">#C8FEF5</text>
+<text x="0" y="200" font-size="20" fill="#111111">App en oscuro</text>
+<rect x="0" y="214" width="135" height="90" fill="#000000" stroke="#DDDDDD"/>
+<text x="67.5" y="326" text-anchor="middle" fill="#111111">#000000</text>
+<text x="67.5" y="344" text-anchor="middle" fill="#6B6B6B" font-size="12">Fondo</text>
+<rect x="135" y="214" width="135" height="90" fill="#0E0E0E" stroke="#DDDDDD"/>
+<text x="202.5" y="326" text-anchor="middle" fill="#111111">#0E0E0E</text>
+<text x="202.5" y="344" text-anchor="middle" fill="#6B6B6B" font-size="12">Bloques</text>
+<rect x="270" y="214" width="135" height="90" fill="#262626" stroke="#DDDDDD"/>
+<text x="337.5" y="326" text-anchor="middle" fill="#111111">#262626</text>
+<text x="337.5" y="344" text-anchor="middle" fill="#6B6B6B" font-size="12">Bordes</text>
+<rect x="405" y="214" width="135" height="90" fill="#EDEDED" stroke="#DDDDDD"/>
+<text x="472.5" y="326" text-anchor="middle" fill="#111111">#EDEDED</text>
+<text x="472.5" y="344" text-anchor="middle" fill="#6B6B6B" font-size="12">Texto</text>
+<rect x="540" y="214" width="135" height="90" fill="#8A8A8A" stroke="#DDDDDD"/>
+<text x="607.5" y="326" text-anchor="middle" fill="#111111">#8A8A8A</text>
+<text x="607.5" y="344" text-anchor="middle" fill="#6B6B6B" font-size="12">Secundario</text>
+<rect x="675" y="214" width="135" height="90" fill="#1F1F1F" stroke="#DDDDDD"/>
+<text x="742.5" y="326" text-anchor="middle" fill="#111111">#1F1F1F</text>
+<text x="742.5" y="344" text-anchor="middle" fill="#6B6B6B" font-size="12">Selección</text>
+<rect x="810" y="214" width="135" height="90" fill="#32BD8F" stroke="#DDDDDD"/>
+<text x="877.5" y="326" text-anchor="middle" fill="#111111">#32BD8F</text>
+<text x="877.5" y="344" text-anchor="middle" fill="#6B6B6B" font-size="12">Detalle</text>
+<rect x="945" y="214" width="135" height="90" fill="#EF5F5F" stroke="#DDDDDD"/>
+<text x="1012.5" y="326" text-anchor="middle" fill="#111111">#EF5F5F</text>
+<text x="1012.5" y="344" text-anchor="middle" fill="#6B6B6B" font-size="12">Errores</text>
+<text x="0" y="376" font-size="20" fill="#111111">App en claro</text>
+<rect x="0" y="390" width="135" height="90" fill="#F2F2F2" stroke="#DDDDDD"/>
+<text x="67.5" y="502" text-anchor="middle" fill="#111111">#F2F2F2</text>
+<text x="67.5" y="520" text-anchor="middle" fill="#6B6B6B" font-size="12">Fondo</text>
+<rect x="135" y="390" width="135" height="90" fill="#FFFFFF" stroke="#DDDDDD"/>
+<text x="202.5" y="502" text-anchor="middle" fill="#111111">#FFFFFF</text>
+<text x="202.5" y="520" text-anchor="middle" fill="#6B6B6B" font-size="12">Bloques</text>
+<rect x="270" y="390" width="135" height="90" fill="#DDDDDD" stroke="#DDDDDD"/>
+<text x="337.5" y="502" text-anchor="middle" fill="#111111">#DDDDDD</text>
+<text x="337.5" y="520" text-anchor="middle" fill="#6B6B6B" font-size="12">Bordes</text>
+<rect x="405" y="390" width="135" height="90" fill="#111111" stroke="#DDDDDD"/>
+<text x="472.5" y="502" text-anchor="middle" fill="#111111">#111111</text>
+<text x="472.5" y="520" text-anchor="middle" fill="#6B6B6B" font-size="12">Texto</text>
+<rect x="540" y="390" width="135" height="90" fill="#6B6B6B" stroke="#DDDDDD"/>
+<text x="607.5" y="502" text-anchor="middle" fill="#111111">#6B6B6B</text>
+<text x="607.5" y="520" text-anchor="middle" fill="#6B6B6B" font-size="12">Secundario</text>
+<rect x="675" y="390" width="135" height="90" fill="#EBEBEB" stroke="#DDDDDD"/>
+<text x="742.5" y="502" text-anchor="middle" fill="#111111">#EBEBEB</text>
+<text x="742.5" y="520" text-anchor="middle" fill="#6B6B6B" font-size="12">Selección</text>
+<rect x="810" y="390" width="135" height="90" fill="#166F4A" stroke="#DDDDDD"/>
+<text x="877.5" y="502" text-anchor="middle" fill="#111111">#166F4A</text>
+<text x="877.5" y="520" text-anchor="middle" fill="#6B6B6B" font-size="12">Detalle</text>
+<rect x="945" y="390" width="135" height="90" fill="#EF5F5F" stroke="#DDDDDD"/>
+<text x="1012.5" y="502" text-anchor="middle" fill="#111111">#EF5F5F</text>
+<text x="1012.5" y="520" text-anchor="middle" fill="#6B6B6B" font-size="12">Errores</text>
+</svg>
