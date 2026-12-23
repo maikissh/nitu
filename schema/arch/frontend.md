@@ -38,10 +38,7 @@ Las pantallas nuevas y la navegación se deciden a medida que se programa. Cuand
 
 ### Stack
 
-| Área      | Tecnología                        |
-| --------- | --------------------------------- |
-| Framework | Angular, standalone, SASS         |
-| Tests     | Vitest (`ng test`)                |
+Las tecnologías, sus versiones y su estado están en [stack.md](stack.md).
 
 - Sin librería de UI (Angular Material, Ionic…): todos los componentes son propios. Una librería que da solo
   comportamiento, como `@angular/cdk` para arrastrar y soltar, no cuenta.

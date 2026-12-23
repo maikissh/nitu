@@ -12,6 +12,7 @@ Windows y Linux, con Tauri y Angular. Inspirado en Orca IDE.
 | `wiki/`    | Lo que la app es y hace hoy  | El agente, según `schema/update.md`       |
 | `schema/`  | Reglas de cómo se trabaja    | Se cambian solo con permiso               |
 | `scripts/` | Comprobaciones automáticas   | El agente, con permiso                    |
+| `docs/`    | Guías de instalación y uso   | El agente                                 |
 
 
 ## Qué leer
@@ -24,6 +25,7 @@ No lo leas todo: solo lo que necesite la tarea.
 | Siempre                                     | `wiki/index.md`, si ya existe (cómo seguir, en `schema/read.md`) |
 | Para saber qué toca hacer                   | `raw/roadmap.md`                                                 |
 | Antes de tocar Angular                      | `schema/arch/frontend.md`                                        |
+| Para saber qué tecnologías y versiones hay  | `schema/arch/stack.md`                                           |
 | Antes de crear algo                         | `schema/arch/naming.md` y `schema/arch/recipes.md`               |
 | Antes de tocar estilos o un `.html`         | `schema/arch/styles.md`                                          |
 | Colores y logo                              | `raw/marca/`                                                     |

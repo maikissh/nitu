@@ -9,7 +9,7 @@ mantiene al día con el código. La wiki crece a medida que se avanza: no se esc
 wiki/
 ├── index.md              Catálogo: todas las páginas, una línea cada una.
 ├── log.md                Registro de cambios. Solo se añade, nunca se reescribe.
-├── overview.md           Qué es Nitu, stack y decisiones globales.
+├── overview.md           Qué es Nitu, enlace al stack y decisiones globales.
 └── features/
     └── <feature>/        Una zona de la app (la misma que su carpeta en src/app/features/).
         ├── index.md      La feature en una página, con su sección «Decisiones» (los ADR).
@@ -28,7 +28,8 @@ Cada dato se escribe en un solo sitio. Si está en dos, acaban diciendo cosas di
 | De qué va una página                  | Su `description`, y la misma frase en `wiki/index.md`.|
 | Qué hace una feature y sus pantallas  | `wiki/features/<feature>/index.md`.                   |
 | Decisiones de una feature (ADR)       | La sección «Decisiones» de su `index.md`.             |
-| Qué es la app y su stack              | `wiki/overview.md`.                                   |
+| Qué es la app                         | `wiki/overview.md`.                                   |
+| El stack y sus versiones              | [`schema/arch/stack.md`](arch/stack.md).              |
 | Decisiones que afectan a todo el código | `schema/arch/`, con aprobación del usuario.     |
 | Qué clases y tokens de estilos existen| `wiki/design-system.md`, el catálogo.                 |
 | Cuándo y qué cambió                   | `wiki/log.md`. Es el histórico de la wiki.|

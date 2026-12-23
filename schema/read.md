@@ -3,7 +3,8 @@
 ## Orden de lectura
 
 1. **`wiki/index.md`**: el catálogo. Cada página con una línea que dice qué contiene.
-2. **`wiki/overview.md`**: qué es Nitu, el stack y las decisiones que afectan a todo.
+2. **`wiki/overview.md`**: qué es Nitu y las decisiones que afectan a todo. El stack está en
+   [`schema/arch/stack.md`](arch/stack.md).
 3. **`wiki/features/<feature>/index.md`**: una feature en una página (qué hace, pantallas, modelo de
    datos, «Decisiones»). Se crea cuando la feature existe.
 4. **`wiki/features/<feature>/<pantalla>.md`**: el detalle de una pantalla, solo si la tarea la toca.
