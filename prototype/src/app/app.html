@@ -1,8 +1,0 @@
-<app-toolbar />
-
-<main class="panes">
-  <!-- Los dos se mantienen creados para no perder la terminal al pasar a chat. -->
-  <app-terminal-pane class="pane" [hidden]="state.leftView() !== 'terminal'" />
-  <app-chat-pane class="pane" [hidden]="state.leftView() !== 'chat'" />
-  <app-editor-pane class="pane" />
-</main>
