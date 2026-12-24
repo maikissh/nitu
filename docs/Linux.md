@@ -14,7 +14,7 @@ sudo pacman -S --needed webkit2gtk-4.1 base-devel curl wget file openssl librsvg
 ```
 
 - `nodejs-lts-krypton` es Node 24. Si ya tienes otro Node válido (paso 2), quítalo de la orden junto con `npm`.
-- Si tienes el paquete `rust`, `pacman` dirá que choca con `rustup`: puedes quedarte con `rust` si es 1.92 o posterior.
+- Si tienes el paquete `rust`, `pacman` dirá que choca con `rustup`: puedes quedarte con `rust` si es 1.94 o posterior.
 - La lista de Tauri incluye además `appmenu-gtk-module`, `libappindicator-gtk3` y `xdotool`. `libappindicator-gtk3` ya no está en los repositorios de Arch, y el prototipo compila sin él y sin `appmenu-gtk-module`.
 
 **Debian y Ubuntu** (con `webkit2gtk-4.1`: Debian 12 o Ubuntu 22.04 en adelante):
@@ -86,7 +86,7 @@ pkg-config --modversion webkit2gtk-4.1
 
 | Programa | Lo que debe salir |
 | --- | --- |
-| `rustc` | 1.92 o posterior |
+| `rustc` | 1.94 o posterior |
 | `node` | 22.22.3 o posterior de la 22, 24.15.0 o posterior de la 24, o 26 en adelante |
 | `claude` | 2.1.335 o posterior |
 | `pkg-config` | un número de versión, sin errores |
@@ -100,9 +100,38 @@ git clone -b develop git@github.com:ilymaiki/nitu.git
 cd nitu
 ```
 
-## 4. Arrancar y compilar
+## 4. Arrancar, probar y compilar
 
-Todavía no hay app que arrancar: llega con la fase 1, y entonces se añaden aquí los comandos.
+Todos los comandos se ejecutan desde la raíz del repositorio.
+
+Instalar las dependencias (la primera vez y cuando cambien):
+
+```sh
+npm ci
+```
+
+Arrancar la app en desarrollo, con recarga al guardar. La primera compilación de Rust tarda varios minutos:
+
+```sh
+npm run tauri dev
+```
+
+Probar. Con `rustup`, `clippy` se añade una vez con `rustup component add clippy`:
+
+```sh
+npx ng test --watch=false
+node scripts/check-styles.mjs
+cargo test --manifest-path src-tauri/Cargo.toml
+cargo clippy --manifest-path src-tauri/Cargo.toml
+```
+
+Compilar el ejecutable, sin instalador:
+
+```sh
+npm run tauri build -- --no-bundle
+```
+
+Queda en `src-tauri/target/release/nitu`.
 
 ## Problemas frecuentes
 
@@ -133,4 +162,4 @@ Más detalles: [Linux Graphics Issues](https://v2.tauri.app/develop/debug/linux-
 | Qué pasa | Qué hacer |
 | --- | --- |
 | La compilación no encuentra `webkit2gtk-4.1` u otra biblioteca | Repite el paso 1.1. |
-| `requires rustc 1.92` | `rustup update` |
+| `requires rustc 1.94` | `rustup update` |

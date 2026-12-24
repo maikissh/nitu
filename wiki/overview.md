@@ -1,5 +1,5 @@
 ---
-description: "Qué es Nitu y lo aprendido en la fase 0 (fluidez, memoria, estado de Claude y pendientes)."
+description: "Qué es Nitu, qué hace hoy, dónde guarda sus datos, decisiones globales y lo aprendido en la fase 0."
 ---
 
 # Nitu
@@ -7,7 +7,62 @@ description: "Qué es Nitu y lo aprendido en la fase 0 (fluidez, memoria, estado
 **Native IDE for Terminal Users:** IDE de escritorio, ligero y de código abierto (MIT), para trabajar con
 agentes de código en terminales. Con Tauri y Angular. El stack está en [stack.md](../schema/arch/stack.md).
 
-Hoy no hay app en el repositorio: la fase 0 fue un prototipo que ya se ha borrado.
+## Lo que hace hoy
+
+La app está en la raíz del repositorio (`src/` y `src-tauri/`). Cómo arrancarla y compilarla, en
+[Linux.md](../docs/Linux.md) y [Windows.md](../docs/Windows.md). Sus estilos y piezas comunes, en el
+[catálogo](design-system.md).
+
+- Abre una ventana de 1280 × 800 (mínimo 900 × 500), con la barra del sistema.
+- Sin proyectos se ve el inicio; con alguno, el espacio de trabajo. Se abren y se quitan carpetas y se cambia
+  entre ellas ([proyectos](features/projects/index.md)).
+- Muestra el árbol de archivos del proyecto ([archivos](features/files/index.md)).
+- Abre archivos en pestañas y los edita y guarda ([editor](features/editor/index.md)).
+- Busca en el proyecto archivos por nombre y texto ([búsquedas](features/search/index.md)).
+- En [Ajustes](features/settings/index.md) se elige el tema y se ven los atajos y la versión.
+- Al reabrirla vuelven los proyectos, las pestañas y los textos sin guardar
+  ([cómo](features/editor/index.md#al-cerrar-y-reabrir)).
+- Los atajos salen de una sola lista, `SHORTCUTS` (`shared/shortcuts/`), con las teclas de cada sistema.
+- Temas oscuro, claro y el del sistema. El inicial es el oscuro.
+
+## Datos
+
+Se guardan en `data.json`, en la carpeta de datos de la app (`io.github.ilymaiki.nitu`; en Linux,
+normalmente `~/.local/share/io.github.ilymaiki.nitu/`). El archivo no se crea hasta el primer cambio.
+Los textos sin guardar van aparte, en `drafts/` ([editor](features/editor/index.md#textos-sin-guardar)).
+
+| Qué guarda | Campos |
+| --- | --- |
+| Versión del formato | `version` (1) |
+| Tema | `theme`: `dark`, `light` o `system` |
+| Ancho de los bloques laterales | `panelWidths` |
+| Proyectos y cuál está activo | `projects`, `activeProject` |
+| De cada proyecto, si está desplegado y su subcarpeta elegida | `expanded`, `folder` |
+| De cada proyecto, sus pestañas y la activa | `tabs`, `activeTab` |
+
+Las reglas de los proyectos, las pestañas y los anchos, en [proyectos](features/projects/index.md#datos).
+
+- Rust escribe un archivo temporal y lo renombra sobre `data.json` (`src-tauri/src/data_file.rs`).
+- Los cambios van en cola, uno detrás de otro. Si uno no se puede escribir, el estado no cambia.
+- Un archivo está dañado si no es JSON en UTF-8, no es un objeto o su `version` no es 1 (también si es más
+  nueva). Se aparta como `data.damaged-<milisegundos>.json`, se avisa y se empieza de cero.
+- Si no se puede leer o apartar, se avisa y no se guarda nada en esa sesión.
+- No hay instancia única: dos Nitu a la vez sobre la misma carpeta de datos se pisan `data.json`, y en el
+  siguiente arranque se podría borrar como [huérfano](features/editor/index.md#textos-huérfanos) un texto sin
+  guardar del otro.
+- Un `theme` desconocido toma el inicial. Los campos desconocidos se descartan.
+
+## Decisiones
+
+- **2026-12-24** · Los datos propios los escribe Rust, sin el plugin `store` de Tauri.
+  *Por qué:* el plugin escribe directamente sobre el archivo, y un corte lo puede estropear.
+- **2026-12-24** · La app solo carga recursos propios (CSP en `tauri.conf.json`): nada remoto ni `data:`.
+  Se permiten los estilos en línea, así que Tauri no toca `style-src`, y en `angular.json` van desactivados
+  `inlineCritical` y las fuentes remotas.
+  *Por qué:* con los nonces de Tauri se anula `'unsafe-inline'` y CodeMirror se rompe; las dos opciones de
+  Angular chocan con la CSP.
+- **2026-12-24** · La ventana usa la barra de título del sistema.
+  *Por qué:* una propia da problemas en Wayland.
 
 ## Plataformas
 
@@ -36,18 +91,32 @@ Con un TypeScript de 50.000 líneas y 100.000 líneas de salida en la terminal, 
 
 En Windows no se tomaron cifras.
 
+## Estado de las pruebas de la app
+
+- Memoria en reposo, con solo la pantalla de inicio: unos 170 MB, en pantalla virtual (Xvfb) sin GPU. Se
+  midió de otra forma que en la fase 0, así que no se comparan.
+- Abriendo proyectos y recorriendo el árbol, el pico fue de 175–210 MB, también en Xvfb.
+- Las ocho funciones de la fase 1 del [roadmap](../raw/roadmap.md) funcionan en un recorrido con el ejecutable,
+  en Xvfb. Memoria del cgroup: 149 MB recién abierta, 197 MB con tres archivos y un pico de unos 360 MB. Se
+  mide de otra forma que en la fase 0, así que no se comparan.
+- Una carpeta con 5.000 archivos se lista en unos 100 ms como mucho.
+- Probada en Xvfb. Sin probar en la sesión Wayland real, en Windows ni con un lector de pantalla.
+- Las medidas del editor y de las búsquedas, en sus páginas ([editor](features/editor/index.md#medidas-y-pruebas),
+  [búsquedas](features/search/index.md#medidas-y-pruebas)).
+- La ventana tiene fondo negro para evitar un destello blanco al abrir. Con el tema claro se ve un instante
+  oscuro.
+
 ## Lo que hay que tener en cuenta
 
 | Qué | Dónde | Fase |
 | --- | --- | --- |
-| WebKitGTK sube la memoria a varios GB si CodeMirror recibe texto con el cursor fuera de la vista. Se arregla trayendo el cursor a la vista antes de escribir | Linux | 1 |
-| Tras recorrer el archivo por código, el cursor cambiaba de columna (visto solo en pantalla virtual) | Linux | 1 |
 | Un emoji tecleado repite texto en la terminal (visto solo en pantalla virtual) | Linux | 2 |
 | Los emojis se ven superpuestos en PowerShell | Windows | Al adaptar Windows |
 | Las imágenes se pegan en Claude con `Alt + V`, no con `Ctrl + V` | Windows | Al adaptar Windows |
 | El historial del chat sale de los `.jsonl` de Claude, cuyo formato no está documentado | Los dos | 6 |
 
-El arreglo del primer fallo está en el historial de git: `prototype/src/app/editor.ts`, commit `2c678c8`.
+Los dos fallos de WebKitGTK en el editor que venían de esta fase (la memoria y la columna del cursor) están
+resueltos: ver [editor](features/editor/index.md#cursor-y-selección-en-webkitgtk).
 
 Sin probar en Windows: seleccionar con el ratón capturado, interrumpir con `Esc`, los hooks propios del
 usuario y, en el chat, el permiso denegado.

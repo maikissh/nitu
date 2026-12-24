@@ -62,7 +62,7 @@ claude --version
 
 | Programa | Lo que debe salir |
 | --- | --- |
-| `rustc` | 1.92 o posterior |
+| `rustc` | 1.94 o posterior |
 | `rustup default` | termina en `-msvc` (no `-gnu`) |
 | `node` | 22.22.3 o posterior de la 22, 24.15.0 o posterior de la 24, o 26 en adelante |
 | `claude` | 2.1.335 o posterior |
@@ -91,9 +91,40 @@ cd nitu
 
 Si ya usas una clave SSH con GitHub: `git clone -b develop git@github.com:ilymaiki/nitu.git`.
 
-## 4. Arrancar y compilar
+## 4. Arrancar, probar y compilar
 
-Todavía no hay app que arrancar: llega con la fase 1, y entonces se añaden aquí los comandos.
+> **Estos comandos no se han probado en Windows** con la app actual: solo en Linux.
+
+Todos se ejecutan desde la raíz del repositorio.
+
+Instalar las dependencias (la primera vez y cuando cambien):
+
+```powershell
+npm ci
+```
+
+Arrancar la app en desarrollo, con recarga al guardar. La primera compilación de Rust tarda varios minutos:
+
+```powershell
+npm run tauri dev
+```
+
+Probar. `clippy` se añade una vez con `rustup component add clippy`:
+
+```powershell
+npx ng test --watch=false
+node scripts/check-styles.mjs
+cargo test --manifest-path src-tauri/Cargo.toml
+cargo clippy --manifest-path src-tauri/Cargo.toml
+```
+
+Compilar el ejecutable, sin instalador:
+
+```powershell
+npm run tauri build -- --no-bundle
+```
+
+Queda en `src-tauri\target\release\nitu.exe`.
 
 ## Problemas frecuentes
 
@@ -103,6 +134,6 @@ Todavía no hay app que arrancar: llega con la fase 1, y entonces se añaden aqu
 | `npm.ps1 cannot be loaded because running scripts is disabled` | `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` y repite. |
 | `link.exe not found` o errores de `cl.exe` | Falta «Desktop development with C++» (paso 1.1). Ábrelo desde «Visual Studio Installer» → «Modificar». |
 | Errores de Rust sobre `gnu` o `dlltool` | `rustup default stable-msvc` |
-| `requires rustc 1.92` | `rustup update` |
+| `requires rustc 1.94` | `rustup update` |
 | `claude` no se reconoce | Añade `%USERPROFILE%\.local\bin` a la variable `Path` del usuario y abre otro PowerShell. |
 
