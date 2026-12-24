@@ -1,0 +1,469 @@
+import { TestBed } from '@angular/core/testing';
+import { undo } from '@codemirror/commands';
+import { language } from '@codemirror/language';
+import { openSearchPanel } from '@codemirror/search';
+import { EditorView } from '@codemirror/view';
+import { clearMocks, mockIPC, mockWindows } from '@tauri-apps/api/mocks';
+
+import { DataStore } from '../../../data/data-store';
+import { Draft, FileContents } from '../../../data/models';
+import { EditorDocument, EditorDocuments } from './editor-documents';
+
+describe('EditorDocuments', () => {
+  let files: Map<string, FileContents>;
+  let drafts: Draft[];
+  let store: DataStore;
+  let documents: EditorDocuments;
+  let failing: string | null;
+  let missingFolders: string[];
+  let written: string[];
+  let beforeWriting: (() => void) | null;
+  let views: EditorView[];
+  let read: string[];
+
+  beforeEach(async () => {
+    files = new Map([['/p/a.ts', { kind: 'text', text: '\uFEFFuno\r\ndos', fingerprint: 'h1' }]]);
+    drafts = [];
+    failing = null;
+    missingFolders = [];
+    written = [];
+    beforeWriting = null;
+    views = [];
+    read = [];
+    mockWindows('main');
+    mockIPC(
+      async (command, args) => {
+        if (command === 'read_drafts') {
+          return { drafts, damaged: [] };
+        }
+        if (command === 'read_data_file') {
+          return { kind: 'missing' };
+        }
+        if (command === 'read_text_file') {
+          read.push((args as { path: string }).path);
+          return files.get((args as { path: string }).path) ?? missing();
+        }
+        if (command === 'save_text_file' || command === 'overwrite_text_file') {
+          const { path, text, expected } = args as {
+            path: string;
+            text: string;
+            expected?: string;
+          };
+          beforeWriting?.();
+          if (command === failing) {
+            throw 'No hay permiso para guardar el archivo';
+          }
+          const current = files.get(path);
+          if (expected !== undefined && current?.kind === 'text' && current.fingerprint !== expected) {
+            return { kind: 'conflict' };
+          }
+          written.push(text);
+          files.set(path, disk(text, `saved ${written.length}`));
+          return { kind: 'saved', fingerprint: `saved ${written.length}` };
+        }
+        if (command === 'folder_exists') {
+          return !missingFolders.includes((args as { path: string }).path);
+        }
+        return null;
+      },
+      { shouldMockEvents: true },
+    );
+    store = TestBed.inject(DataStore);
+    documents = TestBed.inject(EditorDocuments);
+  });
+
+  afterEach(() => {
+    views.forEach((editor) => editor.destroy());
+    clearMocks();
+  });
+
+  function disk(text: string, fingerprint: string): FileContents {
+    return { kind: 'text', text, fingerprint };
+  }
+
+  function missing(): FileContents {
+    return { kind: 'unreadable', reason: 'missing' };
+  }
+
+  function type(editor: EditorView, insert: string): void {
+    editor.dispatch({ changes: { from: editor.state.doc.length, insert } });
+  }
+
+  async function edit(insert = ' mío'): Promise<{ document: EditorDocument; editor: EditorView }> {
+    await start();
+    const document = await open();
+    const editor = view(document);
+    document.view = editor;
+    type(editor, insert);
+    return { document, editor };
+  }
+
+  function tabs(project = '/p'): string[] {
+    return store.projects().find((item) => item.path === project)!.tabs;
+  }
+
+  async function start(): Promise<void> {
+    await store.load();
+    await store.addProject('/p');
+    await store.openTab('/p', '/p/a.ts');
+  }
+
+  async function open(path = '/p/a.ts'): Promise<EditorDocument> {
+    const document = documents.open('/p', path);
+    await vi.waitFor(() => expect(document.status()).not.toBe('loading'));
+    return document;
+  }
+
+  function view(document: EditorDocument): EditorView {
+    const editor = new EditorView({ state: document.state! });
+    views.push(editor);
+    return editor;
+  }
+
+  it('keeps what is typed with the original line breaks and BOM', async () => {
+    await start();
+    const editor = view(await open());
+
+    editor.dispatch({ changes: { from: editor.state.doc.length, insert: '\ntres' } });
+
+    expect(store.draftFor('/p', '/p/a.ts')).toEqual({
+      project: '/p',
+      path: '/p/a.ts',
+      fingerprint: 'h1',
+      text: '\uFEFFuno\r\ndos\r\ntres',
+    });
+  });
+
+  it('uses the language of the file extension', async () => {
+    await start();
+
+    const document = await open();
+
+    expect(document.state!.facet(language)?.name).toBe('typescript');
+  });
+
+  it('discards the draft when the text is the saved one again', async () => {
+    await start();
+    const editor = view(await open());
+
+    editor.dispatch({ changes: { from: 0, insert: 'x' } });
+    editor.dispatch({ changes: { from: 0, to: 1 } });
+
+    expect(store.hasDraft('/p', '/p/a.ts')).toBe(false);
+  });
+
+  it('returns the same document with its changes while the tab is open', async () => {
+    await start();
+    const document = await open();
+    const editor = view(document);
+    editor.dispatch({ changes: { from: 0, insert: 'x' }, selection: { anchor: 1 } });
+    TestBed.tick();
+
+    expect(documents.open('/p', '/p/a.ts')).toBe(document);
+    expect(document.state!.selection.main.head).toBe(1);
+  });
+
+  it('forgets the document when its tab is closed', async () => {
+    await start();
+    const document = await open();
+
+    await store.closeTab('/p', '/p/a.ts');
+    TestBed.tick();
+
+    expect(documents.open('/p', '/p/a.ts')).not.toBe(document);
+  });
+
+  it('loads the unsaved text with the fingerprint it started from', async () => {
+    drafts = [{ project: '/p', path: '/p/a.ts', fingerprint: 'old', text: 'mío\r\n' }];
+    await start();
+
+    const document = await open();
+
+    expect(document.state!.doc.toString()).toBe('mío\n');
+    expect(document.fingerprint).toBe('old');
+    expect(document.format).toEqual({ bom: false, lineBreak: '\r\n' });
+    expect(document.saved).toBeNull();
+  });
+
+  it('keeps the reason when the file cannot be shown and reads it again later', async () => {
+    files.set('/p/b', { kind: 'unreadable', reason: 'notUtf8' });
+    await start();
+    expect((await open('/p/b')).status()).toBe('notUtf8');
+
+    files.set('/p/b', { kind: 'text', text: 'ya', fingerprint: 'h2' });
+
+    expect((await open('/p/b')).status()).toBe('ready');
+  });
+
+  it('shows the search panel in Spanish', async () => {
+    await start();
+    const editor = view(await open());
+
+    openSearchPanel(editor);
+
+    const panel = editor.dom.querySelector('.cm-search')!;
+    const texts = [...panel.querySelectorAll('button, label')].map((item) => item.textContent);
+    expect(texts).toEqual([
+      'siguiente',
+      'anterior',
+      'todas',
+      'distinguir mayúsculas',
+      'expresión regular',
+      'palabra completa',
+      'sustituir',
+      'sustituir todo',
+      '×',
+    ]);
+    expect(panel.querySelector('input')!.getAttribute('aria-label')).toBe('Buscar');
+  });
+
+  describe('opening a file that is not there', () => {
+    it('closes its tab when it has no changes', async () => {
+      await start();
+      files.delete('/p/a.ts');
+
+      documents.open('/p', '/p/a.ts');
+
+      await vi.waitFor(() => expect(tabs()).toEqual([]));
+    });
+
+    it('keeps the tab and creates the file again when it has changes', async () => {
+      drafts = [{ project: '/p', path: '/p/a.ts', fingerprint: 'h1', text: 'mío' }];
+      files.delete('/p/a.ts');
+      await start();
+
+      expect((await open()).status()).toBe('ready');
+      expect(await documents.save('/p', '/p/a.ts')).toEqual({ kind: 'done' });
+
+      expect(tabs()).toEqual(['/p/a.ts']);
+      expect(written).toEqual(['mío']);
+    });
+
+    it('keeps the tab when the folder of the project is not there', async () => {
+      await start();
+      files.delete('/p/a.ts');
+      missingFolders = ['/p'];
+
+      expect((await open()).status()).toBe('missing');
+
+      expect(tabs()).toEqual(['/p/a.ts']);
+    });
+  });
+
+  it('reports a conflict for a recovered text whose file changed meanwhile', async () => {
+    drafts = [{ project: '/p', path: '/p/a.ts', fingerprint: 'old', text: 'mío' }];
+    await start();
+    await open();
+
+    expect(await documents.save('/p', '/p/a.ts')).toEqual({ kind: 'conflict' });
+    expect(written).toEqual([]);
+  });
+
+  describe('save', () => {
+    it('writes the text with its format and drops the draft', async () => {
+      await edit();
+
+      expect(await documents.save('/p', '/p/a.ts')).toEqual({ kind: 'done' });
+
+      expect(written).toEqual(['\uFEFFuno\r\ndos mío']);
+      expect(store.hasDraft('/p', '/p/a.ts')).toBe(false);
+    });
+
+    it('does not report a conflict when saved twice in a row', async () => {
+      await edit();
+
+      const results = await Promise.all([
+        documents.save('/p', '/p/a.ts'),
+        documents.save('/p', '/p/a.ts'),
+      ]);
+
+      expect(results).toEqual([{ kind: 'done' }, { kind: 'done' }]);
+      expect(written).toHaveLength(1);
+    });
+
+    it('keeps counting as a change what is typed while saving', async () => {
+      const { editor } = await edit();
+      beforeWriting = () => type(editor, '!');
+
+      await documents.save('/p', '/p/a.ts');
+
+      expect(store.draftFor('/p', '/p/a.ts')).toMatchObject({
+        fingerprint: 'saved 1',
+        text: '\uFEFFuno\r\ndos mío!',
+      });
+    });
+
+    it('keeps as a change the undoing of everything while saving', async () => {
+      const { editor } = await edit();
+      beforeWriting = () =>
+        editor.dispatch({ changes: { from: editor.state.doc.length - 4, to: editor.state.doc.length } });
+
+      await documents.save('/p', '/p/a.ts');
+
+      expect(store.draftFor('/p', '/p/a.ts')?.text).toBe('\uFEFFuno\r\ndos');
+    });
+
+    it('does not write over a file changed on disk', async () => {
+      await edit();
+      files.set('/p/a.ts', disk('otro', 'h2'));
+
+      expect(await documents.save('/p', '/p/a.ts')).toEqual({ kind: 'conflict' });
+
+      expect(written).toEqual([]);
+      expect(store.draftFor('/p', '/p/a.ts')?.fingerprint).toBe('h1');
+    });
+
+    it('keeps the changes and says why when writing fails', async () => {
+      await edit();
+      failing = 'save_text_file';
+
+      expect(await documents.save('/p', '/p/a.ts')).toEqual({
+        kind: 'failed',
+        reason: 'No hay permiso para guardar el archivo',
+      });
+      expect(store.hasDraft('/p', '/p/a.ts')).toBe(true);
+    });
+
+    it('creates again a deleted file that has no changes', async () => {
+      await start();
+      await open();
+      files.delete('/p/a.ts');
+
+      await documents.save('/p', '/p/a.ts');
+
+      expect(written).toEqual(['\uFEFFuno\r\ndos']);
+      expect(store.hasDraft('/p', '/p/a.ts')).toBe(false);
+    });
+
+    it('does not write a file that has no changes', async () => {
+      await start();
+      await open();
+
+      await documents.save('/p', '/p/a.ts');
+
+      expect(written).toEqual([]);
+    });
+
+    it('saves a draft whose document was not loaded', async () => {
+      drafts = [{ project: '/p', path: '/p/a.ts', fingerprint: 'h1', text: 'mío' }];
+      await start();
+
+      await documents.save('/p', '/p/a.ts');
+
+      expect(written).toEqual(['\uFEFFmío']);
+      expect(store.hasDraft('/p', '/p/a.ts')).toBe(false);
+    });
+
+    it('brings the same file of another project up to date unless it has changes', async () => {
+      files.set('/p/web/b.ts', disk('uno', 'b1'));
+      await start();
+      await store.addProject('/p/web');
+      await store.openTab('/p/web', '/p/web/b.ts');
+      await store.openTab('/p', '/p/web/b.ts');
+      const other = documents.open('/p/web', '/p/web/b.ts');
+      const editor = view(await open('/p/web/b.ts'));
+      await other.loading;
+      type(editor, ' dos');
+
+      await documents.save('/p', '/p/web/b.ts');
+
+      expect(other.state!.doc.toString()).toBe('uno dos');
+      expect(other.fingerprint).toBe('saved 1');
+    });
+  });
+
+  it('overwrites a changed file when asked', async () => {
+    await edit();
+    files.set('/p/a.ts', disk('otro', 'h2'));
+
+    expect(await documents.overwrite('/p', '/p/a.ts')).toEqual({ kind: 'done' });
+
+    expect(written).toEqual(['\uFEFFuno\r\ndos mío']);
+    expect(store.hasDraft('/p', '/p/a.ts')).toBe(false);
+  });
+
+  describe('loadFromDisk', () => {
+    it('replaces the own text without a way back to it', async () => {
+      const { document, editor } = await edit();
+      files.set('/p/a.ts', disk('otro', 'h2'));
+
+      expect(await documents.loadFromDisk('/p', '/p/a.ts')).toEqual({ kind: 'done' });
+
+      expect(editor.state.doc.toString()).toBe('otro');
+      expect(document.fingerprint).toBe('h2');
+      expect(store.hasDraft('/p', '/p/a.ts')).toBe(false);
+      expect(undo(editor)).toBe(false);
+    });
+
+    it('keeps the own text when the disk cannot be shown', async () => {
+      const { editor } = await edit();
+      files.set('/p/a.ts', { kind: 'unreadable', reason: 'notText' });
+
+      expect(await documents.loadFromDisk('/p', '/p/a.ts')).toEqual({
+        kind: 'failed',
+        reason: 'No es un archivo de texto.',
+      });
+      expect(editor.state.doc.toString()).toBe('uno\ndos mío');
+      expect(store.hasDraft('/p', '/p/a.ts')).toBe(true);
+    });
+  });
+
+  describe('refresh', () => {
+    it('reads again a file without changes and keeps the cursor on its text', async () => {
+      await start();
+      const document = await open();
+      const editor = view(document);
+      document.view = editor;
+      editor.dispatch({ selection: { anchor: 5 } });
+      files.set('/p/a.ts', disk('cero\nuno\ndos', 'h2'));
+
+      await documents.refresh();
+
+      expect(editor.state.doc.toString()).toBe('cero\nuno\ndos');
+      expect(editor.state.selection.main.head).toBe(10);
+      expect(store.hasDraft('/p', '/p/a.ts')).toBe(false);
+    });
+
+    it('leaves alone a file with changes, changed or deleted', async () => {
+      const { editor } = await edit();
+
+      for (const contents of [disk('otro', 'h2'), missing()]) {
+        files.set('/p/a.ts', contents);
+        await documents.refresh();
+
+        expect(editor.state.doc.toString()).toBe('uno\ndos mío');
+        expect(tabs()).toEqual(['/p/a.ts']);
+      }
+    });
+
+    it('closes the tab of a deleted file', async () => {
+      await start();
+      await open();
+      files.delete('/p/a.ts');
+
+      await documents.refresh();
+
+      expect(tabs()).toEqual([]);
+    });
+
+    it('does not read a tab that was never shown', async () => {
+      await start();
+      await store.openTab('/p', '/p/never-shown.ts');
+
+      await documents.refresh();
+
+      expect(read).toEqual([]);
+      expect(tabs()).toEqual(['/p/a.ts', '/p/never-shown.ts']);
+    });
+
+    it('keeps the tabs of a project whose folder is not there', async () => {
+      await start();
+      files.delete('/p/a.ts');
+      missingFolders = ['/p'];
+
+      await documents.refresh();
+
+      expect(tabs()).toEqual(['/p/a.ts']);
+    });
+  });
+});

@@ -1,0 +1,19 @@
+@if (mode(); as current) {
+  @if (root(); as project) {
+    <dialog ntDialog class="dialog--large" [heading]="heading()" (closed)="close()">
+      @if (openFailed()) {
+        <div class="c-notice" role="alert">
+          <span class="c-notice__icon"><nt-icon name="triangle-alert" /></span>
+          <p class="c-notice__text">No se ha podido abrir el archivo.</p>
+        </div>
+      }
+      <nt-search-panel
+        [root]="project"
+        [mode]="current"
+        (modeChange)="mode.set($event)"
+        (fileChosen)="openFile($event)"
+        (matchChosen)="openMatch($event)"
+      />
+    </dialog>
+  }
+}

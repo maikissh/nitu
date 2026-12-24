@@ -1,0 +1,27 @@
+.resize-handle {
+  --resize-handle-line-color: var(--nt-sys-color-accent);
+
+  --resize-handle-privateState-line-color: transparent;
+
+  display: flex;
+  justify-content: center;
+  padding-block: var(--nt-sys-space-4);
+  border-radius: var(--nt-sys-radius-full);
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+
+  &::before {
+    content: '';
+    inline-size: var(--nt-sys-border-width-2);
+    border-radius: var(--nt-sys-radius-full);
+    background: var(--resize-handle-privateState-line-color);
+    transition: background-color var(--nt-sys-duration-1) var(--nt-sys-easing-standard);
+  }
+
+  &:hover,
+  &:active,
+  &:focus-visible {
+    --resize-handle-privateState-line-color: var(--resize-handle-line-color);
+  }
+}

@@ -1,0 +1,5 @@
+@each $role in (text-secondary) {
+  .g--color-#{$role} {
+    color: var(--nt-sys-color-#{$role}) !important;
+  }
+}

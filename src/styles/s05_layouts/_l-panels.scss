@@ -1,0 +1,22 @@
+.l-panels {
+  --l-panels-start-size: 1fr;
+  --l-panels-end-size: 1fr;
+  --l-panels-gap: var(--nt-sys-size-3);
+  --l-panels-side-min-size: var(--nt-sys-size-44);
+
+  display: grid;
+  flex: 1;
+  grid-template-columns:
+    minmax(var(--l-panels-side-min-size), var(--l-panels-start-size)) var(--l-panels-gap) minmax(0, 1fr)
+    var(--l-panels-gap) minmax(var(--l-panels-side-min-size), var(--l-panels-end-size));
+  grid-template-rows: minmax(0, 1fr);
+  min-block-size: 0;
+
+  &__area {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    min-inline-size: 0;
+    min-block-size: 0;
+  }
+}

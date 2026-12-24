@@ -1,0 +1,66 @@
+<dialog ntDialog class="dialog--large" heading="Ajustes" (closed)="closed.emit()">
+  <div class="settings-dialog">
+    <nav class="settings-dialog__sections" aria-label="Apartados de ajustes">
+      @for (item of sections; track item.id) {
+        <button
+          type="button"
+          class="settings-dialog__section"
+          [class.settings-dialog__section--selected]="section() === item.id"
+          [attr.aria-current]="section() === item.id ? 'true' : null"
+          (click)="section.set(item.id)"
+        >
+          {{ item.label }}
+        </button>
+      }
+    </nav>
+    <div class="settings-dialog__page">
+      @switch (section()) {
+        @case ('appearance') {
+          @if (saveFailed()) {
+            <div class="c-notice" role="alert">
+              <span class="c-notice__icon"><nt-icon name="triangle-alert" /></span>
+              <p class="c-notice__text">No se ha podido guardar el tema.</p>
+            </div>
+          }
+          <fieldset class="settings-dialog__choice">
+            <legend class="settings-dialog__legend">Tema</legend>
+            @for (option of themeOptions; track option.id) {
+              <label class="settings-dialog__option">
+                <input
+                  type="radio"
+                  class="settings-dialog__radio"
+                  name="theme"
+                  [value]="option.id"
+                  [checked]="theme() === option.id"
+                  (change)="chooseTheme(option.id)"
+                />
+                {{ option.label }}
+              </label>
+            }
+          </fieldset>
+        }
+        @case ('shortcuts') {
+          <nt-shortcut-list />
+        }
+        @case ('about') {
+          <dl>
+            <div class="c-detail-row c-detail-row--separated">
+              <dt>Nitu</dt>
+              <dd class="g--color-text-secondary" lang="en">Native IDE for Terminal Users</dd>
+            </div>
+            <div class="c-detail-row c-detail-row--separated">
+              <dt>Versión</dt>
+              <dd class="g--color-text-secondary">{{ version() }}</dd>
+            </div>
+            <div class="c-detail-row c-detail-row--separated">
+              <dt>Licencia</dt>
+              <dd class="g--color-text-secondary">MIT</dd>
+            </div>
+          </dl>
+          <p>Creado por Nitu</p>
+        }
+      }
+    </div>
+  </div>
+  <button ntButton ntDialogActions type="button" (click)="closed.emit()">Cerrar</button>
+</dialog>

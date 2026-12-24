@@ -1,0 +1,102 @@
+<div class="search-panel__modes" role="group" aria-label="Modo de búsqueda">
+  @for (item of modes; track item.id) {
+    <button
+      class="search-panel__mode"
+      type="button"
+      [class.search-panel__mode--active]="mode() === item.id"
+      [attr.aria-pressed]="mode() === item.id"
+      (click)="chooseMode(item.id)"
+    >
+      {{ item.label }}
+    </button>
+  }
+</div>
+
+<input
+  #field
+  class="search-panel__field"
+  type="text"
+  role="combobox"
+  autofocus
+  autocomplete="off"
+  autocorrect="off"
+  autocapitalize="off"
+  spellcheck="false"
+  aria-expanded="true"
+  aria-controls="search-results"
+  [attr.aria-label]="mode() === 'name' ? 'Nombre del archivo' : 'Texto que buscar'"
+  [attr.aria-activedescendant]="activeId()"
+  [placeholder]="mode() === 'name' ? 'Nombre del archivo' : 'Texto que buscar'"
+  [value]="query()"
+  (input)="onQuery()"
+  (keydown)="onKeydown($event)"
+/>
+
+@if (failure(); as reason) {
+  <div class="c-notice" role="alert">
+    <span class="c-notice__icon"><nt-icon name="triangle-alert" /></span>
+    <p class="c-notice__text">{{ reason }}</p>
+  </div>
+}
+
+<p class="search-panel__message g--color-text-secondary" role="status">{{ message() }}</p>
+
+<div
+  #list
+  class="search-panel__results"
+  id="search-results"
+  role="listbox"
+  tabindex="-1"
+  aria-label="Resultados"
+  (scroll)="onScroll()"
+>
+  <div class="search-panel__content" role="presentation" [style.--search-panel-count]="rows().length">
+    @for (item of shown(); track item.row.id) {
+      @if (item.row.kind === 'header') {
+        <div
+          class="search-panel__row search-panel__row--header"
+          role="presentation"
+          [style.--search-panel-index]="item.index"
+          [title]="item.row.path"
+        >
+          <nt-icon name="file" />
+          <span class="g--truncate">{{ item.row.path }}</span>
+        </div>
+      } @else {
+        <div
+          class="search-panel__row"
+          role="option"
+          [id]="optionId(item.row)"
+          [class.search-panel__row--selected]="item.row.option === selected()"
+          [class.search-panel__row--line]="item.row.kind === 'line'"
+          [style.--search-panel-index]="item.index"
+          [attr.aria-selected]="item.row.option === selected()"
+          [attr.aria-posinset]="item.row.option + 1"
+          [attr.aria-setsize]="optionCount()"
+          (mousedown)="$event.preventDefault()"
+          (click)="choose(item.row.option)"
+        >
+          @if (item.row.kind === 'file') {
+            <span class="search-panel__name g--truncate">
+              @for (segment of item.row.name; track $index) {
+                <span [class.search-panel__match]="segment.matched">{{ segment.text }}</span>
+              }
+            </span>
+            <span class="search-panel__folder g--truncate">
+              @if (item.row.folder.length) {
+                <span class="g--sr-only">, en </span>
+              }
+              @for (segment of item.row.folder; track $index) {
+                <span [class.search-panel__match]="segment.matched">{{ segment.text }}</span>
+              }
+            </span>
+          } @else {
+            <span class="search-panel__line"><span class="g--sr-only">Línea </span>{{ item.row.line }}</span>
+            <span class="search-panel__preview">@for (segment of item.row.preview; track $index) {<span [class.search-panel__match]="segment.matched">{{ segment.text }}</span>}</span>
+            <span class="g--sr-only">, en {{ item.row.path }}</span>
+          }
+        </div>
+      }
+    }
+  </div>
+</div>

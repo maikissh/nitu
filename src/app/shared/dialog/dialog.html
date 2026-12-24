@@ -1,0 +1,7 @@
+<h2 class="dialog__title" [id]="headingId">{{ heading() }}</h2>
+<div class="dialog__content">
+  <ng-content />
+</div>
+<div class="dialog__actions">
+  <ng-content select="[ntDialogActions]" />
+</div>

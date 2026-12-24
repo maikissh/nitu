@@ -1,0 +1,11 @@
+.icon {
+  display: inline-flex;
+  flex: none;
+  inline-size: var(--nt-sys-size-4);
+  block-size: var(--nt-sys-size-4);
+
+  &__drawing {
+    inline-size: 100%;
+    block-size: 100%;
+  }
+}

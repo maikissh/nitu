@@ -1,0 +1,71 @@
+<header class="l-flex l-flex--align-items-center l-flex--justify-content-space-between">
+  <div class="l-flex l-flex--align-items-center l-flex--gap-2">
+    <img class="g--inline-size-7" src="/logo-n.svg" alt="" width="28" height="28">
+    <h1 class="c-title c-title--small">nitu</h1>
+  </div>
+  <button ntButton type="button" aria-haspopup="dialog" (click)="settingsOpen.set(true)">Ajustes</button>
+</header>
+
+@if (saveFailed()) {
+  <div class="c-notice" role="alert">
+    <span class="c-notice__icon"><nt-icon name="triangle-alert" /></span>
+    <p class="c-notice__text">No se ha podido guardar el ancho del bloque.</p>
+  </div>
+}
+
+<main
+  class="l-panels"
+  [style.--l-panels-start-size]="widths().projects + '%'"
+  [style.--l-panels-end-size]="widths().files + '%'"
+>
+  <div class="l-panels__area">
+    <section class="c-panel" aria-labelledby="projects-panel-title">
+      <div class="l-flex l-flex--column l-flex--gap-3">
+        <h2 class="c-panel__title" id="projects-panel-title">Proyectos</h2>
+        <nt-project-list />
+        <nt-open-folder-button />
+      </div>
+    </section>
+  </div>
+  <div
+    ntResizeHandle
+    label="Ancho del bloque de proyectos"
+    [size]="widths().projects"
+    [min]="minWidth"
+    [max]="maxWidth"
+    (sizeChange)="onWidth('projects', $event)"
+    (resized)="save('projects', $event)"
+  ></div>
+  <div class="l-panels__area">
+    @if (hasTabs()) {
+      <section class="c-panel c-panel--column" aria-label="Editor">
+        <nt-editor-tabs />
+        <nt-code-editor />
+      </section>
+    } @else {
+      <section class="c-panel c-panel--centered" aria-label="Editor">
+        <nt-shortcut-list />
+      </section>
+    }
+    <nt-editor-questions />
+  </div>
+  <div
+    ntResizeHandle
+    reversed
+    label="Ancho del bloque de archivos"
+    [size]="widths().files"
+    [min]="minWidth"
+    [max]="maxWidth"
+    (sizeChange)="onWidth('files', $event)"
+    (resized)="save('files', $event)"
+  ></div>
+  <div class="l-panels__area">
+    <section class="c-panel c-panel--column" aria-labelledby="files-panel-title">
+      <h2 class="c-panel__title" id="files-panel-title">Archivos</h2>
+      <nt-file-tree />
+    </section>
+  </div>
+</main>
+@if (settingsOpen()) {
+  <nt-settings-dialog (closed)="settingsOpen.set(false)" />
+}

@@ -1,0 +1,92 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+
+import { DataStore } from '../../../../data/data-store';
+import { TextMatch } from '../../../../data/models';
+import { joinPath } from '../../../../data/values/paths/file-paths';
+import { Dialog } from '../../../../shared/dialog/dialog';
+import { Icon } from '../../../../shared/icon/icon';
+import { SHORTCUTS, shortcutFor, systemFor } from '../../../../shared/shortcuts/shortcuts';
+import { EditorReveal, FilePosition } from '../../../editor/logic/editor-reveal';
+import { SearchMode, SearchPanel } from '../search-panel/search-panel';
+
+@Component({
+  selector: 'nt-search-window',
+  imports: [Dialog, Icon, SearchPanel],
+  templateUrl: './search-window.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class SearchWindow {
+  private readonly store = inject(DataStore);
+  private readonly reveal = inject(EditorReveal);
+  private readonly system = systemFor(navigator.userAgent);
+  private opening = false;
+
+  protected readonly mode = signal<SearchMode | null>(null);
+  protected readonly root = computed(() => this.store.activeProject()?.path ?? null);
+  protected readonly openFailed = signal(false);
+  protected readonly heading = computed(() => {
+    const id = this.mode() === 'text' ? 'find-text' : 'find-file';
+    return SHORTCUTS.find((shortcut) => shortcut.id === id)!.label;
+  });
+
+  constructor() {
+    const onShortcut = (event: KeyboardEvent) => this.onShortcut(event);
+    window.addEventListener('keydown', onShortcut, { capture: true });
+    inject(DestroyRef).onDestroy(() =>
+      window.removeEventListener('keydown', onShortcut, { capture: true }),
+    );
+  }
+
+  protected close(): void {
+    this.mode.set(null);
+    this.openFailed.set(false);
+  }
+
+  protected openFile(path: string): Promise<void> {
+    return this.open(path, null);
+  }
+
+  protected openMatch({ path, line, column }: TextMatch): Promise<void> {
+    return this.open(path, { line, column });
+  }
+
+  private async open(relative: string, position: FilePosition | null): Promise<void> {
+    const project = this.root();
+    if (project === null || this.opening) {
+      return;
+    }
+    this.opening = true;
+    const path = joinPath(project, relative);
+    const opened = await this.store.openTab(project, path);
+    this.opening = false;
+    if (this.mode() === null) {
+      return;
+    }
+    if (!opened) {
+      this.openFailed.set(true);
+      return;
+    }
+    this.close();
+    this.reveal.request({ project, path, position });
+  }
+
+  private onShortcut(event: KeyboardEvent): void {
+    const press = shortcutFor(event, this.system);
+    if (press?.id !== 'find-file' && press?.id !== 'find-text') {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    const otherDialog = this.mode() === null && document.querySelector('dialog[open]');
+    if (this.root() !== null && !otherDialog) {
+      this.mode.set(press.id === 'find-file' ? 'name' : 'text');
+    }
+  }
+}

@@ -1,0 +1,28 @@
+.l-flex {
+  display: flex;
+
+  &--column {
+    flex-direction: column;
+  }
+
+  &--fill {
+    flex: 1;
+    min-block-size: 0;
+  }
+
+  &--align-items-center {
+    align-items: center;
+  }
+
+  &--justify-content-space-between {
+    justify-content: space-between;
+  }
+
+  &--gap-2 {
+    gap: var(--nt-sys-space-2);
+  }
+
+  &--gap-3 {
+    gap: var(--nt-sys-space-3);
+  }
+}

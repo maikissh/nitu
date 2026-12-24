@@ -1,0 +1,33 @@
+.c-panel {
+  --panel-privateState-overflow: auto;
+
+  min-inline-size: 0;
+  min-block-size: 0;
+  overflow: var(--panel-privateState-overflow);
+  padding: var(--nt-sys-space-3);
+  border: var(--nt-sys-border-width-1) solid var(--nt-sys-color-border);
+  border-radius: var(--nt-sys-radius-5);
+  background: var(--nt-sys-color-surface);
+
+  &__title {
+    color: var(--nt-sys-color-text-secondary);
+    font-size: var(--nt-sys-font-size-3);
+    font-weight: var(--nt-sys-font-weight-regular);
+  }
+
+  &--column,
+  &--centered {
+    display: flex;
+    flex-direction: column;
+  }
+
+  &--column {
+    --panel-privateState-overflow: hidden;
+
+    gap: var(--nt-sys-space-2);
+  }
+
+  &--centered {
+    justify-content: safe center;
+  }
+}

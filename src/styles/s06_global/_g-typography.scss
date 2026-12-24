@@ -1,0 +1,15 @@
+.g--truncate {
+  overflow: hidden !important;
+  min-inline-size: 0;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+
+.g--sr-only {
+  position: absolute !important;
+  overflow: hidden !important;
+  inline-size: 1px !important;
+  block-size: 1px !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
+}

@@ -1,0 +1,50 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+button,
+input,
+select,
+textarea {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
+a {
+  color: inherit;
+}
+
+img,
+svg {
+  display: block;
+  max-inline-size: 100%;
+}
+
+body {
+  min-block-size: var(--nt-sys-size-screen);
+  background: var(--nt-sys-color-background);
+}
+
+:focus-visible {
+  outline: var(--nt-sys-border-width-2) solid var(--nt-sys-color-accent);
+  outline-offset: var(--nt-sys-border-width-2);
+}

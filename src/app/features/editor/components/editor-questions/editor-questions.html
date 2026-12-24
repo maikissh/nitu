@@ -1,0 +1,17 @@
+@if (closingName(); as name) {
+  <dialog ntDialog heading="Cerrar pestaña" (closed)="closing.cancel()">
+    <p>{{ name }} tiene cambios sin guardar.</p>
+    <button ntButton ntDialogActions type="button" (click)="closing.cancel()">Cancelar</button>
+    <button ntButton ntDialogActions type="button" (click)="closing.discard()">Descartar</button>
+    <button ntButton ntDialogActions variant="primary" type="button" (click)="closing.save()">Guardar</button>
+  </dialog>
+}
+
+@if (conflictName(); as name) {
+  <dialog ntDialog heading="El archivo ha cambiado" (closed)="saving.cancel()">
+    <p>{{ name }} ha cambiado en el disco desde que se leyó.</p>
+    <button ntButton ntDialogActions type="button" (click)="saving.cancel()">Cancelar</button>
+    <button ntButton ntDialogActions type="button" (click)="saving.loadFromDisk()">Cargar el del disco</button>
+    <button ntButton ntDialogActions variant="primary" type="button" (click)="saving.overwrite()">Sobrescribir</button>
+  </dialog>
+}

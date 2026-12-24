@@ -1,0 +1,84 @@
+@use '../s01_utilities' as u;
+
+.settings-dialog {
+  --settings-dialog-sections-inline-size: var(--nt-sys-size-40);
+  --settings-dialog-background-hover: var(--nt-sys-color-surface-raised);
+  --settings-dialog-background-selected: var(--nt-sys-color-surface-raised);
+  --settings-dialog-marker-color-selected: var(--nt-sys-color-accent);
+  --settings-dialog-color: var(--nt-sys-color-text-secondary);
+  --settings-dialog-color-hover: var(--nt-sys-color-text);
+  --settings-dialog-color-selected: var(--nt-sys-color-text);
+
+  display: grid;
+  flex: 1;
+  grid-template-columns: var(--settings-dialog-sections-inline-size) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: var(--nt-sys-space-3);
+  min-block-size: 0;
+
+  &__sections {
+    display: flex;
+    flex-direction: column;
+    gap: var(--nt-sys-space-1);
+    padding: var(--nt-sys-space-1) var(--nt-sys-space-3) var(--nt-sys-space-1) var(--nt-sys-space-1);
+    border-inline-end: var(--nt-sys-border-width-1) solid var(--nt-sys-color-border);
+  }
+
+  &__section {
+    --settings-dialog-privateState-background: transparent;
+    --settings-dialog-privateState-color: var(--settings-dialog-color);
+    --settings-dialog-privateState-marker-color: transparent;
+
+    @include u.marked-row(var(--settings-dialog-privateState-marker-color), var(--settings-dialog-privateState-background));
+
+    padding: var(--nt-sys-space-2) var(--nt-sys-space-3);
+    color: var(--settings-dialog-privateState-color);
+    text-align: start;
+
+    &:hover {
+      --settings-dialog-privateState-background: var(--settings-dialog-background-hover);
+      --settings-dialog-privateState-color: var(--settings-dialog-color-hover);
+    }
+
+    &--selected {
+      --settings-dialog-privateState-background: var(--settings-dialog-background-selected);
+      --settings-dialog-privateState-color: var(--settings-dialog-color-selected);
+      --settings-dialog-privateState-marker-color: var(--settings-dialog-marker-color-selected);
+
+      font-weight: var(--nt-sys-font-weight-semibold);
+    }
+  }
+
+  &__page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--nt-sys-space-3);
+    min-block-size: 0;
+    overflow: auto;
+    padding: var(--nt-sys-space-1);
+  }
+
+  &__choice {
+    display: flex;
+    flex-direction: column;
+    gap: var(--nt-sys-space-1);
+    border: 0;
+  }
+
+  &__legend {
+    margin-block-end: var(--nt-sys-space-2);
+    font-weight: var(--nt-sys-font-weight-semibold);
+  }
+
+  &__option {
+    display: flex;
+    align-items: center;
+    gap: var(--nt-sys-space-2);
+    padding-block: var(--nt-sys-space-1);
+    cursor: pointer;
+  }
+
+  &__radio {
+    accent-color: var(--nt-sys-color-accent);
+  }
+}

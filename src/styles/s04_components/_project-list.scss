@@ -1,0 +1,104 @@
+@use '../s01_utilities' as u;
+
+.project-list {
+  --project-list-background-hover: var(--nt-sys-color-surface-raised);
+  --project-list-background-selected: var(--nt-sys-color-surface-raised);
+  --project-list-marker-color-selected: var(--nt-sys-color-accent);
+  --project-list-color: var(--nt-sys-color-text);
+  --project-list-color-secondary: var(--nt-sys-color-text-secondary);
+  --project-list-remove-opacity: var(--nt-sys-opacity-0);
+  --project-list-remove-opacity-shown: var(--nt-sys-opacity-10);
+  --project-list-indent: var(--nt-sys-space-10);
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--nt-sys-space-1);
+
+  &__row,
+  &__folder {
+    --project-list-privateState-background: transparent;
+    --project-list-privateState-marker-color: transparent;
+
+    @include u.marked-row(var(--project-list-privateState-marker-color), var(--project-list-privateState-background));
+
+    &:hover {
+      --project-list-privateState-background: var(--project-list-background-hover);
+    }
+  }
+
+  &__row--selected,
+  &__folder--selected {
+    --project-list-privateState-background: var(--project-list-background-selected);
+    --project-list-privateState-marker-color: var(--project-list-marker-color-selected);
+
+    font-weight: var(--nt-sys-font-weight-semibold);
+
+    &:hover {
+      --project-list-privateState-background: var(--project-list-background-selected);
+    }
+  }
+
+  &__row {
+    --project-list-privateState-color: var(--project-list-color);
+    --project-list-privateState-remove-opacity: var(--project-list-remove-opacity);
+
+    display: flex;
+    align-items: center;
+    color: var(--project-list-privateState-color);
+
+    &--missing,
+    &--missing:hover {
+      --project-list-privateState-background: transparent;
+      --project-list-privateState-color: var(--project-list-color-secondary);
+    }
+
+    &:hover,
+    &:has(:focus-visible),
+    &--missing {
+      --project-list-privateState-remove-opacity: var(--project-list-remove-opacity-shown);
+    }
+  }
+
+  &__toggle,
+  &__remove {
+    @include u.icon-button(var(--nt-sys-size-7));
+  }
+
+  &__toggle:disabled {
+    visibility: hidden;
+  }
+
+  &__remove {
+    opacity: var(--project-list-privateState-remove-opacity);
+  }
+
+  &__name {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-inline-size: 0;
+    padding-block: var(--nt-sys-space-1);
+    border-radius: var(--nt-sys-radius-3);
+    text-align: start;
+  }
+
+  &__status {
+    font-size: var(--nt-sys-font-size-2);
+    font-weight: var(--nt-sys-font-weight-regular);
+  }
+
+  &__folder {
+    display: flex;
+    inline-size: 100%;
+    padding-block: var(--nt-sys-space-1);
+    padding-inline: var(--project-list-indent) var(--nt-sys-space-2);
+    text-align: start;
+  }
+
+  &__message {
+    padding-block: var(--nt-sys-space-1);
+    padding-inline: var(--project-list-indent) var(--nt-sys-space-2);
+    font-size: var(--nt-sys-font-size-2);
+    overflow-wrap: anywhere;
+  }
+}

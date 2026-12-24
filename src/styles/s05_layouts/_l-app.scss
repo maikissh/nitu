@@ -1,0 +1,9 @@
+.l-app {
+  display: flex;
+  flex-direction: column;
+  min-block-size: var(--nt-sys-size-screen);
+
+  &__notice {
+    padding: var(--nt-sys-space-4) var(--nt-sys-space-4) 0;
+  }
+}

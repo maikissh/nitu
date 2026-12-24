@@ -1,0 +1,5 @@
+@each $key in (7, 16) {
+  .g--inline-size-#{$key} {
+    inline-size: var(--nt-sys-size-#{$key}) !important;
+  }
+}

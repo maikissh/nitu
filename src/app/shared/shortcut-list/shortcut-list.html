@@ -1,0 +1,8 @@
+<ul class="shortcut-list" aria-label="Atajos de teclado">
+  @for (row of rows; track row.id) {
+    <li class="c-detail-row">
+      <span class="g--color-text-secondary">{{ row.label }}</span>
+      <kbd class="c-key">{{ row.keys }}</kbd>
+    </li>
+  }
+</ul>

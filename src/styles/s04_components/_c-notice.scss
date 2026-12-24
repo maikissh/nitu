@@ -1,0 +1,20 @@
+.c-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--nt-sys-space-3);
+  padding: var(--nt-sys-space-3) var(--nt-sys-space-4);
+  border: var(--nt-sys-border-width-1) solid var(--nt-sys-color-danger);
+  border-radius: var(--nt-sys-radius-4);
+  background: var(--nt-sys-color-surface);
+
+  &__icon {
+    display: flex;
+    margin-block-start: var(--nt-sys-space-1);
+    color: var(--nt-sys-color-danger);
+  }
+
+  &__text {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+}

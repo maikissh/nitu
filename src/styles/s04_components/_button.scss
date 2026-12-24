@@ -1,0 +1,37 @@
+.button {
+  --button-background: var(--nt-sys-color-surface);
+  --button-background-hover: var(--nt-sys-color-surface-raised);
+  --button-background-primary: var(--nt-sys-color-accent);
+  --button-background-primary-hover: color-mix(in srgb, var(--nt-sys-color-accent) var(--nt-sys-tint-17), var(--nt-sys-color-text));
+  --button-border-color: var(--nt-sys-color-border);
+  --button-color: var(--nt-sys-color-text);
+  --button-color-primary: var(--nt-sys-color-on-accent);
+
+  --button-privateState-background: var(--button-background);
+  --button-privateState-background-hover: var(--button-background-hover);
+  --button-privateState-border-color: var(--button-border-color);
+  --button-privateState-color: var(--button-color);
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--nt-sys-space-2);
+  padding: var(--nt-sys-space-2) var(--nt-sys-space-4);
+  border: var(--nt-sys-border-width-1) solid var(--button-privateState-border-color);
+  border-radius: var(--nt-sys-radius-4);
+  background: var(--button-privateState-background);
+  color: var(--button-privateState-color);
+  font-weight: var(--nt-sys-font-weight-medium);
+  transition: background-color var(--nt-sys-duration-1) var(--nt-sys-easing-standard);
+
+  &:hover {
+    --button-privateState-background: var(--button-privateState-background-hover);
+  }
+
+  &--primary {
+    --button-privateState-background: var(--button-background-primary);
+    --button-privateState-background-hover: var(--button-background-primary-hover);
+    --button-privateState-border-color: transparent;
+    --button-privateState-color: var(--button-color-primary);
+  }
+}

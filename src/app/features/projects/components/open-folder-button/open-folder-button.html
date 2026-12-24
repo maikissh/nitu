@@ -1,0 +1,19 @@
+<button ntButton variant="primary" type="button" (click)="open()">
+  <nt-icon name="folder-open" />
+  Abrir carpeta
+</button>
+
+@if (errorMessage(); as message) {
+  <div class="c-notice" role="alert">
+    <span class="c-notice__icon"><nt-icon name="triangle-alert" /></span>
+    <p class="c-notice__text">{{ message }}</p>
+  </div>
+}
+
+@if (folderToConfirm(); as path) {
+  <dialog ntDialog heading="Abrir carpeta" (closed)="close()">
+    <p>Esta carpeta no es un repositorio de git. ¿Abrirla igualmente?</p>
+    <button ntButton ntDialogActions type="button" (click)="close()">Cancelar</button>
+    <button ntButton ntDialogActions variant="primary" type="button" (click)="confirm(path)">Abrir</button>
+  </dialog>
+}

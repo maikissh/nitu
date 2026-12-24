@@ -1,0 +1,31 @@
+@use '../s01_utilities' as u;
+
+:root {
+  @include u.scale-tokens(font-family, u.$font-family);
+  @include u.scale-tokens(font-stretch, u.$font-stretch);
+  @include u.scale-tokens(font-weight, u.$font-weight);
+  @include u.scale-tokens(font-size, u.$font-size);
+  @include u.scale-tokens(line-height, u.$line-height);
+  @include u.scale-tokens(space, u.$space);
+  @include u.scale-tokens(size, u.$size);
+  @include u.scale-tokens(border-width, u.$border-width);
+  @include u.scale-tokens(radius, u.$radius);
+  @include u.scale-tokens(opacity, u.$opacity);
+  @include u.scale-tokens(tint, u.$tint);
+  @include u.scale-tokens(duration, u.$duration);
+  @include u.scale-tokens(duration-kept, u.$duration);
+  @include u.scale-tokens(easing, u.$easing);
+  @include u.scale-tokens(scale, u.$scale);
+  @include u.scale-tokens(layer, u.$layer);
+  @include u.theme-tokens(dark, u.$colors-dark, u.$shadow-dark);
+}
+
+:root[data-theme='light'] {
+  @include u.theme-tokens(light, u.$colors-white, u.$shadow-white);
+}
+
+@media (prefers-color-scheme: light) {
+  :root[data-theme='system'] {
+    @include u.theme-tokens(light, u.$colors-white, u.$shadow-white);
+  }
+}

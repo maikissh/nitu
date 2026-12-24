@@ -1,0 +1,19 @@
+.c-detail-row {
+  --detail-row-padding-block: var(--nt-sys-space-1);
+  --detail-row-padding-block-separated: var(--nt-sys-space-3);
+
+  --detail-row-privateState-padding-block: var(--detail-row-padding-block);
+
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nt-sys-space-4);
+  padding-block: var(--detail-row-privateState-padding-block);
+
+  &--separated {
+    --detail-row-privateState-padding-block: var(--detail-row-padding-block-separated);
+
+    border-block-end: var(--nt-sys-border-width-1) solid var(--nt-sys-color-border);
+  }
+}

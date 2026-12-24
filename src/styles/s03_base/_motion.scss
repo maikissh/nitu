@@ -1,0 +1,7 @@
+@use '../s01_utilities' as u;
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    @include u.reduce-motion;
+  }
+}

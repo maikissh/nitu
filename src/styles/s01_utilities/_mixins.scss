@@ -1,0 +1,72 @@
+@use 'sass:map';
+@use 'sass:meta';
+@use 'sass:list';
+@use 'variables' as v;
+
+@mixin scale-tokens($scale, $values) {
+  @each $key, $value in $values {
+    --nt-sys-#{$scale}-#{$key}: #{$value};
+  }
+}
+
+@function palette-color($color) {
+  @if meta.type-of($color) == list {
+    @return map.get(v.$palette, list.nth($color, 1), list.nth($color, 2));
+  }
+  @return map.get(v.$palette, $color);
+}
+
+@mixin theme-tokens($scheme, $colors, $shadows) {
+  color-scheme: $scheme;
+
+  @each $role, $color in $colors {
+    --nt-sys-color-#{$role}: #{palette-color($color)};
+  }
+
+  @include scale-tokens(shadow, $shadows);
+}
+
+@mixin reduce-motion {
+  @each $key, $value in v.$duration {
+    --nt-sys-duration-#{$key}: 0s;
+  }
+
+  @each $key, $value in v.$scale {
+    --nt-sys-scale-#{$key}: 1;
+  }
+}
+
+@mixin marked-row($marker-color, $background) {
+  border-inline-start: var(--nt-sys-border-width-3) solid #{$marker-color};
+  border-radius: var(--nt-sys-radius-3);
+  background: #{$background};
+}
+
+@mixin inset-outline {
+  outline-offset: calc(-1 * var(--nt-sys-border-width-2));
+}
+
+@mixin icon-button($size) {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: #{$size};
+  block-size: #{$size};
+  border-radius: var(--nt-sys-radius-3);
+}
+
+@mixin virtual-content($count, $row-size) {
+  position: relative;
+  block-size: calc(#{$count} * #{$row-size});
+}
+
+@mixin virtual-row($index, $row-size) {
+  position: absolute;
+  inset-block-start: calc(#{$index} * #{$row-size});
+  inset-inline: 0;
+  display: flex;
+  align-items: center;
+  block-size: #{$row-size};
+  user-select: none;
+}

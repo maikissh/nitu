@@ -1,0 +1,83 @@
+@if (saveFailed()) {
+  <div class="c-notice" role="alert">
+    <span class="c-notice__icon"><nt-icon name="triangle-alert" /></span>
+    <p class="c-notice__text">No se ha podido guardar el cambio.</p>
+  </div>
+}
+
+<ul class="project-list">
+  @for (project of rows(); track project.path) {
+    <li>
+      <div
+        class="project-list__row"
+        [class.project-list__row--selected]="project.selected"
+        [class.project-list__row--missing]="project.missing"
+      >
+        <button
+          class="project-list__toggle"
+          type="button"
+          [disabled]="project.missing"
+          [attr.aria-label]="'Subcarpetas de ' + project.name"
+          [attr.aria-expanded]="project.expanded"
+          (click)="toggle(project.path, !project.expanded)"
+        >
+          <nt-icon [name]="project.expanded ? 'chevron-down' : 'chevron-right'" />
+        </button>
+        <button
+          class="project-list__name"
+          type="button"
+          [title]="project.path"
+          [attr.aria-current]="project.selected ? 'true' : null"
+          (click)="choose(project.path, null)"
+        >
+          <span class="g--truncate">{{ project.name }}</span>
+          @if (project.missing) {
+            <span class="project-list__status">No se encuentra</span>
+          }
+        </button>
+        <button
+          class="project-list__remove"
+          type="button"
+          [attr.aria-label]="'Quitar ' + project.name"
+          title="Quitar de la lista"
+          (click)="requestRemove(project.path)"
+        >
+          <nt-icon name="x" />
+        </button>
+      </div>
+
+      @if (project.folders.length) {
+        <ul [attr.aria-label]="'Subcarpetas de ' + project.name">
+          @for (folder of project.folders; track folder.path) {
+            <li>
+              <button
+                class="project-list__folder"
+                type="button"
+                [class.project-list__folder--selected]="folder.selected"
+                [title]="folder.path"
+                [attr.aria-current]="folder.selected ? 'true' : null"
+                (click)="choose(project.path, folder.path)"
+              >
+                <span class="g--truncate">{{ folder.name }}</span>
+              </button>
+            </li>
+          }
+        </ul>
+      }
+      @if (project.empty) {
+        <p class="project-list__message g--color-text-secondary">Sin subcarpetas</p>
+      }
+      @if (project.failure) {
+        <p class="project-list__message g--color-text-secondary" role="alert">{{ project.failure }}</p>
+      }
+    </li>
+  }
+</ul>
+
+@if (projectToRemoveName(); as name) {
+  <dialog ntDialog heading="Quitar proyecto" (closed)="closeRemove()">
+    <p>{{ name }} tiene textos sin guardar. Si lo quitas, se pierden.</p>
+    <button ntButton ntDialogActions type="button" (click)="closeRemove()">Cancelar</button>
+    <button ntButton ntDialogActions variant="primary" type="button" (click)="confirmRemove()">Quitar y descartar</button>
+  </dialog>
+}

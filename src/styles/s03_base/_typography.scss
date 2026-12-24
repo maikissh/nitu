@@ -1,0 +1,31 @@
+@font-face {
+  font-family: Geist;
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: block;
+  src: url('/fonts/geist-variable.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url('/fonts/jetbrains-mono-regular.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Liberation Mono';
+  font-style: normal;
+  font-weight: 600;
+  font-display: block;
+  src: url('/fonts/liberation-mono-bold.woff2') format('woff2');
+}
+
+body {
+  color: var(--nt-sys-color-text);
+  font-family: var(--nt-sys-font-family-body);
+  font-size: var(--nt-sys-font-size-3);
+  font-weight: var(--nt-sys-font-weight-regular);
+  line-height: var(--nt-sys-line-height-5);
+}
