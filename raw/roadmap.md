@@ -51,7 +51,7 @@ Estilo: cada apartado es un bloque propio (rectángulo redondeado, separado de l
 
 ## Fases
 
-Cada fase se prueba en Linux y en Windows antes de pasar a la siguiente.
+Cada fase se hace y se prueba en Linux. Windows se adapta y se prueba después de la fase 4.
 
 ### 0. Prueba rápida
 - [x] En Tauri, una terminal con Claude y un editor con un archivo grande.
@@ -90,6 +90,8 @@ Cada fase se prueba en Linux y en Windows antes de pasar a la siguiente.
 - [ ] Enviar un error al agente.
 
 **Aquí ya debería servir para el día a día.**
+
+- [ ] Adaptar a Windows lo hecho en las fases 1 a 4 y probarlo.
 
 ### 5. Issues de GitHub
 Solo crear, empezar y terminar. Nitu no hace commits, merges ni push al hacerlo.

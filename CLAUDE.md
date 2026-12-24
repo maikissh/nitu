@@ -53,7 +53,7 @@ Skills:
 2. **Una fase cada vez.** No se pasa a la siguiente sin que la persona la haya revisado y probado.
 3. **Todo el estilo va en `src/styles/`.** En `src/app/` no hay estilos. Colores, medidas y letras salen de tokens.
 4. **La parte en Rust es la mínima:** terminales, git, archivos y servidores de lenguaje.
-5. **Tiene que funcionar en Linux y en Windows:** rutas, terminales y atajos.
+5. **Se desarrolla primero para Linux,** sin dar por hecho el sistema (rutas, terminales y atajos), para añadir Windows después.
 6. **Se trabaja siempre en `develop`.** A `main` solo se pasa cuando la persona lo pida.
 7. **Commits y push solo cuando se pidan**, con el flujo de `schema/git/git.md`.
 8. **La persona es la única autora de los commits.** Nunca se añade `Co-Authored-By` ni ninguna otra mención al agente, ni en commits ni en PR.
