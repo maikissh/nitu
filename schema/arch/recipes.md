@@ -61,10 +61,8 @@ export function addProject(data: AppData, path: string): AppData | null {
 
 ## Receta: una llamada a Rust
 
-Propuesta, por confirmar tras la fase 0.
-
 1. El comando de Rust hace solo lo que no se puede hacer en Angular: terminales, git, archivos y servidores de lenguaje.
-2. En Angular, `invoke` solo se usa en `data/<dominio>/`. Los componentes no lo llaman.
+2. En Angular, `invoke` solo se usa en `data/<dominio>/` y en `data/storage/`. Los componentes no lo llaman.
 3. Los errores se devuelven y se muestran; no se ignoran.
 4. Las rutas se prueban en Linux y en Windows.
 
@@ -123,11 +121,11 @@ Pásala al acabar cada tarea. Se ejecuta desde la raíz del proyecto, en Linux o
 Antes, define estas variables con los valores del proyecto:
 
 ```bash
-DOMINIOS='projects|issues|settings'
-ALMACEN='<paquete-de-almacenamiento>'
+DOMINIOS='projects|files|search|settings'
 ```
 
-`DOMINIOS` son las carpetas de dominio de `data/`, y `ALMACEN`, el paquete de almacenamiento.
+`DOMINIOS` son las carpetas de dominio de `data/`. `ALMACEN` no aplica: no hay paquete de almacenamiento, los datos los
+escribe Rust.
 
 ### Revisión de páginas y carpetas
 
@@ -210,12 +208,10 @@ grep -rnE "'\.\./[a-z]" src/app/features --include='*.ts' | grep -E '^[^:]*/page
 grep -rnE "'\.[^']*/components/" src/app/features --include='*.ts' | grep -E '^[^:]*/logic/'
 ```
 
-Angular dentro de `data/`, y el almacenamiento en cualquier sitio. Las dos descartan `data-store.ts`, y la segunda,
-todos los tests:
+Angular dentro de `data/`. Descarta `data-store.ts`:
 
 ```bash
 grep -rn "'@angular/" src/app/data --include='*.ts' | grep -v '^src/app/data/data-store\.'
-grep -rn "'$ALMACEN'" src --include='*.ts' --exclude='*.spec.ts' | grep -v '^src/app/data/data-store\.ts:'
 ```
 
 ### Revisión a ojo

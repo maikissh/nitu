@@ -11,13 +11,25 @@ Las tecnologías de Nitu y su estado. Es el único sitio donde se detallan: el r
 | `@tauri-apps/api` | 2.13.0 | Llamar a Rust desde la interfaz | Decidido (Tauri 2) |
 | Angular (`@angular/core`) | 22.3.4 | Interfaz, con componentes standalone | Decidido (Angular 22) |
 | SASS | 1.108.2 (la que trae `@angular/build`) | Estilos | Decidido |
-| Vitest | Sin fijar | Tests (`ng test`) | Decidido |
+| `@angular/router` | 22.3.4 | Pantalla de inicio y espacio de trabajo | Decidido |
+| `@angular/build`, `@angular/cli` | 22.3.2 | Compilar y `ng test` | Decidido |
+| TypeScript (`typescript`) | 6.0.3 (`~6.0`: Angular pide `>=6.0 <6.1`) | Lenguaje de la interfaz | Decidido |
+| Vitest (`vitest`) | 5.1.2 | Tests (`ng test`) | Decidido |
+| `jsdom` | 31.3.0 | DOM de los tests | Decidido |
 | xterm.js (`@xterm/xterm`) | 6.0.0 | Terminal en la interfaz | Decidido |
 | `@xterm/addon-fit` | 0.11.0 | Ajustar la terminal a su espacio | Decidido |
 | `@xterm/addon-webgl` | 0.19.0 | Dibujar la terminal con WebGL | Decidido |
-| CodeMirror 6 (`codemirror`) | 6.0.2 | Editor de código, con el lenguaje de TypeScript | Decidido |
+| CodeMirror 6: `@codemirror/state`, `view`, `language` | 6.7.6, 6.44.5, 6.13.1 | Módulos base del editor | Decidido |
+| `@codemirror/commands`, `search` | 6.11.2, 6.7.3 | Teclas del editor y buscar en el archivo | Decidido |
+| `@lezer/highlight` | 1.2.5 | Colores del código | Decidido |
+| `@codemirror/lang-javascript`, `lang-html`, `lang-angular` | 6.2.5, 6.4.12, 0.1.4 | TypeScript, JavaScript y HTML con Angular | Decidido |
+| `@codemirror/lang-css`, `lang-sass`, `lang-java` | 6.3.1, 6.0.2, 6.0.3 | CSS, SCSS y Java | Decidido |
+| `@codemirror/lang-json`, `lang-markdown`, `lang-xml`, `lang-yaml` | 6.0.2, 6.5.3, 6.1.0, 6.1.4 | JSON, Markdown, XML y YAML | Decidido |
+| `tauri-plugin-dialog` y `@tauri-apps/plugin-dialog` | 2.9.0 | Elegir carpeta | Decidido |
+| `ignore` (Rust) | 0.4.35 | Recorrer el proyecto respetando `.gitignore` | Decidido |
+| `serde`, `serde_json` (Rust) | 1.0.230, 1.0.157 | Leer y escribir JSON | Decidido |
 | `portable-pty` | 0.9.0 | Terminales en Linux y Windows, desde Rust | Decidido |
 
-Requisitos para compilar: Rust 1.92 o posterior (Tauri) y Node `^22.22.3`, `^24.15.0` o `>=26` (Angular).
+Requisitos para compilar: Rust 1.94 o posterior (Tauri) y Node `^22.22.3`, `^24.15.0` o `>=26` (Angular).
 
-Las versiones son las consultadas el 23/12/2026. Tauri 3 está en alfa y no se usa.
+Las versiones son las consultadas el 23/12/2026 y el 24/12/2026. Tauri 3 está en alfa y no se usa.
