@@ -3,7 +3,6 @@
 Las tecnologías de Nitu y su estado. Es el único sitio donde se detallan: el resto enlaza aquí.
 
 - **Decidido:** es la base de Nitu.
-- **En prueba:** se confirma o se cambia al cerrar la fase 0.
 
 | Tecnología | Versión | Para qué se usa | Estado |
 | --- | --- | --- | --- |
@@ -13,11 +12,11 @@ Las tecnologías de Nitu y su estado. Es el único sitio donde se detallan: el r
 | Angular (`@angular/core`) | 22.3.4 | Interfaz, con componentes standalone | Decidido (Angular 22) |
 | SASS | 1.108.2 (la que trae `@angular/build`) | Estilos | Decidido |
 | Vitest | Sin fijar | Tests (`ng test`) | Decidido |
-| xterm.js (`@xterm/xterm`) | 6.0.0 | Terminal en la interfaz | En prueba |
-| `@xterm/addon-fit` | 0.11.0 | Ajustar la terminal a su espacio | En prueba |
-| `@xterm/addon-webgl` | 0.19.0 | Dibujar la terminal con WebGL | En prueba |
-| CodeMirror 6 (`codemirror`) | 6.0.2 | Editor de código, con el lenguaje de TypeScript | En prueba |
-| `portable-pty` | 0.9.0 | Terminales en Linux y Windows, desde Rust | En prueba |
+| xterm.js (`@xterm/xterm`) | 6.0.0 | Terminal en la interfaz | Decidido |
+| `@xterm/addon-fit` | 0.11.0 | Ajustar la terminal a su espacio | Decidido |
+| `@xterm/addon-webgl` | 0.19.0 | Dibujar la terminal con WebGL | Decidido |
+| CodeMirror 6 (`codemirror`) | 6.0.2 | Editor de código, con el lenguaje de TypeScript | Decidido |
+| `portable-pty` | 0.9.0 | Terminales en Linux y Windows, desde Rust | Decidido |
 
 Requisitos para compilar: Rust 1.92 o posterior (Tauri) y Node `^22.22.3`, `^24.15.0` o `>=26` (Angular).
 
