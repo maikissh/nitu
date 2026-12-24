@@ -1,6 +1,6 @@
-# Linux: instalar, arrancar y compilar el prototipo
+# Linux: preparar el equipo
 
-> **Qué se ha comprobado** (23/12/2026, CachyOS, base Arch): las comprobaciones, `npm install`, `npm run tauri dev` y la compilación (los dos últimos, en pantalla virtual) y que los paquetes de Arch existen. No se ha instalado ningún paquete desde cero. **Debian/Ubuntu y Fedora no se han probado:** sus paquetes son los de la [documentación de Tauri](https://v2.tauri.app/start/prerequisites/).
+> Comprobado el 23/12/2026 en CachyOS (base Arch) compilando el prototipo, sin instalar paquetes desde cero. **Debian/Ubuntu y Fedora no se han probado:** sus paquetes son los de la [documentación de Tauri](https://v2.tauri.app/start/prerequisites/).
 
 ## 1. Instalar
 
@@ -97,38 +97,12 @@ El repositorio es privado: necesitas una cuenta de GitHub con acceso y una clave
 
 ```sh
 git clone -b develop git@github.com:ilymaiki/nitu.git
-cd nitu/prototype
+cd nitu
 ```
 
-Si no existe la carpeta `prototype`, todavía no se ha subido a `develop` (hace falta commit y push). Cuando esté, `git pull`.
+## 4. Arrancar y compilar
 
-## 4. Arrancar
-
-Dentro de `nitu/prototype`:
-
-```sh
-npm install
-npm run tauri dev
-```
-
-- `npm install` solo hace falta la primera vez y cuando cambien las dependencias.
-- La primera compilación necesita internet y puede tardar varios minutos.
-- Se abre la ventana «Nitu · Prototipo». Para parar, ciérrala o pulsa `Ctrl + C`.
-- npm 12 avisa de que bloquea scripts de instalación (`esbuild`, `lmdb`, `msgpackr-extract`…). Compila igual: no hace falta aprobarlos.
-
-## 5. Generar el ejecutable
-
-```sh
-npm run tauri build -- --no-bundle
-```
-
-El ejecutable queda en `nitu/prototype/src-tauri/target/release/nitu-prototype`. Se arranca desde una terminal:
-
-```sh
-./src-tauri/target/release/nitu-prototype
-```
-
-No genera instalador. Las pruebas están en [`prototype/Pruebas.md`](../prototype/Pruebas.md).
+Todavía no hay app que arrancar: llega con la fase 1, y entonces se añaden aquí los comandos.
 
 ## Problemas frecuentes
 
@@ -139,20 +113,20 @@ Síntomas: ventana en blanco, parpadeos, cierre al redimensionar, `Gdk-Message: 
 Prueba estas variables **de una en una y en este orden** (las primeras conservan la aceleración). Las órdenes sirven en bash, zsh y fish:
 
 ```sh
-env __NV_DISABLE_EXPLICIT_SYNC=1 ./src-tauri/target/release/nitu-prototype
+env __NV_DISABLE_EXPLICIT_SYNC=1 <ejecutable de Nitu>
 ```
 
 ```sh
-env WEBKIT_DISABLE_DMABUF_RENDERER=1 ./src-tauri/target/release/nitu-prototype
+env WEBKIT_DISABLE_DMABUF_RENDERER=1 <ejecutable de Nitu>
 ```
 
 ```sh
-env WEBKIT_DISABLE_COMPOSITING_MODE=1 ./src-tauri/target/release/nitu-prototype
+env WEBKIT_DISABLE_COMPOSITING_MODE=1 <ejecutable de Nitu>
 ```
 
-Para el modo desarrollo, cambia el final por `npm run tauri dev`. Con controladores NVIDIA anteriores a la 545 puede hacer falta el parámetro del kernel `nvidia_drm.modeset=1`.
+Con controladores NVIDIA anteriores a la 545 puede hacer falta el parámetro del kernel `nvidia_drm.modeset=1`.
 
-Si va lento sin dar error, desmarca la casilla «WebGL» y compara. **Apunta en la hoja de pruebas qué variable has usado.** Más detalles: [Linux Graphics Issues](https://v2.tauri.app/develop/debug/linux-graphics/).
+Más detalles: [Linux Graphics Issues](https://v2.tauri.app/develop/debug/linux-graphics/).
 
 ### Otros
 
@@ -160,6 +134,3 @@ Si va lento sin dar error, desmarca la casilla «WebGL» y compara. **Apunta en 
 | --- | --- |
 | La compilación no encuentra `webkit2gtk-4.1` u otra biblioteca | Repite el paso 1.1. |
 | `requires rustc 1.92` | `rustup update` |
-| La app no encuentra «claude» en el PATH | Arráncala desde una terminal. Desde un lanzador de escritorio, el PATH puede no incluir `~/.local/bin`. |
-| `Port 1420 is already in use` | Hay otro `tauri dev` abierto. Mira cuál es: `ss -ltnp \| grep 1420` |
-| La memoria se dispara | `pkill nitu-prototype` y apunta qué estabas haciendo. |

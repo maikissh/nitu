@@ -1,8 +1,8 @@
-# Windows: instalar, arrancar y compilar el prototipo
+# Windows: preparar el equipo
 
-> **Nada de esta guía se ha comprobado en Windows.** Sale de la documentación de [Tauri](https://v2.tauri.app/start/prerequisites/) y de [Claude Code](https://code.claude.com/docs/en/setup). El proyecto solo se ha compilado en Linux. Apunta lo que falle o sea distinto.
+> El prototipo se compiló en Windows 11 el 24/12/2026. La app se desarrolla primero en Linux y se adapta a Windows después de la fase 4.
 
-Pensada para Windows 10 u 11 de 64 bits. Todos los comandos son para **PowerShell** (menú Inicio → «PowerShell»).
+Para Windows 10 u 11 de 64 bits. Todos los comandos son para **PowerShell** (menú Inicio → «PowerShell»).
 
 ## 1. Instalar
 
@@ -86,48 +86,14 @@ El repositorio es privado: necesitas entrar con una cuenta de GitHub que tenga a
 ```powershell
 cd $HOME
 git clone -b develop https://github.com/ilymaiki/nitu.git
-cd nitu\prototype
+cd nitu
 ```
 
 Si ya usas una clave SSH con GitHub: `git clone -b develop git@github.com:ilymaiki/nitu.git`.
 
-Si no existe la carpeta `prototype`, todavía no se ha subido a `develop` desde el equipo Linux (hace falta commit y push). Cuando esté, `git pull`.
+## 4. Arrancar y compilar
 
-## 4. Arrancar
-
-Dentro de `nitu\prototype`:
-
-```powershell
-npm install
-npm run tauri dev
-```
-
-- `npm install` solo hace falta la primera vez y cuando cambien las dependencias.
-- La primera compilación descarga y compila las bibliotecas de Rust: necesita internet y puede tardar varios minutos.
-- Se abre la ventana «Nitu · Prototipo». Para parar, ciérrala o pulsa `Ctrl + C` en PowerShell.
-- `npm install` puede avisar de que ha bloqueado scripts de instalación (`esbuild`, `lmdb`, `msgpackr-extract`…). En Linux compila igual; no los apruebes salvo que algo falle.
-
-## 5. Generar el ejecutable
-
-```powershell
-npx tauri build --no-bundle
-```
-
-El ejecutable queda en:
-
-```text
-nitu\prototype\src-tauri\target\release\nitu-prototype.exe
-```
-
-Se arranca con:
-
-```powershell
-.\src-tauri\target\release\nitu-prototype.exe
-```
-
-No genera instalador. Después, pasa las pruebas de [`prototype/Pruebas.md`](../prototype/Pruebas.md) con este ejecutable.
-
-Para traer correcciones: `git pull`, `npm install` y `npx tauri build --no-bundle`.
+Todavía no hay app que arrancar: llega con la fase 1, y entonces se añaden aquí los comandos.
 
 ## Problemas frecuentes
 
@@ -139,9 +105,4 @@ Para traer correcciones: `git pull`, `npm install` y `npx tauri build --no-bundl
 | Errores de Rust sobre `gnu` o `dlltool` | `rustup default stable-msvc` |
 | `requires rustc 1.92` | `rustup update` |
 | `claude` no se reconoce | Añade `%USERPROFILE%\.local\bin` a la variable `Path` del usuario y abre otro PowerShell. |
-| La app dice que no encuentra «claude» en el PATH | Arráncala desde un PowerShell nuevo en el que `claude --version` funcione. Se busca `claude.exe` o `claude.cmd`. |
-| `Port 1420 is already in use` | Hay otro `tauri dev` abierto. Mira cuál es: `Get-NetTCPConnection -LocalPort 1420 \| Select-Object OwningProcess` |
-| `Access is denied (os error 5)` al compilar | La app sigue abierta: ciérrala. Si no, puede ser el antivirus bloqueando `target`. |
-| Ventana en blanco | Comprueba WebView2 (paso 2). |
 
-Si el error no está aquí, copia la salida completa de PowerShell (desde el primer `error`).
