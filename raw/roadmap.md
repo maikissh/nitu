@@ -54,10 +54,10 @@ Estilo: cada apartado es un bloque propio (rectángulo redondeado, separado de l
 Cada fase se prueba en Linux y en Windows antes de pasar a la siguiente.
 
 ### 0. Prueba rápida
-- [ ] En Tauri, una terminal con Claude y un editor con un archivo grande.
-- [ ] Probarlo en Linux y en Windows: que vaya fluido, y copiar, pegar y escribir bien.
-- [ ] Comprobar si se puede saber cuándo un agente ha terminado o está esperando.
-- [ ] Comprobar si se puede pasar de CLI a chat sin perder la conversación.
+- [x] En Tauri, una terminal con Claude y un editor con un archivo grande.
+- [x] Probarlo en Linux y en Windows: que vaya fluido, y copiar, pegar y escribir bien.
+- [x] Comprobar si se puede saber cuándo un agente ha terminado o está esperando.
+- [x] Comprobar si se puede pasar de CLI a chat sin perder la conversación.
 
 ### 1. Archivos y editor
 - [ ] Pantalla de inicio sin proyectos: logo, lema, botón "Abrir carpeta" y los atajos principales.
@@ -74,7 +74,7 @@ Cada fase se prueba en Linux y en Windows antes de pasar a la siguiente.
 - [ ] Al cerrar la pestaña de un agente (`Ctrl + W`), preguntar antes.
 - [ ] Dividir la pantalla para verlas a la vez.
 - [ ] Los enlaces se abren en el navegador predeterminado.
-- [ ] Lanzar Claude, Codex y OpenCode.
+- [ ] Lanzar Claude, Codex, OpenCode y entre 5 y 10 agentes más (por elegir). De estos últimos, solo abrirlos en una terminal; los avisos, retomar la conversación y el chat son para Claude, Codex y OpenCode.
 - [ ] Copiar y pegar bien.
 - [ ] Al reabrir, las terminales vuelven a su sitio (retomando la conversación del agente cuando se pueda).
 - [ ] Aviso de que un agente ha terminado o está esperando: sonido, icono y notificación del sistema.
