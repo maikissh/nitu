@@ -12,38 +12,38 @@ Antes de empezar:
 
 | Dato | Linux | Windows |
 | --- | --- | --- |
-| Sistema y versión | CachyOS (base Arch), núcleo 7.3.9 | |
+| Sistema y versión | CachyOS (base Arch), núcleo 7.3.9 | Windows 11 Pro, 10.0.26300 |
 | Escritorio (Wayland o X11) y gráfica | KDE Plasma 6.8.4 en Wayland, Intel + RTX 3050. «Virtual» = pantalla virtual X11 (Xvfb), sin GPU | — |
-| `claude --version` | 2.1.357 | |
-| Commit (`git rev-parse --short HEAD`) | `fb19499` más los cambios sin commit (`prototype/` aún no está en git) | |
+| `claude --version` | 2.1.357 | 2.1.358 |
+| Commit (`git rev-parse --short HEAD`) | `fb19499` más los cambios sin commit (`prototype/` aún no está en git) | `3c97009`; primera tanda con `tauri dev`, después con el ejecutable |
 | Variables gráficas usadas | Ninguna. En virtual, `GDK_BACKEND=x11` | — |
 
 ## Resultados
 
 | Nº | Prueba | Linux | Windows |
 | --- | --- | --- | --- |
-| 1 | Shell y carpeta de trabajo | OK (virtual, fish, carpeta personal temporal) | |
-| 2 | Pantalla completa y cambio de tamaño | OK (virtual, `vim` y `less` a varios tamaños; sin gestor de ventanas, maximizar no se ha probado) | |
-| 3 | Tildes, `ñ` y emojis | Pegar emojis OK (Wayland, persona) en terminal, editor y Claude; una primera copia no se pegó en la terminal, sin causa conocida. **Falla** (virtual): un emoji tecleado repite texto en la terminal y en Claude | |
-| 4 | Copiar y pegar | OK (Wayland, persona), dentro y fuera de la app | |
-| 5 | Pegar varias líneas | OK (virtual, en fish y en Claude) | |
-| 6 | Seleccionar con el ratón capturado | OK (virtual, en `vim`) | |
-| 7 | No quedan procesos al cerrar | OK (virtual, al pulsar «Shell» y al cerrar la ventana) | |
-| 8 | Interruptor de WebGL | Pendiente de la persona (GPU). En virtual, OK: apagado y activo, el texto se ve bien | |
-| 9 | Abrir el archivo grande | OK (virtual: se abre coloreado y por debajo de 1 s). Cifras, abajo | |
-| 10 | Recorrer el archivo | OK (Wayland, persona): se ve fluido | |
-| 11 | Escribir mientras salen 100.000 líneas | OK (Wayland, persona): se ve fluido | |
-| 12 | Escribir tras bajar con la rueda (memoria) | OK (Wayland, persona): no se congela. En virtual, tras «Recorrer archivo» el cursor cambia de sitio | |
-| 13 | Claude: turno normal | OK (virtual), también «Cerrado» con `/exit` | |
-| 14 | Claude: permiso | OK (virtual): al conceder, «Terminado»; al denegar, «Terminado» (evento `Interrupt`). Salen líneas `OSC 7501` | |
-| 15 | Claude: pregunta con opciones | OK (virtual) | |
-| 16 | Claude: interrupción con `Esc` | OK (virtual), con `Esc` y con `Ctrl + C` | |
-| 17 | Claude: tus hooks siguen funcionando | OK (virtual, con el hook de la carpeta de pruebas; los hooks personales no se han mirado aparte) | |
-| 18 | Claude: pegar una imagen | OK (Wayland, persona): la imagen se pega y Claude la interpreta | |
-| 19 | CLI → chat → CLI | OK (virtual): recuerda las dos palabras, mismo id, un solo proceso en cada paso | |
-| 20 | Chat: permiso denegado | OK (virtual); el aviso no reaparece al volver a entrar | |
-| 21 | Cambio a chat desactivado cuando toca | OK (virtual). Tras `/resume` no se ha probado; tras `/clear`, sí | |
-| 22 | Cerrar la app con Claude o el chat abiertos | OK (virtual, cerrando la ventana): sin procesos ni carpetas temporales | |
+| 1 | Shell y carpeta de trabajo | OK (virtual, fish, carpeta personal temporal) | OK (PowerShell); la ruta inexistente y la vacía, sin confirmar |
+| 2 | Pantalla completa y cambio de tamaño | OK (virtual, `vim` y `less` a varios tamaños; sin gestor de ventanas, maximizar no se ha probado) | OK: la ventana se reescala bien |
+| 3 | Tildes, `ñ` y emojis | Pegar emojis OK (Wayland, persona) en terminal, editor y Claude; una primera copia no se pegó en la terminal, sin causa conocida. **Falla** (virtual): un emoji tecleado repite texto en la terminal y en Claude | **Falla**: en PowerShell los emojis se ven superpuestos. Tildes y `ñ`, bien; Claude, bien. La persona lo deja para la app final |
+| 4 | Copiar y pegar | OK (Wayland, persona), dentro y fuera de la app | OK |
+| 5 | Pegar varias líneas | OK (virtual, en fish y en Claude) | OK |
+| 6 | Seleccionar con el ratón capturado | OK (virtual, en `vim`) | No probado |
+| 7 | No quedan procesos al cerrar | OK (virtual, al pulsar «Shell» y al cerrar la ventana) | OK (ejecutable): al cerrar no queda `ping`; pulsando «Shell», sin confirmar |
+| 8 | Interruptor de WebGL | Pendiente de la persona (GPU). En virtual, OK: apagado y activo, el texto se ve bien | OK: sin WebGL las letras se ven algo más largas, sin molestar |
+| 9 | Abrir el archivo grande | OK (virtual: se abre coloreado y por debajo de 1 s). Cifras, abajo | OK |
+| 10 | Recorrer el archivo | OK (Wayland, persona): se ve fluido | OK |
+| 11 | Escribir mientras salen 100.000 líneas | OK (Wayland, persona): se ve fluido | OK |
+| 12 | Escribir tras bajar con la rueda (memoria) | OK (Wayland, persona): no se congela. En virtual, tras «Recorrer archivo» el cursor cambia de sitio | OK |
+| 13 | Claude: turno normal | OK (virtual), también «Cerrado» con `/exit` | OK |
+| 14 | Claude: permiso | OK (virtual): al conceder, «Terminado»; al denegar, «Terminado» (evento `Interrupt`). Salen líneas `OSC 7501` | **Falla en parte** (ejecutable): pide permiso y, al conceder, acaba en «Terminado». Solo llega `OSC 7501;?`, ningún `state=`: según el código, sigue «Esperando» hasta que acaba la herramienta. Denegar, sin probar |
+| 15 | Claude: pregunta con opciones | OK (virtual) | OK en parte: al cerrar la pregunta, Claude la da por interrumpida; el estado de la barra y elegir una opción, sin confirmar |
+| 16 | Claude: interrupción con `Esc` | OK (virtual), con `Esc` y con `Ctrl + C` | No probado |
+| 17 | Claude: tus hooks siguen funcionando | OK (virtual, con el hook de la carpeta de pruebas; los hooks personales no se han mirado aparte) | No probado |
+| 18 | Claude: pegar una imagen | OK (Wayland, persona): la imagen se pega y Claude la interpreta | OK con `Alt + V` (no con `Ctrl + V`): sale «Pasting...» antes de pegarse |
+| 19 | CLI → chat → CLI | OK (virtual): recuerda las dos palabras, mismo id, un solo proceso en cada paso | OK: recuerda la palabra; al pasar a chat, mismo id y la CLI se cierra (código 129). La vuelta a la CLI, sin registro |
+| 20 | Chat: permiso denegado | OK (virtual); el aviso no reaparece al volver a entrar | Sin confirmar |
+| 21 | Cambio a chat desactivado cuando toca | OK (virtual). Tras `/resume` no se ha probado; tras `/clear`, sí | Sin confirmar |
+| 22 | Cerrar la app con Claude o el chat abiertos | OK (virtual, cerrando la ventana): sin procesos ni carpetas temporales | OK con Claude (ejecutable): sin procesos de la sesión ni carpetas temporales; con el chat, sin confirmar |
 
 ### Fallos en Linux
 
@@ -289,13 +289,13 @@ Lo que decide es tu impresión; las cifras la apoyan.
 
 | Pregunta de la fase 0 | Linux | Windows |
 | --- | --- | --- |
-| ¿Van fluidos la terminal y el editor? | Sí, como en Orca | |
-| ¿Se copia, se pega y se escribe bien? | Sí; un emoji no se pegó una vez en la terminal | |
-| ¿Se sabe cuándo Claude ha terminado o está esperando? | Claude va bien | |
-| ¿Se pasa de CLI a chat sin perder la conversación? | Cambia a chat, pero el chat no gusta: se quiere el de Claude Code | |
+| ¿Van fluidos la terminal y el editor? | Sí, como en Orca | Sí |
+| ¿Se copia, se pega y se escribe bien? | Sí; un emoji no se pegó una vez en la terminal | Sí; los emojis se ven superpuestos y las imágenes se pegan con `Alt + V` |
+| ¿Se sabe cuándo Claude ha terminado o está esperando? | Claude va bien | Sí se nota cuándo trabaja y cuándo termina; la espera de un permiso, sin confirmar |
+| ¿Se pasa de CLI a chat sin perder la conversación? | Cambia a chat, pero el chat no gusta: se quiere el de Claude Code | Sí, recuerda la conversación |
 
 ## Sin probar en ningún sitio
 
-- Windows entero, compilación incluida.
+- Windows: las cifras, y las pruebas marcadas arriba como no probadas o sin confirmar.
 - Wayland real con teclado físico y teclas muertas.
 - En Wayland real: copiar y pegar, pegar una imagen y seleccionar con `Shift` + arrastrar.
