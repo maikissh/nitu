@@ -138,3 +138,4 @@ Usa `gh`, la herramienta oficial de GitHub, con la sesión de cada persona.
 - Si la carpeta no es un repo de git, ofrecer convertirla en uno.
 - Ver solo los errores nuevos que ha metido un agente.
 - Worktrees: ahora no hacen falta.
+- Más opciones en Ajustes: tamaño de letra del editor, ajuste de línea, reducir animaciones y tamaño de tabulación.
