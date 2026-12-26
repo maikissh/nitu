@@ -51,7 +51,7 @@
   </div>
 }
 @if (!rendered()) {
-  <nt-code-editor />
+  <nt-code-editor [project]="project()" [path]="path()" />
 } @else if (renderedDocument(); as document) {
   @if (kind() === 'markdown') {
     @defer (on immediate) {

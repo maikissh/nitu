@@ -4,6 +4,7 @@ import {
   computed,
   effect,
   inject,
+  input,
   signal,
   untracked,
 } from '@angular/core';
@@ -12,7 +13,6 @@ import { DataStore } from '../../../../data/data-store';
 import { Button } from '../../../../shared/button/button';
 import { Icon } from '../../../../shared/icon/icon';
 import { EditorDocument, EditorDocuments } from '../../logic/editor-documents';
-import { EDITOR_PANEL_ID, editorTabId } from '../../logic/editor-panel-ids';
 import { EditorReveal } from '../../logic/editor-reveal';
 import { EditorViews } from '../../logic/editor-views';
 import { viewKindOf } from '../../logic/view-kind';
@@ -30,7 +30,7 @@ const COPIED_MS = 1500;
   host: {
     class: 'l-flex l-flex--column l-flex--fill',
     role: 'tabpanel',
-    '[id]': 'panelId',
+    '[id]': 'panelId()',
     '[attr.aria-labelledby]': 'labelledBy()',
   },
 })
@@ -40,17 +40,17 @@ export class EditorView {
   private readonly views = inject(EditorViews);
   private readonly reveal = inject(EditorReveal);
 
+  readonly project = input.required<string>();
+  readonly path = input.required<string>();
+  readonly panelId = input.required<string>();
+  readonly labelledBy = input.required<string | null>();
+
   protected readonly current = signal<EditorDocument | null>(null);
   protected readonly reloads = signal(0);
   protected readonly copied = signal<string | null>(null);
   protected readonly unsaved = computed(() => {
     const document = this.current();
     return !!document && this.store.hasDraft(document.project, document.path);
-  });
-  protected readonly panelId = EDITOR_PANEL_ID;
-  protected readonly labelledBy = computed(() => {
-    const project = this.store.activeProject();
-    return project?.activeTab ? editorTabId(project.tabs.indexOf(project.activeTab)) : null;
   });
   protected readonly kind = computed(() => {
     const document = this.current();
@@ -66,16 +66,10 @@ export class EditorView {
   });
 
   constructor() {
-    const target = computed(() => {
-      const project = this.store.activeProject();
-      return project?.activeTab ? JSON.stringify([project.path, project.activeTab]) : null;
-    });
+    const shown = computed(() => JSON.stringify([this.project(), this.path()]));
     effect(() => {
-      const key = target();
-      untracked(() => {
-        const [project, path] = key === null ? [] : (JSON.parse(key) as [string, string]);
-        this.current.set(key === null ? null : this.documents.open(project!, path!));
-      });
+      const [project, path] = JSON.parse(shown()) as [string, string];
+      untracked(() => this.current.set(this.documents.open(project, path)));
     });
     effect(() => {
       const request = this.reveal.target();

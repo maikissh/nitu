@@ -1,4 +1,11 @@
-import { SHORTCUTS, formatShortcut, systemFor, shortcutFor } from './shortcuts';
+import {
+  SHORTCUTS,
+  belongsToTerminal,
+  formatShortcut,
+  isKeptInTerminal,
+  shortcutFor,
+  systemFor,
+} from './shortcuts';
 
 describe('systemFor', () => {
   it('recognizes Windows and treats the rest as Linux', () => {
@@ -12,23 +19,29 @@ describe('formatShortcut', () => {
   it('writes the keys of each system', () => {
     expect(SHORTCUTS.map((shortcut) => formatShortcut(shortcut, 'linux'))).toEqual([
       'Ctrl + P',
-      'Ctrl + Shift + F',
+      'Ctrl + F',
       'Ctrl + S',
+      'Ctrl + T',
       'Ctrl + W',
-      'Alt + número',
+      'Ctrl + L',
       'Ctrl + +',
       'Ctrl + -',
       'Ctrl + 0',
+      'Alt + número',
+      'Ctrl + Shift + F',
     ]);
     expect(SHORTCUTS.map((shortcut) => formatShortcut(shortcut, 'windows'))).toEqual([
       'Ctrl + P',
-      'Ctrl + Shift + F',
+      'Ctrl + F',
       'Ctrl + S',
+      'Ctrl + T',
       'Ctrl + W',
-      'Ctrl + número',
+      'Ctrl + L',
       'Ctrl + +',
       'Ctrl + -',
       'Ctrl + 0',
+      'Ctrl + número',
+      'Ctrl + Shift + F',
     ]);
   });
 });
@@ -67,7 +80,7 @@ describe('shortcutFor', () => {
 
   it('tells apart shortcuts that differ only in shift', () => {
     expect(shortcutFor(press('F', 'KeyF', ['ctrl', 'shift']), 'linux')?.id).toBe('find-text');
-    expect(shortcutFor(press('f', 'KeyF', ['ctrl']), 'linux')).toBeNull();
+    expect(shortcutFor(press('f', 'KeyF', ['ctrl']), 'linux')?.id).toBe('filter-files');
   });
 
   it('zooms with the plus, with or without shift, and with the equals sign', () => {
@@ -85,5 +98,54 @@ describe('shortcutFor', () => {
     expect(shortcutFor(press('1', 'Digit1', ['ctrl']), 'linux')).toBeNull();
     expect(shortcutFor(press('w', 'KeyW', ['ctrl', 'meta']), 'linux')).toBeNull();
     expect(shortcutFor(press('w', 'KeyW'), 'linux')).toBeNull();
+  });
+});
+
+const key = (key: string, modifiers: string[] = [], code = '') => ({
+  key,
+  code,
+  ctrlKey: modifiers.includes('ctrl'),
+  altKey: modifiers.includes('alt'),
+  shiftKey: modifiers.includes('shift'),
+  metaKey: false,
+});
+
+describe('isKeptInTerminal', () => {
+  it('keeps the shortcuts of tabs, text search and zoom', () => {
+    expect(isKeptInTerminal(key('t', ['ctrl']), 'linux')).toBe(true);
+    expect(isKeptInTerminal(key('w', ['ctrl']), 'linux')).toBe(true);
+    expect(isKeptInTerminal(key('F', ['ctrl', 'shift']), 'linux')).toBe(true);
+    expect(isKeptInTerminal(key('1', ['alt'], 'Digit1'), 'linux')).toBe(true);
+    expect(isKeptInTerminal(key('-', ['ctrl']), 'linux')).toBe(true);
+  });
+
+  it('leaves the rest to the program of the terminal', () => {
+    for (const press of [
+      key('p', ['ctrl']),
+      key('s', ['ctrl']),
+      key('l', ['ctrl']),
+      key('f', ['ctrl']),
+      key('c', ['ctrl']),
+      key('r', ['ctrl']),
+      key('1', ['ctrl'], 'Digit1'),
+    ]) {
+      expect(isKeptInTerminal(press, 'linux')).toBe(false);
+    }
+  });
+});
+
+describe('belongsToTerminal', () => {
+  const pressedOn = (html: string, key_: string) => {
+    const host = document.createElement('div');
+    host.innerHTML = html;
+    const event = new KeyboardEvent('keydown', { key: key_, ctrlKey: true });
+    host.querySelector('input')!.dispatchEvent(event);
+    return belongsToTerminal(event, 'linux');
+  };
+
+  it('is true only for a key of the program, pressed inside a terminal', () => {
+    expect(pressedOn('<div data-terminal="t"><input></div>', 'p')).toBe(true);
+    expect(pressedOn('<div data-terminal="t"><input></div>', 'w')).toBe(false);
+    expect(pressedOn('<div><input></div>', 'p')).toBe(false);
   });
 });

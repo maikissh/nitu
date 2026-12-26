@@ -1,0 +1,83 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+
+import { DataStore } from '../../../../data/data-store';
+import {
+  UsageWindow,
+  formatDuration,
+  isNewReading,
+  readClaudeUsage,
+  usagePercent,
+} from '../../../../data/terminals/claude-usage';
+import { Button } from '../../../../shared/button/button';
+import { Icon } from '../../../../shared/icon/icon';
+
+const READ_EVERY_MS = 10_000;
+
+@Component({
+  selector: 'nt-agent-usage',
+  imports: [Button, Icon],
+  templateUrl: './agent-usage.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'agent-usage' },
+})
+export class AgentUsage {
+  private readonly store = inject(DataStore);
+  private readonly now = signal(Date.now());
+
+  protected readonly shown = computed(() => !this.store.agentSettings().claude?.hidden);
+  protected readonly remaining = this.store.usageRemaining;
+  protected readonly windows = computed(() => {
+    const usage = this.store.claudeUsage();
+    return usage
+      ? [
+          this.describe('5 horas', usage.fiveHour),
+          this.describe('Semana', usage.sevenDay),
+        ].filter((window) => window !== null)
+      : [];
+  });
+  protected readonly age = computed(() => {
+    const usage = this.store.claudeUsage();
+    if (!usage) {
+      return null;
+    }
+    const passed = this.now() - usage.at;
+    return passed < 60_000 ? 'Dato de ahora mismo' : `Dato de hace ${formatDuration(passed)}`;
+  });
+
+  constructor() {
+    void this.read();
+    const timer = setInterval(() => void this.read(), READ_EVERY_MS);
+    inject(DestroyRef).onDestroy(() => clearInterval(timer));
+  }
+
+  protected show(remaining: boolean): void {
+    void this.store.setUsageRemaining(remaining);
+  }
+
+  private async read(): Promise<void> {
+    this.now.set(Date.now());
+    const usage = await readClaudeUsage().catch(() => null);
+    if (usage && isNewReading(this.store.claudeUsage(), usage)) {
+      await this.store.setClaudeUsage(usage);
+    }
+  }
+
+  private describe(label: string, window: UsageWindow | null) {
+    if (!window) {
+      return null;
+    }
+    const left = window.resetsAt * 1000 - this.now();
+    return {
+      label,
+      percent: usagePercent(window, this.remaining(), this.now()),
+      reset: left > 0 ? formatDuration(left) : 'Reiniciado',
+    };
+  }
+}

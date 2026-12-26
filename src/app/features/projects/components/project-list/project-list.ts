@@ -14,24 +14,29 @@ import {
 
 import { DataStore } from '../../../../data/data-store';
 import { folderExists, gitBranch } from '../../../../data/projects/project-folders';
+import { dropIndex } from '../../../../data/projects/drop-index';
 import { fileName } from '../../../../data/values/paths/file-paths';
 import { Button } from '../../../../shared/button/button';
 import { Dialog } from '../../../../shared/dialog/dialog';
 import { Icon } from '../../../../shared/icon/icon';
 import { OpenFolderButton } from '../open-folder-button/open-folder-button';
-import { buildProjectRows, dropIndex, filterProjectRows } from './project-list-rows';
+import { buildProjectRows, filterProjectRows } from './project-list-rows';
+
+import { AgentStatusMark } from '../../../terminals/components/agent-status-mark/agent-status-mark';
+import { AgentStates } from '../../../terminals/logic/agent-states';
 
 const DRAG_THRESHOLD = 5;
 
 @Component({
   selector: 'nt-project-list',
-  imports: [Button, Dialog, Icon, OpenFolderButton],
+  imports: [AgentStatusMark, Button, Dialog, Icon, OpenFolderButton],
   templateUrl: './project-list.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'l-flex l-flex--column l-flex--gap-3', '(window:focus)': 'refresh()' },
+  host: { class: 'l-flex l-flex--column l-flex--gap-2', '(window:focus)': 'refresh()' },
 })
 export class ProjectList {
   private readonly store = inject(DataStore);
+  protected readonly states = inject(AgentStates);
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly injector = inject(Injector);
   private readonly branches = signal<ReadonlyMap<string, string>>(new Map());
@@ -157,7 +162,7 @@ export class ProjectList {
     this.report(await this.store.activateProject(path));
   }
 
-  protected requestRemove(path: string): Promise<void> | void {
+  protected async requestRemove(path: string): Promise<void> {
     if (!this.store.hasProjectDrafts(path)) {
       return this.remove(path);
     }

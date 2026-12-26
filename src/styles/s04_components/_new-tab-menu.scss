@@ -1,0 +1,75 @@
+@use '../s01_utilities' as u;
+
+
+.new-tab-menu {
+  --new-tab-menu-option-background-selected: var(--nt-sys-color-surface-raised);
+
+  @include u.floating-menu(var(--new-tab-menu-x), var(--new-tab-menu-y), var(--nt-sys-space-2));
+
+  --icon-size: var(--nt-sys-size-4);
+
+  inline-size: var(--nt-sys-size-72);
+  font-size: var(--nt-sys-font-size-3);
+  transform-origin: top left;
+  max-inline-size: calc(100% - 2 * var(--nt-sys-space-2));
+  max-block-size: 70%;
+
+  &:popover-open {
+    display: flex;
+    flex-direction: column;
+    gap: var(--nt-sys-space-2);
+  }
+
+  &__list {
+    min-block-size: 0;
+    overflow: auto;
+
+    &:focus-visible {
+      outline: none;
+    }
+  }
+
+  &__group {
+    display: flex;
+    flex-direction: column;
+
+    & + & {
+      margin-block-start: var(--nt-sys-space-1);
+      padding-block-start: var(--nt-sys-space-1);
+      border-block-start: var(--nt-sys-border-width-1) solid var(--nt-sys-color-border);
+    }
+
+    &--icons {
+      flex-direction: row;
+      gap: var(--nt-sys-space-1);
+    }
+  }
+
+  &__option {
+    --new-tab-menu-privateState-option-background: transparent;
+
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--nt-sys-space-3);
+    min-inline-size: 0;
+    padding: var(--nt-sys-space-2);
+    transition: background-color var(--nt-sys-duration-1) var(--nt-sys-easing-standard);
+    border-radius: var(--nt-sys-radius-3);
+    background: var(--new-tab-menu-privateState-option-background);
+    text-align: start;
+
+    &:hover,
+    &--selected {
+      --new-tab-menu-privateState-option-background: var(--new-tab-menu-option-background-selected);
+    }
+
+    &--end {
+      margin-inline-start: auto;
+    }
+  }
+
+  &__label {
+    min-inline-size: 0;
+  }
+}

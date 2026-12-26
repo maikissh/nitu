@@ -1,0 +1,288 @@
+import { DestroyRef, Injectable, effect, inject, signal, untracked } from '@angular/core';
+
+import { DataStore } from '../../../data/data-store';
+import { AgentId, AgentTab, SplitDirection } from '../../../data/models';
+import { findProject } from '../../../data/projects/projects';
+import { findTerminal, isAgentTab } from '../../../data/projects/tabs';
+import { parseAgentArguments } from '../../../data/terminals/agent-arguments';
+import { AgentLaunch, findAgent } from '../../../data/terminals/agents';
+import { normalizeConversationTitle } from '../../../data/terminals/conversation-titles';
+import {
+  ClaudeHook,
+  TerminalProcessState,
+  openAgentProcess,
+  openTerminalProcess,
+  readShellName,
+} from '../../../data/terminals/terminal-processes';
+import {
+  activityAfterClaudeHook,
+  activityAfterClaudeReport,
+  activityAfterInterrupt,
+  activityAfterOpenCodeReport,
+} from '../../../data/terminals/agent-status';
+import { AgentStates } from './agent-states';
+import { AgentWatcher, TerminalSession } from './terminal-session';
+
+@Injectable({ providedIn: 'root' })
+export class TerminalSessions {
+  private readonly store = inject(DataStore);
+  private readonly states = inject(AgentStates);
+  private readonly sessions = new Map<string, TerminalSession>();
+  private readonly shellState = signal('terminal');
+  private pendingFocus: string | null = null;
+  private disposing: Promise<unknown> = Promise.resolve();
+
+  readonly shell = this.shellState.asReadonly();
+
+  constructor() {
+    void readShellName()
+      .then((name) => this.shellState.set(name))
+      .catch(() => undefined);
+    effect(() => {
+      const projects = this.store.projects();
+      untracked(() => {
+        for (const [id, session] of this.sessions) {
+          if (!findTerminal(projects, session.project, id)) {
+            this.sessions.delete(id);
+            this.states.forget(id);
+            this.disposing = Promise.all([this.disposing, session.dispose()]);
+          }
+        }
+      });
+    });
+    this.followTheme();
+    this.store.beforeClosing(() =>
+      Promise.all([...this.sessions.values()].map((session) => this.saveFolder(session))),
+    );
+  }
+
+  async show(project: string, id: string, host: HTMLElement): Promise<TerminalSession | null> {
+    const terminal = findTerminal(this.store.projects(), project, id);
+    if (!terminal) {
+      return null;
+    }
+    const session = this.sessions.get(id) ?? this.createSession(project, id);
+    if (await session.show(host)) {
+      const focused = document.activeElement;
+      const idle = !focused || focused === document.body;
+      const active = findProject(this.store.projects(), project)?.activeTab === id;
+      if (this.pendingFocus === id || (idle && active && this.pendingFocus === null)) {
+        session.focus();
+        this.pendingFocus = null;
+      }
+      const launch = isAgentTab(terminal) ? findAgent(terminal.agent)?.launch : undefined;
+      if (isAgentTab(terminal) && launch) {
+        if (!session.running) {
+          void this.startAgent(session, terminal, launch);
+        }
+      } else {
+        void this.startShell(session, terminal.cwd);
+      }
+    }
+    return session;
+  }
+
+  private createSession(project: string, id: string): TerminalSession {
+    const session = new TerminalSession(project, id);
+    session.element.addEventListener('focusin', () => void this.store.useAgent(project, id));
+    this.sessions.set(id, session);
+    return session;
+  }
+
+  async openShell(project: string): Promise<boolean> {
+    const id = crypto.randomUUID();
+    this.focus(id);
+    return this.store.openTerminal(project, id, project);
+  }
+
+  async openAgent(project: string, agent: AgentId): Promise<boolean> {
+    const launch = findAgent(agent)?.launch;
+    if (!launch) {
+      return false;
+    }
+    const id = crypto.randomUUID();
+    this.focus(id);
+    return this.store.openAgent(project, id, project, {
+      agent,
+      conversation: launch.newConversation(),
+    });
+  }
+
+  async splitShell(project: string, zone: string, direction: SplitDirection): Promise<boolean> {
+    const id = crypto.randomUUID();
+    this.focus(id);
+    return this.store.splitWithTerminal(project, zone, direction, crypto.randomUUID(), id);
+  }
+
+  find(id: string): TerminalSession | null {
+    return this.sessions.get(id) ?? null;
+  }
+
+  hide(id: string, host: HTMLElement): void {
+    const session = this.sessions.get(id);
+    if (session?.element.parentElement === host) {
+      session.hide();
+      void this.saveFolder(session);
+    }
+  }
+
+  focus(id: string): void {
+    const session = this.sessions.get(id);
+    if (session?.element.isConnected) {
+      session.focus();
+    } else {
+      this.pendingFocus = id;
+    }
+  }
+
+  readState(id: string): Promise<TerminalProcessState> {
+    const session = this.sessions.get(id);
+    return session
+      ? session.readState()
+      : Promise.resolve({ busy: false, program: null, folder: null });
+  }
+
+  private async startShell(session: TerminalSession, folder: string): Promise<void> {
+    const { project, id } = session;
+    await session.start(
+      folder,
+      project,
+      openTerminalProcess,
+      () => void this.store.closeTab(project, id),
+    );
+  }
+
+  private async startAgent(
+    session: TerminalSession,
+    tab: AgentTab,
+    launch: AgentLaunch,
+  ): Promise<void> {
+    const { project, id } = session;
+    const agent = findAgent(tab.agent)!;
+    const leave = (message: string | null) => {
+      session.leaveAgent(message);
+      this.states.forget(id);
+      void this.store.endAgent(project, id);
+      void this.startShell(session, tab.cwd);
+    };
+    const extra = parseAgentArguments(this.store.agentSettings()[tab.agent]?.args ?? '');
+    const failure = await session.start(
+      tab.cwd,
+      project,
+      async (cwd, size, listeners) => {
+        await this.disposing;
+        this.states.forget(id);
+        const resume = !!tab.hasMessages;
+        const conversation = resume ? tab.conversation : launch.newConversation();
+        if (!resume) {
+          await this.store.updateAgent(project, id, { conversation });
+        }
+        return openAgentProcess(
+          {
+            program: agent.program,
+            args: [...('args' in extra ? extra.args : []), ...launch.args(conversation, resume)],
+            claudeHooks: !!launch.claudeHooks,
+            hook: (event) => this.onHook(project, id, tab.agent, launch, event),
+          },
+          cwd,
+          size,
+          listeners,
+        );
+      },
+      () => leave(null),
+      this.watch(project, id, tab.agent, launch),
+    );
+    if (failure !== null) {
+      leave(`No se ha podido abrir ${agent.name}. ${failure}`);
+    }
+  }
+
+  private watch(
+    project: string,
+    id: string,
+    agent: AgentId,
+    launch: AgentLaunch,
+  ): AgentWatcher {
+    const active = new Set<string>();
+    return {
+      interrupted: () =>
+        this.states.update(project, id, agent, (activity) =>
+          activityAfterInterrupt(activity, Date.now()),
+        ),
+      title: (raw) => {
+        const title = normalizeConversationTitle(raw);
+        if (launch.claudeHooks && title) {
+          void this.store.updateAgent(project, id, { title });
+        }
+      },
+      status: (status) => {
+        this.states.update(project, id, agent, (activity) =>
+          launch.claudeHooks
+            ? activityAfterClaudeReport(activity, status)
+            : activityAfterOpenCodeReport(activity, status, Date.now()),
+        );
+        if (launch.claudeHooks || !status.id) {
+          return;
+        }
+        if (status.state !== 'working' && status.state !== 'blocked') {
+          active.delete(status.id);
+          return;
+        }
+        active.add(status.id);
+        if (active.size === 1 && status.id.startsWith('ses_')) {
+          const title = normalizeConversationTitle(status.title ?? '');
+          void this.store.updateAgent(project, id, {
+            conversation: status.id,
+            hasMessages: true,
+            ...(title ? { title } : {}),
+          });
+        }
+      },
+    };
+  }
+
+  private onHook(
+    project: string,
+    id: string,
+    agent: AgentId,
+    launch: AgentLaunch,
+    event: ClaudeHook,
+  ): void {
+    this.states.update(project, id, agent, (activity) => activityAfterClaudeHook(activity, event));
+    if (event.name !== 'SessionEnd') {
+      if (event.sessionId) {
+        void this.store.updateAgent(project, id, {
+          conversation: event.sessionId,
+          hasMessages: true,
+        });
+      }
+    } else if (event.reason === 'clear' || event.reason === 'resume') {
+      void this.store.updateAgent(project, id, {
+        conversation: launch.newConversation(),
+        hasMessages: false,
+      });
+    }
+  }
+
+  private async saveFolder(session: TerminalSession): Promise<void> {
+    if (session.runsAgent) {
+      return;
+    }
+    const { folder } = await session.readState();
+    if (folder) {
+      await this.store.setTerminalFolder(session.project, session.id, folder);
+    }
+  }
+
+  private followTheme(): void {
+    const apply = () => this.sessions.forEach((session) => session.applyTheme());
+    const observer = new MutationObserver(apply);
+    observer.observe(document.documentElement, { attributeFilter: ['data-theme'] });
+    const light = window.matchMedia?.('(prefers-color-scheme: light)');
+    light?.addEventListener('change', apply);
+    inject(DestroyRef).onDestroy(() => {
+      observer.disconnect();
+      light?.removeEventListener('change', apply);
+    });
+  }
+}

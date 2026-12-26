@@ -6,6 +6,7 @@ import { EditorView } from '@codemirror/view';
 import { clearMocks, mockIPC, mockWindows } from '@tauri-apps/api/mocks';
 
 import { DataStore } from '../../../data/data-store';
+import { fileTabs } from '../../../data/projects/tabs';
 import { Draft, FileContents } from '../../../data/models';
 import { EditorDocument, EditorDocuments } from './editor-documents';
 
@@ -99,7 +100,7 @@ describe('EditorDocuments', () => {
   }
 
   function tabs(project = '/p'): string[] {
-    return store.projects().find((item) => item.path === project)!.tabs;
+    return fileTabs(store.projects().find((item) => item.path === project)!);
   }
 
   async function start(): Promise<void> {

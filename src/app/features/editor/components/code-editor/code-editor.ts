@@ -3,28 +3,48 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  EnvironmentInjector,
+  afterNextRender,
   afterRenderEffect,
   computed,
   effect,
   inject,
+  input,
   signal,
   untracked,
 } from '@angular/core';
 import { EditorView } from '@codemirror/view';
 
 import { DataStore } from '../../../../data/data-store';
+import { formatAgentMessage } from '../../../../data/terminals/agent-message';
+import { visibleTabs } from '../../../../data/projects/zones';
 import { isSamePath } from '../../../../data/values/paths/file-paths';
+import { ContextMenu, MenuItem } from '../../../../shared/context-menu/context-menu';
 import { Icon } from '../../../../shared/icon/icon';
+import { shortcutFor, systemFor } from '../../../../shared/shortcuts/shortcuts';
+import { AgentSending } from '../../../terminals/logic/agent-sending';
 import { EditorDocument, EditorDocuments } from '../../logic/editor-documents';
 import { EditorReveal, RevealTarget, revealOffset } from '../../logic/editor-reveal';
+import { selectedPassage } from '../../logic/selected-passage';
 import { formatEditorProblem } from './code-editor-problem';
+
+const MENU_ITEMS: readonly MenuItem[] = [
+  { id: 'cut', label: 'Cortar', icon: 'cut' },
+  { id: 'copy', label: 'Copiar', icon: 'copy' },
+  { id: 'paste', label: 'Pegar', icon: 'paste' },
+  { id: 'send', label: 'Enviar al agente', icon: 'bot', separated: true },
+];
 
 @Component({
   selector: 'nt-code-editor',
-  imports: [Icon],
+  imports: [ContextMenu, Icon],
   templateUrl: './code-editor.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'l-flex l-flex--column l-flex--fill' },
+  host: {
+    class: 'l-flex l-flex--column l-flex--fill',
+    '(keydown)': 'onKeydown($event)',
+    '(contextmenu)': 'openMenu($event)',
+  },
 })
 export class CodeEditor {
   private readonly store = inject(DataStore);
@@ -32,9 +52,18 @@ export class CodeEditor {
   private readonly reveal = inject(EditorReveal);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly current = signal<EditorDocument | null>(null);
+  private readonly sending = inject(AgentSending);
+  private readonly injector = inject(EnvironmentInjector);
+  private readonly system = systemFor(navigator.userAgent);
   private view: EditorView | null = null;
   private shown: EditorDocument | null = null;
   private lostFocus = false;
+
+  readonly project = input.required<string>();
+  readonly path = input.required<string>();
+
+  protected readonly menuItems = MENU_ITEMS;
+  protected readonly menu = signal<{ x: number; y: number } | null>(null);
 
   protected readonly problem = computed(() => {
     const document = this.current();
@@ -42,16 +71,10 @@ export class CodeEditor {
   });
 
   constructor() {
-    const target = computed(() => {
-      const project = this.store.activeProject();
-      return project?.activeTab ? JSON.stringify([project.path, project.activeTab]) : null;
-    });
+    const shown = computed(() => JSON.stringify([this.project(), this.path()]));
     effect(() => {
-      const key = target();
-      untracked(() => {
-        const [project, path] = key === null ? [] : (JSON.parse(key) as [string, string]);
-        this.current.set(key === null ? null : this.documents.open(project!, path!));
-      });
+      const [project, path] = JSON.parse(shown()) as [string, string];
+      untracked(() => this.current.set(this.documents.open(project, path)));
     });
     afterRenderEffect(() => {
       const document = this.current();
@@ -68,6 +91,64 @@ export class CodeEditor {
       this.attach(null);
       this.view?.destroy();
     });
+  }
+
+  protected onKeydown(event: KeyboardEvent): void {
+    if (shortcutFor(event, this.system)?.id !== 'send-to-agent') {
+      return;
+    }
+    event.preventDefault();
+    if (!event.repeat && this.view?.dom.isConnected) {
+      this.send(this.view);
+    }
+  }
+
+  protected openMenu(event: MouseEvent): void {
+    const view = this.view;
+    if (!view || !view.scrollDOM.contains(event.target as Node)) {
+      return;
+    }
+    event.preventDefault();
+    const at = event.clientX ? null : view.coordsAtPos(view.state.selection.main.head);
+    this.menu.set({ x: at?.left ?? event.clientX, y: at?.bottom ?? event.clientY });
+  }
+
+  protected chooseInMenu(action: string): void {
+    this.menu.set(null);
+    afterNextRender(() => void this.runMenuAction(action), { injector: this.injector });
+  }
+
+  private async runMenuAction(action: string): Promise<void> {
+    const view = this.view;
+    if (!view?.dom.isConnected) {
+      return;
+    }
+    view.focus();
+    if (action === 'send') {
+      this.send(view);
+    } else if (action === 'paste') {
+      const text = await navigator.clipboard.readText().catch(() => '');
+      if (text) {
+        view.dispatch(view.state.replaceSelection(text), { scrollIntoView: true, userEvent: 'input.paste' });
+      }
+    } else {
+      const { from, to } = view.state.selection.main;
+      if (from === to) {
+        return;
+      }
+      await navigator.clipboard.writeText(view.state.sliceDoc(from, to));
+      if (action === 'cut') {
+        view.dispatch({ changes: { from, to }, userEvent: 'delete.cut' });
+      }
+    }
+  }
+
+  private send(view: EditorView): void {
+    const project = this.project();
+    void this.sending.send(
+      project,
+      formatAgentMessage(project, this.path(), selectedPassage(view.state)),
+    );
   }
 
   private show(document: EditorDocument | null): void {
@@ -102,7 +183,8 @@ export class CodeEditor {
 
   private revealTarget(document: EditorDocument | null, target: RevealTarget): void {
     const project = this.store.activeProject();
-    if (project?.path !== target.project || !isSamePath(project.activeTab ?? '', target.path)) {
+    const visible = project ? visibleTabs(project) : [];
+    if (project?.path !== target.project || !visible.some((key) => isSamePath(key, target.path))) {
       this.reveal.finish();
       return;
     }
@@ -130,7 +212,7 @@ export class CodeEditor {
   }
 
   private attach(view: EditorView | null): void {
-    if (this.shown) {
+    if (this.shown && (view || this.shown.view === this.view)) {
       this.shown.view = view;
     }
   }

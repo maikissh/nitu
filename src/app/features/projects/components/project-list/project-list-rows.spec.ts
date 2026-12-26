@@ -1,5 +1,5 @@
 import { Project } from '../../../../data/models';
-import { buildProjectRows, dropIndex, filterProjectRows } from './project-list-rows';
+import { buildProjectRows, filterProjectRows } from './project-list-rows';
 
 function project(path: string): Project {
   return { path, tabs: [], activeTab: null };
@@ -33,13 +33,5 @@ describe('filterProjectRows', () => {
   it('keeps every project without a query and none without a match', () => {
     expect(filterProjectRows(rows, '')).toHaveLength(2);
     expect(filterProjectRows(rows, 'code')).toEqual([]);
-  });
-});
-
-describe('dropIndex', () => {
-  it('counts the other projects above the pointer', () => {
-    expect(dropIndex([10, 20, 30], 5)).toBe(0);
-    expect(dropIndex([10, 20, 30], 25)).toBe(2);
-    expect(dropIndex([10, 20, 30], 99)).toBe(3);
   });
 });

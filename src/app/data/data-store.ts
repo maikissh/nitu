@@ -1,7 +1,19 @@
 import { Injectable, computed, signal } from '@angular/core';
 
 import { findDraft, hasProjectDrafts, putDraft, removeDraft } from './files/drafts';
-import { AppData, Draft, LoadProblem, PanelSide, PendingDraft, Theme } from './models';
+import {
+  AgentId,
+  AgentSettings,
+  AlertSetting,
+  AppData,
+  Draft,
+  LoadProblem,
+  PanelSide,
+  PendingDraft,
+  SplitDirection,
+  TabAgent,
+  Theme,
+} from './models';
 import { setPanelWidth, togglePanel } from './projects/panel-widths';
 import {
   activateProject,
@@ -12,8 +24,30 @@ import {
   findProject,
   removeProject,
 } from './projects/projects';
-import { activateTab, activateTabNumber, closeTab, hasTab, openTab } from './projects/tabs';
+import {
+  activateTab,
+  activateTabNumber,
+  activateZone,
+  closeTab,
+  endAgentTab,
+  findTerminal,
+  hasTab,
+  isAgentTab,
+  moveTabToZone,
+  openTab,
+  openTabBehind,
+  openTerminalTab,
+  resizeZoneBorder,
+  setTerminalFolder,
+  splitWithTab,
+  splitWithTerminal,
+  updateAgentTab,
+  useAgentTab,
+} from './projects/tabs';
+import { chooseAgents, setAgentSettings } from './settings/agent-settings';
+import { setAlertSetting } from './settings/alert-settings';
 import { setTheme } from './settings/theme';
+import { ClaudeUsage } from './terminals/claude-usage';
 import { DEFAULT_ZOOM, ZoomChange, changeZoom, setWheelZoom } from './settings/zoom';
 import { runBeforeClosing } from './storage/app-closing';
 import {
@@ -43,10 +77,23 @@ export class DataStore {
   private queue: Promise<unknown> = Promise.resolve();
   private canSave = false;
   private readonly fileWrites = new Set<Promise<unknown>>();
+  private readonly closingTasks: (() => Promise<unknown>)[] = [];
 
   readonly hiddenPanels = computed(() => this.dataState().hiddenPanels ?? []);
   readonly zoom = computed(() => this.dataState().zoom ?? DEFAULT_ZOOM);
   readonly wheelZoom = computed(() => this.dataState().wheelZoom ?? false);
+  readonly agentSettings = computed(() => this.dataState().agents ?? {});
+  readonly agentsChosen = computed(
+    () =>
+      this.dataState().agentsChosen === true ||
+      Object.values(this.agentSettings()).some((settings) => settings.hidden),
+  );
+  readonly claudeUsage = computed(() => this.dataState().claudeUsage);
+  readonly usageRemaining = computed(() => this.dataState().usageRemaining ?? false);
+  readonly alerts = computed(() => ({
+    sound: this.dataState().alerts?.sound !== false,
+    notification: this.dataState().alerts?.notification !== false,
+  }));
   readonly theme = computed(() => this.dataState().theme);
   readonly panelWidths = computed(() => this.dataState().panelWidths);
   readonly projects = computed(() => this.dataState().projects);
@@ -76,6 +123,10 @@ export class DataStore {
     const forget = () => this.fileWrites.delete(write);
     void write.then(forget, forget);
     return write;
+  }
+
+  beforeClosing(task: () => Promise<unknown>): void {
+    this.closingTasks.push(task);
   }
 
   setTheme(theme: Theme): Promise<boolean> {
@@ -118,9 +169,79 @@ export class DataStore {
     return this.commit((data) => activateProject(data, path));
   }
 
-
   openTab(project: string, path: string): Promise<boolean> {
     return this.commit((data) => openTab(data, project, path));
+  }
+
+  openTabBehind(project: string, path: string): Promise<boolean> {
+    return this.commit((data) => openTabBehind(data, project, path));
+  }
+
+  setAgentSettings(agent: AgentId, settings: AgentSettings): Promise<boolean> {
+    return this.commit((data) => setAgentSettings(data, agent, settings));
+  }
+
+  chooseAgents(shown: readonly AgentId[]): Promise<boolean> {
+    return this.commit((data) => chooseAgents(data, shown));
+  }
+
+  isNewFile(path: string): boolean {
+    return this.dataState().newFiles?.includes(path) ?? false;
+  }
+
+  markNewFile(path: string): Promise<boolean> {
+    return this.commit((data) => ({ ...data, newFiles: [...(data.newFiles ?? []), path] }));
+  }
+
+  forgetNewFile(path: string): Promise<boolean> {
+    return this.commit((data) => ({
+      ...data,
+      newFiles: data.newFiles?.filter((other) => other !== path),
+    }));
+  }
+
+  setClaudeUsage(claudeUsage: ClaudeUsage): Promise<boolean> {
+    return this.commit((data) => ({ ...data, claudeUsage }));
+  }
+
+  setUsageRemaining(usageRemaining: boolean): Promise<boolean> {
+    return this.commit((data) => ({ ...data, usageRemaining }));
+  }
+
+  setAlert(setting: AlertSetting, enabled: boolean): Promise<boolean> {
+    return this.commit((data) => setAlertSetting(data, setting, enabled));
+  }
+
+  openAgent(project: string, id: string, cwd: string, agent: TabAgent): Promise<boolean> {
+    return this.commit((data) => openTerminalTab(data, project, id, cwd, agent));
+  }
+
+  updateAgent(project: string, id: string, changes: Partial<TabAgent>): Promise<boolean> {
+    return this.commit((data) => {
+      const tab = findTerminal(data.projects, project, id);
+      if (!tab || !isAgentTab(tab)) {
+        return null;
+      }
+      const { conversation } = changes;
+      const changed = !!conversation && conversation !== tab.conversation;
+      return updateAgentTab(data, project, id, changed ? { title: undefined, ...changes } : changes);
+    });
+  }
+
+  useAgent(project: string, id: string): Promise<boolean> {
+    return this.commit((data) => useAgentTab(data, project, id));
+  }
+
+  endAgent(project: string, id: string): Promise<boolean> {
+    return this.commit((data) => endAgentTab(data, project, id));
+  }
+
+  openTerminal(project: string, id: string, cwd: string): Promise<boolean> {
+    return this.commit((data) => openTerminalTab(data, project, id, cwd));
+  }
+
+  setTerminalFolder(project: string, id: string, cwd: string): Promise<boolean> {
+    return this.commit((data) => setTerminalFolder(data, project, id, cwd));
   }
 
   closeTab(project: string, path: string): Promise<boolean> {
@@ -133,6 +254,38 @@ export class DataStore {
 
   activateTabNumber(project: string, number: number): Promise<boolean> {
     return this.commit((data) => activateTabNumber(data, project, number));
+  }
+
+  activateZone(project: string, zone: string): Promise<boolean> {
+    return this.commit((data) => activateZone(data, project, zone));
+  }
+
+  splitWithTerminal(
+    project: string,
+    zone: string,
+    direction: SplitDirection,
+    newZone: string,
+    id: string,
+  ): Promise<boolean> {
+    return this.commit((data) => splitWithTerminal(data, project, zone, direction, newZone, id));
+  }
+
+  splitWithTab(
+    project: string,
+    zone: string,
+    direction: SplitDirection,
+    newZone: string,
+    key: string,
+  ): Promise<boolean> {
+    return this.commit((data) => splitWithTab(data, project, zone, direction, newZone, key));
+  }
+
+  moveTab(project: string, key: string, zone: string, index: number): Promise<boolean> {
+    return this.commit((data) => moveTabToZone(data, project, key, zone, index));
+  }
+
+  resizeZoneBorder(project: string, path: string, size: number): Promise<boolean> {
+    return this.commit((data) => resizeZoneBorder(data, project, path, size));
   }
 
   hasDraft(project: string, path: string): boolean {
@@ -275,6 +428,7 @@ export class DataStore {
   }
 
   private async finishWriting(): Promise<void> {
+    await Promise.allSettled(this.closingTasks.map((task) => task()));
     await Promise.allSettled(this.fileWrites);
     await this.flushDrafts();
   }

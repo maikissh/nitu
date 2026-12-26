@@ -32,6 +32,7 @@
     padding-inline: calc((var(--file-tree-level) - 1) * var(--file-tree-indent)) var(--nt-sys-space-2);
     color: var(--file-tree-privateState-color);
     cursor: var(--file-tree-privateState-cursor);
+    transition: background-color var(--nt-sys-duration-1) var(--nt-sys-easing-standard);
 
     &--ignored,
     &--message {
@@ -57,14 +58,12 @@
       font-weight: var(--nt-sys-font-weight-semibold);
     }
 
-    &--modified,
-    &--modified:hover {
-      --file-tree-privateState-color: var(--file-tree-color-modified);
+    &--modified {
+      --file-tree-privateState-change-color: var(--file-tree-color-modified);
     }
 
-    &--new,
-    &--new:hover {
-      --file-tree-privateState-color: var(--file-tree-color-new);
+    &--new {
+      --file-tree-privateState-change-color: var(--file-tree-color-new);
     }
   }
 
@@ -80,6 +79,11 @@
     &:focus-visible {
       outline: none;
     }
+  }
+
+  &__name,
+  &__change {
+    color: var(--file-tree-privateState-change-color, inherit);
   }
 
   &__change {

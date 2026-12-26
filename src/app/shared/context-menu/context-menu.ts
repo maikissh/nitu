@@ -46,15 +46,16 @@ export class ContextMenu {
   readonly chosen = output<string>();
   readonly closed = output<void>();
 
+  private opener: HTMLElement | null = null;
+
   constructor() {
-    let opener: HTMLElement | null = null;
     inject(DestroyRef).onDestroy(() => {
       if (this.element.contains(document.activeElement)) {
-        opener?.focus();
+        this.opener?.focus();
       }
     });
     afterNextRender(() => {
-      opener = document.activeElement as HTMLElement | null;
+      this.opener = document.activeElement as HTMLElement | null;
       this.element.showPopover();
       this.keepInside();
       this.buttons()[0]?.focus();
@@ -70,6 +71,7 @@ export class ContextMenu {
   protected onKeydown(event: KeyboardEvent): void {
     if (event.key === 'Escape' || event.key === 'Tab') {
       event.preventDefault();
+      this.opener?.focus();
       this.closed.emit();
       return;
     }

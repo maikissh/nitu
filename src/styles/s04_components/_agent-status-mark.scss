@@ -1,0 +1,31 @@
+.agent-status-mark {
+  --agent-status-mark-color-working: var(--nt-sys-color-text-secondary);
+  --agent-status-mark-color-asking: var(--nt-sys-color-warning);
+  --agent-status-mark-color-done: var(--nt-sys-color-accent);
+
+  --agent-status-mark-privateState-color: var(--agent-status-mark-color-working);
+  --agent-status-mark-privateState-animation: none;
+
+  display: flex;
+  flex: none;
+  color: var(--agent-status-mark-privateState-color);
+  animation: var(--agent-status-mark-privateState-animation);
+
+  &--working {
+    --agent-status-mark-privateState-animation: agent-status-mark-spin var(--nt-sys-duration-10) linear infinite;
+  }
+
+  &--asking {
+    --agent-status-mark-privateState-color: var(--agent-status-mark-color-asking);
+  }
+
+  &--done {
+    --agent-status-mark-privateState-color: var(--agent-status-mark-color-done);
+  }
+}
+
+@keyframes agent-status-mark-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

@@ -2,12 +2,15 @@ import { TestBed } from '@angular/core/testing';
 import { clearMocks, mockIPC, mockWindows } from '@tauri-apps/api/mocks';
 
 import { DataStore } from '../../../data/data-store';
+import { fileTabs, findTerminal } from '../../../data/projects/tabs';
 import { DocumentSaving } from './document-saving';
 import { TabClosing } from './tab-closing';
 
 describe('TabClosing', () => {
   let answer: 'saved' | 'conflict' | 'failed';
   let written: number;
+  let contents: string;
+  let trashed: string[];
   let store: DataStore;
   let closing: TabClosing;
   let saving: DocumentSaving;
@@ -15,9 +18,14 @@ describe('TabClosing', () => {
   beforeEach(async () => {
     answer = 'saved';
     written = 0;
+    contents = 'uno';
+    trashed = [];
     mockWindows('main');
     mockIPC(
-      async (command) => {
+      async (command, args) => {
+        if (command === 'trash_entry') {
+          trashed.push((args as { path: string }).path);
+        }
         if (command === 'read_drafts') {
           const draft = { project: '/p', path: '/p/a.ts', fingerprint: 'h1', text: 'mío' };
           return { drafts: [draft], damaged: [] };
@@ -26,7 +34,7 @@ describe('TabClosing', () => {
           return { kind: 'missing' };
         }
         if (command === 'read_text_file') {
-          return { kind: 'text', text: 'uno', fingerprint: 'h1' };
+          return { kind: 'text', text: contents, fingerprint: 'h1' };
         }
         if (command === 'save_text_file') {
           if (answer === 'failed') {
@@ -50,7 +58,7 @@ describe('TabClosing', () => {
   afterEach(() => clearMocks());
 
   function tabs(): string[] {
-    return store.projects()[0]!.tabs;
+    return fileTabs(store.projects()[0]!);
   }
 
   it('closes a tab without changes without asking', async () => {
@@ -60,6 +68,30 @@ describe('TabClosing', () => {
 
     expect(closing.question()).toBeNull();
     expect(tabs()).toEqual([]);
+  });
+
+  it('closes an agent tab without asking', async () => {
+    await store.openAgent('/p', 'c', '/p', { agent: 'claude', conversation: 'x' });
+
+    expect(await closing.request('/p', 'c')).toBe(true);
+
+    expect(closing.question()).toBeNull();
+    expect(findTerminal(store.projects(), '/p', 'c')).toBeNull();
+    expect(tabs()).toEqual(['/p/a.ts']);
+  });
+
+  it.each([
+    ['', ['/p/nuevo.md']],
+    ['hola', []],
+  ])('trashes a new file only when it is left empty: "%s"', async (text, expected) => {
+    contents = text;
+    await store.markNewFile('/p/nuevo.md');
+    await store.openTab('/p', '/p/nuevo.md');
+
+    await closing.request('/p', '/p/nuevo.md');
+
+    expect(trashed).toEqual(expected);
+    expect(store.isNewFile('/p/nuevo.md')).toBe(false);
   });
 
   it('keeps the tab and the text when cancelled', async () => {

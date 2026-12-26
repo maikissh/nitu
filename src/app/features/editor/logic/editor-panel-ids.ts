@@ -1,5 +1,7 @@
-export const EDITOR_PANEL_ID = 'editor-panel';
+export function editorPanelId(zone: string): string {
+  return `editor-panel-${zone}`;
+}
 
-export function editorTabId(index: number): string {
-  return `editor-tab-${index}`;
+export function editorTabId(zone: string, index: number): string {
+  return `editor-tab-${zone}-${index}`;
 }

@@ -33,7 +33,3 @@ export function filterProjectRows(rows: readonly ProjectRow[], query: string): P
   const wanted = query.trim().toLocaleLowerCase();
   return rows.filter((row) => row.name.toLocaleLowerCase().includes(wanted));
 }
-
-export function dropIndex(middles: readonly number[], pointer: number): number {
-  return middles.filter((middle) => middle < pointer).length;
-}

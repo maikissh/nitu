@@ -1,6 +1,8 @@
 import { Injectable, inject, signal } from '@angular/core';
 
 import { DataStore } from '../../../data/data-store';
+import { trashEntry } from '../../../data/files/file-actions';
+import { readTextFile } from '../../../data/files/text-files';
 import { DocumentSaving, OpenFile } from './document-saving';
 
 interface Question extends OpenFile {
@@ -13,11 +15,14 @@ export class TabClosing {
   private readonly saving = inject(DocumentSaving);
   private readonly questionState = signal<Question | null>(null);
 
+  private readonly removedState = signal(0);
+
   readonly question = this.questionState.asReadonly();
+  readonly removedFiles = this.removedState.asReadonly();
 
   request(project: string, path: string): Promise<boolean> {
     if (!this.store.hasDraft(project, path)) {
-      return this.store.closeTab(project, path);
+      return this.close(project, path);
     }
     this.cancel();
     return new Promise((answer) => this.questionState.set({ project, path, answer }));
@@ -31,7 +36,7 @@ export class TabClosing {
     const { project, path, answer } = question;
     const saved = await this.saving.save(project, path);
     const closable = saved && !this.store.hasDraft(project, path);
-    answer(closable ? await this.store.closeTab(project, path) : true);
+    answer(closable ? await this.close(project, path) : true);
   }
 
   async discard(): Promise<void> {
@@ -43,12 +48,37 @@ export class TabClosing {
     const closed = await this.store.closeTab(project, path);
     if (closed) {
       await this.store.discardDraft(project, path);
+      await this.removeIfEmpty(path);
     }
     answer(closed);
   }
 
   cancel(): void {
     this.take()?.answer(true);
+  }
+
+  private async close(project: string, path: string): Promise<boolean> {
+    const closed = await this.store.closeTab(project, path);
+    if (closed) {
+      await this.removeIfEmpty(path);
+    }
+    return closed;
+  }
+
+  private async removeIfEmpty(path: string): Promise<void> {
+    if (!this.store.isNewFile(path)) {
+      return;
+    }
+    await this.store.forgetNewFile(path);
+    try {
+      const file = await readTextFile(path);
+      if (file.kind === 'text' && !file.text.trim()) {
+        await trashEntry(path);
+        this.removedState.update((count) => count + 1);
+      }
+    } catch {
+      return;
+    }
   }
 
   private take(): Question | null {

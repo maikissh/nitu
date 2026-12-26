@@ -16,6 +16,8 @@ import {
 } from '@angular/core';
 
 import { DataStore } from '../../../../data/data-store';
+import { activeFile, fileTabs } from '../../../../data/projects/tabs';
+import { visibleTabs } from '../../../../data/projects/zones';
 import { GitChange } from '../../../../data/models';
 import {
   duplicateEntry,
@@ -30,6 +32,7 @@ import { fileName, isPathInside, isSamePath, parentFolder, stemLength } from '..
 import { EditorDocuments } from '../../../editor/logic/editor-documents';
 import { ContextMenu, MenuItem } from '../../../../shared/context-menu/context-menu';
 import { Icon } from '../../../../shared/icon/icon';
+import { treeIcon } from './file-tree-icons';
 import { EditorReveal } from '../../../editor/logic/editor-reveal';
 import {
   anchoredScrollTop,
@@ -77,7 +80,10 @@ export class FileTree {
   private readonly tree = viewChild.required<ElementRef<HTMLElement>>('tree');
   private readonly root = signal<string | null>(null);
   private readonly expanded = signal<ReadonlySet<string>>(new Set());
-  private readonly activeFile = computed(() => this.store.activeProject()?.activeTab ?? null);
+  private readonly activeFile = computed(() => {
+    const project = this.store.activeProject();
+    return project ? activeFile(project) : null;
+  });
   private readonly cursor = linkedSignal<string | null, string | null>({
     source: this.activeFile,
     computation: () => null,
@@ -306,12 +312,18 @@ export class FileTree {
   private async rename(entry: Entry, name: string): Promise<void> {
     const path = await renameEntry(entry.path, name);
     this.renaming.set(null);
-    const reopen = this.store.activeProject()?.activeTab;
+    const project = this.store.activeProject();
+    const seen =
+      !entry.isFolder && project
+        ? visibleTabs(project).find((tab) => isSamePath(tab, entry.path))
+        : undefined;
+    if (seen) {
+      await this.store.activateTab(project!.path, seen);
+      await this.open(path);
+    }
     await this.closeTabs(entry.path);
     await this.show(path);
-    if (!entry.isFolder && reopen && isSamePath(reopen, entry.path)) {
-      await this.open(path);
-    } else {
+    if (!seen) {
       this.tree().nativeElement.focus();
     }
   }
@@ -361,7 +373,8 @@ export class FileTree {
   }
 
   private tabsUnder(path: string): string[] {
-    const tabs = this.store.activeProject()?.tabs ?? [];
+    const project = this.store.activeProject();
+    const tabs = project ? fileTabs(project) : [];
     return tabs.filter((tab) => isSamePath(tab, path) || isPathInside(tab, path));
   }
 
@@ -434,12 +447,22 @@ export class FileTree {
     this.reveal(action.index);
   }
 
+  protected readonly iconOf = treeIcon;
+
   protected onClick(row: TreeRow): void {
     this.cursor.set(row.id);
     if (row.kind === 'file') {
       this.choose(row.id);
     } else if (row.kind === 'folder') {
       this.setExpanded(row.id, !row.expanded);
+    }
+  }
+
+  protected onAuxClick(event: MouseEvent, row: TreeRow): void {
+    const project = this.store.activeProject()?.path;
+    if (event.button === 1 && row.kind === 'file' && project) {
+      event.preventDefault();
+      void this.store.openTabBehind(project, row.id);
     }
   }
 

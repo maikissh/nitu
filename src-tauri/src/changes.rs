@@ -48,6 +48,8 @@ fn parse(root: &Path, status: &str) -> Vec<GitChange> {
         }
         let kind = if code == "??" || code.starts_with('A') {
             "new"
+        } else if code.contains('D') {
+            "deleted"
         } else {
             "modified"
         };
@@ -109,7 +111,7 @@ mod tests {
             parse(root, "R  new name.txt\0old.txt\0 D gone.txt\0"),
             vec![
                 change(root, "new name.txt", "modified"),
-                change(root, "gone.txt", "modified")
+                change(root, "gone.txt", "deleted")
             ]
         );
     }

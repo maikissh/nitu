@@ -5,59 +5,108 @@
   </div>
 }
 
-@if (fileFailure(); as message) {
+@if (active() ? fileFailure() : null; as message) {
   <div class="c-notice" role="alert">
     <span class="c-notice__icon"><nt-icon name="triangle-alert" /></span>
     <p class="c-notice__text">{{ message }}</p>
   </div>
 }
 
-<div #list class="editor-tabs__list" role="tablist" aria-label="Pestañas" (wheel)="onWheel($event)">
-  @for (tab of tabs(); track tab.path) {
-    <div
-      class="editor-tabs__item"
-      role="presentation"
-      [class.editor-tabs__item--active]="tab.active"
-      [class.editor-tabs__item--unsaved]="tab.unsaved"
-      (mousedown)="$event.button === 1 && $event.preventDefault()"
-      (auxclick)="onAuxClick($event, tab.path)"
-    >
-      <button
-        class="editor-tabs__tab"
-        type="button"
-        role="tab"
-        aria-keyshortcuts="Delete"
-        [id]="tab.id"
-        [title]="tab.path"
-        [attr.aria-controls]="panelId"
-        [attr.aria-selected]="tab.active"
-        [attr.tabindex]="tab.active ? 0 : -1"
-        (click)="activate(tab.path)"
-        (keydown)="onKeydown($event, $index)"
+<div class="editor-tabs__bar">
+  <div #list class="editor-tabs__list" role="tablist" aria-label="Pestañas" (wheel)="onWheel($event)">
+    @for (tab of tabs(); track tab.key) {
+      <div
+        class="editor-tabs__item"
+        role="presentation"
+        [class.editor-tabs__item--active]="tab.active"
+        [class.editor-tabs__item--unsaved]="tab.unsaved"
+        [class.editor-tabs__item--dragged]="draggedKey() === tab.key"
+        [class.editor-tabs__item--drop-before]="dropMark()?.key === tab.key && !dropMark()?.after"
+        [class.editor-tabs__item--drop-after]="dropMark()?.key === tab.key && dropMark()?.after"
+        [attr.data-key]="tab.key"
+        (mousedown)="$event.button === 1 && $event.preventDefault()"
+        (auxclick)="onAuxClick($event, tab.key)"
       >
-        <nt-icon name="file" />
-        <span class="editor-tabs__label">
-          <span class="g--truncate">{{ tab.name }}</span>
-          @if (tab.folder !== null) {
-            <span class="editor-tabs__folder g--truncate"><span class="g--sr-only">, en </span>{{ tab.folder }}</span>
+        <button
+          class="editor-tabs__tab"
+          type="button"
+          role="tab"
+          aria-keyshortcuts="Delete"
+          [id]="tab.id"
+          [title]="tab.title"
+          [attr.aria-controls]="panelId()"
+          [attr.aria-selected]="tab.active"
+          [attr.tabindex]="tab.active ? 0 : -1"
+          (click)="onClick($event, tab.key)"
+          (contextmenu)="openTabMenu($event, tab.key)"
+          (pointerdown)="startPress($event, tab.key)"
+          (pointermove)="movePress($event)"
+          (pointerup)="endPress()"
+          (pointercancel)="cancelPress()"
+          (lostpointercapture)="cancelPress()"
+          (keydown)="onKeydown($event, $index)"
+        >
+          <nt-icon [name]="tab.icon" />
+          <span class="editor-tabs__label">
+            <span class="g--truncate">{{ tab.name }}</span>
+            @if (tab.folder !== null) {
+              <span class="editor-tabs__folder g--truncate"><span class="g--sr-only">, en </span>{{ tab.folder }}</span>
+            }
+          </span>
+          @if (tab.status; as status) {
+            <nt-agent-status-mark [status]="status" />
           }
-        </span>
-        <span class="editor-tabs__mark" aria-hidden="true"></span>
-        @if (tab.unsaved) {
-          <span class="g--sr-only">, sin guardar</span>
-        }
-      </button>
-      <button
-        class="editor-tabs__close"
-        type="button"
-        tabindex="-1"
-        aria-hidden="true"
-        title="Cerrar pestaña"
-        (mousedown)="$event.preventDefault()"
-        (click)="close(tab.path)"
-      >
-        <nt-icon name="x" />
-      </button>
-    </div>
-  }
+          <span class="editor-tabs__mark" aria-hidden="true"></span>
+          @if (tab.unsaved) {
+            <span class="g--sr-only">, sin guardar</span>
+          }
+        </button>
+        <button
+          class="editor-tabs__close"
+          type="button"
+          tabindex="-1"
+          aria-hidden="true"
+          title="Cerrar pestaña"
+          (mousedown)="$event.preventDefault()"
+          (click)="close(tab.key)"
+        >
+          <nt-icon name="x" />
+        </button>
+      </div>
+    }
+  </div>
+  <button
+    ntButton
+    variant="icon"
+    type="button"
+    aria-label="Nueva pestaña"
+    title="Nueva pestaña"
+    aria-haspopup="true"
+    [attr.aria-expanded]="menu() !== null"
+    [disabled]="!hasProject()"
+    (mousedown)="$event.preventDefault()"
+    (click)="toggleMenu($event)"
+  >
+    <nt-icon name="plus" />
+  </button>
 </div>
+
+@if (menu(); as at) {
+  <nt-new-tab-menu
+    [x]="at.x"
+    [y]="at.y"
+    (closed)="menu.set(null)"
+    (agentSettingsChosen)="agentSettingsChosen.emit()"
+    (fileCreated)="fileCreated.emit()"
+  />
+}
+
+@if (zoneMenu(); as at) {
+  <nt-context-menu
+    [x]="at.x"
+    [y]="at.y"
+    [items]="at.items"
+    (chosen)="chooseInZoneMenu($event)"
+    (closed)="zoneMenu.set(null)"
+  />
+}

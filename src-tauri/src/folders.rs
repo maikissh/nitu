@@ -14,6 +14,7 @@ pub struct FolderEntry {
     path: String,
     is_folder: bool,
     ignored: bool,
+    empty: bool,
 }
 
 #[tauri::command(async)]
@@ -52,12 +53,20 @@ fn folder_entry(entry: &DirEntry, rules: &IgnoreRules) -> FolderEntry {
     let file_type = entry.file_type().ok();
     let is_real_folder = file_type.is_some_and(|kind| kind.is_dir());
     let is_link = file_type.is_some_and(|kind| kind.is_symlink());
+    let is_folder = is_real_folder || (is_link && path.is_dir());
     FolderEntry {
         name: entry.file_name().to_string_lossy().into_owned(),
-        is_folder: is_real_folder || (is_link && path.is_dir()),
+        is_folder,
+        empty: is_folder && is_empty(&path),
         ignored: rules.is_ignored(&path, is_real_folder),
         path: path.to_string_lossy().into_owned(),
     }
+}
+
+fn is_empty(folder: &Path) -> bool {
+    fs::read_dir(folder).is_ok_and(|mut entries| {
+        !entries.any(|entry| entry.is_ok_and(|entry| entry.file_name() != ".git"))
+    })
 }
 
 fn exists(path: &Path) -> bool {
@@ -84,6 +93,24 @@ pub(crate) fn describe(error: &io::Error) -> String {
 mod tests {
     use super::*;
     use crate::temporary_dir::TemporaryDir;
+
+    #[test]
+    fn knows_which_folders_are_empty() {
+        let dir = TemporaryDir::new();
+        fs::create_dir_all(dir.0.join("empty")).unwrap();
+        fs::create_dir_all(dir.0.join("repo/.git")).unwrap();
+        fs::create_dir_all(dir.0.join("full/inside")).unwrap();
+
+        let mut found: Vec<_> = list(&dir.0, None)
+            .unwrap()
+            .into_iter()
+            .map(|entry| (entry.name, entry.empty))
+            .collect();
+        found.sort();
+
+        let expected = [("empty", true), ("full", false), ("repo", true)];
+        assert_eq!(found, expected.map(|(name, empty)| (name.to_owned(), empty)));
+    }
 
     fn folder(dir: &Path, name: &str) -> PathBuf {
         let path = dir.join(name);

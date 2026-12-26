@@ -1,12 +1,16 @@
 .icon {
   display: inline-flex;
   flex: none;
-  inline-size: var(--nt-sys-size-4);
-  block-size: var(--nt-sys-size-4);
+  inline-size: var(--icon-size, var(--nt-sys-size-4));
+  block-size: var(--icon-size, var(--nt-sys-size-4));
 
   &--small {
     inline-size: var(--nt-sys-size-3);
     block-size: var(--nt-sys-size-3);
+  }
+
+  &--claude {
+    color: var(--nt-sys-color-agent-claude);
   }
 
   &__drawing {

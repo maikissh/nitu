@@ -21,6 +21,19 @@ describe('changeFor', () => {
     const windows = [{ path: 'C:\\Code\\a.ts', kind: 'new' as const }];
 
     expect(changeFor(windows, 'c:/code/a.ts')).toBe('new');
-    expect(changeFor(windows, 'C:\\Code')).toBe('modified');
+    expect(changeFor(windows, 'C:\\Code')).toBe('new');
+  });
+
+  it('marks a folder as modified before new, and ignores what was deleted inside', () => {
+    const mixed = [
+      { path: '/code/src/a.ts', kind: 'modified' as const },
+      { path: '/code/src/new.ts', kind: 'new' as const },
+      { path: '/code/plan/old.md', kind: 'deleted' as const },
+      { path: '/code/plan/next', kind: 'new' as const },
+    ];
+
+    expect(changeFor(mixed, '/code/src')).toBe('modified');
+    expect(changeFor(mixed, '/code/plan')).toBe('new');
+    expect(changeFor([mixed[2]], '/code/plan')).toBeNull();
   });
 });

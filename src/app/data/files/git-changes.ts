@@ -7,12 +7,21 @@ export function readGitChanges(path: string): Promise<GitChange[]> {
   return invoke<GitChange[]>('git_changes', { path });
 }
 
-export function changeFor(changes: readonly GitChange[], path: string): GitChangeKind | null {
+export function changeFor(
+  changes: readonly GitChange[],
+  path: string,
+): Exclude<GitChangeKind, 'deleted'> | null {
   const own = changes.find(
     (change) => isSamePath(change.path, path) || (change.kind === 'new' && isPathInside(path, change.path)),
   );
   if (own) {
-    return own.kind;
+    return own.kind === 'new' ? 'new' : 'modified';
   }
-  return changes.some((change) => isPathInside(normalizePath(change.path), path)) ? 'modified' : null;
+  const inside = changes.filter(
+    (change) => change.kind !== 'deleted' && isPathInside(normalizePath(change.path), path),
+  );
+  if (inside.length === 0) {
+    return null;
+  }
+  return inside.some((change) => change.kind === 'modified') ? 'modified' : 'new';
 }

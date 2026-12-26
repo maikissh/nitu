@@ -2,13 +2,14 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
-  afterNextRender,
   computed,
+  effect,
   inject,
   input,
   linkedSignal,
   output,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 
@@ -32,9 +33,8 @@ export class FileSearch {
   private readonly field = viewChild.required<ElementRef<HTMLInputElement>>('field');
   private readonly files = signal<string[]>([]);
 
-  readonly root = input.required<string>();
+  readonly root = input.required<string | null>();
   readonly typed = output<boolean>();
-  readonly closed = output<void>();
 
   protected readonly query = signal('');
   protected readonly failure = signal<string | null>(null);
@@ -50,13 +50,26 @@ export class FileSearch {
   protected readonly selected = linkedSignal({ source: this.query, computation: () => 0 });
 
   constructor() {
-    afterNextRender(() => {
-      this.field().nativeElement.focus();
-      void this.load();
+    effect(() => {
+      this.root();
+      untracked(() => {
+        this.files.set([]);
+        this.write('');
+      });
     });
   }
 
+  focus(): void {
+    this.field().nativeElement.focus();
+  }
+
+  protected close(): void {
+    this.write('');
+    this.field().nativeElement.blur();
+  }
+
   protected write(query: string): void {
+    this.failure.set(null);
     this.query.set(query);
     this.typed.emit(!!query.trim());
   }
@@ -68,22 +81,29 @@ export class FileSearch {
   }
 
   protected async open(relative: string | undefined): Promise<void> {
-    if (relative === undefined) {
+    const project = this.root();
+    if (relative === undefined || project === null) {
       return;
     }
-    const project = this.root();
     const path = joinPath(project, relative);
     if (!(await this.store.openTab(project, path))) {
       this.failure.set('No se ha podido abrir el archivo.');
       return;
     }
-    this.closed.emit();
+    this.write('');
     this.reveal.request({ project, path, position: null });
   }
 
-  private async load(): Promise<void> {
+  protected async load(): Promise<void> {
+    const root = this.root();
+    if (root === null) {
+      return;
+    }
     try {
-      this.files.set(await listProjectFiles(this.root()));
+      const files = await listProjectFiles(root);
+      if (root === this.root()) {
+        this.files.set(files);
+      }
     } catch (error) {
       this.failure.set(String(error));
     }

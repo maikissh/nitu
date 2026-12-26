@@ -1,3 +1,6 @@
+<div class="c-panel__header l-flex l-flex--align-items-center l-flex--gap-2">
+<ng-content />
+<div class="l-flex l-flex--column l-flex--fill">
 <label class="c-search-field">
   <span class="c-search-field__icon"><nt-icon name="search" /></span>
   <input
@@ -13,12 +16,16 @@
     (keydown.arrowdown)="move($event, 1)"
     (keydown.arrowup)="move($event, -1)"
     (keydown.enter)="open(results()[selected()]?.path)"
-    (keydown.escape)="closed.emit()"
+    (focus)="load()"
+    (keydown.escape)="close()"
   />
 </label>
+</div>
+</div>
 @if (failure(); as message) {
   <p class="g--color-text-secondary" role="alert">{{ message }}</p>
 }
+@if (results().length) {
 <ul class="file-search__results">
   @for (file of results(); track file.path; let index = $index) {
     <li>
@@ -38,6 +45,7 @@
     </li>
   }
 </ul>
+}
 @if (query().trim() && !results().length) {
   <p class="g--color-text-secondary" role="status">Sin resultados.</p>
 }

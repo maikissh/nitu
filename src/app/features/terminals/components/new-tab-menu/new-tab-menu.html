@@ -1,0 +1,41 @@
+@if (failure(); as message) {
+  <p class="g--color-text-secondary" role="alert">{{ message }}</p>
+}
+<div
+  #list
+  class="new-tab-menu__list"
+  role="listbox"
+  tabindex="0"
+  aria-label="Nueva pestaña"
+  [id]="listId"
+  [attr.aria-activedescendant]="selectedId()"
+  (keydown)="onKeydown($event)"
+>
+  @for (group of groups(); track group.label) {
+    <div
+      class="new-tab-menu__group"
+      role="group"
+      [class.new-tab-menu__group--icons]="group.kind === 'icons'"
+      [attr.aria-label]="group.label"
+    >
+      @for (option of group.options; track option.id) {
+        <button
+          class="new-tab-menu__option"
+          type="button"
+          role="option"
+          tabindex="-1"
+          [id]="option.id"
+          [class.new-tab-menu__option--selected]="option.id === selectedId()"
+          [class.new-tab-menu__option--end]="option.end"
+          [attr.aria-selected]="option.id === selectedId()"
+          [title]="group.kind === 'icons' ? option.label : ''"
+          (mousedown)="$event.preventDefault()"
+          (click)="choose(option)"
+        >
+          <nt-icon [name]="option.icon" />
+          <span class="new-tab-menu__label g--truncate" [class.g--sr-only]="group.kind === 'icons'">{{ option.label }}</span>
+        </button>
+      }
+    </div>
+  }
+</div>

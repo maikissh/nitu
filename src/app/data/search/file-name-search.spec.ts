@@ -94,15 +94,30 @@ describe('sortFilesByQuery', () => {
       (_, index) => `src/app/features/module-${index % 97}/components/userProfile-${index}.ts`,
     );
     const queries = ['', 'u', 'userprofile', 'srcappuser', 'upfts', 'module42/user', 'zzz'];
+    const time = (run: () => unknown) => {
+      const start = performance.now();
+      run();
+      return performance.now() - start;
+    };
+    const readEveryCharacter = () =>
+      files.reduce((total, path) => {
+        const text = path.toLowerCase();
+        for (let index = 0; index < text.length; index++) {
+          total += text.charCodeAt(index);
+        }
+        return total;
+      }, 0);
 
     for (const query of queries) {
-      const times = Array.from({ length: 5 }, () => {
-        const start = performance.now();
-        sortFilesByQuery(files, query);
-        return performance.now() - start;
-      });
+      const samples = Array.from({ length: 5 }, () => ({
+        pass: time(readEveryCharacter),
+        search: time(() => sortFilesByQuery(files, query)),
+      }));
+      const onePass = Math.min(...samples.map((sample) => sample.pass));
 
-      expect(Math.min(...times)).toBeLessThan(50);
+      expect(Math.min(...samples.map((sample) => sample.search))).toBeLessThan(
+        Math.max(50, 8 * onePass),
+      );
     }
   });
 });

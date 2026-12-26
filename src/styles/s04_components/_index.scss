@@ -1,4 +1,7 @@
+@forward 'agent-status-mark';
+@forward 'agent-usage';
 @forward 'button';
+@forward 'c-choice';
 @forward 'c-detail-row';
 @forward 'c-field';
 @forward 'c-key';
@@ -21,3 +24,6 @@
 @forward 'editor-view';
 @forward 'html-preview';
 @forward 'markdown-editor';
+@forward 'terminal-view';
+@forward 'new-tab-menu';
+@forward 'zone-grid';

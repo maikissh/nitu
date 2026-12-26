@@ -13,7 +13,9 @@ import { DRAFT_FAILURE, formatLoadProblem } from './app-load-problem';
 import { DataStore } from './data/data-store';
 import { applyZoom } from './data/settings/webview-zoom';
 import { ZoomChange } from './data/settings/zoom';
+import { AgentsChoice } from './features/settings/components/agents-choice/agents-choice';
 import { SearchWindow } from './features/search/components/search-window/search-window';
+import { keepsNativeMenu } from './shared/context-menu/native-menu';
 import { Icon } from './shared/icon/icon';
 import { ShortcutId, shortcutFor, systemFor } from './shared/shortcuts/shortcuts';
 
@@ -27,10 +29,14 @@ const ZOOM_SHORTCUTS: Partial<Record<ShortcutId, ZoomChange>> = {
 
 @Component({
   selector: 'nt-root',
-  imports: [Icon, RouterOutlet, SearchWindow],
+  imports: [AgentsChoice, Icon, RouterOutlet, SearchWindow],
   templateUrl: './app.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'l-app', '(window:keydown)': 'onKeydown($event)' },
+  host: {
+    class: 'l-app',
+    '(window:keydown)': 'onKeydown($event)',
+    '(document:contextmenu)': 'onContextMenu($event)',
+  },
 })
 export class App {
   private readonly store = inject(DataStore);
@@ -39,6 +45,13 @@ export class App {
   private badgeTimer: ReturnType<typeof setTimeout> | undefined;
   protected readonly zoomBadge = signal(false);
   protected readonly zoom = this.store.zoom;
+  protected readonly agentsAsked = signal(false);
+  protected readonly askAgents = computed(
+    () =>
+      !this.agentsAsked() &&
+      !this.store.agentsChosen() &&
+      this.store.loadProblem()?.kind !== 'unreadable',
+  );
   protected readonly zoomPercent = computed(() => Math.round(this.zoom() * 100));
 
   protected readonly noticeMessage = computed(() => {
@@ -60,6 +73,12 @@ export class App {
     };
     window.addEventListener('wheel', onWheel, { capture: true, passive: false });
     inject(DestroyRef).onDestroy(() => window.removeEventListener('wheel', onWheel, { capture: true }));
+  }
+
+  protected onContextMenu(event: Event): void {
+    if (!keepsNativeMenu(event.target, window.getSelection()?.toString() ?? '')) {
+      event.preventDefault();
+    }
   }
 
   protected onKeydown(event: KeyboardEvent): void {

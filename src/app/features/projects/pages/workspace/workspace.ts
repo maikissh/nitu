@@ -1,50 +1,59 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  Injector,
+  afterNextRender,
   computed,
   effect,
   inject,
   linkedSignal,
   signal,
+  untracked,
+  viewChild,
 } from '@angular/core';
 import { Router } from '@angular/router';
 
+import { AgentUsage } from '../../../terminals/components/agent-usage/agent-usage';
 import { DataStore } from '../../../../data/data-store';
 import { PanelSide } from '../../../../data/models';
 import { MAX_PANEL_WIDTH, MIN_PANEL_WIDTH } from '../../../../data/projects/panel-widths';
+import { shortcutFor, systemFor } from '../../../../shared/shortcuts/shortcuts';
 import { Button } from '../../../../shared/button/button';
 import { Icon } from '../../../../shared/icon/icon';
 import { ResizeHandle } from '../../../../shared/resize-handle/resize-handle';
-import { ShortcutList } from '../../../../shared/shortcut-list/shortcut-list';
-import { EditorView } from '../../../editor/components/editor-view/editor-view';
 import { EditorQuestions } from '../../../editor/components/editor-questions/editor-questions';
-import { EditorTabs } from '../../../editor/components/editor-tabs/editor-tabs';
 import { FileSearch } from '../../../files/components/file-search/file-search';
 import { FileTree } from '../../../files/components/file-tree/file-tree';
-import { SettingsDialog } from '../../../settings/components/settings-dialog/settings-dialog';
+import { TabClosing } from '../../../editor/logic/tab-closing';
+import { AgentSending } from '../../../terminals/logic/agent-sending';
+import { SettingsDialog, SettingsSection } from '../../../settings/components/settings-dialog/settings-dialog';
 import { ProjectList } from '../../components/project-list/project-list';
+import { ZoneGrid } from '../../components/zone-grid/zone-grid';
 
 @Component({
-  imports: [
+  imports: [AgentUsage, 
     Button,
-    EditorView,
     EditorQuestions,
-    EditorTabs,
     FileSearch,
     FileTree,
     Icon,
     ProjectList,
     ResizeHandle,
     SettingsDialog,
-    ShortcutList,
+    ZoneGrid,
   ],
   templateUrl: './workspace.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'l-page l-page--column l-page--fill l-page--padding-2' },
+  host: {
+    class: 'l-page l-page--column l-page--fill l-page--padding-1',
+    '(window:keydown)': 'onKeydown($event)',
+  },
 })
 export class Workspace {
   private readonly store = inject(DataStore);
 
+  protected readonly sending = inject(AgentSending);
+  protected readonly sendingNotice = this.sending.notice;
   protected readonly minWidth = MIN_PANEL_WIDTH;
   protected readonly maxWidth = MAX_PANEL_WIDTH;
   protected readonly widths = linkedSignal(() => this.store.panelWidths());
@@ -53,14 +62,21 @@ export class Workspace {
     files: this.store.hiddenPanels().includes('files'),
   }));
   protected readonly saveFailed = signal(false);
-  protected readonly settingsOpen = signal(false);
+  protected readonly settings = signal<SettingsSection | null>(null);
   protected readonly projectRoot = computed(() => this.store.activeProject()?.path ?? null);
-  protected readonly finding = linkedSignal({ source: this.projectRoot, computation: () => false });
-  protected readonly showingResults = linkedSignal({ source: this.finding, computation: () => false });
-  protected readonly hasTabs = computed(() => !!this.store.activeProject()?.activeTab);
-
+  protected readonly showingResults = linkedSignal({ source: this.projectRoot, computation: () => false });
+  private readonly search = viewChild.required(FileSearch);
+  private readonly injector = inject(Injector);
+  private readonly tree = viewChild(FileTree);
+  private readonly closing = inject(TabClosing);
+  private readonly system = systemFor(navigator.userAgent);
   constructor() {
     const router = inject(Router);
+    effect(() => {
+      if (this.closing.removedFiles() > 0) {
+        untracked(() => void this.tree()?.refresh());
+      }
+    });
     effect(() => {
       if (this.store.projects().length === 0) {
         void router.navigateByUrl('/');
@@ -68,12 +84,23 @@ export class Workspace {
     });
   }
 
-  protected toggleFinding(): void {
-    this.finding.update((finding) => !finding);
+  protected openSettings(section: SettingsSection): void {
+    this.settings.set(section);
   }
 
-  protected closeFinding(): void {
-    this.finding.set(false);
+  protected async onKeydown(event: KeyboardEvent): Promise<void> {
+    if (
+      event.defaultPrevented ||
+      shortcutFor(event, this.system)?.id !== 'filter-files' ||
+      document.querySelector('dialog[open]')
+    ) {
+      return;
+    }
+    event.preventDefault();
+    if (this.hidden().files) {
+      await this.toggle('files');
+    }
+    afterNextRender(() => this.search().focus(), { injector: this.injector });
   }
 
   protected async toggle(side: PanelSide): Promise<void> {

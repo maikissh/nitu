@@ -1,7 +1,16 @@
 import { ChangeDetectionStrategy, Component, booleanAttribute, input } from '@angular/core';
 
 export type IconName =
+  | 'arrow-right'
+  | 'bot'
+  | 'columns'
+  | 'rows'
+  | 'claude'
+  | 'opencode'
   | 'check'
+  | 'circle-check'
+  | 'loader'
+  | 'message-question'
   | 'chevron-down'
   | 'chevron-right'
   | 'code'
@@ -11,12 +20,18 @@ export type IconName =
   | 'list-ordered'
   | 'quote'
   | 'copy'
+  | 'cut'
+  | 'paste'
   | 'duplicate'
   | 'external-link'
   | 'pencil'
   | 'trash'
   | 'file'
   | 'file-plus'
+  | 'file-code'
+  | 'file-braces'
+  | 'file-text'
+  | 'folder'
   | 'folder-open'
   | 'folder-plus'
   | 'house'
@@ -26,6 +41,8 @@ export type IconName =
   | 'refresh'
   | 'search'
   | 'settings'
+  | 'terminal'
+  | 'markdown'
   | 'triangle-alert'
   | 'x';
 
@@ -33,7 +50,7 @@ export type IconName =
   selector: 'nt-icon',
   templateUrl: './icon.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'icon', '[class.icon--small]': 'small()', 'aria-hidden': 'true' },
+  host: { class: 'icon', '[class.icon--small]': 'small()', '[class.icon--claude]': "name() === 'claude'", 'aria-hidden': 'true' },
 })
 export class Icon {
   readonly name = input.required<IconName>();

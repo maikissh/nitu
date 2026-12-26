@@ -1,0 +1,361 @@
+import { signal } from '@angular/core';
+import { FitAddon } from '@xterm/addon-fit';
+import { UnicodeGraphemesAddon } from '@xterm/addon-unicode-graphemes';
+import { WebLinksAddon } from '@xterm/addon-web-links';
+import { WebglAddon } from '@xterm/addon-webgl';
+import { Terminal } from '@xterm/xterm';
+
+import { folderExists } from '../../../data/projects/project-folders';
+import {
+  TerminalProcessState,
+  acknowledgeTerminalOutput,
+  closeTerminalProcess,
+  readTerminalState,
+  TerminalListeners,
+  TerminalSize,
+  resizeTerminalProcess,
+  writeTerminalProcess,
+} from '../../../data/terminals/terminal-processes';
+import { ProgramStatus, parseProgramStatus } from '../../../data/terminals/program-status';
+import { isWebLink, openWebLink } from '../../../data/terminals/web-links';
+import { isKeptInTerminal, systemFor } from '../../../shared/shortcuts/shortcuts';
+import { bindClipboard } from './terminal-clipboard';
+import { bindComposition } from './terminal-composition';
+import { terminalTheme } from './terminal-theme';
+
+const ACK_EVERY = 64 * 1024;
+const FIT_AFTER_MS = 60;
+const SCROLLBACK_LINES = 10_000;
+const PASTE_QUIET_MS = 1000;
+const PASTE_LATEST_MS = 5000;
+const PROGRAM_STATUS_OSC = 7501;
+const ESCAPE = '\x1b';
+const CONTROL_C = '\x03';
+const LEAVE_ALTERNATE_SCREEN = '\x1b[?1047l';
+const RESET_MODES =
+  '\x1b[?1000l\x1b[?1002l\x1b[?1003l\x1b[?1006l\x1b[?1004l\x1b[?2004l\x1b[?1l\x1b>\x1b[?25h\x1b[0m\x1b7\x1b[?6l\x1b[r\x1b8\x1b[?7h\r\n';
+
+export interface AgentWatcher {
+  status: (status: ProgramStatus) => void;
+  title: (title: string) => void;
+  interrupted: () => void;
+}
+
+export type OpenProcess = (
+  cwd: string,
+  size: TerminalSize,
+  listeners: TerminalListeners,
+) => Promise<number>;
+
+export class TerminalSession {
+  readonly element = document.createElement('div');
+  readonly failure = signal<string | null>(null);
+  readonly link = signal<string | null>(null);
+
+  private watcher: AgentWatcher | null = null;
+  private ready: Promise<number> | null = null;
+  private readonly xterm: Terminal;
+  private readonly fitting = new FitAddon();
+  private readonly observer = new ResizeObserver(() => {
+    clearTimeout(this.fitTimer);
+    this.fitTimer = setTimeout(() => this.fit(), FIT_AFTER_MS);
+  });
+  private fitTimer: ReturnType<typeof setTimeout> | undefined;
+  private readonly encoder = new TextEncoder();
+  private webgl: WebglAddon | null = null;
+  private process: number | null = null;
+  private starting = false;
+  private opened = false;
+  private reportedAt: number | null = null;
+  private outputAt = 0;
+  private disposed = false;
+
+  constructor(
+    readonly project: string,
+    readonly id: string,
+  ) {
+    this.element.className = 'terminal-view__screen';
+    this.element.dataset['terminal'] = id;
+    this.xterm = new Terminal({
+      allowProposedApi: true,
+      cursorBlink: true,
+      scrollback: SCROLLBACK_LINES,
+      fontFamily: readToken('font-family-numeric'),
+      fontSize: Number.parseFloat(readToken('font-size-3')),
+      linkHandler: {
+        activate: (event, url) => this.follow(event, url),
+        hover: (_event, url) => this.showLink(url),
+        leave: () => this.link.set(null),
+      },
+    });
+    this.applyTheme();
+    this.xterm.loadAddon(this.fitting);
+    this.xterm.loadAddon(new UnicodeGraphemesAddon());
+    this.xterm.unicode.activeVersion = '15-graphemes';
+    this.xterm.loadAddon(
+      new WebLinksAddon((event, url) => this.follow(event, url), {
+        hover: (_event, url) => this.showLink(url),
+        leave: () => this.link.set(null),
+      }),
+    );
+    this.xterm.onData((data) => {
+      if (data === ESCAPE || data === CONTROL_C) {
+        this.watcher?.interrupted();
+      }
+      this.send(this.encoder.encode(data));
+    });
+    this.xterm.onBinary((data) =>
+      this.send(Uint8Array.from(data, (character) => character.charCodeAt(0))),
+    );
+    this.xterm.onTitleChange((title) => this.watcher?.title(title));
+    this.xterm.parser.registerOscHandler(PROGRAM_STATUS_OSC, (data) => this.onStatus(data));
+    this.xterm.onResize((size) => {
+      if (this.process !== null) {
+        void resizeTerminalProcess(this.process, size).catch(() => undefined);
+      }
+    });
+  }
+
+  applyTheme(): void {
+    this.xterm.options.theme = terminalTheme((name) => readToken(`color-${name}`));
+  }
+
+  async show(host: HTMLElement): Promise<boolean> {
+    host.append(this.element);
+    const { fontFamily, fontSize } = this.xterm.options;
+    await document.fonts.load(`${fontSize}px ${fontFamily}`).catch(() => undefined);
+    if (this.disposed || this.element.parentElement !== host) {
+      return false;
+    }
+    if (!this.opened) {
+      this.opened = true;
+      this.xterm.open(this.element);
+      const system = systemFor(navigator.userAgent);
+      bindClipboard(
+        this.xterm,
+        this.element,
+        (data) => this.send(this.encoder.encode(data)),
+        (event) => isKeptInTerminal(event, system),
+      );
+      if (system === 'linux') {
+        bindComposition(this.element, (data) => this.send(this.encoder.encode(data)));
+      }
+      this.observer.observe(this.element);
+    }
+    this.fit();
+    this.startDrawing();
+    return true;
+  }
+
+  hide(): void {
+    this.webgl?.dispose();
+    this.webgl = null;
+    this.link.set(null);
+    this.element.remove();
+  }
+
+  focus(): void {
+    this.xterm.focus();
+  }
+
+  get running(): boolean {
+    return this.process !== null || this.starting;
+  }
+
+  get runsAgent(): boolean {
+    return this.watcher !== null;
+  }
+
+  async start(
+    folder: string,
+    fallback: string,
+    open: OpenProcess,
+    exited: () => void,
+    watcher: AgentWatcher | null = null,
+  ): Promise<string | null> {
+    if (this.process !== null || this.starting || this.disposed) {
+      return null;
+    }
+    this.starting = true;
+    this.reportedAt = null;
+    this.watcher = watcher;
+    this.failure.set(null);
+    try {
+      const cwd = (await folderExists(folder).catch(() => false)) ? folder : fallback;
+      const { cols, rows } = this.xterm;
+      let unacknowledged = 0;
+      let opened!: (id: number) => void;
+      const ready = new Promise<number>((resolve) => (opened = resolve));
+      this.ready = ready;
+      const id = await open(
+        cwd,
+        { cols, rows },
+        {
+          output: (bytes) => {
+            if (this.disposed) {
+              return;
+            }
+            this.outputAt = Date.now();
+            this.xterm.write(bytes, () => {
+              unacknowledged += bytes.length;
+              if (unacknowledged >= ACK_EVERY) {
+                const read = unacknowledged;
+                unacknowledged = 0;
+                void ready.then((id) => acknowledgeTerminalOutput(id, read));
+              }
+            });
+          },
+          exited: () =>
+            void ready.then(() => {
+              this.process = null;
+              if (!this.disposed) {
+                exited();
+              }
+            }),
+        },
+      );
+      if (this.disposed) {
+        await closeTerminalProcess(id);
+        return null;
+      }
+      this.process = id;
+      opened(id);
+      if (this.xterm.cols !== cols || this.xterm.rows !== rows) {
+        void resizeTerminalProcess(id, { cols: this.xterm.cols, rows: this.xterm.rows }).catch(
+          () => undefined,
+        );
+      }
+      return null;
+    } catch (error) {
+      this.watcher = null;
+      this.failure.set(`No se ha podido abrir la terminal. ${String(error)}`);
+      return String(error);
+    } finally {
+      this.starting = false;
+    }
+  }
+
+  leaveAgent(message: string | null): void {
+    this.watcher = null;
+    this.xterm.write('', () => {
+      const alternate = this.xterm.buffer.active.type === 'alternate';
+      const error = message ? `\x1b[31m${message}\x1b[0m\r\n` : '';
+      this.xterm.write(`${alternate ? LEAVE_ALTERNATE_SCREEN : ''}${RESET_MODES}${error}`);
+    });
+  }
+
+  paste(text: string): boolean {
+    const ready =
+      this.watcher !== null &&
+      this.process !== null &&
+      this.hasSettled() &&
+      this.xterm.modes.bracketedPasteMode;
+    if (ready) {
+      this.xterm.paste(text);
+    }
+    return ready;
+  }
+
+  readState(): Promise<TerminalProcessState> {
+    if (this.process === null) {
+      return Promise.resolve({ busy: false, program: null, folder: null });
+    }
+    return readTerminalState(this.process).catch(() => ({
+      busy: null,
+      program: null,
+      folder: null,
+    }));
+  }
+
+  dispose(): Promise<void> {
+    this.disposed = true;
+    this.observer.disconnect();
+    this.hide();
+    this.xterm.dispose();
+    const process = this.process;
+    this.process = null;
+    return process === null
+      ? Promise.resolve()
+      : closeTerminalProcess(process).catch(() => undefined);
+  }
+
+  private send(data: Uint8Array): void {
+    if (this.process !== null) {
+      void writeTerminalProcess(this.process, data).catch((error) =>
+        this.failure.set(String(error)),
+      );
+    }
+  }
+
+  private onStatus(data: string): boolean {
+    if (!this.watcher) {
+      return true;
+    }
+    if (data === '?') {
+      const reply = this.encoder.encode(`\x1b]${PROGRAM_STATUS_OSC};?\x1b\\`);
+      if (this.process === null) {
+        void this.ready?.then(() => this.send(reply));
+      } else {
+        this.send(reply);
+      }
+      return true;
+    }
+    const status = parseProgramStatus(data);
+    if (status) {
+      if (!status.id) {
+        this.reportedAt ??= Date.now();
+      }
+      this.watcher.status(status);
+    }
+    return true;
+  }
+
+  private hasSettled(): boolean {
+    if (this.reportedAt === null) {
+      return false;
+    }
+    const now = Date.now();
+    const since = now - this.reportedAt;
+    return since >= PASTE_LATEST_MS || (since >= PASTE_QUIET_MS && now - this.outputAt >= PASTE_QUIET_MS);
+  }
+
+  private fit(): void {
+    if (this.opened && this.element.clientWidth > 0 && this.element.clientHeight > 0) {
+      this.fitting.fit();
+    }
+  }
+
+  private startDrawing(): void {
+    if (this.webgl) {
+      return;
+    }
+    const webgl = new WebglAddon();
+    try {
+      this.xterm.loadAddon(webgl);
+    } catch {
+      webgl.dispose();
+      return;
+    }
+    webgl.onContextLoss(() => {
+      webgl.dispose();
+      this.webgl = null;
+      this.fit();
+    });
+    this.webgl = webgl;
+    this.fit();
+  }
+
+  private showLink(url: string): void {
+    this.link.set(isWebLink(url) ? url : null);
+  }
+
+  private follow(event: MouseEvent, url: string): void {
+    if (event.ctrlKey) {
+      void openWebLink(url).catch((error) => this.failure.set(String(error)));
+    }
+  }
+}
+
+function readToken(name: string): string {
+  return getComputedStyle(document.documentElement).getPropertyValue(`--nt-sys-${name}`).trim();
+}

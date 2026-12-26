@@ -1,27 +1,56 @@
 mod changes;
+mod claude_hooks;
+mod claude_usage;
 mod create;
 mod data_file;
 mod drafts;
 mod file_actions;
 mod folders;
 mod preview;
+mod programs;
+mod pty;
 mod repository;
 mod search;
 #[cfg(test)]
 mod temporary_dir;
+mod terminals;
 mod text_file;
+mod window_front;
+mod tray;
 mod window_size;
 
-use tauri::Manager;
+use tauri::webview::PageLoadEvent;
+use tauri::{Manager, RunEvent};
 
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(window_front::bring_to_front))
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_notification::init())
+        .plugin(
+            tauri_plugin_opener::Builder::new()
+                .open_js_links_on_click(false)
+                .build(),
+        )
+        .manage(pty::Terminals::default())
+        .manage(claude_hooks::Hooks::default())
+        .on_page_load(|webview, payload| {
+            if payload.event() == PageLoadEvent::Started {
+                webview.state::<pty::Terminals>().close_all_in_background();
+            }
+        })
         .manage(preview::PreviewFolders::default())
         .manage(window_size::LastWindowSize::default())
         .setup(|app| {
+            if let Ok(data) = app.path().app_data_dir() {
+                claude_hooks::remove_leftovers(&data);
+            }
             if let Some(window) = app.get_webview_window("main") {
+                window.set_title(&app.package_info().name)?;
                 window_size::restore(&window);
+            }
+            if let Err(error) = tray::create(app) {
+                eprintln!("No se ha podido poner el icono de la bandeja: {error}");
             }
             Ok(())
         })
@@ -53,8 +82,25 @@ pub fn run() {
             search::search_text,
             text_file::read_text_file,
             text_file::save_text_file,
-            text_file::overwrite_text_file
+            text_file::overwrite_text_file,
+            terminals::open_terminal,
+            terminals::write_terminal,
+            terminals::resize_terminal,
+            terminals::acknowledge_terminal,
+            terminals::read_terminal_state,
+            terminals::close_terminal,
+            terminals::shell_name,
+            terminals::open_agent_terminal,
+            terminals::find_programs,
+            claude_usage::read_claude_usage,
+            tray::has_tray
         ])
-        .run(tauri::generate_context!())
-        .expect("no se ha podido arrancar Nitu");
+        .build(tauri::generate_context!())
+        .expect("no se ha podido arrancar Nitu")
+        .run(|app, event| {
+            if let RunEvent::Exit = event {
+                app.state::<pty::Terminals>().close_all();
+                app.state::<claude_hooks::Hooks>().clean_up();
+            }
+        });
 }

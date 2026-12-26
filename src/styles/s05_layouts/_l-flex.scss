@@ -15,6 +15,10 @@
     align-items: center;
   }
 
+  &--justify-content-center {
+    justify-content: safe center;
+  }
+
   &--justify-content-space-between {
     justify-content: space-between;
   }

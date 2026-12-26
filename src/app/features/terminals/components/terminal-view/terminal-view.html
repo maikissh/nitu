@@ -1,0 +1,10 @@
+@if (session()?.failure(); as message) {
+  <div class="c-notice" role="alert">
+    <span class="c-notice__icon"><nt-icon name="triangle-alert" /></span>
+    <p class="c-notice__text">{{ message }}</p>
+  </div>
+}
+<div #host class="terminal-view__host"></div>
+@if (session()?.link(); as url) {
+  <p class="terminal-view__hint g--truncate">Ctrl + clic para abrir {{ url }}</p>
+}

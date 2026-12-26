@@ -12,7 +12,7 @@ import { TextMatch } from '../../../../data/models';
 import { joinPath } from '../../../../data/values/paths/file-paths';
 import { Dialog } from '../../../../shared/dialog/dialog';
 import { Icon } from '../../../../shared/icon/icon';
-import { SHORTCUTS, shortcutFor, systemFor } from '../../../../shared/shortcuts/shortcuts';
+import { SHORTCUTS, belongsToTerminal, shortcutFor, systemFor } from '../../../../shared/shortcuts/shortcuts';
 import { EditorReveal, FilePosition } from '../../../editor/logic/editor-reveal';
 import { SearchMode, SearchPanel } from '../search-panel/search-panel';
 
@@ -79,7 +79,10 @@ export class SearchWindow {
 
   private onShortcut(event: KeyboardEvent): void {
     const press = shortcutFor(event, this.system);
-    if (press?.id !== 'find-file' && press?.id !== 'find-text') {
+    if (
+      (press?.id !== 'find-file' && press?.id !== 'find-text') ||
+      belongsToTerminal(event, this.system)
+    ) {
       return;
     }
     event.preventDefault();

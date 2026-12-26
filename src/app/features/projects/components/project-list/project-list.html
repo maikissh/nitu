@@ -5,7 +5,7 @@
   </div>
 }
 
-<div class="l-flex l-flex--align-items-center l-flex--gap-2">
+<div class="c-panel__header l-flex l-flex--align-items-center l-flex--gap-2">
   <div class="l-flex l-flex--column l-flex--fill">
     <label class="c-search-field">
       <span class="c-search-field__icon"><nt-icon name="search" /></span>
@@ -94,6 +94,9 @@
         >
           <span class="project-list__avatar"><nt-icon name="code" /></span>
           <span class="g--truncate">{{ project.name }}</span>
+          @if (project.collapsed && states.statusIn(project.path); as status) {
+            <nt-agent-status-mark [status]="status" />
+          }
         </button>
         @if (!project.collapsed) {
           <button
@@ -115,6 +118,9 @@
               @if (project.branch) {
                 <span class="project-list__mark"><nt-icon name="house" small /></span>
               }
+            }
+            @if (states.statusIn(project.path); as status) {
+              <nt-agent-status-mark [status]="status" />
             }
           </button>
         }
@@ -145,7 +151,9 @@
 @if (projectToRemoveName(); as name) {
   <dialog ntDialog heading="Quitar proyecto" (closed)="closeRemove()">
     <p>{{ name }} tiene textos sin guardar. Si lo quitas, se pierden.</p>
-    <button ntButton ntDialogActions type="button" (click)="closeRemove()">Cancelar</button>
-    <button ntButton ntDialogActions variant="primary" type="button" (click)="confirmRemove()">Quitar y descartar</button>
+    <button ntButton ntDialogActions type="button" autofocus (click)="closeRemove()">Cancelar</button>
+    <button ntButton ntDialogActions variant="primary" type="button" (click)="confirmRemove()">
+      Quitar y descartar
+    </button>
   </dialog>
 }

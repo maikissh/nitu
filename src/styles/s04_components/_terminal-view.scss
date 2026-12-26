@@ -1,0 +1,38 @@
+
+.terminal-view {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--nt-sys-space-2);
+  min-inline-size: 0;
+  min-block-size: 0;
+
+  &__host {
+    display: flex;
+    flex: 1;
+    min-inline-size: 0;
+    min-block-size: 0;
+  }
+
+  &__screen {
+    flex: 1;
+    min-inline-size: 0;
+    min-block-size: 0;
+    overflow: hidden;
+  }
+
+  &__hint {
+    position: absolute;
+    inset-block-end: var(--nt-sys-space-0);
+    inset-inline-end: var(--nt-sys-space-4);
+    max-inline-size: 80%;
+    padding: var(--nt-sys-space-1) var(--nt-sys-space-2);
+    border-radius: var(--nt-sys-radius-3);
+    background: var(--nt-sys-color-surface-raised);
+    color: var(--nt-sys-color-text-secondary);
+    font-size: var(--nt-sys-font-size-2);
+    pointer-events: none;
+    z-index: var(--nt-sys-layer-10);
+  }
+}

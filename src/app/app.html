@@ -8,6 +8,9 @@
 }
 <router-outlet />
 <nt-search-window />
+@if (askAgents()) {
+  <nt-agents-choice (finished)="agentsAsked.set(true)" />
+}
 <div role="status">
   @if (zoomBadge()) {
     <p class="c-zoom-badge" [style.--c-zoom-badge-scale]="1 / zoom()">

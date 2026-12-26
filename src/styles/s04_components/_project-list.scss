@@ -108,6 +108,7 @@
     background: var(--project-list-privateState-background);
     color: var(--project-list-privateState-color);
     text-align: start;
+    transition: background-color var(--nt-sys-duration-1) var(--nt-sys-easing-standard);
   }
 
   &__mark {

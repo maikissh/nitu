@@ -3,6 +3,8 @@
 
   --resize-handle-privateState-line-color: transparent;
 
+  position: relative;
+  z-index: var(--nt-sys-layer-1);
   display: flex;
   justify-content: center;
   padding-block: var(--nt-sys-space-4);
@@ -19,9 +21,33 @@
     transition: background-color var(--nt-sys-duration-1) var(--nt-sys-easing-standard);
   }
 
+  &::after {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline: calc(-1 * var(--nt-sys-space-1));
+  }
+
   &:hover,
   &:active,
   &:focus-visible {
     --resize-handle-privateState-line-color: var(--resize-handle-line-color);
+  }
+
+  &--stacked {
+    flex-direction: column;
+    padding-block: var(--nt-sys-space-0);
+    padding-inline: var(--nt-sys-space-4);
+    cursor: row-resize;
+
+    &::after {
+      inset-block: calc(-1 * var(--nt-sys-space-1));
+      inset-inline: 0;
+    }
+
+    &::before {
+      inline-size: auto;
+      block-size: var(--nt-sys-border-width-2);
+    }
   }
 }

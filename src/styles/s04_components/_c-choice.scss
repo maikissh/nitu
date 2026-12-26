@@ -1,0 +1,16 @@
+.c-choice {
+  display: flex;
+  align-items: center;
+  gap: var(--nt-sys-space-2);
+  padding-block: var(--nt-sys-space-1);
+  cursor: pointer;
+
+  &__control {
+    accent-color: var(--nt-sys-color-accent);
+  }
+
+  &__state {
+    margin-inline-start: auto;
+    color: var(--nt-sys-color-text-secondary);
+  }
+}

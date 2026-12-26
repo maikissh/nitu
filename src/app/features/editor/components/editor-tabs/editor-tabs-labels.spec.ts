@@ -1,4 +1,4 @@
-import { tabLabels } from './editor-tabs-labels';
+import { tabItems, tabLabels } from './editor-tabs-labels';
 
 describe('tabLabels', () => {
   it('shows only the name when it is not repeated', () => {
@@ -30,5 +30,31 @@ describe('tabLabels', () => {
 
   it('accepts no tabs', () => {
     expect(tabLabels([])).toEqual([]);
+  });
+});
+
+describe('tabItems', () => {
+  const terminal = (id: string) => ({ kind: 'terminal' as const, id, cwd: '/p' });
+  const claude = (id: string, title?: string) => ({
+    ...terminal(id),
+    agent: 'claude' as const,
+    conversation: id,
+    title,
+  });
+
+  it('names terminals after the shell and agents after their program', () => {
+    const items = tabItems(['/p/a.ts', terminal('1'), claude('2', 'Menú')], 'fish');
+
+    expect(items.map(({ name, icon, title }) => [name, icon, title])).toEqual([
+      ['a.ts', 'file', '/p/a.ts'],
+      ['fish', 'terminal', '/p'],
+      ['Claude', 'claude', 'Menú\n/p'],
+    ]);
+  });
+
+  it('numbers only those of the same kind', () => {
+    const items = tabItems([terminal('1'), claude('2'), terminal('3'), claude('4')], 'zsh');
+
+    expect(items.map((item) => item.name)).toEqual(['zsh 1', 'Claude 1', 'zsh 2', 'Claude 2']);
   });
 });

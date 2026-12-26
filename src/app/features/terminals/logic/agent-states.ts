@@ -1,0 +1,141 @@
+import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
+
+import { DataStore } from '../../../data/data-store';
+import { AgentId } from '../../../data/models';
+import { findTerminal } from '../../../data/projects/tabs';
+import { visibleTabs } from '../../../data/projects/zones';
+import {
+  AlertKind,
+  SentAlert,
+  alertFor,
+  formatAlert,
+  isRepeatedAlert,
+  playAlertSound,
+  showSystemNotification,
+} from '../../../data/terminals/agent-alerts';
+import {
+  AgentActivity,
+  AgentStatus,
+  NO_ACTIVITY,
+  mostUrgentStatus,
+} from '../../../data/terminals/agent-status';
+import { findAgent } from '../../../data/terminals/agents';
+import { fileName } from '../../../data/values/paths/file-paths';
+
+interface TabActivity {
+  project: string;
+  activity: AgentActivity;
+  alerted: SentAlert | null;
+}
+
+@Injectable({ providedIn: 'root' })
+export class AgentStates {
+  private readonly store = inject(DataStore);
+  private readonly tabs = signal<ReadonlyMap<string, TabActivity>>(new Map());
+  private readonly focused = signal(document.hasFocus());
+
+  private readonly byProject = computed(() => {
+    const statuses = new Map<string, (AgentStatus | null)[]>();
+    for (const { project, activity } of this.tabs().values()) {
+      statuses.set(project, [...(statuses.get(project) ?? []), activity.status]);
+    }
+    return new Map([...statuses].map(([project, all]) => [project, mostUrgentStatus(all)]));
+  });
+
+  constructor() {
+    const update = () => this.focused.set(document.hasFocus());
+    window.addEventListener('focus', update);
+    window.addEventListener('blur', update);
+    inject(DestroyRef).onDestroy(() => {
+      window.removeEventListener('focus', update);
+      window.removeEventListener('blur', update);
+    });
+    effect(() => {
+      const focused = this.focused();
+      const project = this.store.activeProject();
+      if (focused && project) {
+        const ids = visibleTabs(project);
+        untracked(() => ids.forEach((id) => this.acknowledge(id)));
+      }
+    });
+  }
+
+  statusOf(id: string): AgentStatus | null {
+    return this.tabs().get(id)?.activity.status ?? null;
+  }
+
+  isWaitingForAnswer(id: string): boolean {
+    const activity = this.tabs().get(id)?.activity;
+    return !!activity && (activity.blocked || activity.status === 'asking');
+  }
+
+  statusIn(project: string): AgentStatus | null {
+    return this.byProject().get(project) ?? null;
+  }
+
+  update(
+    project: string,
+    id: string,
+    agent: AgentId,
+    change: (activity: AgentActivity) => AgentActivity,
+  ): void {
+    if (!findTerminal(this.store.projects(), project, id)) {
+      return;
+    }
+    const tab = this.tabs().get(id) ?? { project, activity: NO_ACTIVITY, alerted: null };
+    const activity = change(tab.activity);
+    if (activity === tab.activity) {
+      return;
+    }
+    const seen = this.isSeen(project, id);
+    const kind = alertFor(tab.activity.status, activity.status, seen);
+    const alerted = kind ? this.alert(project, id, agent, tab.alerted, kind) : tab.alerted;
+    const shown = seen && activity.status === 'done' ? { ...activity, status: null } : activity;
+    this.set(id, { project, activity: shown, alerted });
+  }
+
+  forget(id: string): void {
+    if (this.tabs().has(id)) {
+      this.tabs.update((tabs) => new Map([...tabs].filter(([other]) => other !== id)));
+    }
+  }
+
+  private acknowledge(id: string): void {
+    const tab = this.tabs().get(id);
+    if (tab?.activity.status === 'done' && document.hasFocus()) {
+      this.set(id, { ...tab, activity: { ...tab.activity, status: null } });
+    }
+  }
+
+  private set(id: string, tab: TabActivity): void {
+    this.tabs.update((tabs) => new Map(tabs).set(id, tab));
+  }
+
+  private isSeen(project: string, id: string): boolean {
+    const active = this.store.activeProject();
+    return document.hasFocus() && active?.path === project && visibleTabs(active).includes(id);
+  }
+
+  private alert(
+    project: string,
+    id: string,
+    agent: AgentId,
+    last: SentAlert | null,
+    kind: AlertKind,
+  ): SentAlert | null {
+    const next = { kind, at: Date.now() };
+    if (isRepeatedAlert(last, next)) {
+      return last;
+    }
+    const { sound, notification } = this.store.alerts();
+    void (sound ? playAlertSound() : Promise.resolve(true)).then((played) => {
+      if (notification) {
+        showSystemNotification(
+          formatAlert(findAgent(agent)!.name, fileName(project), kind),
+          !played,
+        );
+      }
+    });
+    return next;
+  }
+}

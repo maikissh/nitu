@@ -5,6 +5,16 @@
   </div>
 }
 
+@if (sendingNotice(); as message) {
+  <div class="c-notice c-notice--floating" role="alert">
+    <span class="c-notice__icon"><nt-icon name="triangle-alert" /></span>
+    <p class="c-notice__text">{{ message }}</p>
+    <button ntButton variant="icon" type="button" aria-label="Cerrar el aviso" title="Cerrar" (click)="sending.dismiss()">
+      <nt-icon name="x" />
+    </button>
+  </div>
+}
+
 <main
   class="l-panels"
   [class.l-panels--without-start]="hidden().projects"
@@ -12,9 +22,9 @@
   [style.--l-panels-start-size]="widths().projects + '%'"
   [style.--l-panels-end-size]="widths().files + '%'"
 >
-  <div class="l-panels__area" [class.l-panels__area--rail]="hidden().projects">
+  <div class="l-panels__area l-panels__area--start">
     @if (hidden().projects) {
-      <div class="l-flex l-flex--column l-flex--align-items-center l-flex--gap-2">
+      <div class="l-panels__rail l-flex l-flex--column l-flex--align-items-center l-flex--gap-2">
         <button
           ntButton
           variant="icon"
@@ -32,57 +42,53 @@
           aria-label="Ajustes"
           title="Ajustes"
           aria-haspopup="dialog"
-          (click)="settingsOpen.set(true)"
+          (click)="openSettings('appearance')"
         >
           <nt-icon name="settings" />
         </button>
       </div>
     }
-    <div class="l-panels__content" [class.l-panels__content--hidden]="hidden().projects">
-      <section class="c-panel" aria-labelledby="projects-panel-title">
-        <nt-project-list (hide)="toggle('projects')" (settings)="settingsOpen.set(true)" />
+    <div class="l-panels__content" [class.l-panels__content--hidden]="hidden().projects" [style.--l-panels-content-size]="widths().projects + 'cqw'">
+      <section class="c-panel c-panel--column" aria-labelledby="projects-panel-title">
+        <div class="c-panel__body">
+          <nt-project-list (hide)="toggle('projects')" (settings)="openSettings('appearance')" />
+        </div>
+        <nt-agent-usage />
       </section>
     </div>
   </div>
-  @if (!hidden().projects) {
-    <div
-      ntResizeHandle
-      label="Ancho del bloque de proyectos"
-      [size]="widths().projects"
-      [min]="minWidth"
-      [max]="maxWidth"
-      (sizeChange)="onWidth('projects', $event)"
-      (resized)="save('projects', $event)"
-    ></div>
-  }
+  <div
+    ntResizeHandle
+    [class.l-panels__handle--hidden]="hidden().projects"
+    label="Ancho del bloque de proyectos"
+    [size]="widths().projects"
+    [min]="minWidth"
+    [max]="maxWidth"
+    (sizeChange)="onWidth('projects', $event)"
+    (resized)="save('projects', $event)"
+  ></div>
   <div class="l-panels__area">
-    @if (hasTabs()) {
-      <section class="c-panel c-panel--column" aria-label="Editor">
-        <nt-editor-tabs />
-        <nt-editor-view />
-      </section>
-    } @else {
-      <section class="c-panel c-panel--centered" aria-label="Editor">
-        <nt-shortcut-list />
-      </section>
-    }
+    <nt-zone-grid
+      (agentSettingsChosen)="openSettings('agents')"
+      (fileCreated)="fileTree.refresh()"
+      (saveFailed)="saveFailed.set($event)"
+    />
     <nt-editor-questions />
   </div>
-  @if (!hidden().files) {
-    <div
-      ntResizeHandle
-      reversed
-      label="Ancho del bloque de archivos"
-      [size]="widths().files"
-      [min]="minWidth"
-      [max]="maxWidth"
-      (sizeChange)="onWidth('files', $event)"
-      (resized)="save('files', $event)"
-    ></div>
-  }
-  <div class="l-panels__area" [class.l-panels__area--rail]="hidden().files">
+  <div
+    ntResizeHandle
+    [class.l-panels__handle--hidden]="hidden().files"
+    reversed
+    label="Ancho del bloque de archivos"
+    [size]="widths().files"
+    [min]="minWidth"
+    [max]="maxWidth"
+    (sizeChange)="onWidth('files', $event)"
+    (resized)="save('files', $event)"
+  ></div>
+  <div class="l-panels__area l-panels__area--end">
     @if (hidden().files) {
-      <div class="l-flex l-flex--column l-flex--align-items-center l-flex--gap-2">
+      <div class="l-panels__rail l-flex l-flex--column l-flex--align-items-center l-flex--gap-2">
         <button
           ntButton
           variant="icon"
@@ -95,32 +101,9 @@
         </button>
       </div>
     }
-    <div class="l-panels__content" [class.l-panels__content--hidden]="hidden().files">
+    <div class="l-panels__content" [class.l-panels__content--hidden]="hidden().files" [style.--l-panels-content-size]="widths().files + 'cqw'">
       <section class="c-panel c-panel--column" aria-labelledby="files-panel-title">
-        <div class="l-flex l-flex--align-items-center l-flex--justify-content-space-between">
-          <h2 class="c-panel__title" id="files-panel-title">Archivos</h2>
-          <div class="l-flex l-flex--align-items-center">
-            <button
-              ntButton
-              variant="icon"
-              type="button"
-              aria-label="Buscar archivo"
-              title="Buscar archivo"
-              [attr.aria-expanded]="finding()"
-              (click)="toggleFinding()"
-            >
-              <nt-icon name="search" />
-            </button>
-            <button
-              ntButton
-              variant="icon"
-              type="button"
-              aria-label="Actualizar archivos"
-              title="Actualizar"
-              (click)="fileTree.refresh()"
-            >
-              <nt-icon name="refresh" />
-            </button>
+        <nt-file-search [root]="projectRoot()" (typed)="showingResults.set($event)">
           <button
             ntButton
             variant="icon"
@@ -131,18 +114,27 @@
           >
             <nt-icon name="panel-right" />
           </button>
+        </nt-file-search>
+        <div class="l-flex l-flex--column l-flex--fill l-flex--gap-2" [class.l-flex--hidden]="showingResults()">
+          <div class="l-flex l-flex--align-items-center l-flex--justify-content-space-between">
+            <h2 class="c-panel__title" id="files-panel-title">Archivos</h2>
+            <button
+              ntButton
+              variant="icon"
+              type="button"
+              aria-label="Actualizar archivos"
+              title="Actualizar"
+              (click)="fileTree.refresh()"
+            >
+              <nt-icon name="refresh" />
+            </button>
           </div>
-        </div>
-        @if (finding() && projectRoot(); as root) {
-          <nt-file-search [root]="root" (typed)="showingResults.set($event)" (closed)="closeFinding()" />
-        }
-        <div class="l-flex l-flex--column l-flex--fill" [class.l-flex--hidden]="showingResults()">
           <nt-file-tree #fileTree />
         </div>
       </section>
     </div>
   </div>
 </main>
-@if (settingsOpen()) {
-  <nt-settings-dialog (closed)="settingsOpen.set(false)" />
+@if (settings(); as section) {
+  <nt-settings-dialog [initialSection]="section" (closed)="settings.set(null)" />
 }

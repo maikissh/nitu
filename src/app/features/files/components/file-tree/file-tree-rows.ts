@@ -14,6 +14,7 @@ export interface TreeRow {
   siblings: number;
   expanded: boolean;
   ignored: boolean;
+  empty?: boolean;
 }
 
 export interface TreeDraft {
@@ -75,6 +76,8 @@ export function buildTreeRows(
     } else {
       listing.entries.forEach((entry, index) => {
         const open = entry.isFolder && expanded.has(entry.path);
+        const inside = listings.get(entry.path);
+        const empty = inside?.kind === 'loaded' ? inside.entries.length === 0 : entry.empty;
         rows.push({
           id: entry.path,
           kind: entry.isFolder ? 'folder' : 'file',
@@ -84,6 +87,7 @@ export function buildTreeRows(
           siblings: listing.entries.length,
           expanded: open,
           ignored: entry.ignored,
+          ...(entry.isFolder && empty ? { empty: true } : {}),
         });
         if (open) {
           addFolder(entry.path, level + 1);

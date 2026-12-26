@@ -1,0 +1,42 @@
+@if (saveFailed()) {
+  <div class="c-notice" role="alert">
+    <span class="c-notice__icon"><nt-icon name="triangle-alert" /></span>
+    <p class="c-notice__text">No se ha podido guardar el ajuste.</p>
+  </div>
+}
+@for (agent of agents(); track agent.id) {
+  <fieldset class="settings-dialog__choice">
+    <legend class="settings-dialog__legend">
+      <span class="l-flex l-flex--align-items-center l-flex--gap-2"><nt-icon [name]="agent.icon" />{{ agent.name }}</span>
+    </legend>
+    <p class="g--color-text-secondary">{{ agent.state }}</p>
+    <label class="c-choice">
+      <input
+        #shown
+        type="checkbox"
+        class="c-choice__control"
+        [checked]="agent.shown"
+        (change)="chooseShown(agent.id, shown.checked)"
+      />
+      Mostrar en el menú «+»
+    </label>
+    <label class="l-flex l-flex--column l-flex--gap-2">
+      Argumentos extra
+      <input
+        #args
+        class="c-field"
+        type="text"
+        autocomplete="off"
+        spellcheck="false"
+        [value]="agent.args"
+        [attr.aria-invalid]="agent.error !== null"
+        [attr.aria-describedby]="agent.error === null ? null : 'agent-error-' + agent.id"
+        (change)="chooseArgs(agent.id, args.value)"
+      />
+    </label>
+    @if (agent.error; as error) {
+      <p class="g--color-text-secondary" role="alert" [id]="'agent-error-' + agent.id">{{ error }}</p>
+    }
+  </fieldset>
+}
+<p class="g--color-text-secondary">Los cambios se aplican la próxima vez que se abra el agente.</p>

@@ -1,35 +1,231 @@
-import { AppData, Project } from '../models';
-import { isPathInside, isSamePath, normalizePath } from '../values/paths/file-paths';
+import {
+  AgentTab,
+  AppData,
+  Project,
+  SplitDirection,
+  Tab,
+  TabAgent,
+  TerminalTab,
+  ZoneSplit,
+} from '../models';
+import { isAbsolutePath, isPathInside, isSamePath, normalizePath } from '../values/paths/file-paths';
 import { findProject, replaceProject } from './projects';
+import {
+  activeZone,
+  dropTab,
+  moveTab,
+  placeTab,
+  resizeZones,
+  showTab,
+  splitZone,
+  zonesOf,
+} from './zones';
+
+export function isTerminalTab(tab: Tab): tab is TerminalTab {
+  return typeof tab !== 'string';
+}
+
+export function isAgentTab(tab: Tab): tab is AgentTab {
+  return isTerminalTab(tab) && !!tab.agent && !!tab.conversation;
+}
+
+export function tabKey(tab: Tab): string {
+  return isTerminalTab(tab) ? tab.id : tab;
+}
+
+export function fileTabs(project: Project): string[] {
+  return project.tabs.filter((tab) => typeof tab === 'string');
+}
+
+export function activeFile(project: Project): string | null {
+  const active = activeTabOf(project);
+  return typeof active === 'string' ? active : null;
+}
+
+export function activeTerminal(project: Project): TerminalTab | null {
+  const active = activeTabOf(project);
+  return active !== null && isTerminalTab(active) ? active : null;
+}
+
+export function findTerminal(
+  projects: readonly Project[],
+  projectPath: string,
+  id: string,
+): TerminalTab | null {
+  const tabs = findProject(projects, projectPath)?.tabs ?? [];
+  return tabs.filter(isTerminalTab).find((tab) => tab.id === id) ?? null;
+}
+
+export function openTabBehind(data: AppData, projectPath: string, path: string): AppData | null {
+  const project = findProject(data.projects, projectPath);
+  const opened = openTab(data, projectPath, path);
+  if (!project || !opened || project.activeTab === null) {
+    return opened;
+  }
+  if (findFile(project, path) !== null) {
+    return data;
+  }
+  const added = findProject(opened.projects, projectPath)!;
+  return replaceProject(opened, added, showTab(added, project.activeTab));
+}
 
 export function openTab(data: AppData, projectPath: string, path: string): AppData | null {
   const project = findProject(data.projects, projectPath);
   if (!project || !isPathInside(path, project.path)) {
     return null;
   }
-  const existing = findTab(project, path);
-  const tab = existing ?? normalizePath(path);
-  const tabs = existing ? project.tabs : [...project.tabs, tab];
-  return replaceProject(data, project, { ...project, tabs, activeTab: tab });
+  const existing = findFile(project, path);
+  if (existing !== null) {
+    return replaceProject(data, project, showTab(project, existing));
+  }
+  const tab = normalizePath(path);
+  const added = { ...project, tabs: [...project.tabs, tab] };
+  return replaceProject(data, project, placeTab(added, tab, activeZone(project).id));
 }
 
-export function closeTab(data: AppData, projectPath: string, path: string): AppData | null {
+export function openTerminalTab(
+  data: AppData,
+  projectPath: string,
+  id: string,
+  cwd: string,
+  agent?: TabAgent,
+): AppData | null {
   const project = findProject(data.projects, projectPath);
-  const closed = project && findTab(project, path);
-  if (!project || !closed) {
+  if (!project || !id || isAbsolutePath(id) || findTab(project, id) !== null || !isAbsolutePath(cwd)) {
     return null;
   }
-  const index = project.tabs.indexOf(closed);
-  const tabs = project.tabs.filter((tab) => tab !== closed);
-  const neighbor = tabs[index] ?? tabs[index - 1] ?? null;
-  const activeTab = project.activeTab === closed ? neighbor : project.activeTab;
-  return replaceProject(data, project, { ...project, tabs, activeTab });
+  const added = { ...project, tabs: [...project.tabs, { kind: 'terminal' as const, id, cwd, ...agent }] };
+  return replaceProject(data, project, placeTab(added, id, activeZone(project).id));
 }
 
-export function activateTab(data: AppData, projectPath: string, path: string): AppData | null {
+export function splitWithTerminal(
+  data: AppData,
+  projectPath: string,
+  zoneId: string,
+  direction: SplitDirection,
+  newZoneId: string,
+  id: string,
+): AppData | null {
   const project = findProject(data.projects, projectPath);
-  const tab = project && findTab(project, path);
-  return project && tab ? replaceProject(data, project, { ...project, activeTab: tab }) : null;
+  if (!project || !id || isAbsolutePath(id) || findTab(project, id) !== null) {
+    return null;
+  }
+  const terminal: TerminalTab = { kind: 'terminal', id, cwd: project.path };
+  const added = { ...project, tabs: [...project.tabs, terminal] };
+  const split = splitZone(added, zoneId, direction, newZoneId, id);
+  return split && replaceProject(data, project, split);
+}
+
+export function splitWithTab(
+  data: AppData,
+  projectPath: string,
+  zoneId: string,
+  direction: SplitDirection,
+  newZoneId: string,
+  key: string,
+): AppData | null {
+  const project = findProject(data.projects, projectPath);
+  const tab = project ? findTab(project, key) : null;
+  const split = tab !== null && splitZone(project!, zoneId, direction, newZoneId, tabKey(tab));
+  return split ? replaceProject(data, project!, split) : null;
+}
+
+export function moveTabToZone(
+  data: AppData,
+  projectPath: string,
+  key: string,
+  zoneId: string,
+  index: number,
+): AppData | null {
+  const project = findProject(data.projects, projectPath);
+  const tab = project ? findTab(project, key) : null;
+  const moved = tab !== null && moveTab(project!, tabKey(tab), zoneId, index);
+  return moved ? replaceProject(data, project!, moved) : null;
+}
+
+export function resizeZoneBorder(
+  data: AppData,
+  projectPath: string,
+  path: string,
+  size: number,
+): AppData | null {
+  const project = findProject(data.projects, projectPath);
+  if (!project?.zones) {
+    return null;
+  }
+  const zones = resizeZones(project.zones, path, size) as ZoneSplit;
+  return replaceProject(data, project, { ...project, zones });
+}
+
+export function activateZone(data: AppData, projectPath: string, zoneId: string): AppData | null {
+  const project = findProject(data.projects, projectPath);
+  const zone = project && zonesOf(project).find((each) => each.id === zoneId);
+  if (!zone?.active || zone.active === project!.activeTab) {
+    return null;
+  }
+  return replaceProject(data, project!, { ...project!, activeTab: zone.active });
+}
+
+export function setTerminalFolder(
+  data: AppData,
+  projectPath: string,
+  id: string,
+  cwd: string,
+): AppData | null {
+  const project = findProject(data.projects, projectPath);
+  const terminal = findTerminal(data.projects, projectPath, id);
+  if (!project || !terminal || terminal.cwd === cwd || !isAbsolutePath(cwd)) {
+    return null;
+  }
+  const tabs = project.tabs.map((tab) => (tab === terminal ? { ...terminal, cwd } : tab));
+  return replaceProject(data, project, { ...project, tabs });
+}
+
+export function updateAgentTab(
+  data: AppData,
+  projectPath: string,
+  id: string,
+  changes: Partial<TabAgent>,
+): AppData | null {
+  const project = findProject(data.projects, projectPath);
+  const tab = findTerminal(data.projects, projectPath, id);
+  if (!project || !tab || !isAgentTab(tab)) {
+    return null;
+  }
+  const updated: AgentTab = { ...tab, ...changes };
+  if ((Object.keys(changes) as (keyof TabAgent)[]).every((key) => tab[key] === updated[key])) {
+    return null;
+  }
+  const tabs = project.tabs.map((other) => (other === tab ? updated : other));
+  return replaceProject(data, project, { ...project, tabs });
+}
+
+export function endAgentTab(data: AppData, projectPath: string, id: string): AppData | null {
+  const project = findProject(data.projects, projectPath);
+  const tab = findTerminal(data.projects, projectPath, id);
+  if (!project || !tab || !isAgentTab(tab)) {
+    return null;
+  }
+  const shell: TerminalTab = { kind: 'terminal', id, cwd: tab.cwd };
+  const tabs = project.tabs.map((other) => (other === tab ? shell : other));
+  return replaceProject(data, project, { ...project, tabs });
+}
+
+export function closeTab(data: AppData, projectPath: string, key: string): AppData | null {
+  const project = findProject(data.projects, projectPath);
+  const closed = project ? findTab(project, key) : null;
+  if (!project || closed === null) {
+    return null;
+  }
+  return replaceProject(data, project, dropTab(project, tabKey(closed)));
+}
+
+export function activateTab(data: AppData, projectPath: string, key: string): AppData | null {
+  const project = findProject(data.projects, projectPath);
+  const tab = project ? findTab(project, key) : null;
+  return project && tab !== null
+    ? replaceProject(data, project, showTab(project, tabKey(tab)))
+    : null;
 }
 
 export function activateTabNumber(
@@ -37,15 +233,43 @@ export function activateTabNumber(
   projectPath: string,
   number: number,
 ): AppData | null {
-  const tab = findProject(data.projects, projectPath)?.tabs[number - 1];
-  return tab === undefined ? null : activateTab(data, projectPath, tab);
+  const project = findProject(data.projects, projectPath);
+  const key = project && activeZone(project).tabs[number - 1];
+  return key ? activateTab(data, projectPath, key) : null;
+}
+
+export function useAgentTab(data: AppData, projectPath: string, id: string): AppData | null {
+  const project = findProject(data.projects, projectPath);
+  const tab = findTerminal(data.projects, projectPath, id);
+  if (!project || !tab || !isAgentTab(tab) || project.recentAgents?.[0] === id) {
+    return null;
+  }
+  const earlier = (project.recentAgents ?? []).filter(
+    (other) => other !== id && !!findTerminal(data.projects, projectPath, other),
+  );
+  return replaceProject(data, project, { ...project, recentAgents: [id, ...earlier] });
+}
+
+export function agentToSendTo(project: Project): AgentTab | null {
+  const agents = project.tabs.filter(isAgentTab);
+  const used = (project.recentAgents ?? []).flatMap((id) => agents.filter((tab) => tab.id === id));
+  return used[0] ?? agents.at(-1) ?? null;
 }
 
 export function hasTab(projects: readonly Project[], projectPath: string, path: string): boolean {
   const project = findProject(projects, projectPath);
-  return !!project && findTab(project, path) !== null;
+  return !!project && findFile(project, path) !== null;
 }
 
-function findTab(project: Project, path: string): string | null {
-  return project.tabs.find((tab) => isSamePath(tab, path)) ?? null;
+function activeTabOf(project: Project): Tab | null {
+  return project.activeTab === null ? null : findTab(project, project.activeTab);
+}
+
+export function findTab(project: Project, key: string): Tab | null {
+  const terminal = project.tabs.find((tab) => isTerminalTab(tab) && tab.id === key);
+  return terminal ?? findFile(project, key);
+}
+
+function findFile(project: Project, path: string): string | null {
+  return fileTabs(project).find((tab) => isSamePath(tab, path)) ?? null;
 }

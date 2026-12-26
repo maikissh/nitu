@@ -7,6 +7,7 @@
           class="settings-dialog__section"
           [class.settings-dialog__section--selected]="section() === item.id"
           [attr.aria-current]="section() === item.id ? 'true' : null"
+          [attr.autofocus]="section() === item.id ? '' : null"
           (click)="section.set(item.id)"
         >
           {{ item.label }}
@@ -25,10 +26,10 @@
           <fieldset class="settings-dialog__choice">
             <legend class="settings-dialog__legend">Tema</legend>
             @for (option of themeOptions; track option.id) {
-              <label class="settings-dialog__option">
+              <label class="c-choice">
                 <input
                   type="radio"
-                  class="settings-dialog__radio"
+                  class="c-choice__control"
                   name="theme"
                   [value]="option.id"
                   [checked]="theme() === option.id"
@@ -41,16 +42,43 @@
           <fieldset class="settings-dialog__choice">
             <legend class="settings-dialog__legend">Zoom</legend>
             <p class="g--color-text-secondary">Tamaño actual: {{ zoom() }} %. Se cambia con Ctrl + y Ctrl -; Ctrl 0 lo deja normal.</p>
-            <label class="settings-dialog__option">
+            <label class="c-choice">
               <input
                 #wheel
                 type="checkbox"
-                class="settings-dialog__radio"
+                class="c-choice__control"
                 [checked]="wheelZoom()"
                 (change)="chooseWheelZoom(wheel.checked)"
               />
               Cambiarlo también con Ctrl y la rueda del ratón
             </label>
+          </fieldset>
+        }
+        @case ('agents') {
+          <nt-agent-settings-list />
+        }
+        @case ('alerts') {
+          @if (saveFailed()) {
+            <div class="c-notice" role="alert">
+              <span class="c-notice__icon"><nt-icon name="triangle-alert" /></span>
+              <p class="c-notice__text">No se ha podido guardar el ajuste.</p>
+            </div>
+          }
+          <fieldset class="settings-dialog__choice">
+            <legend class="settings-dialog__legend">Avisos</legend>
+            <p class="g--color-text-secondary">Cuando un agente termina o pregunta y no lo estás mirando.</p>
+            @for (option of alertOptions; track option.id) {
+              <label class="c-choice">
+                <input
+                  #alert
+                  type="checkbox"
+                  class="c-choice__control"
+                  [checked]="alerts()[option.id]"
+                  (change)="chooseAlert(option.id, alert.checked)"
+                />
+                {{ option.label }}
+              </label>
+            }
           </fieldset>
         }
         @case ('shortcuts') {
@@ -59,7 +87,7 @@
         @case ('about') {
           <dl>
             <div class="c-detail-row c-detail-row--separated">
-              <dt>Nitu</dt>
+              <dt>{{ name() }}</dt>
               <dd class="g--color-text-secondary" lang="en">Native IDE for Terminal Users</dd>
             </div>
             <div class="c-detail-row c-detail-row--separated">

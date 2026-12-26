@@ -1,4 +1,8 @@
+import { Tab } from '../../../../data/models';
+import { isAgentTab, isTerminalTab } from '../../../../data/projects/tabs';
+import { findAgent } from '../../../../data/terminals/agents';
 import { fileName, normalizePath } from '../../../../data/values/paths/file-paths';
+import { IconName } from '../../../../shared/icon/icon';
 
 export interface TabLabel {
   path: string;
@@ -26,5 +30,31 @@ export function tabLabels(paths: readonly string[]): TabLabel[] {
       depth += 1;
     }
     return { path: tab.path, name: tab.name, folder: suffix(tab.folders, depth) };
+  });
+}
+
+export interface TabItem {
+  key: string;
+  name: string;
+  folder: string | null;
+  title: string;
+  terminal: boolean;
+  icon: IconName;
+}
+
+export function tabItems(tabs: readonly Tab[], shell: string): TabItem[] {
+  const files = tabLabels(tabs.filter((tab) => typeof tab === 'string'));
+  const terminals = tabs.filter(isTerminalTab);
+  return tabs.map((tab) => {
+    if (!isTerminalTab(tab)) {
+      const { path, name, folder } = files.find((file) => file.path === tab)!;
+      return { key: path, name, folder, title: path, terminal: false, icon: 'file' };
+    }
+    const agent = isAgentTab(tab) ? findAgent(tab.agent) : null;
+    const same = terminals.filter((other) => (isAgentTab(other) ? other.agent : null) === (agent?.id ?? null));
+    const base = agent?.name ?? shell;
+    const name = same.length > 1 ? `${base} ${same.indexOf(tab) + 1}` : base;
+    const title = agent && tab.title ? `${tab.title}\n${tab.cwd}` : tab.cwd;
+    return { key: tab.id, name, folder: null, title, terminal: true, icon: agent?.icon ?? 'terminal' };
   });
 }

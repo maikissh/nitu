@@ -21,6 +21,10 @@
     justify-content: safe center;
   }
 
+  &--padding-1 {
+    padding: var(--nt-sys-space-1);
+  }
+
   &--padding-2 {
     padding: var(--nt-sys-space-2);
   }

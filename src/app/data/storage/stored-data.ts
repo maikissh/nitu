@@ -1,14 +1,19 @@
-import { AppData, PanelWidths, Project } from '../models';
+import { AgentSettings, AppData, PanelWidths, Project, TabAgent } from '../models';
 import { DEFAULT_PANEL_WIDTH, isPanelWidth } from '../projects/panel-widths';
 import {
   addProject,
   findProject,
+  replaceProject,
   setExpandedFolders,
   setProjectCollapsed,
 } from '../projects/projects';
-import { activateTab, openTab } from '../projects/tabs';
+import { activateTab, openTab, openTerminalTab, tabKey, useAgentTab } from '../projects/tabs';
+import { parseZones } from '../projects/zones';
 import { isTheme } from '../settings/theme';
 import { isZoom } from '../settings/zoom';
+import { parseAgentArguments } from '../terminals/agent-arguments';
+import { AGENTS, findAgent } from '../terminals/agents';
+import { parseClaudeUsage } from '../terminals/claude-usage';
 import { DATA_VERSION, createInitialData } from './initial-data';
 
 export function parseStoredData(stored: unknown): AppData | null {
@@ -29,7 +34,14 @@ export function parseStoredData(stored: unknown): AppData | null {
   const panels = hidden.length ? { hiddenPanels: hidden } : {};
   const zoom = isZoom(stored['zoom']) ? { zoom: stored['zoom'] } : {};
   const wheel = stored['wheelZoom'] === true ? { wheelZoom: true } : {};
-  return { ...data, ...panels, ...zoom, ...wheel, activeProject: parseActiveProject(stored['activeProject'], data.projects) };
+  const agents = parseAgentSettings(stored['agents']);
+  const alerts = parseAlertSettings(stored['alerts']);
+  const chosen = stored['agentsChosen'] === true ? { agentsChosen: true } : {};
+  const reading = parseClaudeUsage(stored['claudeUsage']);
+  const usage = reading ? { claudeUsage: reading } : {};
+  const remaining = stored['usageRemaining'] === true ? { usageRemaining: true } : {};
+  const fresh = parseNewFiles(stored['newFiles']);
+  return { ...data, ...panels, ...zoom, ...wheel, ...agents, ...chosen, ...alerts, ...usage, ...remaining, ...fresh, activeProject: parseActiveProject(stored['activeProject'], data.projects) };
 }
 
 export function isEveryTabRead(stored: unknown, data: AppData): boolean {
@@ -42,6 +54,36 @@ export function isEveryTabRead(stored: unknown, data: AppData): boolean {
       return Array.isArray(tabs) && tabs.length === data.projects[index].tabs.length;
     })
   );
+}
+
+function parseNewFiles(stored: unknown): Pick<AppData, 'newFiles'> {
+  const paths = Array.isArray(stored) ? stored.filter((path) => typeof path === 'string') : [];
+  return paths.length ? { newFiles: paths } : {};
+}
+
+function parseAgentSettings(stored: unknown): Pick<AppData, 'agents'> {
+  const entries = AGENTS.flatMap(({ id }) => {
+    const agent = isRecord(stored) ? stored[id] : null;
+    if (!isRecord(agent)) {
+      return [];
+    }
+    const { hidden, args } = agent;
+    const settings: AgentSettings = {
+      ...(hidden === true ? { hidden } : {}),
+      ...(typeof args === 'string' && args && 'args' in parseAgentArguments(args) ? { args } : {}),
+    };
+    return Object.keys(settings).length ? [[id, settings] as const] : [];
+  });
+  return entries.length ? { agents: Object.fromEntries(entries) } : {};
+}
+
+function parseAlertSettings(stored: unknown): Pick<AppData, 'alerts'> {
+  const silenced = (['sound', 'notification'] as const).filter(
+    (setting) => isRecord(stored) && stored[setting] === false,
+  );
+  return silenced.length
+    ? { alerts: Object.fromEntries(silenced.map((setting) => [setting, false])) }
+    : {};
 }
 
 function parsePanelWidths(stored: unknown): PanelWidths {
@@ -58,7 +100,7 @@ function parseProject(data: AppData, stored: unknown): AppData {
   if (!isRecord(stored)) {
     return data;
   }
-  const { path, collapsed, expanded, tabs, activeTab } = stored;
+  const { path, collapsed, expanded } = stored;
   if (typeof path !== 'string' || findProject(data.projects, path)) {
     return data;
   }
@@ -69,15 +111,58 @@ function parseProject(data: AppData, stored: unknown): AppData {
   const shown = collapsed === true ? (setProjectCollapsed(added, path, true) ?? added) : added;
   const folders = Array.isArray(expanded) ? expanded.filter((folder) => typeof folder === 'string') : [];
   const opened = folders.length ? (setExpandedFolders(shown, path, folders) ?? shown) : shown;
-  return parseTabs(opened, path, tabs, activeTab);
+  return parseRecentAgents(parseTabs(opened, path, stored), path, stored['recentAgents']);
 }
 
-function parseTabs(data: AppData, project: string, tabs: unknown, activeTab: unknown): AppData {
-  const paths = (Array.isArray(tabs) ? tabs : []).filter((tab) => typeof tab === 'string');
-  const opened = paths.reduce((result, tab) => openTab(result, project, tab) ?? result, data);
+function parseRecentAgents(data: AppData, project: string, stored: unknown): AppData {
+  return (Array.isArray(stored) ? stored : [])
+    .filter((id) => typeof id === 'string')
+    .reduceRight<AppData>((result, id) => useAgentTab(result, project, id) ?? result, data);
+}
+
+function parseTabAgent(stored: Record<string, unknown>): TabAgent | null {
+  const { agent, conversation, hasMessages, title } = stored;
+  const known = findAgent(agent);
+  if (!known || typeof conversation !== 'string' || !/^[\w.+-]{1,64}$/.test(conversation)) {
+    return null;
+  }
+  return {
+    agent: known.id,
+    conversation,
+    ...(hasMessages === true ? { hasMessages } : {}),
+    ...(typeof title === 'string' && title ? { title } : {}),
+  };
+}
+
+function parseProjectZones(data: AppData, path: string, zones: unknown): AppData {
+  const project = findProject(data.projects, path);
+  return project ? replaceProject(data, project, parseZones(zones, project)) : data;
+}
+
+function parseTabs(
+  data: AppData,
+  project: string,
+  { tabs, activeTab, zones }: Record<string, unknown>,
+): AppData {
+  const stored = Array.isArray(tabs) ? tabs : [];
+  const added = stored.reduce<AppData>((result, tab) => parseTab(result, project, tab) ?? result, data);
+  const opened = parseProjectZones(added, project, zones);
   const active = typeof activeTab === 'string' ? activateTab(opened, project, activeTab) : null;
   const first = findProject(opened.projects, project)?.tabs[0];
-  return active ?? (first ? activateTab(opened, project, first) : null) ?? opened;
+  return active ?? (first ? activateTab(opened, project, tabKey(first)) : null) ?? opened;
+}
+
+function parseTab(data: AppData, project: string, tab: unknown): AppData | null {
+  if (typeof tab === 'string') {
+    return openTab(data, project, tab);
+  }
+  if (!isRecord(tab) || tab['kind'] !== 'terminal') {
+    return null;
+  }
+  const { id, cwd } = tab;
+  return typeof id === 'string' && typeof cwd === 'string'
+    ? openTerminalTab(data, project, id, cwd, parseTabAgent(tab) ?? undefined)
+    : null;
 }
 
 function parseActiveProject(stored: unknown, projects: Project[]): string | null {

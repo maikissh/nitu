@@ -1,0 +1,66 @@
+@for (zone of zones(); track zone.id) {
+  <div
+    class="zone-grid__cell"
+    [style.--zone-grid-x]="zone.x"
+    [style.--zone-grid-y]="zone.y"
+    [style.--zone-grid-width]="zone.width"
+    [style.--zone-grid-height]="zone.height"
+  >
+    <section
+      class="c-panel c-panel--column"
+      [class.c-panel--active]="zone.active"
+      [attr.aria-label]="zone.label"
+      [attr.data-zone-body]="zone.id"
+      (pointerdown)="activate(zone.id)"
+      (focusin)="activate(zone.id)"
+      (keydown)="activate(zone.id)"
+    >
+      <nt-editor-tabs
+        [zone]="zone.id"
+        (agentSettingsChosen)="agentSettingsChosen.emit()"
+        (fileCreated)="fileCreated.emit()"
+      />
+      @if (zone.terminal; as terminal) {
+        <nt-terminal-view
+          [project]="zone.project"
+          [terminal]="terminal"
+          [panelId]="zone.panelId"
+          [labelledBy]="zone.labelledBy"
+        />
+      } @else if (zone.file; as file) {
+        <nt-editor-view
+          [project]="zone.project"
+          [path]="file"
+          [panelId]="zone.panelId"
+          [labelledBy]="zone.labelledBy"
+        />
+      } @else {
+        <div class="l-flex l-flex--column l-flex--fill l-flex--justify-content-center">
+          <nt-shortcut-list />
+        </div>
+      }
+    </section>
+    @if (zone.drop; as drop) {
+      <div class="zone-grid__drop" [class]="'zone-grid__drop--' + drop" aria-hidden="true"></div>
+    }
+  </div>
+}
+@for (border of borders(); track border.path) {
+  <div
+    class="zone-grid__border"
+    [class.zone-grid__border--stacked]="!border.across"
+    [style.--zone-grid-x]="border.left"
+    [style.--zone-grid-y]="border.top"
+    [style.--zone-grid-width]="border.width"
+    [style.--zone-grid-height]="border.height"
+    ntResizeHandle
+    [label]="border.across ? 'Ancho de las zonas' : 'Alto de las zonas'"
+    [stacked]="!border.across"
+    [span]="border.span"
+    [size]="border.size"
+    [min]="minSize"
+    [max]="maxSize"
+    (sizeChange)="onSize(border, $event)"
+    (resized)="save(border, $event)"
+  ></div>
+}

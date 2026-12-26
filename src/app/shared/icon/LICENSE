@@ -41,3 +41,15 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+---
+
+Agent logos (not Lucide icons). Both are trademarks of their owners and are only used to identify each agent.
+
+claude: Claude logo, trademark of Anthropic. Path taken from Simple Icons (icons/claude.svg, brand source
+https://claude.ai, colour #D97757), https://github.com/simple-icons/simple-icons, distributed by that project
+under CC0 1.0; see its DISCLAIMER.md about trademarks.
+
+opencode: OpenCode mark, from https://github.com/anomalyco/opencode (packages/identity/mark-light.svg), MIT
+License, Copyright (c) 2025 opencode. Changes: no background square, cropped view box, and theme text colour
+instead of the original greys.

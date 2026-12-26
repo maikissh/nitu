@@ -1,0 +1,51 @@
+.zone-grid {
+  --zone-grid-gap: var(--nt-sys-size-1);
+
+  position: relative;
+  min-inline-size: 0;
+  min-block-size: 0;
+  margin: calc(var(--zone-grid-gap) / -2);
+
+  &__cell {
+    position: absolute;
+    inset-block-start: calc(var(--zone-grid-y) * 1%);
+    inset-inline-start: calc(var(--zone-grid-x) * 1%);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    inline-size: calc(var(--zone-grid-width) * 1%);
+    block-size: calc(var(--zone-grid-height) * 1%);
+    padding: calc(var(--zone-grid-gap) / 2);
+  }
+
+  &__border {
+    position: absolute;
+    inset-block-start: calc(var(--zone-grid-y) * 1%);
+    inset-inline-start: calc(var(--zone-grid-x) * 1% - var(--zone-grid-gap) / 2);
+    inline-size: var(--zone-grid-gap);
+    block-size: calc(var(--zone-grid-height) * 1%);
+
+    &--stacked {
+      inset-block-start: calc(var(--zone-grid-y) * 1% - var(--zone-grid-gap) / 2);
+      inset-inline-start: calc(var(--zone-grid-x) * 1%);
+      inline-size: calc(var(--zone-grid-width) * 1%);
+      block-size: var(--zone-grid-gap);
+    }
+  }
+
+  &__drop {
+    position: absolute;
+    inset: calc(var(--zone-grid-gap) / 2);
+    border: var(--nt-sys-border-width-2) solid var(--nt-sys-color-accent);
+    border-radius: var(--nt-sys-radius-4);
+    pointer-events: none;
+
+    &--right {
+      inset-inline-start: 50%;
+    }
+
+    &--down {
+      inset-block-start: 50%;
+    }
+  }
+}

@@ -4,3 +4,12 @@
     <p class="c-notice__text">{{ message }}</p>
   </div>
 }
+@if (menu(); as at) {
+  <nt-context-menu
+    [x]="at.x"
+    [y]="at.y"
+    [items]="menuItems"
+    (chosen)="chooseInMenu($event)"
+    (closed)="menu.set(null)"
+  />
+}

@@ -1,13 +1,26 @@
 .c-panel {
+  --c-panel-header-size: var(--nt-sys-size-10);
+
   --panel-privateState-overflow: auto;
 
   min-inline-size: 0;
   min-block-size: 0;
   overflow: var(--panel-privateState-overflow);
-  padding: var(--nt-sys-space-3);
+  padding: var(--nt-sys-space-2);
   border: var(--nt-sys-border-width-1) solid var(--nt-sys-color-border);
-  border-radius: var(--nt-sys-radius-5);
+  border-radius: var(--nt-sys-radius-4);
   background: var(--nt-sys-color-surface);
+
+  &__header {
+    flex: none;
+    min-block-size: var(--c-panel-header-size);
+  }
+
+  &__body {
+    flex: 1;
+    min-block-size: 0;
+    overflow: auto;
+  }
 
   &__title {
     color: var(--nt-sys-color-text-secondary);
@@ -15,19 +28,15 @@
     font-weight: var(--nt-sys-font-weight-regular);
   }
 
-  &--column,
-  &--centered {
-    display: flex;
-    flex-direction: column;
-  }
-
   &--column {
     --panel-privateState-overflow: hidden;
 
+    display: flex;
+    flex-direction: column;
     gap: var(--nt-sys-space-2);
   }
 
-  &--centered {
-    justify-content: safe center;
+  &--active {
+    border-color: color-mix(in srgb, var(--nt-sys-color-accent) var(--nt-sys-tint-10), var(--nt-sys-color-border));
   }
 }

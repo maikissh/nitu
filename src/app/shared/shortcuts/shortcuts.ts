@@ -1,6 +1,6 @@
 export type System = 'linux' | 'windows';
 
-export type ShortcutId = 'find-file' | 'find-text' | 'save' | 'close-tab' | 'go-to-tab' | 'zoom-in' | 'zoom-out' | 'zoom-reset';
+export type ShortcutId = 'find-file' | 'filter-files' | 'find-text' | 'save' | 'new-terminal' | 'close-tab' | 'go-to-tab' | 'send-to-agent' | 'zoom-in' | 'zoom-out' | 'zoom-reset';
 
 export interface Shortcut {
   id: ShortcutId;
@@ -9,6 +9,15 @@ export interface Shortcut {
 }
 
 const NUMBER_KEY = 'número';
+const KEPT_IN_TERMINAL: readonly ShortcutId[] = [
+  'new-terminal',
+  'close-tab',
+  'go-to-tab',
+  'find-text',
+  'zoom-in',
+  'zoom-out',
+  'zoom-reset',
+];
 const DIGIT_CODE = /^(?:Digit|Numpad)([1-9])$/;
 
 function sameKeys(...keys: string[]): Record<System, readonly string[]> {
@@ -17,17 +26,20 @@ function sameKeys(...keys: string[]): Record<System, readonly string[]> {
 
 export const SHORTCUTS: readonly Shortcut[] = [
   { id: 'find-file', label: 'Buscar archivo', keys: sameKeys('Ctrl', 'P') },
-  { id: 'find-text', label: 'Buscar texto', keys: sameKeys('Ctrl', 'Shift', 'F') },
+  { id: 'filter-files', label: 'Filtrar el árbol', keys: sameKeys('Ctrl', 'F') },
   { id: 'save', label: 'Guardar', keys: sameKeys('Ctrl', 'S') },
+  { id: 'new-terminal', label: 'Nueva terminal', keys: sameKeys('Ctrl', 'T') },
   { id: 'close-tab', label: 'Cerrar pestaña', keys: sameKeys('Ctrl', 'W') },
+  { id: 'send-to-agent', label: 'Enviar al agente', keys: sameKeys('Ctrl', 'L') },
+  { id: 'zoom-in', label: 'Acercar', keys: sameKeys('Ctrl', '+') },
+  { id: 'zoom-out', label: 'Alejar', keys: sameKeys('Ctrl', '-') },
+  { id: 'zoom-reset', label: 'Tamaño normal', keys: sameKeys('Ctrl', '0') },
   {
     id: 'go-to-tab',
     label: 'Ir a la pestaña 1, 2, 3…',
     keys: { linux: ['Alt', NUMBER_KEY], windows: ['Ctrl', NUMBER_KEY] },
   },
-  { id: 'zoom-in', label: 'Acercar', keys: sameKeys('Ctrl', '+') },
-  { id: 'zoom-out', label: 'Alejar', keys: sameKeys('Ctrl', '-') },
-  { id: 'zoom-reset', label: 'Tamaño normal', keys: sameKeys('Ctrl', '0') },
+  { id: 'find-text', label: 'Buscar texto', keys: sameKeys('Ctrl', 'Shift', 'F') },
 ];
 
 export function systemFor(userAgent: string): System {
@@ -77,4 +89,18 @@ export function shortcutFor(press: KeyPress, system: System): ShortcutPress | nu
     }
   }
   return null;
+}
+
+export function isKeptInTerminal(press: KeyPress, system: System): boolean {
+  const shortcut = shortcutFor(press, system);
+  return !!shortcut && KEPT_IN_TERMINAL.includes(shortcut.id);
+}
+
+export function belongsToTerminal(event: KeyboardEvent, system: System): boolean {
+  const target = event.target;
+  return (
+    target instanceof Element &&
+    !!target.closest('[data-terminal]') &&
+    !isKeptInTerminal(event, system)
+  );
 }

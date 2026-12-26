@@ -1,6 +1,30 @@
 import { AppData } from '../models';
 import { createInitialData } from '../storage/initial-data';
-import { activateTab, activateTabNumber, closeTab, hasTab, openTab } from './tabs';
+import {
+  activateTab,
+  activateTabNumber,
+  activateZone,
+  activeFile,
+  activeTerminal,
+  agentToSendTo,
+  closeTab,
+  endAgentTab,
+  fileTabs,
+  findTerminal,
+  hasTab,
+  moveTabToZone,
+  openTab,
+  openTabBehind,
+  openTerminalTab,
+  resizeZoneBorder,
+  setTerminalFolder,
+  splitWithTab,
+  splitWithTerminal,
+  tabKey,
+  updateAgentTab,
+  useAgentTab,
+} from './tabs';
+import { zonesOf } from './zones';
 
 function appData(tabs: string[] = [], activeTab: string | null = tabs[0] ?? null): AppData {
   const project = { path: '/code/a', tabs, activeTab };
@@ -116,5 +140,150 @@ describe('hasTab', () => {
     expect(hasTab(projects, '/code/a', '/code/a//2')).toBe(true);
     expect(hasTab(projects, '/code/a', '/code/a/4')).toBe(false);
     expect(hasTab(projects, '/code/b', '/code/a/2')).toBe(false);
+  });
+});
+
+const agent = (conversation = 'c-1') => ({ agent: 'claude' as const, conversation });
+
+function withTerminals(): AppData {
+  const shell = openTerminalTab(appData(['/code/a/1']), '/code/a', 't', '/code/a')!;
+  const first = openTerminalTab(shell, '/code/a', 'x', '/code/a', agent())!;
+  return openTerminalTab(first, '/code/a', 'y', '/code/a', agent('c-2'))!;
+}
+
+describe('openTerminalTab', () => {
+  it('adds the terminal at the end, also next to files', () => {
+    const data = withTerminals();
+
+    expect(data.projects[0].tabs.map(tabKey)).toEqual(['/code/a/1', 't', 'x', 'y']);
+    expect(data.projects[0].activeTab).toBe('y');
+    expect(fileTabs(data.projects[0])).toEqual(['/code/a/1']);
+  });
+
+  it('rejects an id that is empty, repeated or a path, and a relative folder', () => {
+    for (const id of ['', 't', '/code/a/1', '/x']) {
+      expect(openTerminalTab(withTerminals(), '/code/a', id, '/code/a')).toBeNull();
+    }
+    expect(openTerminalTab(appData(), '/code/a', 't', 'src')).toBeNull();
+    expect(openTerminalTab(appData(), '/code/b', 't', '/code/b')).toBeNull();
+  });
+});
+
+describe('activeFile and activeTerminal', () => {
+  it('say what kind of tab is active', () => {
+    const terminal = withTerminals();
+    const file = activateTab(terminal, '/code/a', '/code/a/1')!;
+
+    expect(activeFile(terminal.projects[0])).toBeNull();
+    expect(activeTerminal(terminal.projects[0])?.id).toBe('y');
+    expect(activeFile(file.projects[0])).toBe('/code/a/1');
+    expect(activeTerminal(file.projects[0])).toBeNull();
+    expect(activeTerminal(appData().projects[0])).toBeNull();
+  });
+});
+
+describe('setTerminalFolder', () => {
+  it('saves a new full folder of a terminal only', () => {
+    const data = frozen(withTerminals());
+
+    expect(findTerminal(setTerminalFolder(data, '/code/a', 't', '/tmp')!.projects, '/code/a', 't')?.cwd).toBe('/tmp');
+    expect(setTerminalFolder(data, '/code/a', 't', '/code/a')).toBeNull();
+    expect(setTerminalFolder(data, '/code/a', 't', 'relative')).toBeNull();
+    expect(setTerminalFolder(data, '/code/a', '/code/a/1', '/tmp')).toBeNull();
+  });
+});
+
+describe('updateAgentTab', () => {
+  it('changes an agent tab only when something is different', () => {
+    const data = frozen(withTerminals());
+    const updated = updateAgentTab(data, '/code/a', 'x', { hasMessages: true, title: 'Menú' })!;
+
+    expect(findTerminal(updated.projects, '/code/a', 'x')).toMatchObject({
+      conversation: 'c-1',
+      hasMessages: true,
+      title: 'Menú',
+    });
+    expect(updateAgentTab(data, '/code/a', 'x', agent())).toBeNull();
+    expect(updateAgentTab(data, '/code/a', 't', { title: 'no' })).toBeNull();
+  });
+});
+
+describe('endAgentTab', () => {
+  it('turns the agent tab into a plain terminal in the same place', () => {
+    const data = endAgentTab(frozen(withTerminals()), '/code/a', 'x')!;
+
+    expect(data.projects[0].tabs[2]).toEqual({ kind: 'terminal', id: 'x', cwd: '/code/a' });
+    expect(endAgentTab(data, '/code/a', 'x')).toBeNull();
+  });
+});
+
+describe('useAgentTab and agentToSendTo', () => {
+  const target = (data: AppData) => agentToSendTo(data.projects[0])?.id;
+
+  it('sends to the last used agent, also after a restart without any used', () => {
+    const data = withTerminals();
+    const used = useAgentTab(frozen(data), '/code/a', 'x')!;
+
+    expect(target(data)).toBe('y');
+    expect(target(used)).toBe('x');
+    expect(useAgentTab(used, '/code/a', 'x')).toBeNull();
+    expect(useAgentTab(used, '/code/a', 't')).toBeNull();
+    expect(agentToSendTo(appData(three).projects[0])).toBeNull();
+  });
+
+  it('goes back to the one used before when the last is closed', () => {
+    const used = useAgentTab(useAgentTab(withTerminals(), '/code/a', 'x')!, '/code/a', 'y')!;
+    const closed = closeTab(used, '/code/a', 'y')!;
+
+    expect(target(closed)).toBe('x');
+    expect(useAgentTab(closed, '/code/a', 'x')!.projects[0].recentAgents).toEqual(['x']);
+  });
+});
+
+describe('tabs in zones', () => {
+  const split = () => splitWithTerminal(withTerminals(), '/code/a', 'main', 'right', 'side', 'z')!;
+
+  it('opens a terminal in the new zone and new files in the active one', () => {
+    const data = split();
+    const opened = openTab(data, '/code/a', '/code/a/2')!;
+
+    expect(zonesOf(data.projects[0])[1]).toEqual({ id: 'side', tabs: ['z'], active: 'z' });
+    expect(zonesOf(opened.projects[0])[1].tabs).toEqual(['z', '/code/a/2']);
+    expect(splitWithTerminal(data, '/code/a', 'main', 'right', 'other', 't')).toBeNull();
+  });
+
+  it('numbers the tabs of the active zone only', () => {
+    expect(activateTabNumber(split(), '/code/a', 2)).toBeNull();
+    expect(activateZone(split(), '/code/a', 'main')!.projects[0].activeTab).toBe('y');
+    expect(activateZone(split(), '/code/a', 'side')).toBeNull();
+  });
+
+  it('moves, splits and resizes through the data', () => {
+    const moved = moveTabToZone(split(), '/code/a', 't', 'side', 0)!;
+    const resized = resizeZoneBorder(moved, '/code/a', '', 70)!;
+    const again = splitWithTab(resized, '/code/a', 'side', 'down', 'low', '/code/a/1')!;
+
+    expect(zonesOf(moved.projects[0])[1].tabs).toEqual(['t', 'z']);
+    expect(resized.projects[0].zones?.size).toBe(70);
+    expect(zonesOf(again.projects[0]).map((zone) => zone.id)).toEqual(['main', 'side', 'low']);
+    expect(resizeZoneBorder(withTerminals(), '/code/a', '', 70)).toBeNull();
+    expect(moveTabToZone(split(), '/code/a', 'gone', 'side', 0)).toBeNull();
+  });
+});
+
+describe('openTabBehind', () => {
+  it('adds the tab without leaving the active one', () => {
+    const data = openTabBehind(appData(['/code/a/x.ts']), '/code/a', '/code/a/y.ts');
+
+    expect(tabsOf(data)).toEqual({
+      tabs: ['/code/a/x.ts', '/code/a/y.ts'],
+      activeTab: '/code/a/x.ts',
+    });
+  });
+
+  it('shows the tab when there is no other one', () => {
+    const data = openTabBehind(appData(), '/code/a', '/code/a/y.ts');
+
+    expect(tabsOf(data)).toEqual({ tabs: ['/code/a/y.ts'], activeTab: '/code/a/y.ts' });
   });
 });

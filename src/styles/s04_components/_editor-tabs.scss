@@ -1,9 +1,17 @@
+@use 'sass:map';
 @use '../s01_utilities' as u;
+
+@keyframes editor-tabs-enter {
+  from {
+    opacity: var(--nt-sys-opacity-0);
+    transform: translateX(calc(-1 * var(--nt-sys-space-3)));
+  }
+}
 
 .editor-tabs {
   --editor-tabs-background-hover: var(--nt-sys-color-surface-raised);
   --editor-tabs-background-active: var(--nt-sys-color-surface-raised);
-  --editor-tabs-marker-color-active: var(--nt-sys-color-accent);
+  --editor-tabs-border-color-active: var(--nt-sys-color-border);
   --editor-tabs-color: var(--nt-sys-color-text-secondary);
   --editor-tabs-color-hover: var(--nt-sys-color-text);
   --editor-tabs-color-active: var(--nt-sys-color-text);
@@ -14,13 +22,35 @@
   flex-direction: column;
   gap: var(--nt-sys-space-2);
   min-inline-size: 0;
+  container-type: inline-size;
+
+  &--background {
+    --editor-tabs-border-color-active: transparent;
+  }
+
+  &--drop &__bar {
+    border-block-end-color: var(--nt-sys-color-accent);
+  }
+
+  &__bar {
+    display: flex;
+    align-items: center;
+    gap: var(--nt-sys-space-1);
+    padding-block-end: var(--nt-sys-space-2);
+    border-block-end: var(--nt-sys-border-width-1) solid var(--nt-sys-color-border);
+
+    > button {
+      flex: none;
+    }
+  }
 
   &__list {
     display: flex;
+    align-items: center;
+    min-block-size: var(--nt-sys-size-10);
     gap: var(--nt-sys-space-1);
+    min-inline-size: 0;
     overflow-x: auto;
-    padding-block-end: var(--nt-sys-space-2);
-    border-block-end: var(--nt-sys-border-width-1) solid var(--nt-sys-color-border);
 
     &::-webkit-scrollbar {
       block-size: var(--nt-sys-size-1);
@@ -33,38 +63,57 @@
 
   &__item {
     --editor-tabs-privateState-background: transparent;
-    --editor-tabs-privateState-marker-color: transparent;
+    --editor-tabs-privateState-border-color: transparent;
     --editor-tabs-privateState-color: var(--editor-tabs-color);
     --editor-tabs-privateState-mark-visibility: hidden;
+    --editor-tabs-privateState-close-visibility: hidden;
 
     display: flex;
     flex: none;
     align-items: center;
-    max-inline-size: var(--nt-sys-size-64);
+    max-inline-size: min(var(--nt-sys-size-64), 100%);
     padding-inline-end: var(--nt-sys-space-1);
-    border-block-end: var(--nt-sys-border-width-2) solid var(--editor-tabs-privateState-marker-color);
-    border-radius: var(--nt-sys-radius-3) var(--nt-sys-radius-3) var(--nt-sys-radius-0) var(--nt-sys-radius-0);
+    border: var(--nt-sys-border-width-1) solid var(--editor-tabs-privateState-border-color);
+    border-radius: var(--nt-sys-radius-4);
     background: var(--editor-tabs-privateState-background);
     color: var(--editor-tabs-privateState-color);
     user-select: none;
+    animation: editor-tabs-enter var(--nt-sys-duration-2) var(--nt-sys-easing-standard);
+    transition: background-color var(--nt-sys-duration-1) var(--nt-sys-easing-standard), color var(--nt-sys-duration-1) var(--nt-sys-easing-standard);
 
     &:hover {
+      --editor-tabs-privateState-close-visibility: visible;
       --editor-tabs-privateState-background: var(--editor-tabs-background-hover);
       --editor-tabs-privateState-color: var(--editor-tabs-color-hover);
     }
 
     &--active {
+      --editor-tabs-privateState-close-visibility: visible;
       --editor-tabs-privateState-background: var(--editor-tabs-background-active);
-      --editor-tabs-privateState-marker-color: var(--editor-tabs-marker-color-active);
+      --editor-tabs-privateState-border-color: var(--editor-tabs-border-color-active);
       --editor-tabs-privateState-color: var(--editor-tabs-color-active);
     }
 
     &--unsaved {
       --editor-tabs-privateState-mark-visibility: visible;
     }
+
+    &--dragged {
+      opacity: var(--nt-sys-opacity-5);
+    }
+
+    &--drop-before {
+      box-shadow: inset var(--nt-sys-border-width-2) 0 0 var(--nt-sys-color-accent);
+    }
+
+    &--drop-after {
+      box-shadow: inset calc(-1 * var(--nt-sys-border-width-2)) 0 0 var(--nt-sys-color-accent);
+    }
   }
 
   &__tab {
+    --icon-size: var(--nt-sys-size-3);
+
     display: flex;
     align-items: center;
     gap: var(--nt-sys-space-2);
@@ -107,9 +156,20 @@
     @include u.icon-button(var(--nt-sys-size-6));
 
     background: var(--editor-tabs-privateState-close-background);
+    visibility: var(--editor-tabs-privateState-close-visibility);
 
     &:hover {
       --editor-tabs-privateState-close-background: var(--editor-tabs-close-background-hover);
     }
+  }
+}
+
+@container (max-inline-size: #{map.get(u.$size, 52)}) {
+  .editor-tabs__bar {
+    flex-wrap: wrap;
+  }
+
+  .editor-tabs__list {
+    flex-basis: 100%;
   }
 }

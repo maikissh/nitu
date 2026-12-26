@@ -55,13 +55,18 @@
           [attr.aria-expanded]="item.row.kind === 'folder' ? item.row.expanded : null"
           [attr.aria-selected]="item.row.kind === 'file' ? item.row.id === chosen() : null"
           (click)="onClick(item.row)"
+          (mousedown)="$event.button === 1 && $event.preventDefault()"
+          (auxclick)="onAuxClick($event, item.row)"
         >
           <span class="file-tree__marker">
-            @if (item.row.kind === 'folder') {
+            @if (item.row.kind === 'folder' && !item.row.empty) {
               <nt-icon [name]="item.row.expanded ? 'chevron-down' : 'chevron-right'" />
             }
           </span>
-          <span class="g--truncate">{{ item.row.name }}</span>
+          @if (iconOf(item.row); as icon) {
+            <nt-icon [name]="icon" small />
+          }
+          <span class="file-tree__name g--truncate">{{ item.row.name }}</span>
           @if (item.row.ignored) {
             <span class="g--sr-only">, ignorado por git</span>
           }
