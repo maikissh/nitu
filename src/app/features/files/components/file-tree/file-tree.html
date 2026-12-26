@@ -55,7 +55,7 @@
           [attr.aria-expanded]="item.row.kind === 'folder' ? item.row.expanded : null"
           [attr.aria-selected]="item.row.kind === 'file' ? item.row.id === chosen() : null"
           (click)="onClick(item.row)"
-          (mousedown)="$event.button === 1 && $event.preventDefault()"
+          (mousedown)="onMouseDown($event)"
           (auxclick)="onAuxClick($event, item.row)"
         >
           <span class="file-tree__marker">

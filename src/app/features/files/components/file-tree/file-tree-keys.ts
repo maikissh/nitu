@@ -2,7 +2,7 @@ import { TreeRow } from './file-tree-rows';
 
 export type TreeKeyAction =
   | { kind: 'move'; index: number }
-  | { kind: 'expand' | 'collapse' | 'open'; index: number };
+  | { kind: 'expand' | 'collapse' | 'open' | 'rename'; index: number };
 
 export function treeKeyAction(
   rows: readonly TreeRow[],
@@ -51,6 +51,8 @@ export function treeKeyAction(
         return { kind: row.expanded ? 'collapse' : 'expand', index };
       }
       return null;
+    case 'F2':
+      return row.kind === 'file' || row.kind === 'folder' ? { kind: 'rename', index } : null;
     default:
       return null;
   }

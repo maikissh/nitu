@@ -65,6 +65,8 @@ interface Entry {
   isFolder: boolean;
 }
 
+const AUTO_REFRESH_MS = 2000;
+
 @Component({
   selector: 'nt-file-tree',
   imports: [ContextMenu, Icon],
@@ -107,6 +109,7 @@ export class FileTree {
   protected readonly renaming = signal<Entry | null>(null);
   protected readonly failure = signal<string | null>(null);
   private working = false;
+  private refreshing = false;
   protected readonly rows = computed(() => {
     const root = this.root();
     return root === null ? [] : buildTreeRows(root, this.listings.byPath(), this.expanded(), this.draft());
@@ -150,6 +153,8 @@ export class FileTree {
   });
 
   constructor() {
+    const timer = setInterval(() => void this.refreshWhileInUse(), AUTO_REFRESH_MS);
+    inject(DestroyRef).onDestroy(() => clearInterval(timer));
     const target = computed(() => this.store.activeProject()?.path);
     effect(() => {
       target();
@@ -241,12 +246,10 @@ export class FileTree {
     const { entry, folder } = menu;
     if (action === 'new-file' || action === 'new-folder') {
       this.startDraft(folder, entry, action === 'new-folder');
-    } else if (entry && (action === 'rename' || action === 'delete')) {
-      if (this.hasUnsaved(entry.path)) {
-        this.failure.set('Hay cambios sin guardar: guárdalos o ciérralos antes.');
-      } else if (action === 'rename') {
-        this.renaming.set(entry);
-      } else {
+    } else if (entry && action === 'rename') {
+      this.startRename(entry);
+    } else if (entry && action === 'delete') {
+      if (this.canChange(entry)) {
         await this.delete(entry);
       }
     } else if (entry) {
@@ -307,6 +310,20 @@ export class FileTree {
     } else {
       await this.open(path);
     }
+  }
+
+  private startRename(entry: Entry): void {
+    if (this.canChange(entry)) {
+      this.renaming.set(entry);
+    }
+  }
+
+  private canChange(entry: Entry): boolean {
+    const unsaved = this.hasUnsaved(entry.path);
+    if (unsaved) {
+      this.failure.set('Hay cambios sin guardar: guárdalos o ciérralos antes.');
+    }
+    return !unsaved;
   }
 
   private async rename(entry: Entry, name: string): Promise<void> {
@@ -407,9 +424,21 @@ export class FileTree {
     if (root === null) {
       return;
     }
-    void this.readChanges();
+    const changes = this.readChanges();
     const open = this.rows().filter((row) => row.expanded);
-    await Promise.all([root, ...open.map((row) => row.id)].map((path) => this.listings.load(path)));
+    await Promise.all([changes, ...[root, ...open.map((row) => row.id)].map((path) => this.listings.load(path))]);
+  }
+
+  private async refreshWhileInUse(): Promise<void> {
+    if (this.refreshing || !document.hasFocus() || this.draft() || this.renaming() || this.menu()) {
+      return;
+    }
+    this.refreshing = true;
+    try {
+      await this.refresh();
+    } finally {
+      this.refreshing = false;
+    }
   }
 
   private async readChanges(): Promise<void> {
@@ -439,7 +468,10 @@ export class FileTree {
     event.preventDefault();
     const row = this.rows()[action.index];
     this.cursor.set(row.id);
-    if (action.kind === 'open') {
+    if (action.kind === 'rename') {
+      this.failure.set(null);
+      this.startRename({ path: row.id, name: row.name, isFolder: row.kind === 'folder' });
+    } else if (action.kind === 'open') {
       this.choose(row.id);
     } else if (action.kind !== 'move') {
       this.setExpanded(row.id, action.kind === 'expand');
@@ -455,6 +487,12 @@ export class FileTree {
       this.choose(row.id);
     } else if (row.kind === 'folder') {
       this.setExpanded(row.id, !row.expanded);
+    }
+  }
+
+  protected onMouseDown(event: MouseEvent): void {
+    if (event.button === 1) {
+      event.preventDefault();
     }
   }
 

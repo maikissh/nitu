@@ -43,6 +43,12 @@ describe('treeKeyAction', () => {
     expect(action(3, 'Enter')).toBeNull();
   });
 
+  it('renames a file or a folder with F2', () => {
+    expect(action(0, 'F2')).toEqual({ kind: 'rename', index: 0 });
+    expect(action(1, 'F2')).toEqual({ kind: 'rename', index: 1 });
+    expect(action(3, 'F2')).toBeNull();
+  });
+
   it('leaves other keys and an empty tree alone', () => {
     expect(action(0, 'Tab')).toBeNull();
     expect(treeKeyAction([], 0, 'ArrowDown')).toBeNull();
