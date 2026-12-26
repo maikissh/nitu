@@ -1,0 +1,187 @@
+# Frontend: Angular con SASS
+
+Reglas del código Angular de la web de Nitu. Las de estilos están en [styles.md](styles.md). Las cumple todo el código. Si una tarea necesita saltarse una, se pregunta antes.
+
+Salen de `~/Documentos/Wiki/Frontend.md`, con un cambio principal: **ningún componente tiene estilos propios**.
+
+Los ejemplos usan un dominio inventado (`orders`, `products`). Se sustituye por el de Nitu.
+
+## Índice
+
+1. [Qué rellenar en cada proyecto](#qué-rellenar-en-cada-proyecto)
+2. [Arquitectura](#arquitectura)
+3. [Estilos](styles.md), [nombres](naming.md) y [recetas](recipes.md), en sus propios archivos
+
+## Qué rellenar en cada proyecto
+
+| Qué                 | Para qué se usa                                                              | Valor en este proyecto |
+| ------------------- | ---------------------------------------------------------------------------- | ---------------------- |
+| Prefijo             | Selectores, tokens `--<prefijo>-sys-*` y `@keyframes` globales. Corto, en minúsculas | `nt` |
+| Paleta              | Gamas de `$palette` y qué tono usa cada [función](styles.md#paleta-y-temas) en cada tema | `raw/marca/paletas.md`: blanco y negro, verde solo en detalles |
+| Fuentes             | Las de texto, títulos y cifras (`body`, `display`, `numeric`) y su ancho     | Figtree (texto y títulos), JetBrains Mono (código y teclas) |
+| Features            | Las partes de la web: una carpeta en `features/` cada una                    | home, guides |
+| Dominios            | Las partes de los datos: una carpeta en `data/` cada una                     | Ninguno: la web no guarda datos |
+| Almacenamiento      | Dónde se guardan los datos y con qué librería                                | Ninguno |
+| Plataforma          | Solo web, o también móvil (y con qué se empaqueta)                           | Web estática, de escritorio y móvil |
+| Idioma de la interfaz | El de los textos que ve el usuario                                         | Español |
+| Documentación       | Dónde se anota qué bloques, layouts y utilidades hay, y para qué es cada color. Aquí se llama **el catálogo** | `wiki/design-system.md` (el catálogo) |
+
+Las sombras de cada tema también se ajustan a la paleta ([Sombras](styles.md#sombras)).
+
+---
+
+## Arquitectura
+
+Qué carpetas hay, qué va en cada una y quién puede importar a quién.
+
+Las pantallas nuevas y la navegación se deciden a medida que se programa. Cuando se decidan, se añaden a estas reglas.
+
+### Stack
+
+Las tecnologías, sus versiones y su estado están en [stack.md](stack.md).
+
+- Sin librería de UI (Angular Material, Ionic…): todos los componentes son propios. Una librería que da solo
+  comportamiento, como `@angular/cdk` para arrastrar y soltar, no cuenta.
+- No se añade una dependencia sin preguntar.
+
+### Idea central
+
+- **Interfaz propia con HTML nativo.** Se usan los elementos del navegador (`<dialog>`, `<button>`, `<input>` con su
+  `inputmode`…) antes que reinventarlos.
+- **Un solo estado.** Un único servicio con signals, `DataStore`, carga los datos al arrancar y los guarda en cada
+  cambio. Los componentes leen sus signals y llaman a sus métodos; no tocan el almacenamiento directamente.
+- **La lógica va fuera de los componentes:** los cálculos, en funciones puras, para poder probarlas.
+  [Dónde va cada función](#dónde-va-cada-función) dice en qué carpeta.
+- Si la app es móvil: móvil primero, `viewport-fit=cover`, `env(safe-area-inset-*)`, zonas táctiles de al menos 48 px y
+  el botón «atrás» del sistema gestionado.
+
+### Carpetas
+
+```text
+src/
+├── index.html
+├── main.ts
+├── styles.scss              Entrada de los estilos globales.
+├── styles/                  SASS global (ver Estilos).
+└── app/
+    ├── app.ts, app.html             Marco de la app (cabecera, página y navegación).
+    ├── app.config.ts        Arranque: datos, tema y transiciones entre páginas.
+    ├── app.routes.ts        Rutas: qué página abre cada URL.
+    ├── data/                Los datos y sus reglas. Nada de interfaz.
+    │   ├── data-store.ts    `DataStore`: el estado, la carga y el guardado.
+    │   ├── models.ts        Tipos de los datos guardados y en memoria.
+    │   ├── <dominio>/       Una carpeta por dominio (orders/, products/, settings/).
+    │   ├── storage/         Datos iniciales y conversión entre lo guardado y la memoria.
+    │   └── values/          Valores sueltos, que no saben de ningún dominio.
+    │       ├── dates/       Fechas, periodos y sus textos.
+    │       ├── color/       Colores.
+    │       └── text/        Nombres, límites de caracteres e ids.
+    ├── shared/              Interfaz que sirve en cualquier pantalla. Una carpeta por pieza.
+    │   ├── app-header/, tab-bar/            Marco de la app.
+    │   ├── button/, field/, select/         Controles.
+    │   ├── dialog/, icon/                   Diálogo e iconos.
+    │   └── theme/, reduce-motion/           Servicios.
+    └── features/            Una carpeta por parte de la app.
+        └── <feature>/
+```
+
+- Se crean carpetas cuando tienen contenido. Los grupos de `values/` son los que hagan falta (por ejemplo, `numbers/`).
+- Código en inglés: carpetas y ficheros en kebab-case, clases en PascalCase.
+- Cada componente va en su propia carpeta `<name>/`.
+
+### Dentro de una feature
+
+Todas se ordenan igual. Cada una tiene solo las carpetas que necesita, y ningún fichero suelto en su raíz:
+
+```text
+features/<feature>/
+├── pages/<page>/              Lo que abre app.routes.ts.
+├── components/<component>/    Piezas de interfaz de la feature.
+└── logic/                     Funciones y servicios que usan varias piezas de la feature.
+```
+
+- **Una página** es un componente que `app.routes.ts` carga con `loadComponent`. Como ningún componente, no tiene `.scss`: ver
+  [Dónde va cada estilo](styles.md#dónde-va-cada-estilo).
+- **Un componente va en la feature de la que habla**, aunque lo usen otras. La fila de un pedido (`order-row`) está en
+  `orders/`, y otra feature la importa de ahí.
+- **`shared/` no conoce el dominio.** Una pieza que recibe un `Order` o un `Product` va en su feature. Una que solo
+  recibe un color o un texto puede estar en `shared/`.
+
+### Quién puede importar a quién
+
+| Quién importa                  | Puede importar                                                                       | Nunca                                  |
+| ------------------------------ | ------------------------------------------------------------------------------------ | -------------------------------------- |
+| `app.*`                        | `data/`, `shared/` y `features/`. Las páginas, solo `app.routes.ts`                  |                                        |
+| `pages/` y `components/`       | `data/` menos `storage/`, `shared/`, y `components/` y `logic/` de cualquier feature | Una página, suya o de otra feature     |
+| `logic/`                       | `data/` menos `storage/`, `shared/` y `logic/` de cualquier feature                  | `pages/` ni `components/`              |
+| `shared/`                      | Otras piezas de `shared/`, `data-store.ts`, `models.ts` y `values/`                  | `features/` ni los dominios de `data/` |
+| `data-store.ts`                | Todo `data/`                                                                         | `features/` ni `shared/`               |
+| `data/<dominio>/` y `storage/` | `models.ts`, `values/` y otro dominio                                                | `data-store.ts`, `features/` ni `shared/` |
+| `values/`                      | Otros ficheros de `values/` y los tipos de `models.ts`                               | Todo lo demás                          |
+| `models.ts`                    | Nada                                                                                 | Todo                                   |
+
+- La única excepción posible de `data/` hacia `shared/` es una lista sin nada de Angular que los datos necesiten para
+  validar (por ejemplo, los nombres de icono que se pueden elegir). Se deja escrita como excepción.
+- **Nadie importa la carpeta de una página**, tampoco las funciones que tiene al lado. Si otra pieza necesita una, la
+  función [se mueve](recipes.md#receta-lógica-compartida).
+- Dos ficheros no se importan el uno al otro.
+- Nadie importa `app.*`, salvo `main.ts`.
+- La librería de almacenamiento solo se importa en `data-store.ts`. En `data/`, solo `data-store.ts` usa Angular.
+- Los tests siguen la misma tabla, con dos permisos más: preparar datos con `data/storage/` e importar la librería que
+  sustituyen.
+
+_Por qué:_ las dependencias van en un solo sentido, `features/` → `shared/` → `data/`. Así se puede cambiar una
+pantalla sin romper los datos ni las demás pantallas.
+
+### Dónde va cada función
+
+Busca la primera fila que encaje:
+
+| Qué hace la función                                                           | Dónde va                          | Ejemplo                               |
+| ----------------------------------------------------------------------------- | --------------------------------- | ------------------------------------- |
+| Lee o guarda los datos                                                        | `data/data-store.ts`              | `load`                                |
+| Crea los datos iniciales o convierte lo guardado                              | `data/storage/`                   | `parseStoredData`                     |
+| Trata una fecha, un color o un texto, sin saber de qué es                     | `data/values/<grupo>/`            | `formatDate`, en `dates/`             |
+| Cambia los datos, cumple una regla de la app o calcula algo de un dominio para varias features | `data/<dominio>/` | `totalFor`, en `orders/`              |
+| Sirve a la interfaz de cualquier pantalla                                     | `shared/<pieza>/`                 | `isDialogUrl`, en `dialog/`           |
+| Solo sirve a un componente o a una página                                     | Junto a él, en su carpeta         | `validateOrderForm`, junto a `order-form` |
+| Sirve a varias piezas de una feature                                          | `logic/` de la feature            | `groupProducts`, en `products/`       |
+
+- **Preparar los datos de un componente cuenta como servirle solo a él.** La función que calcula las barras de un
+  gráfico va junto al gráfico, aunque la llame la página.
+- **Una función empieza cerca y sube cuando hace falta.** Nace junto a su componente. Si la usa otra pieza de la
+  feature, pasa a `logic/`. Si es un cálculo sobre los datos y lo usa otra feature, pasa a `data/<dominio>/`.
+- Antes de escribir una función de fechas o textos, mira si ya está en `values/`.
+
+### Datos
+
+- **`DataStore` no decide: guarda.** Cada cambio es una función pura de su dominio. Recibe los datos y devuelve los
+  nuevos, o `null` si no son válidos. `DataStore` la llama, guarda y después actualiza el signal.
+- Hay un solo estado: no se divide en varios stores.
+- Una función pura no crea ids ni mira qué día es hoy: se le pasan. Así el test siempre da lo mismo.
+- Los datos guardados llevan un campo `version` para poder migrarlos.
+- Fechas como texto ISO (`2026-10-15`), meses como `2026-10`.
+- Campos en inglés (`createdAt`, `productId`).
+- Lo que se carga o se importa se valida antes de sustituir los datos.
+
+### Reglas comunes
+
+- **Componentes:** standalone, `OnPush`, estado con signals, `input()` / `output()`, selector `<prefijo>-*`. Las
+  páginas no llevan selector.
+- **Tema:** claro, oscuro o «Sistema», que sigue al dispositivo. El usuario elige. Los colores salen de tokens, nunca a
+  mano ([Paleta y temas](styles.md#paleta-y-temas)).
+- **Sin comentarios:** el código no lleva comentarios ni documentación (`//`, `/** */`, `<!-- -->`), ni en `.ts`,
+  `.html` o `.scss`, ni en los tests.
+
+### Tests
+
+Hay tests de la **lógica** (funciones puras y servicio de datos). Otros tipos se añaden cuando hagan falta. Cada test va
+junto al fichero que prueba y se ejecuta con `ng test`.
+
+---
+
+---
+
+---
+
+---

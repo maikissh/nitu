@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nitu · maqueta</title>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;600&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<style>
+body{--bg:#000000;--card:#0E0E0E;--line:#262626;--fg:#EDEDED;--dim:#8A8A8A;--sel:#1F1F1F;--green:#32BD8F;--red:#EF5F5F;
+margin:0;padding:16px;box-sizing:border-box;height:100vh;min-height:520px;display:flex;flex-direction:column;background:var(--bg);color:var(--fg);font:13px/2 Geist,system-ui,sans-serif}
+body.light{--bg:#F2F2F2;--card:#FFFFFF;--line:#DDDDDD;--fg:#111111;--dim:#6B6B6B;--sel:#EBEBEB;--green:#166F4A}
+header{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+header b{font:600 20px "Liberation Mono",monospace}
+button{margin-left:auto;font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:2px 12px;cursor:pointer}
+main{flex:1;min-height:0;display:grid;grid-template-columns:22% 1fr 22%;gap:10px}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0;overflow:auto;white-space:nowrap}
+.dim{color:var(--dim)}.sel{background:var(--sel);border-radius:6px}.in{padding-left:14px}
+.tab{border-bottom:2px solid var(--green);padding-bottom:4px}
+pre{font:12px/1.8 "JetBrains Mono",monospace;margin:10px 0}
+.err{text-decoration:underline wavy var(--red)}
+.green{color:var(--green)}.red{color:var(--red)}
+dialog{width:min(760px,92vw);height:min(500px,88vh);padding:0;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--fg);overflow:hidden;box-shadow:0 24px 60px rgb(0 0 0/.55)}
+dialog[open]{display:flex;flex-direction:column;animation:in .22s cubic-bezier(.2,.8,.2,1)}
+dialog::backdrop{background:rgb(0 0 0/.6);backdrop-filter:blur(3px);animation:fade .22s ease}
+dialog.closing{animation:out .16s ease-in forwards}
+dialog.closing::backdrop{animation:fade .16s ease-in reverse forwards}
+@keyframes in{from{opacity:0;transform:translateY(12px) scale(.96)}}
+@keyframes out{to{opacity:0;transform:translateY(8px) scale(.97)}}
+@keyframes fade{from{opacity:0}}
+@keyframes page{from{opacity:0;transform:translateX(6px)}}
+@media (prefers-reduced-motion:reduce){*,*::backdrop{animation-duration:.01ms!important;transition:none!important}}
+.head{display:flex;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);font-weight:600;font-size:15px}
+.body{flex:1;min-height:0;display:grid;grid-template-columns:170px 1fr}
+nav{border-right:1px solid var(--line);padding:10px;display:flex;flex-direction:column;gap:4px}
+nav button{margin:0;text-align:left;border:0;background:none;color:var(--dim)}
+nav button.sel{background:var(--sel);color:var(--fg)}
+.page{display:none;padding:12px 20px;overflow:auto}
+.page.on{display:block;animation:page .18s ease}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:2px 8px}
+input[type=checkbox]{appearance:none;width:36px;height:20px;border-radius:20px;background:var(--line);position:relative;cursor:pointer;margin:0;transition:background .15s}
+input[type=checkbox]::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .15s}
+input[type=checkbox]:checked{background:var(--green)}
+input[type=checkbox]:checked::after{transform:translateX(16px)}
+kbd{font:12px "JetBrains Mono",monospace;border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+</style>
+<body>
+<header><svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#01190D"/><path d="M20 17L44 47" stroke="#26976D" stroke-width="10"/><rect x="12" y="12" width="12" height="40" rx="4" fill="#32BD8F"/><rect x="40" y="12" width="12" height="40" rx="4" fill="#9FF4E3"/></svg><b>nitu</b><button id="open">Ajustes</button></header>
+<main>
+<section><div class="dim">Proyectos</div>▾ tienda-web<div class="sel in">frontend</div><div class="in">backend</div>▸ practicas<br>▸ nitu</section>
+<section><span class="tab">login.ts</span> &nbsp; <span class="dim">Claude · Codex · Issue #12</span>
+<pre>export class Login {
+  email = '';
+  entrar() {
+    this.auth.<span class="err">logn</span>(this.email);
+  }
+}</pre>
+<div>Línea 4: «logn» no existe. <span class="green">Enviar al agente →</span></div>
+<div><span class="green">●</span> Claude ha terminado</div></section>
+<section><div class="dim">Archivos</div>▾ src<div class="in">▾ app</div><div class="sel in">login.ts</div><div class="in">app.ts</div>package.json<div class="dim">Cambios</div>login.ts <span class="green">+8</span> <span class="red">−2</span></section>
+</main>
+<dialog id="settings" aria-labelledby="title">
+<div class="head"><span id="title">Ajustes</span><button id="close" aria-label="Cerrar">✕</button></div>
+<div class="body">
+<nav><button class="sel">Apariencia</button><button>Terminales</button><button>Avisos</button><button>Atajos</button><button>Issues</button><button>Acerca de</button></nav>
+<div>
+<div class="page on"><div class="row">Tema<select id="theme"><option value="dark">Oscuro</option><option value="light">Claro</option><option value="system">Sistema</option></select></div></div>
+<div class="page"><div class="row">Letra de las terminales<select><option>JetBrains Mono</option><option>La del sistema</option></select></div></div>
+<div class="page"><div class="row">Sonido al terminar un agente<input type="checkbox" checked></div><div class="row">Icono en la pestaña<input type="checkbox" checked></div><div class="row">Notificación del sistema<input type="checkbox" checked></div></div>
+<div class="page"><div class="row">Ir a la pestaña 1, 2, 3…<span><kbd>Alt + número</kbd> · Windows <kbd>Ctrl + número</kbd></span></div><div class="row">Abrir pestaña<kbd>Ctrl + T</kbd></div><div class="row">Cerrar pestaña<kbd>Ctrl + W</kbd></div></div>
+<div class="page"><div class="row">Tablero de este proyecto<select><option>nitu</option><option>Crear uno nuevo…</option><option>Ninguno</option></select></div></div>
+<div class="page"><div class="row">Nitu<span class="dim">Native IDE for Terminal Users</span></div><div class="row">Licencia<span class="dim">MIT</span></div><div class="row">Creado por Nitu</div></div>
+</div>
+</div>
+</dialog>
+<script>
+const dialog=document.getElementById('settings');
+const tabs=[...document.querySelectorAll('nav button')];
+const pages=[...document.querySelectorAll('.page')];
+const close=()=>{if(!dialog.open||dialog.classList.contains('closing'))return;dialog.classList.add('closing');setTimeout(()=>{dialog.close();dialog.classList.remove('closing')},160)};
+document.getElementById('open').onclick=()=>dialog.showModal();
+document.getElementById('close').onclick=close;
+dialog.addEventListener('cancel',e=>{e.preventDefault();close()});
+dialog.addEventListener('click',e=>{if(e.target===dialog)close()});
+tabs.forEach((tab,i)=>tab.onclick=()=>{tabs.forEach(t=>t.classList.toggle('sel',t===tab));pages.forEach((p,j)=>p.classList.toggle('on',i===j))});
+const system=matchMedia('(prefers-color-scheme: light)');
+const theme=document.getElementById('theme');
+const apply=()=>document.body.classList.toggle('light',theme.value==='light'||theme.value==='system'&&system.matches);
+theme.onchange=apply;system.onchange=apply;
+if(location.hash==='#ajustes')dialog.showModal();
+</script>
+</body>
+</html>
