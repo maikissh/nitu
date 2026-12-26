@@ -1,5 +1,76 @@
 # Registro
 
+## [2026-12-26] update | fase 2 cerrada
+- La persona da por finalizada la fase de terminales; marcada en el roadmap.
+
+## [2026-12-26] update | terminals: Shift + Intro
+- Baja de línea sin enviar.
+
+## [2026-12-26] update | terminals: tildes
+- Las teclas muertas ya no repiten texto en las terminales en Linux.
+
+## [2026-12-26] update | files: marcas de carpeta como en Orca
+- Todas las carpetas se marcan; lo modificado manda sobre lo nuevo y lo borrado no cuenta.
+
+## [2026-12-26] update | files: marcas solo en las carpetas de arriba
+- Las carpetas anidadas no llevan color ni letra.
+
+## [2026-12-26] update | files: colores de los cambios
+- Solo el nombre lleva color; una carpeta con algo nuevo dentro sale como nueva.
+
+## [2026-12-26] update | files: iconos en el árbol
+- Carpetas y archivos con icono; sin flecha en las carpetas vacías.
+
+## [2026-12-26] update | pestañas en píldora
+- Sin raya verde: la activa lleva fondo y borde. Iconos más pequeños.
+
+## [2026-12-26] update | la ✕ esconde en la bandeja
+- Se sale desde el icono. La carpeta de las shells y los textos pendientes se guardan también al esconder.
+
+## [2026-12-26] update | laterales animados
+- Se deslizan al esconderlos y al mostrarlos. Catálogo: `l-panels__rail` y `__handle--hidden`.
+
+## [2026-12-26] update | icono en la bandeja
+- Con «Mostrar» y «Cerrar». `docs/Linux.md` pide `libayatana-appindicator`.
+
+## [2026-12-26] update | aviso de enviar al agente
+- Flota abajo, se cierra con ✕ y se quita solo a los 5 s.
+
+## [2026-12-26] update | editor: Markdown nuevo vacío
+- Al cerrarlo vacío va a la papelera.
+
+## [2026-12-26] update | sin «Recargar»
+- El menú del sistema ya no sale en los huecos de la app.
+
+## [2026-12-26] update | aspecto, animaciones y búsqueda de archivos
+- Bloques más juntos, menús y pestañas animados, menú «+» y panel de uso al estilo de Orca. La búsqueda de archivos está siempre visible y `Ctrl + F` la enfoca fuera del editor y de las terminales.
+
+## [2026-12-26] update | terminals: uso de Claude
+- El límite de 5 horas y el semanal, en el panel de proyectos. Catálogo: `agent-usage` y `c-panel__body`.
+
+## [2026-12-26] update | cambios de interfaz
+- Sin confirmaciones al cerrar, división arrastrando al borde (sin botón), ✕ solo en la activa, botón central en el árbol, `Ctrl + L`, `Ctrl + Retroceso`, menú «+» más grande y animado, y cabeceras alineadas.
+
+## [2026-12-26] update | zonas y enviar al agente
+- `projects`: zonas, sus datos y su decisión. `terminals`: enviar al agente, shell de la cuenta, permisos, medidas, pruebas y pendientes. `editor`: zonas, menú del clic derecho y pendientes.
+- `overview.md`, `files` y `design-system.md` (`c-choice`, `zone-grid`, `floating-menu`), al día.
+
+## [2026-12-26] update | terminals: estado y avisos, menú «+» y agentes habilitados
+- `terminals`: estados, sonido y notificación. `settings`: «Avisos» y la pregunta «¿Qué agentes usas?». `projects`, `editor`, `overview.md` y `design-system.md`, al día.
+- Se quitan el historial de lo cerrado y el buscador del menú, con su decisión reescrita. «Nuevo archivo» crea `sin-titulo.md` y los agentes llevan sus logos.
+
+## [2026-12-26] update | terminals: menú «+» y agentes
+- `terminals`: menú «+», Claude y OpenCode, retomar, historial, preguntas al cerrar, datos y decisiones. `settings`: apartado «Agentes».
+- `projects`, `editor` y `overview.md`: agentes y campos nuevos. `design-system.md`: `new-tab-menu` e iconos.
+
+## [2026-12-26] update | terminals: shells en pestañas
+- `terminals` describe la feature, con dos decisiones nuevas. `projects`, `editor` y `search`: pestañas compartidas, datos y atajos.
+- `overview.md`: qué hace hoy y el fallo del emoji. `design-system.md`: `terminal-view`, colores de la terminal, `__bar` e icono.
+
+## [2026-12-26] update | dos apps: Nitu y Nitu Dev, con una sola instancia de cada una
+- La de diario se instala fuera del repositorio con `npm run install:local`. Datos aparte.
+- `overview.md`: las dos apps, datos, instancia única y sus decisiones. `settings`: nombre en «Acerca de».
+
 ## [2026-12-26] update | agentes solo por CLI
 - El chat sale de las fases. `terminals` y `overview.md`, al día.
 

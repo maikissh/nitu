@@ -1,27 +1,34 @@
 ---
-description: "Editor: pestañas por proyecto, colores del código, guardado, conflictos y textos sin guardar."
+description: "Editor: pestañas por proyecto y zona, colores del código, menú del clic derecho, guardado, conflictos y textos sin guardar."
 ---
 
 # Editor
 
-El bloque central del [espacio de trabajo](../projects/index.md#espacio-de-trabajo) cuando el proyecto activo
-tiene pestañas. No tiene ruta propia. Los archivos se abren desde el [árbol](../files/index.md) o desde las
+Lo que se ve en una [zona](../projects/index.md#zonas) del centro cuando su pestaña activa es un archivo. La
+barra de pestañas la comparte con las [terminales](../terminals/index.md) y se ve aunque no haya ninguna. No tiene ruta propia. Los archivos se abren desde el [árbol](../files/index.md) o desde las
 [búsquedas](../search/index.md), que además pueden llevar a una línea.
 
 | Qué | Código |
 | --- | --- |
-| Pantalla | `src/app/features/editor/components/`: `editor-tabs`, `code-editor` y `editor-questions` |
+| Pantalla | `src/app/features/editor/components/`: `editor-tabs`, `editor-view`, `code-editor` y `editor-questions` |
 | Documentos, guardado y cierre | `src/app/features/editor/logic/` |
 | Pestañas y textos sin guardar | `src/app/data/projects/tabs.ts` y `data/files/` |
 | Disco | `src-tauri/src/text_file.rs` y `drafts.rs` |
 
 ## Pestañas
 
-- Cada proyecto tiene las suyas y su pestaña activa ([datos](../projects/index.md#datos)). Abrir un archivo
-  que ya tiene pestaña va a ella.
+- Cada proyecto tiene las suyas, repartidas en sus [zonas](../projects/index.md#zonas), cada una con su
+  barra y su pestaña activa ([datos](../projects/index.md#datos)). Abrir un archivo que ya tiene pestaña va a
+  ella, también si está en otra zona: un archivo no se edita en dos sitios a la vez.
+- Se arrastran, y tienen un menú para [moverlas o dividir](../projects/index.md#zonas).
+- Un Markdown creado desde el «+» que se cierra vacío va a la papelera (`newFiles` en los datos).
+- El botón central sobre un archivo del árbol lo abre en una pestaña sin salir de la actual.
+- Al final de la barra, «+» abre el [menú de pestaña nueva](../terminals/index.md#menú-). Lo que sigue sobre nombres y
+  cambios sin guardar es de las de archivo.
 - Cada una lleva icono, nombre, un punto si tiene cambios sin guardar (también dicho a los lectores de
-  pantalla) y ✕. Si dos archivos se llaman igual, se añade lo justo de su carpeta; si no cabe, la carpeta se
+  pantalla) y ✕, que solo se ve en la activa o al pasar el ratón. Si dos archivos se llaman igual, se añade lo justo de su carpeta; si no cabe, la carpeta se
   recorta antes que el nombre.
+- Las de agente llevan su logo y su [estado](../terminals/index.md#estado-y-avisos).
 - Si no caben, la barra se desplaza (también con la rueda) y la activa queda a la vista.
 - Al cerrar la activa pasa a la siguiente, o a la anterior si era la última.
 - Cerrar una con cambios pregunta: «Cancelar», «No guardar» o «Guardar». Si guardar falla o hay conflicto, no
@@ -30,13 +37,16 @@ tiene pestañas. No tiene ruta propia. Los archivos se abren desde el [árbol](.
 | Con | Qué hace |
 | --- | --- |
 | `Ctrl + S` | Guardar la activa |
+| `Ctrl + T` | Nueva terminal |
 | `Ctrl + W` | Cerrar la activa |
 | `Alt + 1…9` (Windows, `Ctrl`) | Ir a esa pestaña, si existe |
+| `Shift + F10` o la tecla de menú, en la barra | Menú de la pestaña |
 | `←` `→` `Inicio` `Fin`, en la barra | Moverse y activar |
 | `Supr`, en la barra | Cerrar la pestaña con el foco |
 
-La ✕ es solo para el ratón, y el botón central sobre una pestaña también la cierra. Los tres primeros atajos solo actúan con pestañas abiertas y sin un diálogo
-delante.
+La ✕ es solo para el ratón, y el botón central sobre una pestaña también la cierra. `Ctrl + S`, `Ctrl + W` y `Alt + 1…9` necesitan una
+pestaña abierta, y ninguno de ellos ni `Ctrl + T` actúa con un diálogo delante. Todos actúan en la zona activa. Con el foco en una terminal,
+`Ctrl + S` [es de la shell](../terminals/index.md#teclado-y-portapapeles).
 
 ## Editor de código
 
@@ -52,6 +62,14 @@ CodeMirror 6, con números de línea, deshacer, línea activa y pares de llaves.
   (también TSX y JSX), HTML con Angular, CSS, SCSS, Java, JSON, Markdown, XML y YAML. El resto, como texto.
 - No se colorean los bloques `@if` y `@for` de Angular ni el código dentro de Markdown.
 - Sus estilos, en el [catálogo](../../design-system.md#estilos-de-terceros).
+
+### Menú del clic derecho
+
+Sobre el texto (también con `Shift + F10` o la tecla de menú): «Cortar», «Copiar», «Pegar» y «Enviar al
+agente». Sin nada marcado, «Cortar» y «Copiar» no hacen nada.
+
+«Enviar al agente», o `Ctrl + L`, manda lo marcado ([cómo](../terminals/index.md#enviar-al-agente)).
+Solo está en el editor de código: ni en Markdown con formato ni en la vista previa.
 
 ## Otras vistas
 
@@ -120,7 +138,7 @@ se encuentra.
   3 s (`data/storage/app-closing.ts`). No se pregunta nada.
 - Al reabrir vuelven las pestañas de cada proyecto, la activa y los textos sin guardar, con su punto y su
   huella: si el archivo cambió mientras tanto, al guardar salta el conflicto.
-- Del disco solo se lee la pestaña que se ve; las demás, al activarlas.
+- Del disco solo se leen las pestañas que se ven, una por zona; las demás, al activarlas.
 - Si al leer una pestaña su archivo ya no existe: sin cambios propios se cierra; con cambios se queda, y
   `Ctrl + S` lo crea.
 - Las pestañas de un proyecto que no se encuentra se conservan, con sus textos.
@@ -190,3 +208,8 @@ Sin probar en Wayland real, en Windows, con un IME, con teclas muertas ni con un
   *Por qué:* un texto sin guardar borrado no se recupera.
 - **2026-12-24** · Antes de escribir en el editor se trae el cursor a la vista.
   *Por qué:* si no, WebKitGTK sube la memoria a varios GB.
+
+## Pendiente
+
+- La vista previa de HTML en el tema oscuro puede pintar texto negro sobre fondo negro.
+- En Markdown con formato, una lista vacía se guarda como `- <br />`.

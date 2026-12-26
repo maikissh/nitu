@@ -1,11 +1,11 @@
 ---
-description: "Proyectos: pantalla de inicio, abrir, buscar y quitar proyectos, su rama, espacio de trabajo con tres bloques y sus datos."
+description: "Proyectos: pantalla de inicio, abrir, buscar y quitar proyectos, su rama, espacio de trabajo con tres bloques, zonas y sus datos."
 ---
 
 # Proyectos
 
 Un proyecto es una carpeta abierta. Código en `src/app/features/projects/`. El árbol del proyecto activo es
-de [files](../files/index.md), y en él buscan las [búsquedas](../search/index.md).
+de [files](../files/index.md), las [terminales](../terminals/index.md) son suyas, y en él buscan las [búsquedas](../search/index.md).
 
 ## Pantallas
 
@@ -30,19 +30,40 @@ En el inicio es el botón «Abrir carpeta»; en el panel de proyectos, el icono 
 
 ## Espacio de trabajo
 
-Tres bloques, sin barra de arriba. Cada lateral tiene dentro su botón para esconderlo; el de proyectos, junto a
+Tres bloques, sin barra de arriba, poco separados entre sí. Los dos laterales empiezan igual: un campo de búsqueda
+con el botón de esconder y, debajo, su título. Cada lateral tiene dentro su botón para esconderlo; el de proyectos, junto a
 «Buscar», y el de archivos, junto a su título. Escondido, deja una franja con el botón para volver a
 mostrarlo (la de proyectos, también con [Ajustes](../settings/index.md)).
 
 | Izquierda | Centro | Derecha |
 | --- | --- | --- |
-| El panel de proyectos | El [editor](../editor/index.md), o la lista de atajos sin pestañas | [Árbol de archivos](../files/index.md) |
+| El panel de proyectos | De una a cuatro [zonas](#zonas): en cada una, su barra de pestañas y, debajo, el [editor](../editor/index.md), una [terminal o un agente](../terminals/index.md) o, sin pestañas, la lista de atajos | [Árbol de archivos](../files/index.md) |
 
 - Los laterales empiezan al 22 % y van del 12 % al 40 %, sin bajar de 176 px.
 - Se ajustan arrastrando el borde o, con el foco en él, con las flechas e `Inicio` / `Fin`. El ancho se
   guarda al soltar; si no se puede, vuelve al anterior y se avisa.
+- Al esconderlo, cada lateral se desliza hacia su lado, y vuelve igual.
 - Qué laterales están escondidos se recuerda (`hiddenPanels`); el centro ocupa su sitio.
 - Con los dos al 40 % en una ventana de 900 px, al centro le quedan unos 150 px.
+
+## Zonas
+
+El centro se divide para ver a la vez agentes, terminales y archivos. Código: `data/projects/zones.ts` y
+`components/zone-grid/`. Cada proyecto tiene las suyas.
+
+- De una a cuatro, divididas a la derecha o abajo. Cada pestaña está en una sola zona y cada zona tiene su
+  pestaña activa.
+- La zona activa es la última en la que se hizo clic o se escribió, y con varias se distingue por el borde.
+  En ella actúan los [atajos de pestañas](../editor/index.md#pestañas), el menú «+», el árbol y las búsquedas.
+- Se divide arrastrando una pestaña cerca del borde derecho o inferior de una zona, o desde su menú.
+- Las pestañas se arrastran para ordenarlas o llevarlas a otra zona, también soltándolas sobre su contenido;
+  se ve dónde van a caer y `Esc` lo cancela.
+- El menú de una pestaña (clic derecho, `Shift + F10` o la tecla de menú) tiene «Mover a la zona siguiente»,
+  «Dividir a la derecha» y «Dividir abajo», que se llevan la pestaña. Si es la única de su zona, al dividir se
+  queda y la zona nueva empieza con una shell.
+- Una zona sin pestañas se cierra, salvo que sea la única, y la vecina ocupa su sitio.
+- El borde entre dos zonas se arrastra o se mueve con las flechas. Cada división va del 20 % al 80 %.
+- Mover o dividir no reinicia ninguna terminal.
 
 ## Panel de proyectos
 
@@ -56,14 +77,16 @@ De arriba abajo: «Buscar», el título «Proyectos» con [Ajustes](../settings/
   repositorio. Sin rama activa, los 7 primeros caracteres del commit; fuera de un repositorio, el nombre de
   la carpeta y sin casita. La rama la lee Rust de `.git/HEAD` (`git_branch`, en `folders.rs`), también en
   worktrees, sin necesitar `git`. Hoy la casita sale también si la carpeta abierta es un worktree.
+- La tarjeta lleva el [estado de sus agentes](../terminals/index.md#estado-y-avisos); plegada, sale junto al
+  nombre.
 - Pulsar la tarjeta activa el proyecto y el árbol lo enseña. El activo lleva fondo y `aria-current`.
 - El orden se cambia arrastrando un proyecto por su nombre, o con el foco en él y `Alt + ↑` / `Alt + ↓`.
   Con algo escrito en «Buscar» no se puede.
 - Pulsar el nombre pliega o despliega la tarjeta, y se recuerda. Plegado y activo, el fondo va en el nombre.
 - La ✕ (al pasar el ratón o con el foco) lo quita de la lista. No toca el disco. Si era el activo, pasa al
   siguiente, o al anterior si era el último.
-- Solo pregunta si tiene [textos sin guardar](../editor/index.md#textos-sin-guardar): «Cancelar» o «Quitar y
-  descartar».
+- Solo pregunta si tiene [textos sin guardar](../editor/index.md#textos-sin-guardar): «Cancelar», con el foco, o
+  «Quitar y descartar».
 - Si la carpeta ya no existe, sale en gris con «No se encuentra», sin fondo de selección (por contraste). La persona decide si la quita. Una carpeta sin permiso no cuenta como perdida.
 - Se vuelve a leer al volver a la ventana.
 - Un proyecto que no se encuentra conserva sus pestañas y sus textos sin guardar hasta que se quita.
@@ -78,16 +101,20 @@ pasan por `DataStore`.
 | `projects` | Los proyectos, en el orden que elija la persona |
 | `projects[].path` | La carpeta. Normalizada, identifica al proyecto |
 | `projects[].collapsed` | Si la tarjeta de la rama está plegada |
-| `projects[].tabs` | Los archivos con pestaña, en orden |
-| `projects[].activeTab` | El archivo de la pestaña activa, o `null` sin pestañas |
+| `projects[].tabs` | Las pestañas, en orden: la ruta de un archivo o una [terminal, con o sin agente](../terminals/index.md#datos) |
+| `projects[].activeTab` | La ruta o el `id` de la pestaña activa de la zona activa, o `null` sin pestañas |
+| `projects[].zones` | Solo con dos o más [zonas](#zonas): un árbol de divisiones `{ direction, size, first, second }` cuyas hojas son `{ id, tabs, active }` |
+| `projects[].recentAgents` | Los `id` de las pestañas de agente, de la usada más recientemente a la que menos ([enviar al agente](../terminals/index.md#enviar-al-agente)) |
 | `activeProject` | La ruta del proyecto activo, o `null` sin proyectos |
 | `hiddenPanels` | Los laterales escondidos: `projects`, `files` |
 | `panelWidths` | `projects` y `files`: el ancho en % de cada lateral |
 
 - Las rutas se comparan normalizadas; las de Windows, sin distinguir mayúsculas.
 - Al cargar se descarta lo que no vale, sin apartar el archivo: anchos fuera de rango, proyectos mal
-  formados o repetidos, y pestañas fuera de su proyecto. Si la pestaña activa no vale, se
+  formados o repetidos, archivos fuera de su proyecto y terminales mal formadas. Si la pestaña activa no vale, se
   toma la primera.
+- En las zonas, lo que no cuadra (pestaña repetida o en ninguna, tamaños fuera de rango, más de cuatro) se
+  arregla sin perder pestañas.
 - Al reabrir la app vuelven el proyecto activo, las pestañas y los anchos ([al cerrar y reabrir](../editor/index.md#al-cerrar-y-reabrir)).
 - Si al cargar se descarta un proyecto o una pestaña y hay textos huérfanos, se deja una copia del archivo
   ([textos huérfanos](../editor/index.md#textos-huérfanos)).
@@ -100,9 +127,10 @@ pasan por `DataStore`.
   *Por qué:* cada proyecto tendrá sus agentes, y mezclarlos llena la barra.
 - **2026-12-24** · El panel lista proyectos, sin sus subcarpetas.
   *Por qué:* las carpetas ya están en el árbol, y verlas en los dos lados confunde.
+- **2026-12-26** · Se divide el centro en hasta cuatro zonas con sus pestañas, no una terminal por dentro.
+  *Por qué:* así se ve un archivo junto al agente; con más zonas quedan demasiado pequeñas.
 
 ## Pendiente
 
 - Color e icono de cada proyecto, elegidos en sus ajustes.
 - Los worktrees: hoy solo existe la ventana vacía.
-- El estado del agente de cada proyecto, cuando haya terminales.

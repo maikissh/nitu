@@ -48,6 +48,10 @@ En un PowerShell nuevo, ejecuta `claude` una vez e inicia sesión en el navegado
 
 Ya viene en Windows 11 y en Windows 10 actualizado. Si la comprobación de abajo no da una versión, instala el «Evergreen Bootstrapper» desde la [página de WebView2](https://developer.microsoft.com/microsoft-edge/webview2/#download-section).
 
+### 1.6 OpenCode (opcional)
+
+Para usar OpenCode desde Nitu, instálalo como explica [su web](https://opencode.ai). En Windows no se ha probado.
+
 ## 2. Comprobar la instalación
 
 ```powershell
@@ -118,13 +122,17 @@ cargo test --manifest-path src-tauri/Cargo.toml
 cargo clippy --manifest-path src-tauri/Cargo.toml
 ```
 
-Compilar el ejecutable, sin instalador:
+Compilar el ejecutable de Nitu Dev, sin instalador:
 
 ```powershell
 npm run tauri build -- --no-bundle
 ```
 
-Queda en `src-tauri\target\release\nitu.exe`.
+Queda en `src-tauri\target\release\nitu-dev.exe`.
+
+## 5. La Nitu de diario
+
+En Windows todavía no se instala aparte: `npm run install:local` solo está hecho para Linux, y avisa sin tocar nada. Lo que arranca `npm run tauri dev` es Nitu Dev, con sus propios datos.
 
 ## Problemas frecuentes
 

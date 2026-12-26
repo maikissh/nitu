@@ -19,6 +19,8 @@ Una ventana flotante que busca en el proyecto activo, por nombre de archivo o po
 | --- | --- |
 | `Ctrl + P` | Abre «Buscar archivo» (modo «Por nombre») |
 | `Ctrl + Shift + F` | Abre «Buscar texto» (modo «Por texto») |
+
+Con el foco en una terminal, `Ctrl + P` [es de la shell](../terminals/index.md#teclado-y-portapapeles).
 | `↑` `↓` `RePág` `AvPág` | Moverse por los resultados, con el foco en el campo |
 | `Intro` o clic | Abrir el resultado y cerrar la ventana |
 | `Esc` | Cerrar |

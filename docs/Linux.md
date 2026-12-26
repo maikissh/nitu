@@ -10,12 +10,12 @@
 
 ```sh
 sudo pacman -Syu
-sudo pacman -S --needed webkit2gtk-4.1 base-devel curl wget file openssl librsvg git rustup nodejs-lts-krypton npm
+sudo pacman -S --needed webkit2gtk-4.1 libayatana-appindicator base-devel curl wget file openssl librsvg git rustup nodejs-lts-krypton npm
 ```
 
 - `nodejs-lts-krypton` es Node 24. Si ya tienes otro Node válido (paso 2), quítalo de la orden junto con `npm`.
 - Si tienes el paquete `rust`, `pacman` dirá que choca con `rustup`: puedes quedarte con `rust` si es 1.94 o posterior.
-- La lista de Tauri incluye además `appmenu-gtk-module`, `libappindicator-gtk3` y `xdotool`. `libappindicator-gtk3` ya no está en los repositorios de Arch, y el prototipo compila sin él y sin `appmenu-gtk-module`.
+- La lista de Tauri incluye además `appmenu-gtk-module`, `libappindicator-gtk3` y `xdotool`. `libappindicator-gtk3` ya no está en los repositorios de Arch: en su lugar va `libayatana-appindicator`, que hace falta para el icono de la bandeja. `appmenu-gtk-module` no es necesario.
 
 **Debian y Ubuntu** (con `webkit2gtk-4.1`: Debian 12 o Ubuntu 22.04 en adelante):
 
@@ -72,6 +72,10 @@ Ejecuta `claude` una vez, inicia sesión y sal con `/exit`.
 
 Para pegar imágenes en Claude suele hacer falta `wl-clipboard` (Wayland) o `xclip` (X11).
 
+### 1.5 OpenCode (opcional)
+
+Para usar OpenCode desde Nitu, instálalo como explica [su web](https://opencode.ai) y comprueba que `opencode` está en el `PATH`. La versión con la que se ha hecho Nitu es la 2.6.7.
+
 ## 2. Comprobar la instalación
 
 ```sh
@@ -125,13 +129,44 @@ cargo test --manifest-path src-tauri/Cargo.toml
 cargo clippy --manifest-path src-tauri/Cargo.toml
 ```
 
-Compilar el ejecutable, sin instalador:
+Compilar el ejecutable de Nitu Dev, sin instalador:
 
 ```sh
 npm run tauri build -- --no-bundle
 ```
 
-Queda en `src-tauri/target/release/nitu`.
+Queda en `src-tauri/target/release/nitu-dev`.
+
+## 5. Las dos apps: Nitu y Nitu Dev
+
+Se pueden tener abiertas a la vez, y no comparten datos. Abrir otra vez la misma trae su ventana al frente.
+
+| | Nitu | Nitu Dev |
+| --- | --- | --- |
+| Para qué | El día a día | Probar cambios |
+| Dónde está | `~/.local/share/nitu-app/nitu`, en el menú de aplicaciones como «Nitu» | El repositorio (`npm run tauri dev`) |
+| Sus datos | `~/.local/share/io.github.ilymaiki.nitu` | `~/.local/share/io.github.ilymaiki.nitu.dev` |
+
+### Instalar y actualizar Nitu
+
+La primera vez y cada vez que quieras ponerla al día, desde la raíz del repositorio:
+
+```sh
+npm run install:local
+```
+
+Compila lo que haya en la carpeta en ese momento y lo copia a `~/.local/share/nitu-app/`, con su icono y su acceso en `~/.local/share/applications/nitu.desktop`. Después no depende del repositorio. Si la compilación falla, la instalada se queda como estaba. Se puede hacer con Nitu abierta: el cambio se ve al cerrarla y volver a abrirla. La ✕ solo la esconde en la bandeja: para cerrarla, «Cerrar Nitu» en el icono junto al reloj.
+
+### Quitar Nitu
+
+```sh
+rm -r ~/.local/share/nitu-app
+rm ~/.local/share/applications/nitu.desktop
+rm ~/.local/share/icons/hicolor/scalable/apps/nitu.svg
+rm ~/.local/share/icons/hicolor/256x256/apps/nitu.png
+```
+
+Los datos se conservan. Para borrarlos también (proyectos, ajustes y textos sin guardar), elimina `~/.local/share/io.github.ilymaiki.nitu`.
 
 ## Problemas frecuentes
 

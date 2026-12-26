@@ -1,5 +1,5 @@
 ---
-description: "Ajustes: ventana con el tema, la lista de atajos y los datos de la app."
+description: "Ajustes: ventana con el tema, los agentes, los avisos, la lista de atajos y los datos de la app."
 ---
 
 # Ajustes
@@ -8,16 +8,43 @@ Una ventana modal grande, casi como la de la app, que se abre con el engranaje d
 [espacio de trabajo](../projects/index.md#espacio-de-trabajo). No tiene ruta propia. Código en
 `src/app/features/settings/components/settings-dialog/`.
 
-Los apartados van a la izquierda y su contenido a la derecha. Siempre se abre en «Apariencia».
+Los apartados van a la izquierda y su contenido a la derecha. Con el engranaje se abre en «Apariencia»; desde el
+[menú «+»](../terminals/index.md#menú-), en «Agentes».
 
 | Apartado | Qué tiene |
 | --- | --- |
 | Apariencia | El tema: «Oscuro», «Claro» o «Sistema», con radios nativos |
+| Agentes | Claude y OpenCode: [sus ajustes](#agentes) |
+| Avisos | «Sonido» y «Notificación del sistema»: [avisos](#avisos) |
 | Atajos | La lista de [atajos](../../design-system.md#componentes-y-piezas-de-shared), con las teclas del sistema. Solo se ven |
-| Acerca de | Nombre, lema, versión, licencia MIT y «Creado por Nitu» |
+| Acerca de | Nombre de la app, «Nitu» o «Nitu Dev» ([las dos apps](../../overview.md#las-dos-apps)), lema, versión, licencia MIT y «Creado por Nitu» |
 
 - Se cierra con «Cerrar» o `Esc`, y el foco vuelve al botón.
 - Con la ventana abierta no actúan los atajos de las pestañas ni los de las búsquedas.
+
+## Agentes
+
+Solo los que funcionan ([agentes](../terminals/index.md#agentes)). De cada uno:
+
+- Si está instalado.
+- «Mostrar en el menú «+»». Sin instalar tampoco sale.
+- «Argumentos extra»: se separan respetando las comillas, sin pasar por una shell, y se aplican al siguiente
+  lanzamiento. Se rechazan, diciendo por qué, los que pone Nitu: `--settings`, `--session-id`, `--resume`,
+  `--session` y lo que empiece por `-r` o `-s`, en cualquier agente.
+
+Se guardan en `agents` de `data.json` ([datos](../terminals/index.md#datos)).
+
+## Primera apertura
+
+Sin haber elegido, sale «¿Qué agentes usas?» (`agents-choice/`), con Claude y OpenCode, si están instalados y los
+instalados ya marcados. «Continuar» guarda la elección; cerrar con `Esc`, los instalados. Si no se puede guardar,
+lo dice, y al cerrarla no vuelve hasta reabrir la app. No sale con un `data.json` que no se ha podido leer, ni si
+ya hay algún agente escondido.
+
+## Avisos
+
+Las dos opciones empiezan encendidas y deciden cómo se [avisa](../terminals/index.md#estado-y-avisos). Al encender
+el sonido, suena una vez. Se guardan en `alerts` de `data.json`.
 
 ## Tema
 

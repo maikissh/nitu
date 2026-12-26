@@ -13,25 +13,62 @@ La app está en la raíz del repositorio (`src/` y `src-tauri/`). Cómo arrancar
 [Linux.md](../docs/Linux.md) y [Windows.md](../docs/Windows.md). Sus estilos y piezas comunes, en el
 [catálogo](design-system.md).
 
+- Pone un icono en la bandeja del sistema con «Abrir» y «Cerrar» (`tray.rs`). La ✕ de la ventana la
+  esconde ahí, con las terminales y los agentes en marcha; para salir, «Cerrar». Sin icono, la ✕ cierra la app.
 - Abre una ventana de 1280 × 800 (mínimo 900 × 500), con la barra del sistema.
 - Sin proyectos se ve el inicio; con alguno, el espacio de trabajo. Se abren y se quitan carpetas y se cambia
   entre ellas ([proyectos](features/projects/index.md)).
 - Muestra el árbol de archivos del proyecto ([archivos](features/files/index.md)).
 - Abre archivos en pestañas y los edita y guarda ([editor](features/editor/index.md)).
+- Abre shells, Claude y OpenCode en pestañas junto a los archivos, y retoma sus conversaciones
+  ([terminales](features/terminals/index.md)).
+- Divide el centro hasta en cuatro [zonas](features/projects/index.md#zonas), cada una con sus pestañas.
+- Manda lo marcado en el editor [al agente](features/terminals/index.md#enviar-al-agente), sin enviar el mensaje.
+- Enseña qué agente trabaja, pregunta o ha terminado, y avisa con sonido y notificación
+  ([estado y avisos](features/terminals/index.md#estado-y-avisos)).
 - Busca en el proyecto archivos por nombre y texto ([búsquedas](features/search/index.md)).
-- En [Ajustes](features/settings/index.md) se elige el tema y se ven los atajos y la versión.
-- Al reabrirla vuelven los proyectos, las pestañas y los textos sin guardar
+- En [Ajustes](features/settings/index.md) se elige el tema, se ajustan los agentes y los avisos, y se ven los atajos y la versión.
+- Al reabrirla vuelven los proyectos, las pestañas (las terminales, sin su texto) y los textos sin guardar
   ([cómo](features/editor/index.md#al-cerrar-y-reabrir)).
+- El menú del clic derecho del sistema solo sale donde se copia o se pega (campos de texto, terminales y texto
+  marcado): el resto lo ofrecía «Recargar», que corta las terminales y los agentes.
 - Los atajos salen de una sola lista, `SHORTCUTS` (`shared/shortcuts/`), con las teclas de cada sistema.
 - Temas oscuro, claro y el del sistema. El inicial es el oscuro.
 - Zoom de la interfaz ([Ajustes](features/settings/index.md#zoom)).
 - El tamaño de la ventana y si estaba maximizada se guardan al cerrarla, en `window.json` junto a `data.json`
   (`window_size.rs`).
 
+## Las dos apps
+
+Del mismo código salen dos apps, para usar Nitu a diario mientras se cambia. Cómo instalar, actualizar y
+quitar la de diario, en [Linux.md](../docs/Linux.md).
+
+| | Nitu (diario) | Nitu Dev (pruebas) |
+| --- | --- | --- |
+| Configuración de Tauri, en `src-tauri/` | `tauri.conf.json` y encima `tauri.daily.conf.json` | `tauri.conf.json`, la de por defecto |
+| Ejecutable | `nitu`, en `~/.local/share/nitu-app/` | `nitu-dev`, en `src-tauri/target/` |
+| Cómo se abre | Desde el menú de aplicaciones | `npm run tauri dev` |
+| Identificador, que da nombre a su carpeta de datos | `io.github.ilymaiki.nitu` | `io.github.ilymaiki.nitu.dev` |
+
+- El título de la ventana y [«Acerca de»](features/settings/index.md) dicen cuál es.
+- `npm run install:local` (`scripts/install-local.mjs`) compila la de diario y la copia fuera del repositorio,
+  con su icono y su `nitu.desktop`. En Windows todavía no está hecho: avisa sin tocar nada.
+- El binario `nitu-dev` se define en `Cargo.toml` porque `tauri dev` ignora `mainBinaryName`.
+
+### Una sola instancia
+
+Cada app se abre una vez, y las dos conviven (`tauri-plugin-single-instance`). Abrirla otra vez trae al frente
+la ventana que ya había (`src-tauri/src/window_front.rs`).
+
+- En Wayland, KWin solo activa la ventana sin foco si se esconde y se vuelve a mostrar. Se conserva el tamaño,
+  pero la posición puede cambiar.
+- En X11 bajo XWayland, si la persona está en otra ventana, la de Nitu solo pide atención.
+
 ## Datos
 
-Se guardan en `data.json`, en la carpeta de datos de la app (`io.github.ilymaiki.nitu`; en Linux,
-normalmente `~/.local/share/io.github.ilymaiki.nitu/`). El archivo no se crea hasta el primer cambio.
+Se guardan en `data.json`, en la carpeta de datos de cada app, con el nombre de su
+[identificador](#las-dos-apps) (en Linux, normalmente `~/.local/share/<identificador>/`). Ahí va también lo
+de la vista web. `data.json` no se crea hasta el primer cambio.
 Los textos sin guardar van aparte, en `drafts/` ([editor](features/editor/index.md#textos-sin-guardar)).
 
 | Qué guarda | Campos |
@@ -40,8 +77,9 @@ Los textos sin guardar van aparte, en `drafts/` ([editor](features/editor/index.
 | Tema | `theme`: `dark`, `light` o `system` |
 | Zoom | `zoom` y `wheelZoom` |
 | Ancho de los bloques laterales y cuáles están escondidos | `panelWidths`, `hiddenPanels` |
+| Ajustes de los agentes y de los avisos | `agents`, `agentsChosen`, `alerts` |
 | Proyectos y cuál está activo | `projects`, `activeProject` |
-| De cada proyecto, sus pestañas y la activa | `tabs`, `activeTab` |
+| De cada proyecto, sus pestañas (archivos, terminales y agentes), la activa, las zonas y los agentes usados | `tabs`, `activeTab`, `zones`, `recentAgents` |
 
 Las reglas de los proyectos, las pestañas y los anchos, en [proyectos](features/projects/index.md#datos).
 
@@ -50,13 +88,20 @@ Las reglas de los proyectos, las pestañas y los anchos, en [proyectos](features
 - Un archivo está dañado si no es JSON en UTF-8, no es un objeto o su `version` no es 1 (también si es más
   nueva). Se aparta como `data.damaged-<milisegundos>.json`, se avisa y se empieza de cero.
 - Si no se puede leer o apartar, se avisa y no se guarda nada en esa sesión.
-- No hay instancia única: dos Nitu a la vez sobre la misma carpeta de datos se pisan `data.json`, y en el
-  siguiente arranque se podría borrar como [huérfano](features/editor/index.md#textos-huérfanos) un texto sin
-  guardar del otro.
 - Un `theme` desconocido toma el inicial. Los campos desconocidos se descartan.
 
 ## Decisiones
 
+- **2026-12-26** · La app de diario se instala fuera del repositorio, y la de pruebas es Nitu Dev, con sus datos.
+  Nitu Dev es la configuración por defecto.
+  *Por qué:* Nitu se cambia desde Nitu, y una compilación no puede pisar la que se está usando; olvidar una
+  opción nunca toca los datos de diario.
+- **2026-12-26** · Solo hay una instancia de cada app.
+  *Por qué:* dos se pisan los datos y podrían abrir la misma conversación.
+- **2026-12-26** · En Wayland, al traer la ventana al frente puede cambiar su posición, y se deja así.
+  *Por qué:* la alternativa pide otra dependencia y no está probada.
+- **2026-12-26** · Los datos de las dos apps no se separan con `cfg!(debug_assertions)` ni con `XDG_DATA_HOME`.
+  *Por qué:* lo primero no separa los de la vista web; lo segundo lo heredan las terminales.
 - **2026-12-24** · Los datos propios los escribe Rust, sin el plugin `store` de Tauri.
   *Por qué:* el plugin escribe directamente sobre el archivo, y un corte lo puede estropear.
 - **2026-12-24** · La app solo carga recursos propios (CSP en `tauri.conf.json`): nada remoto ni `data:`.
@@ -102,13 +147,19 @@ En Windows no se tomaron cifras.
 - Las ocho funciones de la fase 1 del [roadmap](../raw/roadmap.md) funcionan en un recorrido con el ejecutable,
   en Xvfb. Memoria del cgroup: 149 MB recién abierta, 197 MB con tres archivos y un pico de unos 360 MB. Se
   mide de otra forma que en la fase 0, así que no se comparan.
+- La memoria con terminales y agentes, en [terminales](features/terminals/index.md#medidas-y-pruebas).
+- `node scripts/measure-apps.mjs [segundos]` mide la memoria (PSS), la CPU y la GPU de la Nitu de diario y de
+  Orca, abiertas, sin contar shells ni agentes. Solo en Linux.
 - Una carpeta con 5.000 archivos se lista en unos 100 ms como mucho.
 - Fase 1 cerrada el 26/12/2026, revisada por la persona en su sesión Wayland. Sin probar en Windows ni con un
   lector de pantalla.
+- Fase 2 (terminales) dada por cerrada por la persona el 26/12/2026, que ya trabaja desde Nitu. Lo que queda
+  sin probar está en [terminales](features/terminals/index.md#medidas-y-pruebas).
 - En una sesión real, en modo desarrollo y con recargas, la memoria del cgroup pasó de 900 MB, casi la mitad
   memoria gráfica compartida. Sin medir con la app compilada.
 - Las medidas del editor y de las búsquedas, en sus páginas ([editor](features/editor/index.md#medidas-y-pruebas),
   [búsquedas](features/search/index.md#medidas-y-pruebas)).
+- Traer al frente la ventana con la instancia única se probó en un KWin virtual, no en la sesión de la persona.
 - La ventana tiene fondo negro para evitar un destello blanco al abrir. Con el tema claro se ve un instante
   oscuro.
 
@@ -116,7 +167,7 @@ En Windows no se tomaron cifras.
 
 | Qué | Dónde | Fase |
 | --- | --- | --- |
-| Un emoji tecleado repite texto en la terminal (visto solo en pantalla virtual) | Linux | 2 |
+| Con un emoji compuesto (unido con ZWJ), bash cuenta 4 columnas y la terminal 2. Los simples van bien, también tras `ñ` o tildes | Linux | Sin fase |
 | Los emojis se ven superpuestos en PowerShell | Windows | Al adaptar Windows |
 | Las imágenes se pegan en Claude con `Alt + V`, no con `Ctrl + V` | Windows | Al adaptar Windows |
 | El historial del chat sale de los `.jsonl` de Claude, cuyo formato no está documentado | Los dos | Sin fase |

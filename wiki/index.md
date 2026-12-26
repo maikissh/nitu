@@ -2,9 +2,9 @@
 
 - [overview.md](overview.md): Qué es Nitu, qué hace hoy, dónde guarda sus datos, decisiones globales y lo aprendido en la fase 0.
 - [design-system.md](design-system.md): Catálogo de estilos y piezas comunes: colores, bloques, layouts, utilidades y componentes de shared/.
-- [features/projects/index.md](features/projects/index.md): Proyectos: pantalla de inicio, abrir, buscar y quitar proyectos, su rama, espacio de trabajo con tres bloques y sus datos.
+- [features/projects/index.md](features/projects/index.md): Proyectos: pantalla de inicio, abrir, buscar y quitar proyectos, su rama, espacio de trabajo con tres bloques, zonas y sus datos.
 - [features/files/index.md](features/files/index.md): Archivos: árbol del proyecto activo, lo que git ignora, teclado y actualización.
-- [features/editor/index.md](features/editor/index.md): Editor: pestañas por proyecto, colores del código, guardado, conflictos y textos sin guardar.
+- [features/editor/index.md](features/editor/index.md): Editor: pestañas por proyecto y zona, colores del código, menú del clic derecho, guardado, conflictos y textos sin guardar.
 - [features/search/index.md](features/search/index.md): Búsquedas: ventana para encontrar archivos por nombre y texto en todo el proyecto activo.
-- [features/settings/index.md](features/settings/index.md): Ajustes: ventana con el tema, la lista de atajos y los datos de la app.
-- [features/terminals/index.md](features/terminals/index.md): Terminales y agentes: decisiones tomadas; la feature aún no existe en el código.
+- [features/settings/index.md](features/settings/index.md): Ajustes: ventana con el tema, los agentes, los avisos, la lista de atajos y los datos de la app.
+- [features/terminals/index.md](features/terminals/index.md): Terminales y agentes: shells, menú «+», Claude y OpenCode, estado y avisos, retomar, enviar líneas al agente, teclado, cierre, recuperación y decisiones.

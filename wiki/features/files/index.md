@@ -12,7 +12,8 @@ activo. Código en `src/app/features/files/components/file-tree/` y, en Rust,
 
 - Ver, abrir, crear, duplicar, renombrar y eliminar. Pulsar un archivo lo abre en su [pestaña](../editor/index.md#pestañas), o va a ella.
 - Para encontrar un archivo por su nombre o un texto están las [búsquedas](../search/index.md).
-- Queda marcado el archivo de la pestaña activa, si su carpeta está desplegada.
+- Queda marcado el archivo de la pestaña activa de la [zona activa](../projects/index.md#zonas), si su carpeta está
+  desplegada.
 - Primero las carpetas y luego los archivos, por orden alfabético (los números, por su valor).
 - Cada carpeta se lee al desplegarla. Mientras, «Cargando…»; si no tiene nada, «Carpeta vacía»; si falla,
   el error sale en su sitio.
@@ -23,12 +24,15 @@ activo. Código en `src/app/features/files/components/file-tree/` y, en Rust,
 
 ## Buscar y actualizar
 
-En el título del panel:
+Arriba del panel hay un campo, siempre visible, para buscar un archivo del proyecto por su nombre, con el mismo
+orden que [Buscar archivo](../search/index.md). Al escribir, los resultados sustituyen al título y al árbol; `↑`
+`↓`, `Intro` o un clic abren el archivo y `Esc` vacía el campo. `Ctrl + F` lo enfoca, y muestra el panel si está
+escondido, salvo con el foco en el editor (busca en el archivo) o en una terminal (es del programa).
 
-- La lupa abre un campo para buscar un archivo del proyecto por su nombre, con el mismo orden que
-  [Buscar archivo](../search/index.md). Al escribir, los resultados sustituyen al árbol; `↑` `↓`, `Intro` o un
-  clic abren el archivo y `Esc` cierra.
-- «Actualizar» vuelve a leer las carpetas desplegadas y los cambios sin commit.
+En el título, «Actualizar» vuelve a leer las carpetas desplegadas y los cambios sin commit.
+
+Cada fila lleva su icono: carpeta, abierta o cerrada, o archivo según su extensión (`file-tree-icons.ts`). La
+flecha solo sale en las carpetas con algo dentro.
 
 ## Crear
 
@@ -52,7 +56,8 @@ pisa: `nombre copia`), «Abrir carpeta contenedora», «Renombrar» y «Eliminar
 ## Cambios sin commit
 
 - Lo modificado sale en ámbar con una **M** y lo nuevo en verde con una **U**, y los lectores de pantalla lo oyen.
-  Una carpeta con cambios dentro lleva la M; una carpeta nueva y todo lo suyo, la U.
+  Solo se colorean el nombre y la letra. Las carpetas, a cualquier nivel, siguen la regla de Orca: M si dentro hay
+  algo modificado, U si solo hay cosas nuevas; lo borrado no cuenta. Todo lo de una carpeta nueva lleva la U.
 - Rust ejecuta `git status` (`changes.rs`), con `core.fsmonitor` desactivado y sin bloqueos opcionales. Hace
   falta `git` instalado; sin él, o fuera de un repositorio, no se marca nada.
 - Se vuelve a leer al volver a la ventana y al guardar en el editor. No hay lista de cambios ni diff.
