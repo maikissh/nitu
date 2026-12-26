@@ -1,0 +1,37 @@
+---
+description: "Qué es la web, sus rutas, cómo se compila y decisiones globales."
+---
+
+# La web de Nitu
+
+Página informativa de Nitu, un IDE de escritorio ligero para trabajar con agentes de código en terminales.
+Stack: [schema/arch/stack.md](../schema/arch/stack.md). Estilos: [design-system.md](design-system.md).
+
+| Ruta | Qué es |
+| --- | --- |
+| `#/` | [Portada](features/home/index.md) |
+| `#/linux`, `#/windows`, `#/macos` | [Guías](features/guides/index.md) |
+
+Cualquier otra ruta lleva a la portada.
+
+`npm start` la sirve en `localhost:4200`. `npm run build` pasa `check-styles` y la deja en
+`dist/nitu-web/browser/`.
+
+## Decisiones
+
+- **2026-12-26** · La web es una app de Angular, con las mismas reglas y comprobaciones que la app.
+  *Por qué:* lo pidió la persona, para desarrollar las dos igual.
+- **2026-12-26** · Rutas con `#` y `<base href="./">`.
+  *Por qué:* un alojamiento estático la sirve desde cualquier carpeta sin configurar nada.
+
+- **2026-12-27** · La web presenta la app completa (roadmap terminado) en las tres plataformas, sin nombrar a Orca.
+  *Por qué:* lo decidió la persona.
+- **2026-12-27** · Una sola página con scroll, con composiciones a izquierda y derecha en vez de todo centrado.
+  *Por qué:* la persona quiere que sea vistosa e intuitiva.
+
+## Pendiente
+
+- Renovar las capturas de `public/img/`: son de una versión preliminar.
+- Escribir la guía de macOS.
+
+- Decidir cómo se publica: GitHub Pages no está activado.
