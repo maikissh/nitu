@@ -34,4 +34,4 @@ Cualquier otra ruta lleva a la portada.
 - Renovar las capturas de `public/img/`: son de una versión preliminar.
 - Escribir la guía de macOS.
 
-- Decidir cómo se publica: GitHub Pages no está activado.
+- Publicarla: GitHub Pages no está activado ([cómo se activa](../schema/git/git.md#publicar-la-web)).

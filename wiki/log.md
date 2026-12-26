@@ -1,5 +1,8 @@
 # Registro de cambios de la wiki
 
+## [2026-12-27] update | publicación preparada
+- GitHub Action para publicar la web, apagada hasta crear la variable `PUBLICAR_WEB`.
+
 ## [2026-12-27] update | sin pestaña de terminal
 - El comando de instalación vuelve a ser una caja con el icono de copiar.
 

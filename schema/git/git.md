@@ -88,8 +88,17 @@ Antes de hacer público el repositorio hay que revisar todo lo subido, también 
 
 ## Publicar la web
 
-Todavía no está decidido cómo se publica: GitHub Pages no está activado. La web se compila en
-`dist/nitu-web/browser/`, que no se sube. Con el repositorio privado, Pages depende del plan de GitHub.
+La publica `.github/workflows/publicar-web.yml` al subir `gh-pages`, pero solo si la variable del repositorio
+`PUBLICAR_WEB` vale `si`. Sin ella no hace nada. Para activarlo, en GitHub:
+
+1. El repositorio tiene que ser público, o la cuenta tener GitHub Pro. La web queda pública en los dos casos.
+2. *Settings → Pages → Source*: **GitHub Actions**.
+3. *Settings → Environments → github-pages*: permitir la rama `gh-pages`.
+4. *Settings → Secrets and variables → Actions → Variables*: crear `PUBLICAR_WEB` con el valor `si`.
+5. Subir un cambio a `gh-pages`.
+
+Quedará en `https://ilymaiki.github.io/nitu/`. Para dejar de publicar, borra la variable (la web ya publicada
+sigue hasta que se desactive Pages).
 
 ## Mantenimiento del script
 
