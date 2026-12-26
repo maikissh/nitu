@@ -20,7 +20,7 @@ Los ejemplos usan un dominio inventado (`orders`, `products`). Se sustituye por 
 | Paleta              | Gamas de `$palette` y qué tono usa cada [función](styles.md#paleta-y-temas) en cada tema | `raw/marca/paletas.md`: blanco y negro, verde solo en detalles |
 | Fuentes             | Las de texto, títulos y cifras (`body`, `display`, `numeric`) y su ancho     | Figtree (texto), JetBrains Mono (código y terminales), Liberation Mono (solo el título) |
 | Features            | Las partes de la app: una carpeta en `features/` cada una                    | projects, files, editor, search, terminals, changes, errors, issues, settings |
-| Dominios            | Las partes de los datos: una carpeta en `data/` cada una                     | projects, files, search, settings |
+| Dominios            | Las partes de los datos: una carpeta en `data/` cada una                     | projects, files, search, settings, terminals |
 | Almacenamiento      | Dónde se guardan los datos y con qué librería                                | JSON propio desde Rust, en la carpeta de datos de la app |
 | Plataforma          | Solo web, o también móvil (y con qué se empaqueta)                           | Escritorio con Tauri: Windows y Linux |
 | Idioma de la interfaz | El de los textos que ve el usuario                                         | Español |

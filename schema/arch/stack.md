@@ -9,7 +9,9 @@ Las tecnologías de Nitu y su estado. Es el único sitio donde se detallan: el r
 | Tauri (`tauri`) | 2.13.1 | App de escritorio en Windows y Linux, con la parte en Rust | Decidido (Tauri 2) |
 | `@tauri-apps/cli` | 2.13.1 | Arrancar y compilar la app | Decidido (Tauri 2) |
 | `@tauri-apps/api` | 2.13.0 | Llamar a Rust desde la interfaz | Decidido (Tauri 2) |
-| Angular (`@angular/core`) | 22.3.4 | Interfaz, con componentes standalone | Decidido (Angular 22) |
+| Angular (`@angular/core`, `common`, `compiler`, `platform-browser`, `compiler-cli`) | 22.3.4 | Interfaz, con componentes standalone | Decidido (Angular 22) |
+| `tauri-build` (Rust) | 2.8.1 | Preparar la compilación de Tauri | Decidido (Tauri 2) |
+| `rxjs`, `tslib` | 7.8.2, 2.8.1 | Los necesita Angular | Decidido |
 | SASS | 1.108.2 (la que trae `@angular/build`) | Estilos | Decidido |
 | `@angular/router` | 22.3.4 | Pantalla de inicio y espacio de trabajo | Decidido |
 | `@angular/build`, `@angular/cli` | 22.3.2 | Compilar y `ng test` | Decidido |
@@ -19,6 +21,10 @@ Las tecnologías de Nitu y su estado. Es el único sitio donde se detallan: el r
 | xterm.js (`@xterm/xterm`) | 6.0.0 | Terminal en la interfaz | Decidido |
 | `@xterm/addon-fit` | 0.11.0 | Ajustar la terminal a su espacio | Decidido |
 | `@xterm/addon-webgl` | 0.19.0 | Dibujar la terminal con WebGL | Decidido |
+| `@xterm/addon-web-links` | 0.12.0 | Enlaces en la terminal | Decidido |
+| `@xterm/addon-unicode-graphemes` | 0.4.0 | Ancho de los emojis en la terminal | Decidido |
+| `tauri-plugin-notification` y `@tauri-apps/plugin-notification` | 2.8.1 | Notificaciones del sistema | Decidido |
+| `tauri-plugin-opener` y `@tauri-apps/plugin-opener` | 2.7.3 | Abrir un enlace en el navegador | Decidido |
 | CodeMirror 6: `@codemirror/state`, `view`, `language` | 6.7.6, 6.44.5, 6.13.1 | Módulos base del editor | Decidido |
 | `@codemirror/commands`, `search` | 6.11.2, 6.7.3 | Teclas del editor y buscar en el archivo | Decidido |
 | `@milkdown/kit` | 7.27.0 | Leer y editar Markdown con formato | Decidido |
@@ -27,10 +33,11 @@ Las tecnologías de Nitu y su estado. Es el único sitio donde se detallan: el r
 | `@codemirror/lang-css`, `lang-sass`, `lang-java` | 6.3.1, 6.0.2, 6.0.3 | CSS, SCSS y Java | Decidido |
 | `@codemirror/lang-json`, `lang-markdown`, `lang-xml`, `lang-yaml` | 6.0.2, 6.5.3, 6.1.0, 6.1.4 | JSON, Markdown, XML y YAML | Decidido |
 | `tauri-plugin-dialog` y `@tauri-apps/plugin-dialog` | 2.9.0 | Elegir carpeta | Decidido |
+| `tauri-plugin-single-instance` (Rust) | 2.5.5 | Una sola instancia de Nitu y de Nitu Dev | Decidido |
 | `ignore` (Rust) | 0.4.35 | Recorrer el proyecto respetando `.gitignore` | Decidido |
 | `serde`, `serde_json` (Rust) | 1.0.230, 1.0.157 | Leer y escribir JSON | Decidido |
 | `portable-pty` | 0.9.0 | Terminales en Linux y Windows, desde Rust | Decidido |
 
 Requisitos para compilar: Rust 1.94 o posterior (Tauri) y Node `^22.22.3`, `^24.15.0` o `>=26` (Angular).
 
-Las versiones son las consultadas el 23/12/2026 y el 24/12/2026. Tauri 3 está en alfa y no se usa.
+Las versiones son las consultadas entre el 23/12/2026 y el 26/12/2026. Tauri 3 está en alfa y no se usa.

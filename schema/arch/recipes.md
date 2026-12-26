@@ -121,7 +121,7 @@ Pásala al acabar cada tarea. Se ejecuta desde la raíz del proyecto, en Linux o
 Antes, define estas variables con los valores del proyecto:
 
 ```bash
-DOMINIOS='projects|files|search|settings'
+DOMINIOS='projects|files|search|settings|terminals'
 ```
 
 `DOMINIOS` son las carpetas de dominio de `data/`. `ALMACEN` no aplica: no hay paquete de almacenamiento, los datos los
