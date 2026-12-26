@@ -86,3 +86,31 @@
   block-size: #{$row-size};
   user-select: none;
 }
+
+@mixin checkbox {
+  appearance: none;
+  display: inline-grid;
+  flex: none;
+  place-content: center;
+  inline-size: var(--nt-sys-size-4);
+  block-size: var(--nt-sys-size-4);
+  border: var(--nt-sys-border-width-1) solid var(--nt-sys-color-text-secondary);
+  border-radius: var(--nt-sys-radius-2);
+  vertical-align: middle;
+  cursor: pointer;
+
+  &:checked {
+    border-color: var(--nt-sys-color-accent);
+    background: var(--nt-sys-color-accent);
+  }
+
+  &:checked::after {
+    content: '';
+    inline-size: var(--nt-sys-size-1);
+    block-size: var(--nt-sys-size-2);
+    border: solid var(--nt-sys-color-on-accent);
+    border-width: 0 var(--nt-sys-border-width-2) var(--nt-sys-border-width-2) 0;
+    translate: 0 calc(-1 * var(--nt-sys-border-width-1));
+    rotate: 45deg;
+  }
+}

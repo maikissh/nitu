@@ -1,3 +1,5 @@
+@use '../s01_utilities' as u;
+
 .c-choice {
   display: flex;
   align-items: center;
@@ -7,6 +9,10 @@
 
   &__control {
     accent-color: var(--nt-sys-color-accent);
+
+    &[type='checkbox'] {
+      @include u.checkbox;
+    }
   }
 
   &__state {

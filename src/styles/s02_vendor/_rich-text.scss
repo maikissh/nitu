@@ -1,3 +1,5 @@
+@use '../s01_utilities' as u;
+
 .ProseMirror {
   max-inline-size: var(--nt-sys-size-216);
   line-height: var(--nt-sys-line-height-7);
@@ -64,7 +66,7 @@
 
   .milkdown-task-checkbox {
     margin-inline: calc(-1 * var(--nt-sys-space-5)) var(--nt-sys-space-2);
-    accent-color: var(--nt-sys-color-accent);
+    @include u.checkbox;
   }
 
   blockquote {

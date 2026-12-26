@@ -1,3 +1,5 @@
+@use '../s01_utilities' as u;
+
 .cm-editor {
   flex: 1;
   min-block-size: 0;
@@ -109,7 +111,7 @@
   }
 
   .cm-search input[type='checkbox'] {
-    accent-color: var(--nt-sys-color-accent);
+    @include u.checkbox;
   }
 
   .tok-keyword {
