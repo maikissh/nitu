@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nitu — IDE ligero para trabajar con agentes en terminales</title>
+  <meta name="description" content="IDE de escritorio ligero para trabajar con agentes de código en terminales.">
+  <link rel="icon" href="img/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body class="inicio">
+  <div class="rejilla" aria-hidden="true"></div>
+
+  <nav class="barra" aria-label="Principal">
+    <a class="marca" href="./"><img src="img/logo.svg" alt="" width="28" height="28"> Nitu</a>
+    <span><a href="linux.html">Linux</a><a href="windows.html">Windows</a></span>
+  </nav>
+
+  <main>
+    <header class="portada">
+      <img class="logo" src="img/logo.svg" alt="Logo de Nitu" width="88" height="88">
+      <h1>Archivos, terminales y agentes.<br><em>Sin nada que sobre.</em></h1>
+      <p class="entrada">Nitu es un IDE de escritorio ligero para trabajar con agentes de código en terminales.</p>
+      <div class="botones">
+        <a class="boton principal" href="linux.html">Instalar en Linux</a>
+        <a class="boton" href="windows.html">Preparar Windows</a>
+      </div>
+    </header>
+
+    <div class="escaparate">
+      <img src="img/oscura.webp" width="2200" height="1375" alt="Nitu con la lista de proyectos, el editor, dos terminales y el árbol de archivos">
+    </div>
+
+    <section>
+      <h2>Lo justo, bien puesto</h2>
+      <div class="mosaico">
+        <article class="ficha ancha">
+          <h3>Tus agentes, a un clic</h3>
+          <p>Claude y OpenCode, cada uno en su propia terminal. El menú «+» solo enseña los que usas.</p>
+          <img src="img/detalle-menu.webp" width="630" height="430" loading="lazy" alt="Menú para abrir una terminal, un Markdown, Claude u OpenCode">
+        </article>
+        <article class="ficha ancha">
+          <h3>Encuentra cualquier cosa</h3>
+          <p>Busca por nombre de archivo o por texto, con los resultados agrupados.</p>
+          <img src="img/detalle-busqueda.webp" width="1080" height="740" loading="lazy" alt="Búsqueda de texto con los resultados agrupados por archivo">
+        </article>
+        <article class="ficha">
+          <p class="teclas"><kbd>Ctrl</kbd><kbd>L</kbd></p>
+          <h3>Enviar al agente</h3>
+          <p>Manda lo marcado en el editor, con su archivo y sus líneas. Nunca envía el mensaje por ti.</p>
+        </article>
+        <article class="ficha">
+          <h3>Base ligera</h3>
+          <p>Hecho con Tauri: usa la vista web del sistema en lugar de llevar su propio navegador.</p>
+        </article>
+        <article class="ficha">
+          <h3>Sin conexiones propias</h3>
+          <p>La app no se conecta a internet por su cuenta. Los agentes que abras sí hablan con sus servicios.</p>
+        </article>
+        <article class="ficha">
+          <h3>Lo no guardado vuelve</h3>
+          <p>Aunque la app se cierre de golpe. Como mucho se pierde el último segundo.</p>
+        </article>
+        <article class="ficha">
+          <h3>Estado a la vista</h3>
+          <p>El estado de cada agente se distingue por la forma, no solo por el color.</p>
+        </article>
+        <article class="ficha">
+          <h3>Avisos con sonido</h3>
+          <p>Uno para «Ha terminado» y otro para «Tiene una pregunta», o el mismo para los dos.</p>
+        </article>
+      </div>
+    </section>
+
+    <section>
+      <h2>Claro u oscuro</h2>
+      <p class="entrada">Arrastra para comparar.</p>
+      <div class="comparador" style="--corte: 50%">
+        <img src="img/clara.webp" width="2200" height="1375" loading="lazy" alt="Nitu en tema claro">
+        <img class="encima" src="img/oscura.webp" width="2200" height="1375" loading="lazy" alt="Nitu en tema oscuro">
+        <input type="range" min="0" max="100" value="50" aria-label="Cuánto se ve del tema oscuro"
+               oninput="this.parentElement.style.setProperty('--corte', this.value + '%')">
+      </div>
+    </section>
+
+    <section class="final">
+      <img src="img/logo.svg" alt="" width="56" height="56">
+      <h2>Pruébalo en tu equipo</h2>
+      <p class="entrada">Nitu se desarrolla primero para Linux. En Windows todavía se está adaptando.</p>
+      <div class="botones">
+        <a class="boton principal" href="linux.html">Guía para Linux</a>
+        <a class="boton" href="windows.html">Guía para Windows</a>
+      </div>
+    </section>
+  </main>
+  <footer>Nitu</footer>
+</body>
+</html>

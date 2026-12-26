@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Instalar en Linux — Nitu</title>
+  <link rel="icon" href="img/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <main class="guia">
+    <a class="volver" href="./"><img src="img/logo.svg" alt="" width="28" height="28"> Nitu</a>
+<h1>Linux: preparar el equipo</h1>
+<blockquote>
+<p>Comprobado el 23/12/2026 en CachyOS (base Arch) compilando el prototipo, sin instalar paquetes desde cero. <strong>Debian/Ubuntu y Fedora no se han probado:</strong> sus paquetes son los de la <a href="https://v2.tauri.app/start/prerequisites/">documentación de Tauri</a>.</p>
+</blockquote>
+<h2>1. Instalar</h2>
+<h3>1.1 Paquetes del sistema</h3>
+<p><strong>Arch, CachyOS y derivadas:</strong></p>
+<pre><code class="language-sh">sudo pacman -Syu
+sudo pacman -S --needed webkit2gtk-4.1 libayatana-appindicator base-devel curl wget file openssl librsvg git rustup nodejs-lts-krypton npm
+</code></pre>
+<ul>
+<li><code>nodejs-lts-krypton</code> es Node 24. Si ya tienes otro Node válido (paso 2), quítalo de la orden junto con <code>npm</code>.</li>
+<li>Si tienes el paquete <code>rust</code>, <code>pacman</code> dirá que choca con <code>rustup</code>: puedes quedarte con <code>rust</code> si es 1.94 o posterior.</li>
+<li>La lista de Tauri incluye además <code>appmenu-gtk-module</code>, <code>libappindicator-gtk3</code> y <code>xdotool</code>. <code>libappindicator-gtk3</code> ya no está en los repositorios de Arch: en su lugar va <code>libayatana-appindicator</code>, que hace falta para el icono de la bandeja. <code>appmenu-gtk-module</code> no es necesario.</li>
+</ul>
+<p><strong>Debian y Ubuntu</strong> (con <code>webkit2gtk-4.1</code>: Debian 12 o Ubuntu 22.04 en adelante):</p>
+<pre><code class="language-sh">sudo apt update
+sudo apt install libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev git
+</code></pre>
+<p><strong>Fedora:</strong></p>
+<pre><code class="language-sh">sudo dnf check-update
+sudo dnf install webkit2gtk4.1-devel openssl-devel curl wget file libappindicator-gtk3-devel librsvg2-devel libxdo-devel git
+sudo dnf group install &quot;c-development&quot;
+</code></pre>
+<h3>1.2 Rust</h3>
+<p>En Arch ya está instalado <code>rustup</code>:</p>
+<pre><code class="language-sh">rustup default stable
+</code></pre>
+<p>En Debian, Ubuntu y Fedora (el Rust de la distribución suele ser antiguo):</p>
+<pre><code class="language-sh">curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+</code></pre>
+<p>Abre una terminal nueva al terminar.</p>
+<h3>1.3 Node (Debian, Ubuntu y Fedora)</h3>
+<p>El Node de la distribución puede ser antiguo. Con <a href="https://github.com/nvm-sh/nvm">nvm</a>, en bash o zsh:</p>
+<pre><code class="language-sh">curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.42.0/install.sh | bash
+</code></pre>
+<p>En una terminal nueva:</p>
+<pre><code class="language-sh">nvm install 24
+</code></pre>
+<h3>1.4 Claude Code</h3>
+<pre><code class="language-sh">curl -fsSL https://claude.ai/install.sh | bash
+</code></pre>
+<p>Ejecuta <code>claude</code> una vez, inicia sesión y sal con <code>/exit</code>.</p>
+<p>Para pegar imágenes en Claude suele hacer falta <code>wl-clipboard</code> (Wayland) o <code>xclip</code> (X11).</p>
+<h3>1.5 OpenCode (opcional)</h3>
+<p>Para usar OpenCode desde Nitu, instálalo como explica <a href="https://opencode.ai">su web</a> y comprueba que <code>opencode</code> está en el <code>PATH</code>. La versión con la que se ha hecho Nitu es la 2.6.7.</p>
+<h2>2. Comprobar la instalación</h2>
+<pre><code class="language-sh">rustc --version
+cargo --version
+node --version
+npm --version
+git --version
+claude --version
+pkg-config --modversion webkit2gtk-4.1
+</code></pre>
+<div class="tabla"><table>
+<thead>
+<tr>
+<th>Programa</th>
+<th>Lo que debe salir</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>rustc</code></td>
+<td>1.94 o posterior</td>
+</tr>
+<tr>
+<td><code>node</code></td>
+<td>22.22.3 o posterior de la 22, 24.15.0 o posterior de la 24, o 26 en adelante</td>
+</tr>
+<tr>
+<td><code>claude</code></td>
+<td>2.1.335 o posterior</td>
+</tr>
+<tr>
+<td><code>pkg-config</code></td>
+<td>un número de versión, sin errores</td>
+</tr>
+</tbody>
+</table></div>
+<h2>3. Clonar el repositorio</h2>
+<p>El repositorio es privado: necesitas una cuenta de GitHub con acceso y una clave SSH.</p>
+<pre><code class="language-sh">git clone -b develop git@github.com:ilymaiki/nitu.git
+cd nitu
+</code></pre>
+<h2>4. Arrancar, probar y compilar</h2>
+<p>Todos los comandos se ejecutan desde la raíz del repositorio.</p>
+<p>Instalar las dependencias (la primera vez y cuando cambien):</p>
+<pre><code class="language-sh">npm ci
+</code></pre>
+<p>Arrancar la app en desarrollo, con recarga al guardar. La primera compilación de Rust tarda varios minutos:</p>
+<pre><code class="language-sh">npm run tauri dev
+</code></pre>
+<p>Probar. Con <code>rustup</code>, <code>clippy</code> se añade una vez con <code>rustup component add clippy</code>:</p>
+<pre><code class="language-sh">npx ng test --watch=false
+node scripts/check-styles.mjs
+cargo test --manifest-path src-tauri/Cargo.toml
+cargo clippy --manifest-path src-tauri/Cargo.toml
+</code></pre>
+<p>Compilar el ejecutable de Nitu Dev, sin instalador:</p>
+<pre><code class="language-sh">npm run tauri build -- --no-bundle
+</code></pre>
+<p>Queda en <code>src-tauri/target/release/nitu-dev</code>.</p>
+<h2>5. Las dos apps: Nitu y Nitu Dev</h2>
+<p>Se pueden tener abiertas a la vez, y no comparten datos. Abrir otra vez la misma trae su ventana al frente.</p>
+<div class="tabla"><table>
+<thead>
+<tr>
+<th></th>
+<th>Nitu</th>
+<th>Nitu Dev</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Para qué</td>
+<td>El día a día</td>
+<td>Probar cambios</td>
+</tr>
+<tr>
+<td>Dónde está</td>
+<td><code>~/.local/share/nitu-app/nitu</code>, en el menú de aplicaciones como «Nitu»</td>
+<td>El repositorio (<code>npm run tauri dev</code>)</td>
+</tr>
+<tr>
+<td>Sus datos</td>
+<td><code>~/.local/share/io.github.ilymaiki.nitu</code></td>
+<td><code>~/.local/share/io.github.ilymaiki.nitu.dev</code></td>
+</tr>
+</tbody>
+</table></div>
+<h3>Instalar y actualizar Nitu</h3>
+<p>La primera vez y cada vez que quieras ponerla al día, desde la raíz del repositorio:</p>
+<pre><code class="language-sh">npm run install:local
+</code></pre>
+<p>Compila lo que haya en la carpeta en ese momento y lo copia a <code>~/.local/share/nitu-app/</code>, con su icono y su acceso en <code>~/.local/share/applications/nitu.desktop</code>. Después no depende del repositorio. Si la compilación falla, la instalada se queda como estaba. Se puede hacer con Nitu abierta: el cambio se ve al cerrarla y volver a abrirla. La ✕ solo la esconde en la bandeja: para cerrarla, «Cerrar Nitu» en el icono junto al reloj.</p>
+<h3>Quitar Nitu</h3>
+<pre><code class="language-sh">rm -r ~/.local/share/nitu-app
+rm ~/.local/share/applications/nitu.desktop
+rm ~/.local/share/icons/hicolor/scalable/apps/nitu.svg
+rm ~/.local/share/icons/hicolor/256x256/apps/nitu.png
+</code></pre>
+<p>Los datos se conservan. Para borrarlos también (proyectos, ajustes y textos sin guardar), elimina <code>~/.local/share/io.github.ilymaiki.nitu</code>.</p>
+<h2>Problemas frecuentes</h2>
+<h3>Fallos gráficos (sobre todo con NVIDIA)</h3>
+<p>Síntomas: ventana en blanco, parpadeos, cierre al redimensionar, <code>Gdk-Message: Error 71 (Protocol error)</code> o <code>AcceleratedSurfaceDMABuf was unable to construct a complete framebuffer</code>.</p>
+<p>Prueba estas variables <strong>de una en una y en este orden</strong> (las primeras conservan la aceleración). Las órdenes sirven en bash, zsh y fish:</p>
+<pre><code class="language-sh">env __NV_DISABLE_EXPLICIT_SYNC=1 &lt;ejecutable de Nitu&gt;
+</code></pre>
+<pre><code class="language-sh">env WEBKIT_DISABLE_DMABUF_RENDERER=1 &lt;ejecutable de Nitu&gt;
+</code></pre>
+<pre><code class="language-sh">env WEBKIT_DISABLE_COMPOSITING_MODE=1 &lt;ejecutable de Nitu&gt;
+</code></pre>
+<p>Con controladores NVIDIA anteriores a la 545 puede hacer falta el parámetro del kernel <code>nvidia_drm.modeset=1</code>.</p>
+<p>Más detalles: <a href="https://v2.tauri.app/develop/debug/linux-graphics/">Linux Graphics Issues</a>.</p>
+<h3>Otros</h3>
+<div class="tabla"><table>
+<thead>
+<tr>
+<th>Qué pasa</th>
+<th>Qué hacer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>La compilación no encuentra <code>webkit2gtk-4.1</code> u otra biblioteca</td>
+<td>Repite el paso 1.1.</td>
+</tr>
+<tr>
+<td><code>requires rustc 1.94</code></td>
+<td><code>rustup update</code></td>
+</tr>
+</tbody>
+</table></div>
+
+  </main>
+</body>
+</html>

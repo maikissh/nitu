@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Preparar Windows — Nitu</title>
+  <link rel="icon" href="img/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <main class="guia">
+    <a class="volver" href="./"><img src="img/logo.svg" alt="" width="28" height="28"> Nitu</a>
+<h1>Windows: preparar el equipo</h1>
+<blockquote>
+<p>El prototipo se compiló en Windows 11 el 24/12/2026. La app se desarrolla primero en Linux y se adapta a Windows después de la fase 4.</p>
+</blockquote>
+<p>Para Windows 10 u 11 de 64 bits. Todos los comandos son para <strong>PowerShell</strong> (menú Inicio → «PowerShell»).</p>
+<h2>1. Instalar</h2>
+<p>Después de cada instalación, <strong>cierra PowerShell y abre uno nuevo</strong> para que encuentre el programa.</p>
+<h3>1.1 Build Tools de C++</h3>
+<ol>
+<li>Descarga <a href="https://visualstudio.microsoft.com/visual-cpp-build-tools/">Microsoft C++ Build Tools</a> y ábrelo.</li>
+<li>Marca <strong>«Desktop development with C++»</strong> (en español, «Desarrollo para el escritorio con C++»), dejando las opciones que vienen marcadas.</li>
+<li>Pulsa «Instalar». Son varios GB. Reinicia si lo pide.</li>
+</ol>
+<h3>1.2 Rust</h3>
+<pre><code class="language-powershell">winget install --id Rustlang.Rustup -e
+</code></pre>
+<p>En un PowerShell nuevo:</p>
+<pre><code class="language-powershell">rustup default stable-msvc
+rustup update
+</code></pre>
+<h3>1.3 Node y Git</h3>
+<pre><code class="language-powershell">winget install --id OpenJS.NodeJS.LTS -e
+winget install --id Git.Git -e
+</code></pre>
+<p>Si no tienes <code>winget</code>, descárgalos de <a href="https://nodejs.org/en/download">nodejs.org</a> y <a href="https://git-scm.com/downloads/win">git-scm.com</a>.</p>
+<h3>1.4 Claude Code</h3>
+<pre><code class="language-powershell">irm https://claude.ai/install.ps1 | iex
+</code></pre>
+<p>En un PowerShell nuevo, ejecuta <code>claude</code> una vez e inicia sesión en el navegador. Hace falta una cuenta de pago (Pro, Max, Team, Enterprise o Console). Sal con <code>/exit</code>.</p>
+<h3>1.5 WebView2</h3>
+<p>Ya viene en Windows 11 y en Windows 10 actualizado. Si la comprobación de abajo no da una versión, instala el «Evergreen Bootstrapper» desde la <a href="https://developer.microsoft.com/microsoft-edge/webview2/#download-section">página de WebView2</a>.</p>
+<h3>1.6 OpenCode (opcional)</h3>
+<p>Para usar OpenCode desde Nitu, instálalo como explica <a href="https://opencode.ai">su web</a>. En Windows no se ha probado.</p>
+<h2>2. Comprobar la instalación</h2>
+<pre><code class="language-powershell">rustc --version
+cargo --version
+rustup default
+node --version
+npm --version
+git --version
+claude --version
+</code></pre>
+<div class="tabla"><table>
+<thead>
+<tr>
+<th>Programa</th>
+<th>Lo que debe salir</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>rustc</code></td>
+<td>1.94 o posterior</td>
+</tr>
+<tr>
+<td><code>rustup default</code></td>
+<td>termina en <code>-msvc</code> (no <code>-gnu</code>)</td>
+</tr>
+<tr>
+<td><code>node</code></td>
+<td>22.22.3 o posterior de la 22, 24.15.0 o posterior de la 24, o 26 en adelante</td>
+</tr>
+<tr>
+<td><code>claude</code></td>
+<td>2.1.335 o posterior</td>
+</tr>
+</tbody>
+</table></div>
+<p>Build Tools (debe salir un nombre, por ejemplo «Visual Studio Build Tools»):</p>
+<pre><code class="language-powershell">&amp; &quot;${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe&quot; -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property displayName
+</code></pre>
+<p>WebView2 (debe salir un número de versión en <code>pv</code>):</p>
+<pre><code class="language-powershell">Get-ItemProperty -ErrorAction SilentlyContinue 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}', 'HKCU:\Software\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}' | Select-Object pv
+</code></pre>
+<h2>3. Clonar el repositorio</h2>
+<p>El repositorio es privado: necesitas entrar con una cuenta de GitHub que tenga acceso. Git abre el navegador para iniciar sesión.</p>
+<pre><code class="language-powershell">cd $HOME
+git clone -b develop https://github.com/ilymaiki/nitu.git
+cd nitu
+</code></pre>
+<p>Si ya usas una clave SSH con GitHub: <code>git clone -b develop git@github.com:ilymaiki/nitu.git</code>.</p>
+<h2>4. Arrancar, probar y compilar</h2>
+<blockquote>
+<p><strong>Estos comandos no se han probado en Windows</strong> con la app actual: solo en Linux.</p>
+</blockquote>
+<p>Todos se ejecutan desde la raíz del repositorio.</p>
+<p>Instalar las dependencias (la primera vez y cuando cambien):</p>
+<pre><code class="language-powershell">npm ci
+</code></pre>
+<p>Arrancar la app en desarrollo, con recarga al guardar. La primera compilación de Rust tarda varios minutos:</p>
+<pre><code class="language-powershell">npm run tauri dev
+</code></pre>
+<p>Probar. <code>clippy</code> se añade una vez con <code>rustup component add clippy</code>:</p>
+<pre><code class="language-powershell">npx ng test --watch=false
+node scripts/check-styles.mjs
+cargo test --manifest-path src-tauri/Cargo.toml
+cargo clippy --manifest-path src-tauri/Cargo.toml
+</code></pre>
+<p>Compilar el ejecutable de Nitu Dev, sin instalador:</p>
+<pre><code class="language-powershell">npm run tauri build -- --no-bundle
+</code></pre>
+<p>Queda en <code>src-tauri\target\release\nitu-dev.exe</code>.</p>
+<h2>5. La Nitu de diario</h2>
+<p>En Windows todavía no se instala aparte: <code>npm run install:local</code> solo está hecho para Linux, y avisa sin tocar nada. Lo que arranca <code>npm run tauri dev</code> es Nitu Dev, con sus propios datos.</p>
+<h2>Problemas frecuentes</h2>
+<div class="tabla"><table>
+<thead>
+<tr>
+<th>Qué pasa</th>
+<th>Qué hacer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>winget</code>, <code>rustc</code>, <code>node</code>… «no se reconoce»</td>
+<td>Cierra PowerShell y abre uno nuevo. Si sigue, reinicia.</td>
+</tr>
+<tr>
+<td><code>npm.ps1 cannot be loaded because running scripts is disabled</code></td>
+<td><code>Set-ExecutionPolicy -Scope CurrentUser RemoteSigned</code> y repite.</td>
+</tr>
+<tr>
+<td><code>link.exe not found</code> o errores de <code>cl.exe</code></td>
+<td>Falta «Desktop development with C++» (paso 1.1). Ábrelo desde «Visual Studio Installer» → «Modificar».</td>
+</tr>
+<tr>
+<td>Errores de Rust sobre <code>gnu</code> o <code>dlltool</code></td>
+<td><code>rustup default stable-msvc</code></td>
+</tr>
+<tr>
+<td><code>requires rustc 1.94</code></td>
+<td><code>rustup update</code></td>
+</tr>
+<tr>
+<td><code>claude</code> no se reconoce</td>
+<td>Añade <code>%USERPROFILE%\.local\bin</code> a la variable <code>Path</code> del usuario y abre otro PowerShell.</td>
+</tr>
+</tbody>
+</table></div>
+
+  </main>
+</body>
+</html>
