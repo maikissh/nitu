@@ -8,6 +8,8 @@
   --file-tree-marker-color-selected: var(--nt-sys-color-accent);
   --file-tree-color: var(--nt-sys-color-text);
   --file-tree-color-secondary: var(--nt-sys-color-text-secondary);
+  --file-tree-color-modified: var(--nt-sys-color-warning);
+  --file-tree-color-new: var(--nt-sys-color-accent);
 
   flex: 1;
   min-block-size: 0;
@@ -54,6 +56,36 @@
 
       font-weight: var(--nt-sys-font-weight-semibold);
     }
+
+    &--modified,
+    &--modified:hover {
+      --file-tree-privateState-color: var(--file-tree-color-modified);
+    }
+
+    &--new,
+    &--new:hover {
+      --file-tree-privateState-color: var(--file-tree-color-new);
+    }
+  }
+
+  &__field {
+    flex: 1;
+    min-inline-size: 0;
+    padding-inline: var(--nt-sys-space-2);
+    border: var(--nt-sys-border-width-1) solid var(--nt-sys-color-accent);
+    border-radius: var(--nt-sys-radius-3);
+    background: var(--nt-sys-color-background);
+    user-select: text;
+
+    &:focus-visible {
+      outline: none;
+    }
+  }
+
+  &__change {
+    margin-inline-start: auto;
+    font-size: var(--nt-sys-font-size-2);
+    font-weight: var(--nt-sys-font-weight-semibold);
   }
 
   &:focus &__row--cursor {

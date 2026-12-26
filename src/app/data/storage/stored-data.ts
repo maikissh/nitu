@@ -2,12 +2,13 @@ import { AppData, PanelWidths, Project } from '../models';
 import { DEFAULT_PANEL_WIDTH, isPanelWidth } from '../projects/panel-widths';
 import {
   addProject,
-  chooseProjectFolder,
   findProject,
-  setProjectExpanded,
+  setExpandedFolders,
+  setProjectCollapsed,
 } from '../projects/projects';
 import { activateTab, openTab } from '../projects/tabs';
 import { isTheme } from '../settings/theme';
+import { isZoom } from '../settings/zoom';
 import { DATA_VERSION, createInitialData } from './initial-data';
 
 export function parseStoredData(stored: unknown): AppData | null {
@@ -21,7 +22,14 @@ export function parseStoredData(stored: unknown): AppData | null {
     theme: isTheme(theme) ? theme : initial.theme,
     panelWidths: parsePanelWidths(stored['panelWidths']),
   });
-  return { ...data, activeProject: parseActiveProject(stored['activeProject'], data.projects) };
+  const storedHidden = stored['hiddenPanels'];
+  const hidden = (['projects', 'files'] as const).filter(
+    (side) => Array.isArray(storedHidden) && storedHidden.includes(side),
+  );
+  const panels = hidden.length ? { hiddenPanels: hidden } : {};
+  const zoom = isZoom(stored['zoom']) ? { zoom: stored['zoom'] } : {};
+  const wheel = stored['wheelZoom'] === true ? { wheelZoom: true } : {};
+  return { ...data, ...panels, ...zoom, ...wheel, activeProject: parseActiveProject(stored['activeProject'], data.projects) };
 }
 
 export function isEveryTabRead(stored: unknown, data: AppData): boolean {
@@ -50,7 +58,7 @@ function parseProject(data: AppData, stored: unknown): AppData {
   if (!isRecord(stored)) {
     return data;
   }
-  const { path, expanded, folder, tabs, activeTab } = stored;
+  const { path, collapsed, expanded, tabs, activeTab } = stored;
   if (typeof path !== 'string' || findProject(data.projects, path)) {
     return data;
   }
@@ -58,10 +66,10 @@ function parseProject(data: AppData, stored: unknown): AppData {
   if (!added) {
     return data;
   }
-  const opened = setProjectExpanded(added, path, expanded === true) ?? added;
-  const chosen =
-    typeof folder === 'string' ? (chooseProjectFolder(opened, path, folder) ?? opened) : opened;
-  return parseTabs(chosen, path, tabs, activeTab);
+  const shown = collapsed === true ? (setProjectCollapsed(added, path, true) ?? added) : added;
+  const folders = Array.isArray(expanded) ? expanded.filter((folder) => typeof folder === 'string') : [];
+  const opened = folders.length ? (setExpandedFolders(shown, path, folders) ?? shown) : shown;
+  return parseTabs(opened, path, tabs, activeTab);
 }
 
 function parseTabs(data: AppData, project: string, tabs: unknown, activeTab: unknown): AppData {

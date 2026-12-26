@@ -4,6 +4,11 @@
   inline-size: var(--nt-sys-size-4);
   block-size: var(--nt-sys-size-4);
 
+  &--small {
+    inline-size: var(--nt-sys-size-3);
+    block-size: var(--nt-sys-size-3);
+  }
+
   &__drawing {
     inline-size: 100%;
     block-size: 100%;

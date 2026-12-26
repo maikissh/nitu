@@ -2,8 +2,8 @@ export type Theme = 'dark' | 'light' | 'system';
 
 export interface Project {
   path: string;
-  expanded: boolean;
-  folder: string | null;
+  collapsed?: boolean;
+  expanded?: string[];
   tabs: string[];
   activeTab: string | null;
 }
@@ -15,7 +15,10 @@ export type PanelWidths = Record<PanelSide, number>;
 export interface AppData {
   version: number;
   theme: Theme;
+  zoom?: number;
+  wheelZoom?: boolean;
   panelWidths: PanelWidths;
+  hiddenPanels?: PanelSide[];
   projects: Project[];
   activeProject: string | null;
 }
@@ -25,6 +28,13 @@ export interface FolderEntry {
   path: string;
   isFolder: boolean;
   ignored: boolean;
+}
+
+export type GitChangeKind = 'modified' | 'new';
+
+export interface GitChange {
+  path: string;
+  kind: GitChangeKind;
 }
 
 export type UnreadableReason = 'notText' | 'notUtf8' | 'tooLarge' | 'missing' | 'denied';

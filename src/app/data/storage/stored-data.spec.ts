@@ -16,8 +16,6 @@ describe('createInitialData', () => {
 describe('parseStoredData', () => {
   const project = (path: string) => ({
     path,
-    expanded: false,
-    folder: null,
     tabs: [] as string[],
     activeTab: null as string | null,
   });
@@ -28,7 +26,7 @@ describe('parseStoredData', () => {
       theme: 'system',
       panelWidths: { projects: 18, files: 30.5 },
       projects: [
-        { path: '/code/a', expanded: true, folder: '/code/a/src', tabs: [], activeTab: null },
+        { path: '/code/a', tabs: [], activeTab: null },
         project('C:\\code\\b'),
       ],
       activeProject: 'C:\\code\\b',
@@ -46,7 +44,7 @@ describe('parseStoredData', () => {
 
   it('keeps the tabs of each project and accepts projects without them', () => {
     const stored = [
-      { path: '/code/a', expanded: false, folder: null },
+      { path: '/code/a', folder: null },
       { ...project('/code/b'), tabs: ['/code/b/1', '/code/b/2'], activeTab: '/code/b/2' },
       {
         ...project('/code/c'),
@@ -79,7 +77,7 @@ describe('parseStoredData', () => {
       {},
       { path: 3 },
       { path: 'relative' },
-      { path: '/code/a/', expanded: 'yes', folder: '/code/other' },
+      { path: '/code/a/', folder: '/code/other' },
       { path: '/code/a', expanded: true },
       project('C:\\code\\b'),
       project('c:/Code/B'),
@@ -115,5 +113,30 @@ describe('parseStoredData', () => {
     for (const stored of [null, 'text', 3, [], {}, { version: '1' }, { version: 2 }]) {
       expect(parseStoredData(stored)).toBeNull();
     }
+  });
+});
+
+describe('parseStoredData with view settings', () => {
+  const stored = (extra: object, project: object = {}) => ({
+    version: 1,
+    ...extra,
+    projects: [{ path: '/a', tabs: [], ...project }],
+  });
+
+  it('brings back the zoom, the wheel option and the open folders', () => {
+    const data = parseStoredData(
+      stored({ zoom: 1.3, wheelZoom: true }, { expanded: ['/a/src', 4, '/b'] }),
+    );
+
+    expect(data).toMatchObject({ zoom: 1.3, wheelZoom: true });
+    expect(data?.projects[0].expanded).toEqual(['/a/src']);
+  });
+
+  it('drops what is not valid', () => {
+    const data = parseStoredData(stored({ zoom: 9.5, wheelZoom: 'yes' }, { expanded: 'src' }));
+
+    expect(data?.zoom).toBeUndefined();
+    expect(data?.wheelZoom).toBeUndefined();
+    expect(data?.projects[0].expanded).toBeUndefined();
   });
 });

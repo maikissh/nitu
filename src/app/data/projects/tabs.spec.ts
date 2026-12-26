@@ -3,7 +3,7 @@ import { createInitialData } from '../storage/initial-data';
 import { activateTab, activateTabNumber, closeTab, hasTab, openTab } from './tabs';
 
 function appData(tabs: string[] = [], activeTab: string | null = tabs[0] ?? null): AppData {
-  const project = { path: '/code/a', expanded: false, folder: null, tabs, activeTab };
+  const project = { path: '/code/a', tabs, activeTab };
   return { ...createInitialData(), projects: [project], activeProject: '/code/a' };
 }
 

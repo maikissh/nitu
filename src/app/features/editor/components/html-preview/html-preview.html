@@ -1,0 +1,9 @@
+@if (failure(); as message) {
+  <div class="c-notice" role="alert">
+    <span class="c-notice__icon"><nt-icon name="triangle-alert" /></span>
+    <p class="c-notice__text">{{ message }}</p>
+  </div>
+}
+@if (source(); as url) {
+  <iframe class="html-preview__page" title="Vista previa" sandbox="allow-scripts" [src]="url"></iframe>
+}

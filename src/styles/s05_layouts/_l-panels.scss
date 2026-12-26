@@ -12,11 +12,43 @@
   grid-template-rows: minmax(0, 1fr);
   min-block-size: 0;
 
+  &--without-start {
+    grid-template-columns:
+      auto minmax(0, 1fr)
+      var(--l-panels-gap) minmax(var(--l-panels-side-min-size), var(--l-panels-end-size));
+  }
+
+  &--without-end {
+    grid-template-columns:
+      minmax(var(--l-panels-side-min-size), var(--l-panels-start-size)) var(--l-panels-gap)
+      minmax(0, 1fr) auto;
+  }
+
+  &--without-start#{&}--without-end {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
   &__area {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
     min-inline-size: 0;
     min-block-size: 0;
+
+    &--rail {
+      padding: var(--nt-sys-space-2);
+    }
+  }
+
+  &__content {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    min-inline-size: 0;
+    min-block-size: 0;
+
+    &--hidden {
+      display: none;
+    }
   }
 }

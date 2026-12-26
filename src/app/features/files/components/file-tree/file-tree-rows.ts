@@ -7,13 +7,19 @@ export type FolderListing =
 
 export interface TreeRow {
   id: string;
-  kind: 'folder' | 'file' | 'message';
+  kind: 'folder' | 'file' | 'message' | 'draft';
   name: string;
   level: number;
   position: number;
   siblings: number;
   expanded: boolean;
   ignored: boolean;
+}
+
+export interface TreeDraft {
+  folder: string;
+  isFolder: boolean;
+  place: 'start' | 'end' | { after: string };
 }
 
 export function sortEntries(entries: readonly FolderEntry[]): FolderEntry[] {
@@ -27,6 +33,7 @@ export function buildTreeRows(
   root: string,
   listings: ReadonlyMap<string, FolderListing>,
   expanded: ReadonlySet<string>,
+  draft: TreeDraft | null = null,
 ): TreeRow[] {
   const rows: TreeRow[] = [];
   const addMessage = (folder: string, level: number, name: string) =>
@@ -40,13 +47,30 @@ export function buildTreeRows(
       expanded: false,
       ignored: false,
     });
+  const addDraft = (folder: string, level: number) =>
+    rows.push({
+      id: `${folder}\u0000draft`,
+      kind: 'draft',
+      name: '',
+      level,
+      position: 1,
+      siblings: 1,
+      expanded: false,
+      ignored: false,
+    });
   const addFolder = (folder: string, level: number) => {
     const listing = listings.get(folder);
+    const place = draft?.folder === folder ? draft.place : null;
+    const after = typeof place === 'object' ? place?.after : undefined;
+    const listed = listing?.kind === 'loaded' && listing.entries.some((entry) => entry.path === after);
+    if (place === 'start' || (after !== undefined && !listed)) {
+      addDraft(folder, level);
+    }
     if (!listing) {
       addMessage(folder, level, 'Cargando…');
     } else if (listing.kind === 'failed') {
       addMessage(folder, level, listing.reason);
-    } else if (listing.entries.length === 0) {
+    } else if (listing.entries.length === 0 && place === null) {
       addMessage(folder, level, 'Carpeta vacía');
     } else {
       listing.entries.forEach((entry, index) => {
@@ -64,7 +88,13 @@ export function buildTreeRows(
         if (open) {
           addFolder(entry.path, level + 1);
         }
+        if (entry.path === after) {
+          addDraft(folder, level);
+        }
       });
+    }
+    if (place === 'end') {
+      addDraft(folder, level);
     }
   };
   addFolder(root, 1);

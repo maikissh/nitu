@@ -80,4 +80,27 @@ describe('buildTreeRows', () => {
 
     expect(buildTreeRows('C:\\a', windows, new Set(['C:\\a\\src']))[1].level).toBe(2);
   });
+
+  it('puts the row for a new entry where it was asked for', () => {
+    const names = (folder: string, place: 'start' | 'end' | { after: string }) =>
+      buildTreeRows('/a', listings, new Set(['/a/src']), { folder, isFolder: false, place }).map(
+        (row) => (row.kind === 'draft' ? '?' : row.name),
+      );
+
+    expect(names('/a/src', 'start')).toEqual(['src', '?', 'main.ts', 'x.env']);
+    expect(names('/a', { after: '/a/src' })).toEqual(['src', 'main.ts', '?', 'x.env']);
+    expect(names('/a', 'end')).toEqual(['src', 'main.ts', 'x.env', '?']);
+    expect(names('/a', { after: '/a/gone' })).toEqual(['?', 'src', 'main.ts', 'x.env']);
+  });
+
+  it('does not call a folder empty while something is being created in it', () => {
+    const source = new Map(listings).set('/a/src', { kind: 'loaded', entries: [] });
+    const draft = { folder: '/a/src', isFolder: true, place: 'start' as const };
+
+    expect(buildTreeRows('/a', source, new Set(['/a/src']), draft).map((row) => row.kind)).toEqual([
+      'folder',
+      'draft',
+      'file',
+    ]);
+  });
 });

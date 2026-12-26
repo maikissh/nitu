@@ -1,6 +1,6 @@
 export type System = 'linux' | 'windows';
 
-export type ShortcutId = 'find-file' | 'find-text' | 'save' | 'close-tab' | 'go-to-tab';
+export type ShortcutId = 'find-file' | 'find-text' | 'save' | 'close-tab' | 'go-to-tab' | 'zoom-in' | 'zoom-out' | 'zoom-reset';
 
 export interface Shortcut {
   id: ShortcutId;
@@ -25,6 +25,9 @@ export const SHORTCUTS: readonly Shortcut[] = [
     label: 'Ir a la pestaña 1, 2, 3…',
     keys: { linux: ['Alt', NUMBER_KEY], windows: ['Ctrl', NUMBER_KEY] },
   },
+  { id: 'zoom-in', label: 'Acercar', keys: sameKeys('Ctrl', '+') },
+  { id: 'zoom-out', label: 'Alejar', keys: sameKeys('Ctrl', '-') },
+  { id: 'zoom-reset', label: 'Tamaño normal', keys: sameKeys('Ctrl', '0') },
 ];
 
 export function systemFor(userAgent: string): System {
@@ -56,10 +59,11 @@ export function shortcutFor(press: KeyPress, system: System): ShortcutPress | nu
   for (const { id, keys } of SHORTCUTS) {
     const modifiers = keys[system].slice(0, -1);
     const main = keys[system].at(-1);
+    const anyShift = main === '+' || main === '-';
     if (
       press.ctrlKey !== modifiers.includes('Ctrl') ||
       press.altKey !== modifiers.includes('Alt') ||
-      press.shiftKey !== modifiers.includes('Shift')
+      (!anyShift && press.shiftKey !== modifiers.includes('Shift'))
     ) {
       continue;
     }
@@ -68,7 +72,7 @@ export function shortcutFor(press: KeyPress, system: System): ShortcutPress | nu
       if (digit) {
         return { id, number: Number(digit[1]) };
       }
-    } else if (press.key.toUpperCase() === main) {
+    } else if (press.key.toUpperCase() === main || (main === '+' && press.key === '=')) {
       return { id, number: null };
     }
   }

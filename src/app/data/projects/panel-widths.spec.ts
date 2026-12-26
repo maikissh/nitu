@@ -1,5 +1,5 @@
 import { createInitialData } from '../storage/initial-data';
-import { isPanelWidth, setPanelWidth } from './panel-widths';
+import { isPanelWidth, setPanelWidth, togglePanel } from './panel-widths';
 
 describe('isPanelWidth', () => {
   it('accepts only numbers between the limits', () => {
@@ -20,5 +20,17 @@ describe('setPanelWidth', () => {
     for (const width of [0, 11, 41, NaN]) {
       expect(setPanelWidth(createInitialData(), 'projects', width)).toBeNull();
     }
+  });
+});
+
+describe('togglePanel', () => {
+  it('hides and shows a panel without changing the input', () => {
+    const data = createInitialData();
+    const hidden = togglePanel(data, 'files');
+
+    expect(hidden.hiddenPanels).toEqual(['files']);
+    expect(togglePanel(hidden, 'projects').hiddenPanels).toEqual(['files', 'projects']);
+    expect(togglePanel(hidden, 'files').hiddenPanels).toEqual([]);
+    expect(data.hiddenPanels).toBeUndefined();
   });
 });

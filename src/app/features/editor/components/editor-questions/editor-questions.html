@@ -2,7 +2,7 @@
   <dialog ntDialog heading="Cerrar pestaña" (closed)="closing.cancel()">
     <p>{{ name }} tiene cambios sin guardar.</p>
     <button ntButton ntDialogActions type="button" (click)="closing.cancel()">Cancelar</button>
-    <button ntButton ntDialogActions type="button" (click)="closing.discard()">Descartar</button>
+    <button ntButton ntDialogActions type="button" (click)="closing.discard()">No guardar</button>
     <button ntButton ntDialogActions variant="primary" type="button" (click)="closing.save()">Guardar</button>
   </dialog>
 }

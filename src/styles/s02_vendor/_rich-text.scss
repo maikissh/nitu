@@ -1,0 +1,119 @@
+.ProseMirror {
+  max-inline-size: var(--nt-sys-size-216);
+  line-height: var(--nt-sys-line-height-7);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+
+  &:focus-visible {
+    outline: none;
+  }
+
+  > * + * {
+    margin-block-start: var(--nt-sys-space-3);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    line-height: var(--nt-sys-line-height-4);
+    font-weight: var(--nt-sys-font-weight-semibold);
+  }
+
+  h1 {
+    font-size: var(--nt-sys-font-size-9);
+  }
+
+  h2 {
+    margin-block-start: var(--nt-sys-space-6);
+    font-size: var(--nt-sys-font-size-6);
+  }
+
+  h3 {
+    font-size: var(--nt-sys-font-size-5);
+  }
+
+  strong {
+    font-weight: var(--nt-sys-font-weight-semibold);
+  }
+
+  a {
+    color: var(--nt-sys-color-accent);
+    text-decoration: underline;
+  }
+
+  ul {
+    padding-inline-start: var(--nt-sys-space-6);
+    list-style: disc;
+  }
+
+  ol {
+    padding-inline-start: var(--nt-sys-space-6);
+    list-style: decimal;
+  }
+
+  li[data-item-type='task'] {
+    list-style: none;
+
+    > p {
+      display: inline-block;
+    }
+  }
+
+  .milkdown-task-checkbox {
+    margin-inline: calc(-1 * var(--nt-sys-space-5)) var(--nt-sys-space-2);
+    accent-color: var(--nt-sys-color-accent);
+  }
+
+  blockquote {
+    padding: var(--nt-sys-space-2) var(--nt-sys-space-4);
+    border-inline-start: var(--nt-sys-border-width-3) solid var(--nt-sys-color-border);
+    color: var(--nt-sys-color-text-secondary);
+  }
+
+  code,
+  pre {
+    border-radius: var(--nt-sys-radius-3);
+    background: var(--nt-sys-color-surface-raised);
+    font-family: var(--nt-sys-font-family-numeric);
+    font-size: var(--nt-sys-font-size-3);
+  }
+
+  pre {
+    overflow: auto;
+    padding: var(--nt-sys-space-3);
+  }
+
+  hr {
+    border: 0;
+    border-block-start: var(--nt-sys-border-width-1) solid var(--nt-sys-color-border);
+  }
+
+  img {
+    max-inline-size: 100%;
+  }
+
+  table {
+    inline-size: 100%;
+    border-collapse: collapse;
+  }
+
+  th,
+  td {
+    padding: var(--nt-sys-space-2) var(--nt-sys-space-3);
+    border: var(--nt-sys-border-width-1) solid var(--nt-sys-color-border);
+    text-align: start;
+    vertical-align: top;
+  }
+
+  th {
+    background: var(--nt-sys-color-surface-raised);
+    font-weight: var(--nt-sys-font-weight-semibold);
+  }
+
+  .selectedCell {
+    background: var(--nt-sys-color-surface-raised);
+  }
+}

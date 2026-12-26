@@ -53,3 +53,12 @@ function comparablePath(path: string): string {
   const normalized = normalizePath(path);
   return WINDOWS_PATH.test(normalized) ? normalized.toLowerCase() : normalized;
 }
+
+export function parentFolder(path: string): string {
+  return path.slice(0, Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\')));
+}
+
+export function stemLength(name: string): number {
+  const dot = name.lastIndexOf('.');
+  return dot > 0 ? dot : name.length;
+}

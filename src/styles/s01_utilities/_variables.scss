@@ -2,6 +2,7 @@ $palette: (
   neutral: (1: #0e0e0e, 2: #1f1f1f, 3: #262626, 4: #6b6b6b, 5: #8a8a8a, 6: #dddddd, 7: #ebebeb, 8: #ededed, 9: #f2f2f2),
   green: (1: #01190d, 2: #09492c, 3: #166f4a, 4: #26976d, 5: #32bd8f, 6: #54d4b0, 7: #77e4c9, 8: #9ff4e3, 9: #c8fef5),
   red: (1: #2b0909, 2: #521414, 3: #7b1f1f, 4: #9f2a2a, 5: #c23434, 6: #da4a4a, 7: #ef5f5f, 8: #f59797, 9: #fbcfcf),
+  amber: (1: #2b1c02, 2: #4d3304, 3: #7d5200, 4: #9c6a0a, 5: #b9851f, 6: #d4a24c, 7: #e2bd80, 8: #eed6ad, 9: #f9eedb),
   black: #000000,
   white: #ffffff,
 );
@@ -17,6 +18,7 @@ $colors-white: (
   accent: (green, 3),
   on-accent: white,
   danger: (red, 5),
+  warning: (amber, 3),
   syntax-keyword: (green, 3),
   syntax-string: (green, 2),
   syntax-number: (green, 3),
@@ -37,6 +39,7 @@ $colors-dark: (
   accent: (green, 5),
   on-accent: black,
   danger: (red, 7),
+  warning: (amber, 7),
   syntax-keyword: (green, 5),
   syntax-string: (green, 7),
   syntax-number: (green, 6),
@@ -47,7 +50,7 @@ $colors-dark: (
 );
 
 $font-family: (
-  body: (Geist, system-ui, sans-serif),
+  body: (Figtree, system-ui, sans-serif),
   display: ('Liberation Mono', monospace),
   numeric: ('JetBrains Mono', monospace),
 );

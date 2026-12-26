@@ -87,6 +87,13 @@ export class EditorTabs {
     }
   }
 
+  protected onAuxClick(event: MouseEvent, path: string): void {
+    if (event.button === 1) {
+      event.preventDefault();
+      this.close(path);
+    }
+  }
+
   protected onKeydown(event: KeyboardEvent, index: number): void {
     if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) {
       return;

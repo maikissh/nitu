@@ -1,4 +1,4 @@
-<dialog ntDialog class="dialog--large" heading="Ajustes" (closed)="closed.emit()">
+<dialog ntDialog class="dialog--full" heading="Ajustes" (closed)="closed.emit()">
   <div class="settings-dialog">
     <nav class="settings-dialog__sections" aria-label="Apartados de ajustes">
       @for (item of sections; track item.id) {
@@ -19,7 +19,7 @@
           @if (saveFailed()) {
             <div class="c-notice" role="alert">
               <span class="c-notice__icon"><nt-icon name="triangle-alert" /></span>
-              <p class="c-notice__text">No se ha podido guardar el tema.</p>
+              <p class="c-notice__text">No se ha podido guardar el ajuste.</p>
             </div>
           }
           <fieldset class="settings-dialog__choice">
@@ -37,6 +37,20 @@
                 {{ option.label }}
               </label>
             }
+          </fieldset>
+          <fieldset class="settings-dialog__choice">
+            <legend class="settings-dialog__legend">Zoom</legend>
+            <p class="g--color-text-secondary">Tamaño actual: {{ zoom() }} %. Se cambia con Ctrl + y Ctrl -; Ctrl 0 lo deja normal.</p>
+            <label class="settings-dialog__option">
+              <input
+                #wheel
+                type="checkbox"
+                class="settings-dialog__radio"
+                [checked]="wheelZoom()"
+                (change)="chooseWheelZoom(wheel.checked)"
+              />
+              Cambiarlo también con Ctrl y la rueda del ratón
+            </label>
           </fieldset>
         }
         @case ('shortcuts') {

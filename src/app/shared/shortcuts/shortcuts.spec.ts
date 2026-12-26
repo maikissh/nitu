@@ -16,6 +16,9 @@ describe('formatShortcut', () => {
       'Ctrl + S',
       'Ctrl + W',
       'Alt + número',
+      'Ctrl + +',
+      'Ctrl + -',
+      'Ctrl + 0',
     ]);
     expect(SHORTCUTS.map((shortcut) => formatShortcut(shortcut, 'windows'))).toEqual([
       'Ctrl + P',
@@ -23,6 +26,9 @@ describe('formatShortcut', () => {
       'Ctrl + S',
       'Ctrl + W',
       'Ctrl + número',
+      'Ctrl + +',
+      'Ctrl + -',
+      'Ctrl + 0',
     ]);
   });
 });
@@ -62,6 +68,14 @@ describe('shortcutFor', () => {
   it('tells apart shortcuts that differ only in shift', () => {
     expect(shortcutFor(press('F', 'KeyF', ['ctrl', 'shift']), 'linux')?.id).toBe('find-text');
     expect(shortcutFor(press('f', 'KeyF', ['ctrl']), 'linux')).toBeNull();
+  });
+
+  it('zooms with the plus, with or without shift, and with the equals sign', () => {
+    expect(shortcutFor(press('+', 'BracketRight', ['ctrl']), 'linux')?.id).toBe('zoom-in');
+    expect(shortcutFor(press('+', 'Equal', ['ctrl', 'shift']), 'linux')?.id).toBe('zoom-in');
+    expect(shortcutFor(press('=', 'Equal', ['ctrl']), 'windows')?.id).toBe('zoom-in');
+    expect(shortcutFor(press('-', 'Slash', ['ctrl']), 'linux')?.id).toBe('zoom-out');
+    expect(shortcutFor(press('0', 'Digit0', ['ctrl']), 'linux')?.id).toBe('zoom-reset');
   });
 
   it('ignores extra modifiers, the zero and keys without shortcut', () => {

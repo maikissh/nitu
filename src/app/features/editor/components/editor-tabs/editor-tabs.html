@@ -19,6 +19,8 @@
       role="presentation"
       [class.editor-tabs__item--active]="tab.active"
       [class.editor-tabs__item--unsaved]="tab.unsaved"
+      (mousedown)="$event.button === 1 && $event.preventDefault()"
+      (auxclick)="onAuxClick($event, tab.path)"
     >
       <button
         class="editor-tabs__tab"

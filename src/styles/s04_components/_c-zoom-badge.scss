@@ -1,0 +1,34 @@
+.c-zoom-badge {
+  --c-zoom-badge-background: color-mix(in srgb, var(--nt-sys-color-surface) var(--nt-sys-tint-16), transparent);
+  --c-zoom-badge-border-color: var(--nt-sys-color-border);
+  --c-zoom-badge-color: var(--nt-sys-color-text);
+  --c-zoom-badge-label-color: var(--nt-sys-color-text-secondary);
+
+  position: fixed;
+  z-index: var(--nt-sys-layer-10);
+  inset-block-end: var(--nt-sys-space-8);
+  inset-inline-start: 50%;
+  display: flex;
+  gap: var(--nt-sys-space-3);
+  padding: var(--nt-sys-space-2) var(--nt-sys-space-4);
+  border: var(--nt-sys-border-width-1) solid var(--c-zoom-badge-border-color);
+  border-radius: var(--nt-sys-radius-5);
+  background: var(--c-zoom-badge-background);
+  box-shadow: var(--nt-sys-shadow-4);
+  color: var(--c-zoom-badge-color);
+  font-size: var(--nt-sys-font-size-2);
+  white-space: nowrap;
+  pointer-events: none;
+  backdrop-filter: blur(var(--nt-sys-space-2));
+  translate: -50% 0;
+  scale: var(--c-zoom-badge-scale);
+  transform-origin: bottom center;
+
+  &__label {
+    color: var(--c-zoom-badge-label-color);
+  }
+
+  &__value {
+    font-family: var(--nt-sys-font-family-numeric);
+  }
+}

@@ -1,0 +1,122 @@
+use std::collections::HashSet;
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+
+use tauri::http::{header, Request, Response, StatusCode};
+use tauri::State;
+
+const POLICY: &str = "default-src preview: http://preview.localhost 'unsafe-inline' data: blob:; connect-src 'none'; form-action 'none'; object-src 'none'";
+
+#[derive(Default)]
+pub struct PreviewFolders(Mutex<HashSet<PathBuf>>);
+
+#[tauri::command(async)]
+pub fn allow_preview(folder: PathBuf, folders: State<'_, PreviewFolders>) -> Result<(), String> {
+    let folder = folder
+        .canonicalize()
+        .map_err(|_| "La carpeta no existe".to_owned())?;
+    folders
+        .0
+        .lock()
+        .map_err(|_| "No se ha podido preparar la vista".to_owned())?
+        .insert(folder);
+    Ok(())
+}
+
+pub fn respond(folders: &PreviewFolders, request: &Request<Vec<u8>>) -> Response<Vec<u8>> {
+    let allowed = folders.0.lock().map(|set| set.clone()).unwrap_or_default();
+    match find(&allowed, request.uri().path()).and_then(|path| Some((fs::read(&path).ok()?, path))) {
+        Some((body, path)) => response(StatusCode::OK, content_type(&path), body),
+        None => response(StatusCode::NOT_FOUND, "text/plain", Vec::new()),
+    }
+}
+
+fn response(status: StatusCode, kind: &str, body: Vec<u8>) -> Response<Vec<u8>> {
+    let mut response = Response::new(body);
+    *response.status_mut() = status;
+    for (name, value) in [
+        (header::CONTENT_TYPE, kind),
+        (header::CONTENT_SECURITY_POLICY, POLICY),
+        (header::CACHE_CONTROL, "no-store"),
+        (header::ACCESS_CONTROL_ALLOW_ORIGIN, "null"),
+    ] {
+        if let Ok(value) = value.parse() {
+            response.headers_mut().insert(name, value);
+        }
+    }
+    response
+}
+
+fn find(allowed: &HashSet<PathBuf>, address: &str) -> Option<PathBuf> {
+    let decoded = decode(address.trim_start_matches('/'))?;
+    let path = if cfg!(windows) {
+        PathBuf::from(decoded)
+    } else {
+        Path::new("/").join(decoded)
+    };
+    let path = path.canonicalize().ok()?;
+    let inside = allowed.iter().any(|folder| path.starts_with(folder));
+    (inside && path.is_file()).then_some(path)
+}
+
+fn decode(text: &str) -> Option<String> {
+    let mut bytes = Vec::with_capacity(text.len());
+    let mut rest = text.bytes();
+    while let Some(byte) = rest.next() {
+        if byte == b'%' {
+            let digits = [rest.next()?, rest.next()?];
+            let digits = std::str::from_utf8(&digits).ok()?;
+            bytes.push(u8::from_str_radix(digits, 16).ok()?);
+        } else {
+            bytes.push(byte);
+        }
+    }
+    String::from_utf8(bytes).ok()
+}
+
+fn content_type(path: &Path) -> &'static str {
+    let extension = path
+        .extension()
+        .and_then(|extension| extension.to_str())
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    match extension.as_str() {
+        "html" | "htm" => "text/html; charset=utf-8",
+        "css" => "text/css; charset=utf-8",
+        "js" | "mjs" => "text/javascript; charset=utf-8",
+        "json" => "application/json",
+        "svg" => "image/svg+xml",
+        "png" => "image/png",
+        "jpg" | "jpeg" => "image/jpeg",
+        "gif" => "image/gif",
+        "webp" => "image/webp",
+        "ico" => "image/x-icon",
+        "woff" => "font/woff",
+        "woff2" => "font/woff2",
+        "ttf" => "font/ttf",
+        _ => "application/octet-stream",
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::temporary_dir::TemporaryDir;
+
+    #[test]
+    fn serves_only_files_inside_an_allowed_folder() {
+        let dir = TemporaryDir::new();
+        let root = dir.0.join("web");
+        fs::create_dir_all(&root).unwrap();
+        fs::write(root.join("a b.html"), "a").unwrap();
+        fs::write(dir.0.join("secret"), "b").unwrap();
+        let allowed = HashSet::from([root.canonicalize().unwrap()]);
+        let address = |path: &Path| path.to_string_lossy().replace(' ', "%20");
+
+        assert!(find(&allowed, &address(&root.join("a b.html"))).is_some());
+        assert!(find(&allowed, &address(&root.join("../secret"))).is_none());
+        assert!(find(&allowed, &address(&dir.0.join("secret"))).is_none());
+        assert!(find(&allowed, &address(&root)).is_none());
+    }
+}

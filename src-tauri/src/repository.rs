@@ -5,9 +5,23 @@ use ignore::gitignore::{Gitignore, GitignoreBuilder};
 
 const GIT_NAME: &str = ".git";
 const IGNORE_NAME: &str = ".gitignore";
+const SHORT_HASH: usize = 7;
 
 pub fn repository_root(folder: &Path) -> Option<&Path> {
     folder.ancestors().find(|dir| dir.join(GIT_NAME).exists())
+}
+
+pub fn current_branch(folder: &Path) -> Option<String> {
+    let head = fs::read_to_string(git_dir(repository_root(folder)?)?.join("HEAD")).ok()?;
+    let head = head.trim();
+    match head.strip_prefix("ref:") {
+        Some(reference) => {
+            let reference = reference.trim();
+            let branch = reference.strip_prefix("refs/heads/").unwrap_or(reference);
+            Some(branch.to_owned()).filter(|name| !name.is_empty())
+        }
+        None => head.get(..SHORT_HASH).map(str::to_owned),
+    }
 }
 
 #[derive(Default)]
@@ -67,15 +81,66 @@ impl IgnoreRules {
     }
 }
 
-fn common_git_dir(root: &Path) -> Option<PathBuf> {
+fn git_dir(root: &Path) -> Option<PathBuf> {
     let git = root.join(GIT_NAME);
     if git.is_dir() {
         return Some(git);
     }
     let link = fs::read_to_string(git).ok()?;
-    let git_dir = root.join(link.strip_prefix("gitdir:")?.trim());
+    Some(root.join(link.strip_prefix("gitdir:")?.trim()))
+}
+
+fn common_git_dir(root: &Path) -> Option<PathBuf> {
+    let git_dir = git_dir(root)?;
     Some(match fs::read_to_string(git_dir.join("commondir")) {
         Ok(common) => git_dir.join(common.trim()),
         Err(_) => git_dir,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::temporary_dir::TemporaryDir;
+
+    fn file(dir: &Path, name: &str, contents: &str) {
+        let path = dir.join(name);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, contents).unwrap();
+    }
+
+    #[test]
+    fn reads_the_branch_from_the_repository_root_or_a_subfolder() {
+        let dir = TemporaryDir::new();
+        file(&dir.0, ".git/HEAD", "ref: refs/heads/dev/dani\n");
+        file(&dir.0, "src/a.txt", "");
+
+        assert_eq!(current_branch(&dir.0).as_deref(), Some("dev/dani"));
+        assert_eq!(current_branch(&dir.0.join("src")).as_deref(), Some("dev/dani"));
+    }
+
+    #[test]
+    fn shows_the_short_commit_when_no_branch_is_checked_out() {
+        let dir = TemporaryDir::new();
+        file(&dir.0, ".git/HEAD", "a4ee0631234567890\n");
+
+        assert_eq!(current_branch(&dir.0).as_deref(), Some("a4ee063"));
+    }
+
+    #[test]
+    fn reads_the_branch_of_a_worktree() {
+        let dir = TemporaryDir::new();
+        file(&dir.0, "main/.git/worktrees/other/HEAD", "ref: refs/heads/other\n");
+        file(&dir.0, "other/.git", "gitdir: ../main/.git/worktrees/other\n");
+
+        assert_eq!(current_branch(&dir.0.join("other")).as_deref(), Some("other"));
+    }
+
+    #[test]
+    fn has_no_branch_without_a_readable_head() {
+        let dir = TemporaryDir::new();
+        fs::create_dir_all(dir.0.join(".git")).unwrap();
+
+        assert_eq!(current_branch(&dir.0), None);
+    }
 }

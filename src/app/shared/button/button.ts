@@ -7,7 +7,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
   host: { '[class]': 'classes()' },
 })
 export class Button {
-  readonly variant = input<'primary'>();
+  readonly variant = input<'primary' | 'icon'>();
 
   protected readonly classes = computed(() => {
     const variant = this.variant();

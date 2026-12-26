@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, booleanAttribute, inject, input, signal } from '@angular/core';
 
 import { DataStore } from '../../../../data/data-store';
 import { isGitRepository, pickFolder } from '../../../../data/projects/project-folders';
@@ -17,6 +17,8 @@ import { needsRepositoryQuestion } from './open-folder-button-question';
 export class OpenFolderButton {
   private readonly store = inject(DataStore);
   private opening = false;
+
+  readonly compact = input(false, { transform: booleanAttribute });
 
   protected readonly folderToConfirm = signal<string | null>(null);
   protected readonly errorMessage = signal<string | null>(null);

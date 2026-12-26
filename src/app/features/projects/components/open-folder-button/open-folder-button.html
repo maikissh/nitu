@@ -1,7 +1,13 @@
-<button ntButton variant="primary" type="button" (click)="open()">
-  <nt-icon name="folder-open" />
-  Abrir carpeta
-</button>
+@if (compact()) {
+  <button ntButton variant="icon" type="button" aria-label="Añadir carpeta" title="Añadir carpeta" (click)="open()">
+    <nt-icon name="folder-plus" />
+  </button>
+} @else {
+  <button ntButton variant="primary" type="button" (click)="open()">
+    <nt-icon name="folder-open" />
+    Abrir carpeta
+  </button>
+}
 
 @if (errorMessage(); as message) {
   <div class="c-notice" role="alert">

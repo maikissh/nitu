@@ -11,12 +11,13 @@
   --button-privateState-background-hover: var(--button-background-hover);
   --button-privateState-border-color: var(--button-border-color);
   --button-privateState-color: var(--button-color);
+  --button-privateState-padding: var(--nt-sys-space-2) var(--nt-sys-space-4);
 
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--nt-sys-space-2);
-  padding: var(--nt-sys-space-2) var(--nt-sys-space-4);
+  padding: var(--button-privateState-padding);
   border: var(--nt-sys-border-width-1) solid var(--button-privateState-border-color);
   border-radius: var(--nt-sys-radius-4);
   background: var(--button-privateState-background);
@@ -26,6 +27,17 @@
 
   &:hover {
     --button-privateState-background: var(--button-privateState-background-hover);
+  }
+
+  &--icon {
+    --button-privateState-background: transparent;
+    --button-privateState-border-color: transparent;
+    --button-privateState-padding: var(--nt-sys-space-1);
+
+    &[aria-pressed='true'] {
+      --button-privateState-background: var(--button-background-hover);
+      --button-privateState-border-color: var(--button-border-color);
+    }
   }
 
   &--primary {

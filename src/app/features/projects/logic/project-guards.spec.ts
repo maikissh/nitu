@@ -9,7 +9,7 @@ import { requireNoProject, requireProject } from './project-guards';
 @Component({ template: '' })
 class Blank {}
 
-const project: Project = { path: '/home/ana/web', expanded: false, folder: null, tabs: [], activeTab: null };
+const project: Project = { path: '/home/ana/web', tabs: [], activeTab: null };
 
 async function visit(url: string, projects: Project[]): Promise<string> {
   TestBed.configureTestingModule({

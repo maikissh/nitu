@@ -13,3 +13,11 @@ export function setPanelWidth(data: AppData, side: PanelSide, width: number): Ap
     ? { ...data, panelWidths: { ...data.panelWidths, [side]: width } }
     : null;
 }
+
+export function togglePanel(data: AppData, side: PanelSide): AppData {
+  const hidden = data.hiddenPanels ?? [];
+  return {
+    ...data,
+    hiddenPanels: hidden.includes(side) ? hidden.filter((item) => item !== side) : [...hidden, side],
+  };
+}

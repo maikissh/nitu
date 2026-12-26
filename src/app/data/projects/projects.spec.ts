@@ -3,14 +3,15 @@ import { createInitialData } from '../storage/initial-data';
 import {
   activateProject,
   addProject,
-  chooseProjectFolder,
   findProject,
+  moveProject,
   removeProject,
-  setProjectExpanded,
+  setProjectCollapsed,
+  setExpandedFolders,
 } from './projects';
 
 function project(path: string) {
-  return { path, expanded: false, folder: null, tabs: [], activeTab: null };
+  return { path, tabs: [], activeTab: null };
 }
 
 function appData(paths: string[], activeProject: string | null = paths[0] ?? null): AppData {
@@ -99,54 +100,57 @@ describe('activateProject', () => {
   });
 });
 
-describe('setProjectExpanded', () => {
-  it('expands and collapses only that project', () => {
-    const data = frozen(appData(['/code/a', '/code/b']));
 
-    const expanded = setProjectExpanded(data, '/code/b', true)!;
+describe('setProjectCollapsed', () => {
+  const data = addProject(createInitialData(), '/code/a')!;
 
-    expect(expanded.projects.map((item) => item.expanded)).toEqual([false, true]);
-    expect(expanded.activeProject).toBe('/code/a');
-    expect(setProjectExpanded(expanded, '/code/b', false)).toEqual(data);
-    expect(data).toEqual(appData(['/code/a', '/code/b']));
+  it('collapses and expands a project without changing the input', () => {
+    const collapsed = setProjectCollapsed(data, '/code/a', true)!;
+
+    expect(collapsed.projects[0].collapsed).toBe(true);
+    expect(setProjectCollapsed(collapsed, '/code/a', false)?.projects[0].collapsed).toBe(false);
+    expect(data.projects[0].collapsed).toBeUndefined();
   });
 
-  it('rejects a project that is not there', () => {
-    expect(setProjectExpanded(appData([]), '/code/a', true)).toBeNull();
+  it('rejects a project that is not open', () => {
+    expect(setProjectCollapsed(data, '/code/b', true)).toBeNull();
   });
 });
 
-describe('chooseProjectFolder', () => {
-  it('chooses a subfolder and activates its project', () => {
-    const data = frozen(appData(['/code/a', '/code/b']));
+describe('moveProject', () => {
+  const data = ['/code/a', '/code/b', '/code/c'].reduce(
+    (result, path) => addProject(result, path)!,
+    createInitialData(),
+  );
+  const paths = (value: typeof data) => value.projects.map((project) => project.path);
 
-    const chosen = chooseProjectFolder(data, '/code/b', '/code/b/src/')!;
+  it('moves a project keeping the active one and the input', () => {
+    const moved = moveProject(data, '/code/c', 0)!;
 
-    expect(chosen.projects[1].folder).toBe('/code/b/src');
-    expect(chosen.activeProject).toBe('/code/b');
-    expect(data).toEqual(appData(['/code/a', '/code/b']));
+    expect(paths(moved)).toEqual(['/code/c', '/code/a', '/code/b']);
+    expect(moved.activeProject).toBe('/code/c');
+    expect(paths(data)).toEqual(['/code/a', '/code/b', '/code/c']);
   });
 
-  it('chooses a Windows subfolder', () => {
-    const data = appData(['C:\\code\\a']);
+  it('rejects a project that is not open, a position out of range and the same position', () => {
+    expect(moveProject(data, '/code/x', 0)).toBeNull();
+    expect(moveProject(data, '/code/a', -1)).toBeNull();
+    expect(moveProject(data, '/code/a', 3)).toBeNull();
+    expect(moveProject(data, '/code/a', 0)).toBeNull();
+  });
+});
 
-    expect(chooseProjectFolder(data, 'c:/code/a', 'c:/code/a/src')?.projects[0].folder).toBe(
-      'C:\\code\\a\\src',
-    );
+describe('setExpandedFolders', () => {
+  const data = addProject(createInitialData(), '/a')!;
+
+  it('keeps the open folders of a project, only those inside it', () => {
+    const next = setExpandedFolders(data, '/a', ['/a/src', '/b', '/a']);
+
+    expect(next?.projects[0].expanded).toEqual(['/a/src']);
+    expect(data.projects[0].expanded).toBeUndefined();
   });
 
-  it('shows the whole project again', () => {
-    const chosen = chooseProjectFolder(appData(['/code/a']), '/code/a', '/code/a/src')!;
-
-    expect(chooseProjectFolder(chosen, '/code/a', null)?.projects[0].folder).toBeNull();
-    expect(chooseProjectFolder(chosen, '/code/a', '/code/a/')?.projects[0].folder).toBeNull();
-  });
-
-  it('rejects a project that is not there or a folder outside it', () => {
-    const data = appData(['/code/a']);
-
-    expect(chooseProjectFolder(data, '/code/b', null)).toBeNull();
-    expect(chooseProjectFolder(data, '/code/a', '/code/other')).toBeNull();
-    expect(chooseProjectFolder(data, '/code/a', '')).toBeNull();
+  it('changes nothing for a project that is not there', () => {
+    expect(setExpandedFolders(data, '/b', [])).toBeNull();
   });
 });

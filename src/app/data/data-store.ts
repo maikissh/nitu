@@ -2,17 +2,19 @@ import { Injectable, computed, signal } from '@angular/core';
 
 import { findDraft, hasProjectDrafts, putDraft, removeDraft } from './files/drafts';
 import { AppData, Draft, LoadProblem, PanelSide, PendingDraft, Theme } from './models';
-import { setPanelWidth } from './projects/panel-widths';
+import { setPanelWidth, togglePanel } from './projects/panel-widths';
 import {
   activateProject,
+  setExpandedFolders,
+  setProjectCollapsed,
+  moveProject,
   addProject,
-  chooseProjectFolder,
   findProject,
   removeProject,
-  setProjectExpanded,
 } from './projects/projects';
 import { activateTab, activateTabNumber, closeTab, hasTab, openTab } from './projects/tabs';
 import { setTheme } from './settings/theme';
+import { DEFAULT_ZOOM, ZoomChange, changeZoom, setWheelZoom } from './settings/zoom';
 import { runBeforeClosing } from './storage/app-closing';
 import {
   copyDataFileAside,
@@ -42,6 +44,9 @@ export class DataStore {
   private canSave = false;
   private readonly fileWrites = new Set<Promise<unknown>>();
 
+  readonly hiddenPanels = computed(() => this.dataState().hiddenPanels ?? []);
+  readonly zoom = computed(() => this.dataState().zoom ?? DEFAULT_ZOOM);
+  readonly wheelZoom = computed(() => this.dataState().wheelZoom ?? false);
   readonly theme = computed(() => this.dataState().theme);
   readonly panelWidths = computed(() => this.dataState().panelWidths);
   readonly projects = computed(() => this.dataState().projects);
@@ -77,6 +82,18 @@ export class DataStore {
     return this.commit((data) => setTheme(data, theme));
   }
 
+  changeZoom(change: ZoomChange): Promise<boolean> {
+    return this.commit((data) => changeZoom(data, change));
+  }
+
+  setWheelZoom(wheelZoom: boolean): Promise<boolean> {
+    return this.commit((data) => setWheelZoom(data, wheelZoom));
+  }
+
+  setExpandedFolders(project: string, folders: readonly string[]): Promise<boolean> {
+    return this.commit((data) => setExpandedFolders(data, project, folders));
+  }
+
   addProject(path: string): Promise<boolean> {
     return this.commit((data) => addProject(data, path));
   }
@@ -85,17 +102,22 @@ export class DataStore {
     return this.commit((data) => removeProject(data, path));
   }
 
+  togglePanel(side: PanelSide): Promise<boolean> {
+    return this.commit((data) => togglePanel(data, side));
+  }
+
+  moveProject(path: string, index: number): Promise<boolean> {
+    return this.commit((data) => moveProject(data, path, index));
+  }
+
+  setProjectCollapsed(path: string, collapsed: boolean): Promise<boolean> {
+    return this.commit((data) => setProjectCollapsed(data, path, collapsed));
+  }
+
   activateProject(path: string): Promise<boolean> {
     return this.commit((data) => activateProject(data, path));
   }
 
-  setProjectExpanded(path: string, expanded: boolean): Promise<boolean> {
-    return this.commit((data) => setProjectExpanded(data, path, expanded));
-  }
-
-  chooseProjectFolder(path: string, folder: string | null): Promise<boolean> {
-    return this.commit((data) => chooseProjectFolder(data, path, folder));
-  }
 
   openTab(project: string, path: string): Promise<boolean> {
     return this.commit((data) => openTab(data, project, path));

@@ -29,5 +29,6 @@ export const EDITOR_EXTENSIONS: Extension = [
   highlightActiveLine(),
   search(),
   keymap.of([...searchKeymap, ...historyKeymap, ...defaultKeymap, indentWithTab]),
+  EditorView.lineWrapping,
   EditorView.contentAttributes.of({ autocorrect: 'off', autocapitalize: 'off' }),
 ];

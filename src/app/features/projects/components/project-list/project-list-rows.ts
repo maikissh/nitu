@@ -1,59 +1,39 @@
-import { FolderEntry, Project } from '../../../../data/models';
+import { Project } from '../../../../data/models';
 import { fileName, isSamePath } from '../../../../data/values/paths/file-paths';
-import { compareNames } from '../../../../data/values/text/names';
-
-export type SubfolderListing =
-  | { kind: 'loaded'; folders: FolderEntry[] }
-  | { kind: 'failed'; reason: string };
-
-export interface FolderRow {
-  path: string;
-  name: string;
-  selected: boolean;
-}
 
 export interface ProjectRow {
   path: string;
   name: string;
+  branch: string | null;
   missing: boolean;
-  expanded: boolean;
   selected: boolean;
-  folders: FolderRow[];
-  empty: boolean;
-  failure: string | null;
-}
-
-export function buildSubfolders(entries: readonly FolderEntry[]): FolderEntry[] {
-  return entries
-    .filter((entry) => entry.isFolder && !entry.ignored)
-    .sort((first, second) => compareNames(first.name, second.name));
+  collapsed: boolean;
 }
 
 export function buildProjectRows(
   projects: readonly Project[],
   activePath: string | null,
-  listings: ReadonlyMap<string, SubfolderListing>,
+  branches: ReadonlyMap<string, string>,
   missingPaths: ReadonlySet<string>,
 ): ProjectRow[] {
   return projects.map((project) => {
-    const active = activePath !== null && isSamePath(project.path, activePath);
     const missing = missingPaths.has(project.path);
-    const expanded = project.expanded && !missing;
-    const listing = expanded ? listings.get(project.path) : undefined;
-    const folders = (listing?.kind === 'loaded' ? listing.folders : []).map((folder) => ({
-      path: folder.path,
-      name: folder.name,
-      selected: active && project.folder !== null && isSamePath(folder.path, project.folder),
-    }));
     return {
       path: project.path,
       name: fileName(project.path),
+      branch: missing ? null : (branches.get(project.path) ?? null),
       missing,
-      expanded,
-      selected: active && !folders.some((folder) => folder.selected),
-      folders,
-      empty: listing?.kind === 'loaded' && folders.length === 0,
-      failure: listing?.kind === 'failed' ? listing.reason : null,
+      selected: activePath !== null && isSamePath(project.path, activePath),
+      collapsed: project.collapsed === true,
     };
   });
+}
+
+export function filterProjectRows(rows: readonly ProjectRow[], query: string): ProjectRow[] {
+  const wanted = query.trim().toLocaleLowerCase();
+  return rows.filter((row) => row.name.toLocaleLowerCase().includes(wanted));
+}
+
+export function dropIndex(middles: readonly number[], pointer: number): number {
+  return middles.filter((middle) => middle < pointer).length;
 }

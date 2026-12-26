@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   inject,
   linkedSignal,
   output,
@@ -44,6 +45,8 @@ export class SettingsDialog {
   protected readonly themeOptions = THEME_OPTIONS;
   protected readonly section = signal<SettingsSection>('appearance');
   protected readonly theme = linkedSignal(() => this.store.theme());
+  protected readonly zoom = computed(() => Math.round(this.store.zoom() * 100));
+  protected readonly wheelZoom = linkedSignal(() => this.store.wheelZoom());
   protected readonly saveFailed = signal(false);
   protected readonly version = signal('');
 
@@ -52,6 +55,15 @@ export class SettingsDialog {
       (version) => this.version.set(version),
       () => this.version.set('No disponible'),
     );
+  }
+
+  protected async chooseWheelZoom(enabled: boolean): Promise<void> {
+    this.wheelZoom.set(enabled);
+    const saved = await this.store.setWheelZoom(enabled);
+    this.saveFailed.set(!saved);
+    if (!saved) {
+      this.wheelZoom.set(this.store.wheelZoom());
+    }
   }
 
   protected async chooseTheme(theme: Theme): Promise<void> {

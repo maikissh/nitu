@@ -1,0 +1,21 @@
+::-webkit-scrollbar {
+  inline-size: var(--nt-sys-size-2);
+  block-size: var(--nt-sys-size-2);
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  border: var(--nt-sys-border-width-2) solid transparent;
+  border-radius: var(--nt-sys-radius-full);
+  background: var(--nt-sys-color-border);
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--nt-sys-color-text-secondary);
+  background-clip: content-box;
+}

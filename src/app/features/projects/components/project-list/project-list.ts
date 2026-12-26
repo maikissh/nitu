@@ -7,46 +7,68 @@ import {
   computed,
   effect,
   inject,
+  output,
   signal,
   untracked,
 } from '@angular/core';
 
 import { DataStore } from '../../../../data/data-store';
-import { folderExists, listFolder } from '../../../../data/projects/project-folders';
+import { folderExists, gitBranch } from '../../../../data/projects/project-folders';
 import { fileName } from '../../../../data/values/paths/file-paths';
 import { Button } from '../../../../shared/button/button';
 import { Dialog } from '../../../../shared/dialog/dialog';
 import { Icon } from '../../../../shared/icon/icon';
-import { SubfolderListing, buildProjectRows, buildSubfolders } from './project-list-rows';
+import { OpenFolderButton } from '../open-folder-button/open-folder-button';
+import { buildProjectRows, dropIndex, filterProjectRows } from './project-list-rows';
+
+const DRAG_THRESHOLD = 5;
 
 @Component({
   selector: 'nt-project-list',
-  imports: [Button, Dialog, Icon],
+  imports: [Button, Dialog, Icon, OpenFolderButton],
   templateUrl: './project-list.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '(window:focus)': 'refresh()' },
+  host: { class: 'l-flex l-flex--column l-flex--gap-3', '(window:focus)': 'refresh()' },
 })
 export class ProjectList {
   private readonly store = inject(DataStore);
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly injector = inject(Injector);
-  private readonly listings = signal<ReadonlyMap<string, SubfolderListing>>(new Map());
+  private readonly branches = signal<ReadonlyMap<string, string>>(new Map());
   private readonly missingPaths = signal<ReadonlySet<string>>(new Set());
   private refreshCount = 0;
+  private press: { path: string; y: number } | null = null;
+  private dragged = false;
 
   private readonly watched = computed(() =>
-    JSON.stringify(this.store.projects().map((project) => [project.path, project.expanded])),
+    JSON.stringify(this.store.projects().map((project) => project.path)),
   );
 
-  protected readonly rows = computed(() =>
+  private readonly allRows = computed(() =>
     buildProjectRows(
       this.store.projects(),
       this.store.activeProject()?.path ?? null,
-      this.listings(),
+      this.branches(),
       this.missingPaths(),
     ),
   );
+  protected readonly query = signal('');
+  protected readonly rows = computed(() => filterProjectRows(this.allRows(), this.query()));
+  readonly hide = output();
+  readonly settings = output();
+
   protected readonly saveFailed = signal(false);
+  protected readonly drag = signal<{ path: string; index: number } | null>(null);
+  protected readonly dropMark = computed(() => {
+    const drag = this.drag();
+    if (!drag) {
+      return null;
+    }
+    const others = this.rows().filter((row) => row.path !== drag.path);
+    const next = others[drag.index];
+    return next ? { path: next.path, after: false } : { path: others.at(-1)?.path, after: true };
+  });
+  protected readonly worktreesOpen = signal(false);
   protected readonly projectToRemove = signal<string | null>(null);
   protected readonly projectToRemoveName = computed(() => {
     const path = this.projectToRemove();
@@ -63,27 +85,76 @@ export class ProjectList {
   protected async refresh(): Promise<void> {
     const refresh = ++this.refreshCount;
     const results = await Promise.all(
-      this.store.projects().map(async ({ path, expanded }) => {
+      this.store.projects().map(async ({ path }) => {
         const exists = await folderExists(path).catch(() => true);
-        const listing = exists && expanded ? await this.read(path) : null;
-        return { path, exists, listing };
+        const branch = exists ? await gitBranch(path).catch(() => null) : null;
+        return { path, exists, branch };
       }),
     );
     if (refresh !== this.refreshCount) {
       return;
     }
     this.missingPaths.set(new Set(results.filter((result) => !result.exists).map((r) => r.path)));
-    this.listings.set(
-      new Map(results.flatMap(({ path, listing }) => (listing ? [[path, listing]] : []))),
+    this.branches.set(
+      new Map(results.flatMap(({ path, branch }) => (branch ? [[path, branch]] : []))),
     );
   }
 
-  protected async toggle(path: string, expanded: boolean): Promise<void> {
-    this.report(await this.store.setProjectExpanded(path, expanded));
+  protected startPress(event: PointerEvent, path: string): void {
+    this.dragged = false;
+    if (event.button !== 0 || this.query()) {
+      return;
+    }
+    this.press = { path, y: event.clientY };
+    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
   }
 
-  protected async choose(path: string, folder: string | null): Promise<void> {
-    this.report(await this.store.chooseProjectFolder(path, folder));
+  protected movePress(event: PointerEvent): void {
+    const press = this.press;
+    if (!press || (!this.drag() && Math.abs(event.clientY - press.y) < DRAG_THRESHOLD)) {
+      return;
+    }
+    const middles = [...this.element.querySelectorAll<HTMLElement>('.project-list__item')]
+      .filter((item) => item.dataset['path'] !== press.path)
+      .map((item) => item.getBoundingClientRect())
+      .map((box) => box.top + box.height / 2);
+    this.dragged = true;
+    this.drag.set({ path: press.path, index: dropIndex(middles, event.clientY) });
+  }
+
+  protected async endPress(): Promise<void> {
+    const drag = this.drag();
+    this.cancelPress();
+    if (drag) {
+      await this.move(drag.path, drag.index);
+    }
+  }
+
+  protected cancelPress(): void {
+    this.press = null;
+    this.drag.set(null);
+  }
+
+  protected moveWithKey(event: Event, path: string, step: number): void {
+    event.preventDefault();
+    const index = this.store.projects().findIndex((project) => project.path === path) + step;
+    if (!this.query() && index >= 0 && index < this.store.projects().length) {
+      void this.move(path, index).then(() =>
+        afterNextRender(() => this.focusProject(index), { injector: this.injector }),
+      );
+    }
+  }
+
+  protected async toggle(path: string, collapsed: boolean): Promise<void> {
+    if (this.dragged) {
+      this.dragged = false;
+      return;
+    }
+    this.report(await this.store.setProjectCollapsed(path, collapsed));
+  }
+
+  protected async choose(path: string): Promise<void> {
+    this.report(await this.store.activateProject(path));
   }
 
   protected requestRemove(path: string): Promise<void> | void {
@@ -115,11 +186,9 @@ export class ProjectList {
     }
   }
 
-  private async read(path: string): Promise<SubfolderListing> {
-    try {
-      return { kind: 'loaded', folders: buildSubfolders(await listFolder(path)) };
-    } catch (error) {
-      return { kind: 'failed', reason: String(error) };
+  private async move(path: string, index: number): Promise<void> {
+    if (this.store.projects()[index]?.path !== path) {
+      this.report(await this.store.moveProject(path, index));
     }
   }
 
@@ -128,7 +197,7 @@ export class ProjectList {
   }
 
   private focusProject(index: number): void {
-    const names = this.element.querySelectorAll<HTMLElement>('.project-list__name');
+    const names = this.element.querySelectorAll<HTMLElement>('.project-list__title');
     names[Math.min(index, names.length - 1)]?.focus();
   }
 }

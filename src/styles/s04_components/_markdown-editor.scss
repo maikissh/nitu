@@ -1,0 +1,35 @@
+.markdown-editor {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-block-size: 0;
+
+  &__toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--nt-sys-space-1);
+    padding-block: var(--nt-sys-space-1);
+    border-block-end: var(--nt-sys-border-width-1) solid var(--nt-sys-color-border);
+    color: var(--nt-sys-color-text-secondary);
+    font-size: var(--nt-sys-font-size-2);
+
+    > button {
+      min-inline-size: var(--nt-sys-size-7);
+      min-block-size: var(--nt-sys-size-7);
+    }
+  }
+
+  &__separator {
+    block-size: var(--nt-sys-size-4);
+    margin-inline: var(--nt-sys-space-2);
+    border-inline-start: var(--nt-sys-border-width-1) solid var(--nt-sys-color-border);
+  }
+
+  &__page {
+    flex: 1;
+    min-block-size: 0;
+    overflow: auto;
+    padding: var(--nt-sys-space-4) var(--nt-sys-space-6);
+  }
+}

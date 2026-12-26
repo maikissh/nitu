@@ -1,13 +1,41 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, booleanAttribute, input } from '@angular/core';
 
-export type IconName = 'chevron-down' | 'chevron-right' | 'file' | 'folder-open' | 'triangle-alert' | 'x';
+export type IconName =
+  | 'check'
+  | 'chevron-down'
+  | 'chevron-right'
+  | 'code'
+  | 'eye'
+  | 'list'
+  | 'list-checks'
+  | 'list-ordered'
+  | 'quote'
+  | 'copy'
+  | 'duplicate'
+  | 'external-link'
+  | 'pencil'
+  | 'trash'
+  | 'file'
+  | 'file-plus'
+  | 'folder-open'
+  | 'folder-plus'
+  | 'house'
+  | 'panel-left'
+  | 'panel-right'
+  | 'plus'
+  | 'refresh'
+  | 'search'
+  | 'settings'
+  | 'triangle-alert'
+  | 'x';
 
 @Component({
   selector: 'nt-icon',
   templateUrl: './icon.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'icon', 'aria-hidden': 'true' },
+  host: { class: 'icon', '[class.icon--small]': 'small()', 'aria-hidden': 'true' },
 })
 export class Icon {
   readonly name = input.required<IconName>();
+  readonly small = input(false, { transform: booleanAttribute });
 }

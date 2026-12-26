@@ -2,8 +2,8 @@ import { Project } from '../../../../data/models';
 import { needsRepositoryQuestion } from './open-folder-button-question';
 
 describe('needsRepositoryQuestion', () => {
-  const project: Project = { path: '/home/ana/web', expanded: false, folder: null, tabs: [], activeTab: null };
-  const windowsProject: Project = { path: 'C:\\code\\web', expanded: false, folder: null, tabs: [], activeTab: null };
+  const project: Project = { path: '/home/ana/web', tabs: [], activeTab: null };
+  const windowsProject: Project = { path: 'C:\\code\\web', tabs: [], activeTab: null };
   const repository = async () => true;
   const plainFolder = async () => false;
 

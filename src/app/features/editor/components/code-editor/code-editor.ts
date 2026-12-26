@@ -16,7 +16,6 @@ import { DataStore } from '../../../../data/data-store';
 import { isSamePath } from '../../../../data/values/paths/file-paths';
 import { Icon } from '../../../../shared/icon/icon';
 import { EditorDocument, EditorDocuments } from '../../logic/editor-documents';
-import { EDITOR_PANEL_ID, editorTabId } from '../../logic/editor-panel-ids';
 import { EditorReveal, RevealTarget, revealOffset } from '../../logic/editor-reveal';
 import { formatEditorProblem } from './code-editor-problem';
 
@@ -25,12 +24,7 @@ import { formatEditorProblem } from './code-editor-problem';
   imports: [Icon],
   templateUrl: './code-editor.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: {
-    class: 'l-flex l-flex--column l-flex--fill',
-    role: 'tabpanel',
-    '[id]': 'panelId',
-    '[attr.aria-labelledby]': 'labelledBy()',
-  },
+  host: { class: 'l-flex l-flex--column l-flex--fill' },
 })
 export class CodeEditor {
   private readonly store = inject(DataStore);
@@ -42,11 +36,6 @@ export class CodeEditor {
   private shown: EditorDocument | null = null;
   private lostFocus = false;
 
-  protected readonly panelId = EDITOR_PANEL_ID;
-  protected readonly labelledBy = computed(() => {
-    const project = this.store.activeProject();
-    return project?.activeTab ? editorTabId(project.tabs.indexOf(project.activeTab)) : null;
-  });
   protected readonly problem = computed(() => {
     const document = this.current();
     return document && formatEditorProblem(document.status());

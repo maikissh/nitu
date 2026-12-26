@@ -1,0 +1,17 @@
+import { invoke } from '@tauri-apps/api/core';
+
+export function renameEntry(path: string, name: string): Promise<string> {
+  return invoke<string>('rename_entry', { path, name });
+}
+
+export function duplicateEntry(path: string): Promise<string> {
+  return invoke<string>('duplicate_entry', { path });
+}
+
+export function trashEntry(path: string): Promise<void> {
+  return invoke<void>('trash_entry', { path });
+}
+
+export function openContainingFolder(path: string): Promise<void> {
+  return invoke<void>('open_containing_folder', { path });
+}

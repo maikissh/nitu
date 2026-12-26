@@ -1,7 +1,7 @@
 @use '../s01_utilities' as u;
 
 .settings-dialog {
-  --settings-dialog-sections-inline-size: var(--nt-sys-size-40);
+  --settings-dialog-sections-inline-size: var(--nt-sys-size-52);
   --settings-dialog-background-hover: var(--nt-sys-color-surface-raised);
   --settings-dialog-background-selected: var(--nt-sys-color-surface-raised);
   --settings-dialog-marker-color-selected: var(--nt-sys-color-accent);

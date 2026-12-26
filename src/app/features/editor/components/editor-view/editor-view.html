@@ -1,0 +1,63 @@
+@if (current(); as file) {
+  <div class="editor-view__header">
+    <span class="editor-view__path">
+      <span class="editor-view__path-text g--truncate" [title]="file.path">{{ file.path }}</span>
+      <button
+        ntButton
+        variant="icon"
+        type="button"
+        aria-label="Copiar la ruta"
+        [title]="copied() === file.path ? 'Copiada' : 'Copiar la ruta'"
+        (click)="copyPath(file.path)"
+      >
+        <nt-icon [name]="copied() === file.path ? 'check' : 'copy'" small />
+      </button>
+      @if (copied() === file.path) {
+        <span class="g--sr-only" role="status">Ruta copiada</span>
+      }
+    </span>
+    @if (rendered() && kind() === 'html' && unsaved()) {
+      <span class="g--color-text-secondary">Se ve lo último guardado</span>
+    }
+    <button ntButton variant="icon" type="button" aria-label="Volver a leer del disco" title="Actualizar" (click)="reload()">
+      <nt-icon name="refresh" />
+    </button>
+    @if (kind(); as kind) {
+      <div class="editor-view__modes" role="group" aria-label="Vista">
+        <button
+          ntButton
+          variant="icon"
+          type="button"
+          aria-label="Ver el código"
+          title="Código"
+          [attr.aria-pressed]="!rendered()"
+          (click)="show(false)"
+        >
+          <nt-icon name="code" />
+        </button>
+        <button
+          ntButton
+          variant="icon"
+          type="button"
+          [attr.aria-label]="kind === 'markdown' ? 'Editar con formato' : 'Vista previa'"
+          [title]="kind === 'markdown' ? 'Con formato' : 'Vista previa'"
+          [attr.aria-pressed]="rendered()"
+          (click)="show(true)"
+        >
+          <nt-icon [name]="kind === 'markdown' ? 'pencil' : 'eye'" />
+        </button>
+      </div>
+    }
+  </div>
+}
+@if (!rendered()) {
+  <nt-code-editor />
+} @else if (renderedDocument(); as document) {
+  @if (kind() === 'markdown') {
+    @defer (on immediate) {
+      <nt-markdown-editor [document]="document" />
+    }
+  } @else {
+    <nt-html-preview [document]="document" [reloads]="reloads()" />
+  }
+}

@@ -34,6 +34,7 @@ export interface EditorDocument {
   readonly project: string;
   readonly path: string;
   readonly status: WritableSignal<DocumentStatus>;
+  readonly revision: WritableSignal<number>;
   state: EditorState | null;
   scroll: StateEffect<unknown> | null;
   format: TextFormat;
@@ -47,6 +48,9 @@ export interface EditorDocument {
 export class EditorDocuments {
   private readonly store = inject(DataStore);
   private readonly documents = new Map<string, EditorDocument>();
+  private readonly writeCount = signal(0);
+
+  readonly writes = this.writeCount.asReadonly();
   private queue: Promise<unknown> = Promise.resolve();
 
   constructor() {
@@ -75,6 +79,7 @@ export class EditorDocuments {
       project,
       path,
       status: signal<DocumentStatus>('loading'),
+      revision: signal(0),
       state: null,
       scroll: null,
       format: { bom: false, lineBreak: '\n' },
@@ -86,6 +91,21 @@ export class EditorDocuments {
     this.documents.set(key, document);
     document.loading = this.load(document);
     return document;
+  }
+
+  edit(document: EditorDocument, content: string): void {
+    const { state, view } = document;
+    const current = state?.doc.toString();
+    if (!state || current === undefined || current === content) {
+      return;
+    }
+    const transaction = state.update({ changes: findTextChange(current, content) });
+    if (view) {
+      view.dispatch(transaction);
+      return;
+    }
+    document.state = transaction.state;
+    this.keepUnsaved(document, transaction.state.doc);
   }
 
   save(project: string, path: string): Promise<DiskOutcome> {
@@ -175,6 +195,7 @@ export class EditorDocuments {
     }
     document.fingerprint = result.fingerprint;
     document.saved = doc;
+    this.writeCount.update((count) => count + 1);
     if (hasTab(this.store.projects(), project, path)) {
       this.keepUnsaved(document, document.state.doc);
     }
@@ -237,6 +258,7 @@ export class EditorDocuments {
         view.dispatch({ effects: scroll });
       }
     }
+    document.revision.update((revision) => revision + 1);
     document.status.set('ready');
   }
 

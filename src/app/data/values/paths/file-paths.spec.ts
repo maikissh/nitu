@@ -1,7 +1,9 @@
 import {
+  stemLength,
   fileName,
   isAbsolutePath,
   isPathInside,
+  parentFolder,
   isSamePath,
   joinPath,
   normalizePath,
@@ -85,5 +87,20 @@ describe('fileName', () => {
   it('keeps the whole root', () => {
     expect(fileName('/')).toBe('/');
     expect(fileName('C:\\')).toBe('C:\\');
+  });
+});
+
+describe('parentFolder', () => {
+  it('drops the last name of Linux and Windows paths', () => {
+    expect(parentFolder('/code/src/a.ts')).toBe('/code/src');
+    expect(parentFolder('C:\\code\\a.ts')).toBe('C:\\code');
+  });
+});
+
+describe('stemLength', () => {
+  it('counts the name up to its extension', () => {
+    expect(stemLength('tsconfig.spec.json')).toBe('tsconfig.spec'.length);
+    expect(stemLength('LICENSE')).toBe(7);
+    expect(stemLength('.env')).toBe(4);
   });
 });

@@ -3,48 +3,62 @@
 .project-list {
   --project-list-background-hover: var(--nt-sys-color-surface-raised);
   --project-list-background-selected: var(--nt-sys-color-surface-raised);
-  --project-list-marker-color-selected: var(--nt-sys-color-accent);
   --project-list-color: var(--nt-sys-color-text);
   --project-list-color-secondary: var(--nt-sys-color-text-secondary);
   --project-list-remove-opacity: var(--nt-sys-opacity-0);
   --project-list-remove-opacity-shown: var(--nt-sys-opacity-10);
-  --project-list-indent: var(--nt-sys-space-10);
+  --project-list-drop-color: var(--nt-sys-color-accent);
+  --project-list-dragged-opacity: var(--nt-sys-opacity-5);
 
   display: flex;
   flex-direction: column;
   gap: var(--nt-sys-space-1);
 
-  &__row,
-  &__folder {
-    --project-list-privateState-background: transparent;
-    --project-list-privateState-marker-color: transparent;
+  &__item {
+    --project-list-privateState-before-color: transparent;
+    --project-list-privateState-after-color: transparent;
+    --project-list-privateState-opacity: var(--nt-sys-opacity-10);
 
-    @include u.marked-row(var(--project-list-privateState-marker-color), var(--project-list-privateState-background));
+    border-block-start: var(--nt-sys-border-width-2) solid var(--project-list-privateState-before-color);
+    border-block-end: var(--nt-sys-border-width-2) solid var(--project-list-privateState-after-color);
+    padding-block: var(--nt-sys-space-1);
+    opacity: var(--project-list-privateState-opacity);
 
-    &:hover {
-      --project-list-privateState-background: var(--project-list-background-hover);
+    &--dragged {
+      --project-list-privateState-opacity: var(--project-list-dragged-opacity);
     }
-  }
 
-  &__row--selected,
-  &__folder--selected {
-    --project-list-privateState-background: var(--project-list-background-selected);
-    --project-list-privateState-marker-color: var(--project-list-marker-color-selected);
+    &--drop-before {
+      --project-list-privateState-before-color: var(--project-list-drop-color);
+    }
 
-    font-weight: var(--nt-sys-font-weight-semibold);
-
-    &:hover {
-      --project-list-privateState-background: var(--project-list-background-selected);
+    &--drop-after {
+      --project-list-privateState-after-color: var(--project-list-drop-color);
     }
   }
 
   &__row {
-    --project-list-privateState-color: var(--project-list-color);
+    --project-list-privateState-background: transparent;
+    --project-list-privateState-title-background: transparent;
+    --project-list-privateState-color: var(--project-list-color-secondary);
     --project-list-privateState-remove-opacity: var(--project-list-remove-opacity);
 
-    display: flex;
-    align-items: center;
-    color: var(--project-list-privateState-color);
+    position: relative;
+
+    &:hover {
+      --project-list-privateState-background: var(--project-list-background-hover);
+      --project-list-privateState-color: var(--project-list-color);
+    }
+
+    &--selected,
+    &--selected:hover {
+      --project-list-privateState-background: var(--project-list-background-selected);
+      --project-list-privateState-color: var(--project-list-color);
+    }
+
+    &--selected.project-list__row--collapsed {
+      --project-list-privateState-title-background: var(--project-list-background-selected);
+    }
 
     &--missing,
     &--missing:hover {
@@ -59,46 +73,55 @@
     }
   }
 
-  &__toggle,
-  &__remove {
-    @include u.icon-button(var(--nt-sys-size-7));
-  }
-
-  &__toggle:disabled {
-    visibility: hidden;
-  }
-
-  &__remove {
-    opacity: var(--project-list-privateState-remove-opacity);
-  }
-
-  &__name {
+  &__title {
     display: flex;
-    flex: 1;
-    flex-direction: column;
+    align-items: center;
+    gap: var(--nt-sys-space-2);
+    inline-size: 100%;
     min-inline-size: 0;
     padding-block: var(--nt-sys-space-1);
-    border-radius: var(--nt-sys-radius-3);
+    padding-inline: var(--nt-sys-space-1) var(--nt-sys-space-8);
+    border-radius: var(--nt-sys-radius-4);
+    background: var(--project-list-privateState-title-background);
+    font-weight: var(--nt-sys-font-weight-semibold);
     text-align: start;
+    touch-action: none;
+    user-select: none;
   }
 
-  &__status {
-    font-size: var(--nt-sys-font-size-2);
-    font-weight: var(--nt-sys-font-weight-regular);
-  }
-
-  &__folder {
+  &__avatar {
     display: flex;
+    padding: var(--nt-sys-space-1);
+    border: var(--nt-sys-border-width-1) solid var(--nt-sys-color-border);
+    border-radius: var(--nt-sys-radius-3);
+  }
+
+  &__card {
+    display: flex;
+    align-items: center;
+    gap: var(--nt-sys-space-2);
     inline-size: 100%;
-    padding-block: var(--nt-sys-space-1);
-    padding-inline: var(--project-list-indent) var(--nt-sys-space-2);
+    min-inline-size: 0;
+    margin-block-start: var(--nt-sys-space-1);
+    padding: var(--nt-sys-space-2) var(--nt-sys-space-3);
+    border-radius: var(--nt-sys-radius-4);
+    background: var(--project-list-privateState-background);
+    color: var(--project-list-privateState-color);
     text-align: start;
   }
 
-  &__message {
-    padding-block: var(--nt-sys-space-1);
-    padding-inline: var(--project-list-indent) var(--nt-sys-space-2);
-    font-size: var(--nt-sys-font-size-2);
-    overflow-wrap: anywhere;
+  &__mark {
+    display: flex;
+    flex: none;
+    color: var(--project-list-color-secondary);
+  }
+
+  &__remove {
+    @include u.icon-button(var(--nt-sys-size-7));
+
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+    opacity: var(--project-list-privateState-remove-opacity);
   }
 }

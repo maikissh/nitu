@@ -5,36 +5,119 @@
   </div>
 }
 
+<div class="l-flex l-flex--align-items-center l-flex--gap-2">
+  <div class="l-flex l-flex--column l-flex--fill">
+    <label class="c-search-field">
+      <span class="c-search-field__icon"><nt-icon name="search" /></span>
+      <input
+        class="c-search-field__input"
+        type="search"
+        placeholder="Buscar"
+        aria-label="Buscar proyecto"
+        autocomplete="off"
+        spellcheck="false"
+        [value]="query()"
+        (input)="query.set($any($event.target).value)"
+      />
+    </label>
+  </div>
+  <button
+    ntButton
+    variant="icon"
+    type="button"
+    aria-label="Ocultar proyectos"
+    title="Ocultar proyectos"
+    (click)="hide.emit()"
+  >
+    <nt-icon name="panel-left" />
+  </button>
+</div>
+
+<div class="l-flex l-flex--align-items-center l-flex--justify-content-space-between">
+  <h2 class="c-panel__title" id="projects-panel-title">Proyectos</h2>
+  <div class="l-flex l-flex--align-items-center">
+    <button
+      ntButton
+      variant="icon"
+      type="button"
+      aria-label="Ajustes"
+      title="Ajustes"
+      aria-haspopup="dialog"
+      (click)="settings.emit()"
+    >
+      <nt-icon name="settings" />
+    </button>
+    <nt-open-folder-button compact />
+    <button
+      ntButton
+      variant="icon"
+      type="button"
+      aria-label="Nuevo worktree"
+      aria-haspopup="dialog"
+      title="Nuevo worktree"
+      (click)="worktreesOpen.set(true)"
+    >
+      <nt-icon name="plus" />
+    </button>
+  </div>
+</div>
+
 <ul class="project-list">
   @for (project of rows(); track project.path) {
-    <li>
+    <li
+      class="project-list__item"
+      [attr.data-path]="project.path"
+      [class.project-list__item--dragged]="drag()?.path === project.path"
+      [class.project-list__item--drop-before]="dropMark()?.path === project.path && !dropMark()?.after"
+      [class.project-list__item--drop-after]="dropMark()?.path === project.path && dropMark()?.after"
+    >
       <div
         class="project-list__row"
         [class.project-list__row--selected]="project.selected"
+        [class.project-list__row--collapsed]="project.collapsed"
         [class.project-list__row--missing]="project.missing"
       >
         <button
-          class="project-list__toggle"
-          type="button"
-          [disabled]="project.missing"
-          [attr.aria-label]="'Subcarpetas de ' + project.name"
-          [attr.aria-expanded]="project.expanded"
-          (click)="toggle(project.path, !project.expanded)"
-        >
-          <nt-icon [name]="project.expanded ? 'chevron-down' : 'chevron-right'" />
-        </button>
-        <button
-          class="project-list__name"
+          class="project-list__title"
           type="button"
           [title]="project.path"
-          [attr.aria-current]="project.selected ? 'true' : null"
-          (click)="choose(project.path, null)"
+          [attr.aria-expanded]="!project.collapsed"
+          [attr.aria-current]="project.selected && project.collapsed ? 'true' : null"
+          aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
+          (click)="toggle(project.path, !project.collapsed)"
+          (pointerdown)="startPress($event, project.path)"
+          (pointermove)="movePress($event)"
+          (pointerup)="endPress()"
+          (pointercancel)="cancelPress()"
+          (keydown.alt.arrowup)="moveWithKey($event, project.path, -1)"
+          (keydown.alt.arrowdown)="moveWithKey($event, project.path, 1)"
         >
+          <span class="project-list__avatar"><nt-icon name="code" /></span>
           <span class="g--truncate">{{ project.name }}</span>
-          @if (project.missing) {
-            <span class="project-list__status">No se encuentra</span>
-          }
         </button>
+        @if (!project.collapsed) {
+          <button
+            class="project-list__card"
+            type="button"
+            [attr.aria-current]="project.selected ? 'true' : null"
+            (click)="choose(project.path)"
+          >
+            <span class="g--sr-only">{{ project.name }}, </span>
+            @if (project.missing) {
+              <span class="g--truncate">No se encuentra</span>
+            } @else {
+              <span class="g--truncate">
+                @if (project.branch) {
+                  <span class="g--sr-only">rama </span>
+                }
+                {{ project.branch ?? project.name }}
+              </span>
+              @if (project.branch) {
+                <span class="project-list__mark"><nt-icon name="house" small /></span>
+              }
+            }
+          </button>
+        }
         <button
           class="project-list__remove"
           type="button"
@@ -45,34 +128,19 @@
           <nt-icon name="x" />
         </button>
       </div>
-
-      @if (project.folders.length) {
-        <ul [attr.aria-label]="'Subcarpetas de ' + project.name">
-          @for (folder of project.folders; track folder.path) {
-            <li>
-              <button
-                class="project-list__folder"
-                type="button"
-                [class.project-list__folder--selected]="folder.selected"
-                [title]="folder.path"
-                [attr.aria-current]="folder.selected ? 'true' : null"
-                (click)="choose(project.path, folder.path)"
-              >
-                <span class="g--truncate">{{ folder.name }}</span>
-              </button>
-            </li>
-          }
-        </ul>
-      }
-      @if (project.empty) {
-        <p class="project-list__message g--color-text-secondary">Sin subcarpetas</p>
-      }
-      @if (project.failure) {
-        <p class="project-list__message g--color-text-secondary" role="alert">{{ project.failure }}</p>
-      }
     </li>
   }
 </ul>
+@if (!rows().length) {
+  <p class="g--color-text-secondary" role="status">Ningún proyecto coincide.</p>
+}
+
+@if (worktreesOpen()) {
+  <dialog ntDialog heading="Worktrees" (closed)="worktreesOpen.set(false)">
+    <p>Todavía no está disponible.</p>
+    <button ntButton ntDialogActions type="button" (click)="worktreesOpen.set(false)">Cerrar</button>
+  </dialog>
+}
 
 @if (projectToRemoveName(); as name) {
   <dialog ntDialog heading="Quitar proyecto" (closed)="closeRemove()">

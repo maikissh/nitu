@@ -1,7 +1,28 @@
+@keyframes dialog-enter {
+  from {
+    opacity: var(--nt-sys-opacity-0);
+    transform: translateY(var(--nt-sys-space-3)) scale(var(--nt-sys-scale-6));
+  }
+}
+
+@keyframes dialog-backdrop-enter {
+  from {
+    opacity: var(--nt-sys-opacity-0);
+  }
+}
+
+@keyframes dialog-leave {
+  to {
+    opacity: var(--nt-sys-opacity-0);
+    transform: translateY(var(--nt-sys-space-3)) scale(var(--nt-sys-scale-6));
+  }
+}
+
 .dialog {
   --dialog-inline-size: var(--nt-sys-size-120);
   --dialog-inline-size-large: var(--nt-sys-size-160);
   --dialog-block-size-large: var(--nt-sys-size-120);
+  --dialog-margin-full: var(--nt-sys-space-12);
 
   --dialog-privateState-inline-size: var(--dialog-inline-size);
   --dialog-privateState-content-overflow: auto;
@@ -21,6 +42,11 @@
     display: flex;
     flex-direction: column;
     gap: var(--nt-sys-space-4);
+    animation: dialog-enter var(--nt-sys-duration-2) var(--nt-sys-easing-standard);
+  }
+
+  &[open]::backdrop {
+    animation: dialog-backdrop-enter var(--nt-sys-duration-2) var(--nt-sys-easing-standard);
   }
 
   &::backdrop {
@@ -57,10 +83,33 @@
     block-size: var(--dialog-block-size-large);
   }
 
-  &--large &__content {
+  &--full {
+    --dialog-privateState-inline-size: calc(100% - 2 * var(--dialog-margin-full));
+    --dialog-privateState-content-overflow: hidden;
+
+    block-size: calc(100% - 2 * var(--dialog-margin-full));
+  }
+
+  &--large &__content,
+  &--full &__content {
     display: flex;
     flex: 1;
     flex-direction: column;
     gap: var(--nt-sys-space-3);
+  }
+
+  &--leaving[open] {
+    position: fixed;
+    inset: 0;
+    z-index: var(--nt-sys-layer-10);
+    box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--nt-sys-color-scrim) var(--nt-sys-tint-12), transparent);
+    pointer-events: none;
+    animation: dialog-leave var(--nt-sys-duration-2) var(--nt-sys-easing-standard) forwards;
+  }
+
+  &--full[open],
+  &--full[open]::backdrop {
+    animation-duration: var(--nt-sys-duration-4);
+    animation-timing-function: var(--nt-sys-easing-gentle);
   }
 }

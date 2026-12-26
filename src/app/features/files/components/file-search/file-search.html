@@ -1,0 +1,43 @@
+<label class="c-search-field">
+  <span class="c-search-field__icon"><nt-icon name="search" /></span>
+  <input
+    #field
+    class="c-search-field__input"
+    type="search"
+    placeholder="Buscar archivo"
+    aria-label="Buscar archivo en el proyecto"
+    autocomplete="off"
+    spellcheck="false"
+    [value]="query()"
+    (input)="write(field.value)"
+    (keydown.arrowdown)="move($event, 1)"
+    (keydown.arrowup)="move($event, -1)"
+    (keydown.enter)="open(results()[selected()]?.path)"
+    (keydown.escape)="closed.emit()"
+  />
+</label>
+@if (failure(); as message) {
+  <p class="g--color-text-secondary" role="alert">{{ message }}</p>
+}
+<ul class="file-search__results">
+  @for (file of results(); track file.path; let index = $index) {
+    <li>
+      <button
+        class="file-search__row"
+        type="button"
+        [class.file-search__row--selected]="index === selected()"
+        [attr.aria-current]="index === selected() ? 'true' : null"
+        [title]="file.path"
+        (click)="open(file.path)"
+      >
+        <span class="g--truncate">{{ file.name }}</span>
+        @if (file.folder) {
+          <span class="file-search__folder g--truncate">{{ file.folder }}</span>
+        }
+      </button>
+    </li>
+  }
+</ul>
+@if (query().trim() && !results().length) {
+  <p class="g--color-text-secondary" role="status">Sin resultados.</p>
+}

@@ -15,6 +15,10 @@ export function isGitRepository(path: string): Promise<boolean> {
   return invoke<boolean>('is_git_repository', { path });
 }
 
+export function gitBranch(path: string): Promise<string | null> {
+  return invoke<string | null>('git_branch', { path });
+}
+
 export function pickFolder(): Promise<string | null> {
   return open({ directory: true, title: 'Abrir carpeta' });
 }

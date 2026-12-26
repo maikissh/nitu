@@ -164,16 +164,14 @@ describe('DataStore', () => {
     await store.addProject('/code/a');
     await store.addProject('/code/b');
     await store.activateProject('/code/a');
-    await store.setProjectExpanded('/code/b', true);
-    await store.chooseProjectFolder('/code/b', '/code/b/src');
     await store.setPanelWidth('files', 30);
 
     const reloaded = await reload();
     expect(reloaded.projects()).toEqual([
-      { path: '/code/a', expanded: false, folder: null, tabs: [], activeTab: null },
-      { path: '/code/b', expanded: true, folder: '/code/b/src', tabs: [], activeTab: null },
+      { path: '/code/a', tabs: [], activeTab: null },
+      { path: '/code/b', tabs: [], activeTab: null },
     ]);
-    expect(reloaded.activeProject()?.path).toBe('/code/b');
+    expect(reloaded.activeProject()?.path).toBe('/code/a');
     expect(reloaded.panelWidths()).toEqual({ projects: 22, files: 30 });
   });
 
@@ -331,7 +329,7 @@ describe('DataStore', () => {
     });
 
     describe('that belong to no tab', () => {
-      const tab = { path: '/code', expanded: false, folder: null, tabs: ['/code/a'] };
+      const tab = { path: '/code', tabs: ['/code/a'] };
       const draft = (path: string, project = '/code'): Draft => ({
         project,
         path,

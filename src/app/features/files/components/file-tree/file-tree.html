@@ -7,37 +7,79 @@
   [attr.aria-activedescendant]="rows().length ? 'file-tree-row-' + cursorIndex() : null"
   (keydown)="onKeydown($event)"
   (scroll)="onScroll()"
+  (contextmenu)="openMenu($event)"
 >
   <div class="file-tree__content" role="presentation" [style.--file-tree-count]="rows().length">
     @for (item of shown(); track item.row.id) {
-      <div
-        class="file-tree__row"
-        role="treeitem"
-        [id]="'file-tree-row-' + item.index"
-        [class.file-tree__row--cursor]="item.index === cursorIndex()"
-        [class.file-tree__row--selected]="item.row.id === chosen()"
-        [class.file-tree__row--ignored]="item.row.ignored"
-        [class.file-tree__row--message]="item.row.kind === 'message'"
-        [style.--file-tree-index]="item.index"
-        [style.--file-tree-level]="item.row.level"
-        [title]="item.row.name"
-        [attr.aria-level]="item.row.level"
-        [attr.aria-posinset]="item.row.position"
-        [attr.aria-setsize]="item.row.siblings"
-        [attr.aria-expanded]="item.row.kind === 'folder' ? item.row.expanded : null"
-        [attr.aria-selected]="item.row.kind === 'file' ? item.row.id === chosen() : null"
-        (click)="onClick(item.row)"
-      >
-        <span class="file-tree__marker">
-          @if (item.row.kind === 'folder') {
-            <nt-icon [name]="item.row.expanded ? 'chevron-down' : 'chevron-right'" />
+      @if (item.row.kind === 'draft' || item.row.id === renaming()?.path) {
+        @let folder = draft()?.isFolder ?? renaming()?.isFolder;
+        <div
+          class="file-tree__row"
+          role="none"
+          [style.--file-tree-index]="item.index"
+          [style.--file-tree-level]="item.row.level"
+        >
+          <span class="file-tree__marker">
+            <nt-icon [name]="folder ? 'folder-open' : 'file'" />
+          </span>
+          <input
+            #draftField
+            class="file-tree__field"
+            type="text"
+            autocomplete="off"
+            spellcheck="false"
+            [value]="renaming()?.name ?? ''"
+            [attr.aria-label]="renaming() ? 'Nuevo nombre' : folder ? 'Nombre de la nueva carpeta' : 'Nombre del nuevo archivo'"
+            (keydown.enter)="acceptName($event, draftField)"
+            (keydown.escape)="cancelName($event)"
+            (blur)="leaveName(draftField)"
+          />
+        </div>
+      } @else {
+        <div
+          class="file-tree__row"
+          role="treeitem"
+          [id]="'file-tree-row-' + item.index"
+          [class.file-tree__row--cursor]="item.index === cursorIndex()"
+          [class.file-tree__row--selected]="item.row.id === chosen()"
+          [class.file-tree__row--ignored]="item.row.ignored"
+          [class.file-tree__row--message]="item.row.kind === 'message'"
+          [class.file-tree__row--modified]="item.change === 'modified'"
+          [class.file-tree__row--new]="item.change === 'new'"
+          [style.--file-tree-index]="item.index"
+          [style.--file-tree-level]="item.row.level"
+          [title]="item.row.name"
+          [attr.aria-level]="item.row.level"
+          [attr.aria-posinset]="item.row.position"
+          [attr.aria-setsize]="item.row.siblings"
+          [attr.aria-expanded]="item.row.kind === 'folder' ? item.row.expanded : null"
+          [attr.aria-selected]="item.row.kind === 'file' ? item.row.id === chosen() : null"
+          (click)="onClick(item.row)"
+        >
+          <span class="file-tree__marker">
+            @if (item.row.kind === 'folder') {
+              <nt-icon [name]="item.row.expanded ? 'chevron-down' : 'chevron-right'" />
+            }
+          </span>
+          <span class="g--truncate">{{ item.row.name }}</span>
+          @if (item.row.ignored) {
+            <span class="g--sr-only">, ignorado por git</span>
           }
-        </span>
-        <span class="g--truncate">{{ item.row.name }}</span>
-        @if (item.row.ignored) {
-          <span class="g--sr-only">, ignorado por git</span>
-        }
-      </div>
+          @if (item.change) {
+            <span class="file-tree__change" aria-hidden="true">{{ item.change === 'new' ? 'U' : 'M' }}</span>
+            <span class="g--sr-only">, {{ item.change === 'new' ? 'nuevo sin commit' : 'modificado sin commit' }}</span>
+          }
+        </div>
+      }
     }
   </div>
 </div>
+@if (failure(); as message) {
+  <div class="c-notice" role="alert">
+    <span class="c-notice__icon"><nt-icon name="triangle-alert" /></span>
+    <p class="c-notice__text">{{ message }}</p>
+  </div>
+}
+@if (menu(); as at) {
+  <nt-context-menu [x]="at.x" [y]="at.y" [items]="menuItems()" (chosen)="act($event)" (closed)="menu.set(null)" />
+}

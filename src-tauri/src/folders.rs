@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use ignore::gitignore::gitconfig_excludes_path;
 use serde::Serialize;
 
-use crate::repository::{IgnoreRules, repository_root};
+use crate::repository::{current_branch, IgnoreRules, repository_root};
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -24,6 +24,11 @@ pub fn list_folder(path: PathBuf) -> Result<Vec<FolderEntry>, String> {
 #[tauri::command(async)]
 pub fn folder_exists(path: PathBuf) -> bool {
     exists(&path)
+}
+
+#[tauri::command(async)]
+pub fn git_branch(path: PathBuf) -> Option<String> {
+    current_branch(&path)
 }
 
 #[tauri::command(async)]

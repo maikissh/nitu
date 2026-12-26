@@ -1,0 +1,15 @@
+.html-preview {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--nt-sys-space-2);
+  min-block-size: 0;
+
+  &__page {
+    flex: 1;
+    min-block-size: 0;
+    inline-size: 100%;
+    border: 0;
+    border-radius: var(--nt-sys-radius-4);
+  }
+}

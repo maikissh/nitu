@@ -1,11 +1,16 @@
 @forward 'button';
 @forward 'c-detail-row';
+@forward 'c-field';
 @forward 'c-key';
 @forward 'c-notice';
 @forward 'c-panel';
+@forward 'c-search-field';
 @forward 'c-title';
+@forward 'c-zoom-badge';
+@forward 'context-menu';
 @forward 'dialog';
 @forward 'editor-tabs';
+@forward 'file-search';
 @forward 'file-tree';
 @forward 'icon';
 @forward 'project-list';
@@ -13,3 +18,6 @@
 @forward 'search-panel';
 @forward 'settings-dialog';
 @forward 'shortcut-list';
+@forward 'editor-view';
+@forward 'html-preview';
+@forward 'markdown-editor';

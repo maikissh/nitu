@@ -1,0 +1,13 @@
+@for (item of items(); track item.id) {
+  <button
+    class="context-menu__item"
+    type="button"
+    role="menuitem"
+    [class.context-menu__item--separated]="item.separated"
+    [class.context-menu__item--danger]="item.danger"
+    (click)="chosen.emit(item.id)"
+  >
+    <nt-icon [name]="item.icon" small />
+    {{ item.label }}
+  </button>
+}

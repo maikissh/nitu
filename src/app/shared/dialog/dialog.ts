@@ -9,6 +9,8 @@ import {
   output,
 } from '@angular/core';
 
+const LEAVE_LIMIT_MS = 500;
+
 let dialogCount = 0;
 
 @Component({
@@ -19,6 +21,7 @@ let dialogCount = 0;
     class: 'dialog',
     '[attr.aria-labelledby]': 'headingId',
     '(close)': 'closed.emit()',
+    '(cancel)': 'cancel($event)',
   },
 })
 export class Dialog {
@@ -37,9 +40,24 @@ export class Dialog {
     });
     inject(DestroyRef).onDestroy(() => {
       if (this.element.open) {
+        this.playLeave();
         this.element.close();
       }
       this.opener?.focus();
     });
+  }
+
+  protected cancel(event: Event): void {
+    event.preventDefault();
+    this.closed.emit();
+  }
+
+  private playLeave(): void {
+    const ghost = this.element.cloneNode(true) as HTMLDialogElement;
+    ghost.inert = true;
+    ghost.classList.add('dialog--leaving');
+    ghost.addEventListener('animationend', () => ghost.remove());
+    setTimeout(() => ghost.remove(), LEAVE_LIMIT_MS);
+    document.body.append(ghost);
   }
 }

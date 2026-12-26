@@ -1,78 +1,45 @@
-import { FolderEntry, Project } from '../../../../data/models';
-import { SubfolderListing, buildProjectRows, buildSubfolders } from './project-list-rows';
+import { Project } from '../../../../data/models';
+import { buildProjectRows, dropIndex, filterProjectRows } from './project-list-rows';
 
-const entry = (name: string, isFolder = true, ignored = false): FolderEntry => ({
-  name,
-  path: `/code/web/${name}`,
-  isFolder,
-  ignored,
-});
-
-describe('buildSubfolders', () => {
-  it('keeps only the folders git does not ignore, by name', () => {
-    const entries = [entry('src'), entry('README.md', false), entry('dist', true, true), entry('Docs')];
-
-    expect(buildSubfolders(entries).map((folder) => folder.name)).toEqual(['Docs', 'src']);
-    expect(entries.map((folder) => folder.name)).toEqual(['src', 'README.md', 'dist', 'Docs']);
-  });
-});
+function project(path: string): Project {
+  return { path, tabs: [], activeTab: null };
+}
 
 describe('buildProjectRows', () => {
-  const project: Project = { path: '/code/web', expanded: true, folder: null, tabs: [], activeTab: null };
-  const listings = new Map<string, SubfolderListing>([
-    ['/code/web', { kind: 'loaded', folders: [entry('docs'), entry('src')] }],
-  ]);
-  const none = new Set<string>();
-  const row = (changes: Partial<Project>, active: string | null = '/code/web', missing = none) =>
-    buildProjectRows([{ ...project, ...changes }], active, listings, missing)[0];
+  const projects = [project('/code/web'), project('C:\\code\\Api')];
+  const branches = new Map([['/code/web', 'develop']]);
 
-  it('marks the whole project when no folder is chosen', () => {
-    expect(row({}).selected).toBe(true);
-    expect(row({}).folders.some((folder) => folder.selected)).toBe(false);
+  it('shows the name and branch of each project and marks the active one', () => {
+    expect(buildProjectRows(projects, '/code/web', branches, new Set())).toEqual([
+      { path: '/code/web', name: 'web', branch: 'develop', missing: false, selected: true, collapsed: false },
+      { path: 'C:\\code\\Api', name: 'Api', branch: null, missing: false, selected: false, collapsed: false },
+    ]);
   });
 
-  it('marks the chosen folder instead of the project', () => {
-    const chosen = row({ folder: '/code/web/src' });
+  it('shows no branch for a folder that is gone', () => {
+    const [row] = buildProjectRows(projects, null, branches, new Set(['/code/web']));
 
-    expect(chosen.selected).toBe(false);
-    expect(chosen.folders.map((folder) => folder.selected)).toEqual([false, true]);
+    expect(row).toMatchObject({ missing: true, branch: null, selected: false });
+  });
+});
+
+describe('filterProjectRows', () => {
+  const rows = buildProjectRows([project('/code/web'), project('/code/Api')], null, new Map(), new Set());
+
+  it('keeps the projects whose name contains what is written, ignoring case', () => {
+    expect(filterProjectRows(rows, ' ap ').map((row) => row.name)).toEqual(['Api']);
   });
 
-  it('marks the project when the chosen folder is not on screen', () => {
-    expect(row({ folder: '/code/web/src', expanded: false }).selected).toBe(true);
-    expect(row({ folder: '/code/web/gone' }).selected).toBe(true);
+  it('keeps every project without a query and none without a match', () => {
+    expect(filterProjectRows(rows, '')).toHaveLength(2);
+    expect(filterProjectRows(rows, 'code')).toEqual([]);
   });
+});
 
-  it('marks nothing in a project that is not the active one', () => {
-    const other = row({ folder: '/code/web/src' }, '/code/other');
-
-    expect(other.selected).toBe(false);
-    expect(other.folders.some((folder) => folder.selected)).toBe(false);
-  });
-
-  it('does not expand a folder that cannot be found', () => {
-    const missing = row({}, '/code/web', new Set(['/code/web']));
-
-    expect(missing).toMatchObject({ missing: true, expanded: false, folders: [], empty: false });
-  });
-
-  it('tells an empty project from one that could not be read', () => {
-    const rowWith = (listing: SubfolderListing) =>
-      buildProjectRows([project], null, new Map([['/code/web', listing]]), none)[0];
-
-    expect(rowWith({ kind: 'loaded', folders: [] }).empty).toBe(true);
-    expect(rowWith({ kind: 'failed', reason: 'Sin permiso' })).toMatchObject({
-      empty: false,
-      failure: 'Sin permiso',
-    });
-  });
-
-  it('names a Windows project after its folder', () => {
-    const windows: Project = { path: 'C:\\code\\web', expanded: false, folder: null, tabs: [], activeTab: null };
-
-    expect(buildProjectRows([windows], 'c:/Code/Web', listings, none)[0]).toMatchObject({
-      name: 'web',
-      selected: true,
-    });
+describe('dropIndex', () => {
+  it('counts the other projects above the pointer', () => {
+    expect(dropIndex([10, 20, 30], 5)).toBe(0);
+    expect(dropIndex([10, 20, 30], 25)).toBe(2);
+    expect(dropIndex([10, 20, 30], 99)).toBe(3);
   });
 });
