@@ -21,6 +21,7 @@ Las tecnologías de Nitu y su estado. Es el único sitio donde se detallan: el r
 | `@xterm/addon-webgl` | 0.19.0 | Dibujar la terminal con WebGL | Decidido |
 | CodeMirror 6: `@codemirror/state`, `view`, `language` | 6.7.6, 6.44.5, 6.13.1 | Módulos base del editor | Decidido |
 | `@codemirror/commands`, `search` | 6.11.2, 6.7.3 | Teclas del editor y buscar en el archivo | Decidido |
+| `@milkdown/kit` | 7.27.0 | Leer y editar Markdown con formato | Decidido |
 | `@lezer/highlight` | 1.2.5 | Colores del código | Decidido |
 | `@codemirror/lang-javascript`, `lang-html`, `lang-angular` | 6.2.5, 6.4.12, 0.1.4 | TypeScript, JavaScript y HTML con Angular | Decidido |
 | `@codemirror/lang-css`, `lang-sass`, `lang-java` | 6.3.1, 6.0.2, 6.0.3 | CSS, SCSS y Java | Decidido |
