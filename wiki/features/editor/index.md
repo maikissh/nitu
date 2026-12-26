@@ -73,8 +73,10 @@ Solo está en el editor de código: ni en Markdown con formato ni en la vista pr
 
 ## Otras vistas
 
-Encima del editor va una cabecera con la ruta del archivo, un botón para copiarla y «Actualizar», que vuelve a leer del disco sin tocar lo que no se ha guardado. En los `.md` y los `.html` tiene a la derecha dos botones: código (la vista inicial) y la otra. La elección
-se recuerda por pestaña mientras la app está abierta. Saltar a una línea desde las búsquedas vuelve al código.
+Encima del editor va una cabecera con la ruta del archivo, un botón para copiarla y «Actualizar», que vuelve a leer del disco sin tocar lo que no se ha guardado. En los `.md`, los `.html` y los `.svg` tiene a la derecha dos botones: código (la vista inicial) y la otra. En
+los `.md` la elección se recuerda por archivo, también tras cerrar la pestaña y la app (`formattedFiles`); en los
+demás, por pestaña mientras la app está abierta. Saltar a una línea desde las búsquedas enseña el código sin
+cambiar lo recordado. Al renombrar o mover un `.md`, vuelve al código.
 
 ### Markdown con formato
 
@@ -97,9 +99,29 @@ recarga al guardar o con «Actualizar».
 - La página va en un `iframe` aislado (`sandbox="allow-scripts"`), sin acceso a la app ni a internet: lo
   remoto, como las fuentes de Google, no se carga.
 
+### Imágenes
+
+- Los `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.avif`, `.bmp` e `.ico` se ven como imagen, ajustados a la
+  zona. No tienen vista de código ni se editan, y no les afecta el límite de 10 MB.
+- El clic (o `Intro`) amplía sobre el punto pulsado: ×2, ×4 y vuelta al tamaño ajustado.
+  El puntero es una lupa con «+», o con «−» cuando el siguiente clic vuelve al tamaño ajustado.
+  Lo ampliado se recorre con la rueda o las barras.
+- Los `.svg` abren el código y tienen el botón de vista previa, que enseña lo guardado.
+- Se sirven por `preview:`, como la vista previa de HTML, y se vuelven a pedir al volver a la ventana y con
+  «Actualizar».
+
+### PDF
+
+- Los `.pdf` se ven con el visor de la vista web (en Linux, el PDF.js de WebKitGTK), sin código ni edición. No les
+  afecta el límite de 10 MB.
+- Se sirven por `preview:` en un `iframe` sin `sandbox` y sin la política de la vista previa, que bloquearían el
+  visor. Van con `nosniff`, para que nunca se interpreten como página.
+- Con el foco dentro del visor, los atajos de Nitu no llegan.
+- Sin probar en Windows.
+
 ## Abrir
 
-- No se muestra lo que tiene un byte NUL o no es un archivo normal, lo que no es UTF-8, lo que pasa de 10 MB,
+- Salvo las imágenes y los PDF, no se muestra lo que tiene un byte NUL o no es un archivo normal, lo que no es UTF-8, lo que pasa de 10 MB,
   lo que no existe y lo que no se puede leer por permisos. La pestaña dice «Este archivo no se puede mostrar»
   y el motivo.
 - Se conservan la BOM y los finales de línea. Si un archivo los mezcla, al guardar se usan los más

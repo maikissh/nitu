@@ -18,8 +18,8 @@ activo. Código en `src/app/features/files/components/file-tree/` y, en Rust,
 - Cada carpeta se lee al desplegarla. Mientras, «Cargando…»; si no tiene nada, «Carpeta vacía»; si falla,
   el error sale en su sitio.
 - Los enlaces simbólicos se muestran, y uno a una carpeta solo se sigue al desplegarlo.
-- Se actualiza al volver a la ventana, conservando lo desplegado, lo elegido y la posición. No vigila el
-  disco. La respuesta de una carpeta que ya no se mira se descarta.
+- Se actualiza cada 2 s con la ventana delante y al volver a ella, conservando lo desplegado, lo elegido y la
+  posición. No vigila el disco: vuelve a leerlo. La respuesta de una carpeta que ya no se mira se descarta.
 - Lo desplegado se guarda por proyecto (`projects[].expanded`) y vuelve al reabrir.
 
 ## Buscar y actualizar
@@ -60,7 +60,8 @@ pisa: `nombre copia`), «Abrir carpeta contenedora», «Renombrar» y «Eliminar
   algo modificado, U si solo hay cosas nuevas; lo borrado no cuenta. Todo lo de una carpeta nueva lleva la U.
 - Rust ejecuta `git status` (`changes.rs`), con `core.fsmonitor` desactivado y sin bloqueos opcionales. Hace
   falta `git` instalado; sin él, o fuera de un repositorio, no se marca nada.
-- Se vuelve a leer al volver a la ventana y al guardar en el editor. No hay lista de cambios ni diff.
+- Con la ventana delante, las carpetas desplegadas y los cambios se vuelven a leer cada 2 s (no mientras se crea,
+  se renombra o está abierto el menú). También al volver a la ventana y al guardar. No hay lista de cambios ni diff.
 
 ## Lo que git ignora
 
@@ -83,6 +84,7 @@ Es un árbol accesible (`role="tree"` con `aria-activedescendant`).
 | `→` | Desplegar; si ya lo está, ir a lo primero de dentro |
 | `←` | Plegar; si no, ir a la carpeta que lo contiene |
 | `Intro` o espacio | Abrir el archivo, o desplegar y plegar la carpeta |
+| `F2` | Renombrar el archivo o la carpeta |
 
 ## Carpetas grandes
 

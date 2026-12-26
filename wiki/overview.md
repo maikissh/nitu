@@ -10,7 +10,7 @@ agentes de código en terminales. Con Tauri y Angular. El stack está en [stack.
 ## Lo que hace hoy
 
 La app está en la raíz del repositorio (`src/` y `src-tauri/`). Cómo arrancarla y compilarla, en
-[Linux.md](../docs/Linux.md) y [Windows.md](../docs/Windows.md). Sus estilos y piezas comunes, en el
+[linux.md](../docs/linux.md) y [windows.md](../docs/windows.md). Sus estilos y piezas comunes, en el
 [catálogo](design-system.md).
 
 - Pone un icono en la bandeja del sistema con «Abrir» y «Cerrar» (`tray.rs`). La ✕ de la ventana la
@@ -41,7 +41,7 @@ La app está en la raíz del repositorio (`src/` y `src-tauri/`). Cómo arrancar
 ## Las dos apps
 
 Del mismo código salen dos apps, para usar Nitu a diario mientras se cambia. Cómo instalar, actualizar y
-quitar la de diario, en [Linux.md](../docs/Linux.md).
+quitar la de diario, en [linux.md](../docs/linux.md).
 
 | | Nitu (diario) | Nitu Dev (pruebas) |
 | --- | --- | --- |

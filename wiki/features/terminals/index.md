@@ -49,6 +49,22 @@ WebKitGTK, xterm repetía las letras anteriores.
 
 `Ctrl + Retroceso` borra la palabra anterior (manda `Ctrl + W` al programa).
 
+## Comandos rápidos
+
+Al final de cada barra de pestañas (`nt-quick-commands`): «▶» con la etiqueta del último usado y una flecha con la
+lista. Sin ninguno, solo «▶», que abre la lista.
+
+- En la lista, cada comando se ejecuta, duplica, edita o borra (sin preguntar), y «Agregar comando…» abre la
+  ventana: etiqueta, comando de una o varias líneas, «Agregar Enter» y, en «Avanzado», si es del proyecto (por
+  defecto) o de todos. `Ctrl + Enter` guarda.
+- Se ejecuta siempre en una terminal nueva, en la carpeta del proyecto y en la zona activa. La pestaña lleva la
+  etiqueta.
+- El texto se pega cuando la shell lleva 300 ms sin escribir (5 s como mucho). Sin «Agregar Enter» queda escrito sin
+  ejecutar.
+- Al reabrir, la pestaña vuelve como una shell limpia: el comando no se repite.
+- Se guardan en `quickCommands` y el último usado en `lastQuickCommand` (`data/terminals/quick-commands.ts`).
+- No hay acción de agente.
+
 ## Uso de Claude
 
 Abajo del panel de proyectos, «Usado» y el porcentaje del límite de 5 horas (`nt-agent-usage`). Al pulsarlo se ven
@@ -186,7 +202,7 @@ Solo preguntan los [textos sin guardar](../editor/index.md#textos-sin-guardar).
 ## Datos
 
 Una pestaña de terminal va en `projects[].tabs` ([datos](../projects/index.md#datos)) como
-`{ "kind": "terminal", "id", "cwd" }`; la de un agente añade `agent`, `conversation`, `hasMessages` y `title`.
+`{ "kind": "terminal", "id", "cwd" }`, con `label` si la abrió un comando rápido; la de un agente añade `agent`, `conversation`, `hasMessages` y `title`.
 El texto y los procesos no se guardan.
 
 - `agents`, por agente: `hidden` y `args`; `agentsChosen`, si ya se ha contestado a la pregunta inicial

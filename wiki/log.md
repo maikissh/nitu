@@ -1,5 +1,15 @@
 # Registro
 
+## [2026-12-26] update | editor y terminales: modo de los .md, PDF y comandos rápidos
+- `editor`: el modo de cada `.md` se recuerda y los `.pdf` se ven. `terminals`: comandos rápidos. `design-system.md`: sus estilos y el icono `play`.
+
+## [2026-12-26] update | editor: zoom en imágenes
+- El clic amplía la imagen, con el puntero en lupa.
+
+## [2026-12-26] update | editor: imágenes; files: árbol al día
+- Las imágenes se ven en su pestaña y los `.svg` tienen vista previa.
+- El árbol y las marcas de git se actualizan solos con la ventana delante.
+
 ## [2026-12-26] update | fase 2 cerrada
 - La persona da por finalizada la fase de terminales; marcada en el roadmap.
 

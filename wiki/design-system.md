@@ -101,7 +101,8 @@ Tokens propios: `--detail-row-padding-block` y `--detail-row-padding-block-separ
 | `button` | `--primary`, `--icon` (solo un icono, sin fondo ni borde). Con `aria-disabled` se ve desactivado y conserva el foco | `--button-background`, `--button-background-hover`, `--button-background-primary`, `--button-background-primary-hover`, `--button-border-color`, `--button-color`, `--button-color-primary` |
 | `editor-view` | `__header`, `__path`, `__path-text`, `__modes` | |
 | `markdown-editor` | `__toolbar`, `__separator`, `__page` | |
-| `html-preview` | `__page` | |
+| `file-preview` | `__page` | |
+| `image-view` | `__canvas`, `__canvas--zoomed`, `__canvas--last`, `__picture` | |
 | `context-menu` | `__item` (`--separated`, `--danger`) | `--context-menu-item-background-hover` |
 | `dialog` | `__title`, `__content`, `__actions`, `--large` (alto fijo; el contenido no se desplaza, lo hace lo de dentro), `--full` (casi toda la ventana, igual por dentro) | `--dialog-inline-size`, `--dialog-inline-size-large`, `--dialog-margin-full`, `--dialog-block-size-large` |
 | `editor-tabs` | `--background` (zona no activa), `--drop` (donde va a caer una pestaña); `__bar`, `__list`, `__item` (`--active`, `--unsaved`, `--dragged`, `--drop-before`, `--drop-after`), `__tab`, `__label`, `__folder`, `__mark`, `__close`. En una zona estrecha la lista pasa a su propia línea | `--editor-tabs-background-active`, `--editor-tabs-background-hover`, `--editor-tabs-close-background-hover`, `--editor-tabs-color`, `--editor-tabs-color-active`, `--editor-tabs-color-hover`, `--editor-tabs-marker-color-active` |
@@ -111,6 +112,8 @@ Tokens propios: `--detail-row-padding-block` y `--detail-row-padding-block-separ
 | `agent-usage` | `__summary`, `__percent`, `__detail`, `__title`, `__window`, `__meter`, `__reset`, `__modes`, `__mode--active` | `--agent-usage-meter-color`, `--agent-usage-track-color` |
 | `new-tab-menu` | `__list`, `__group` (`--icons`), `__option` (`--selected`, `--end`), `__label` | `--new-tab-menu-option-background-selected`, `--new-tab-menu-x`, `--new-tab-menu-y` |
 | `project-list` | `__item` (`--dragged`, `--drop-before`, `--drop-after`), `__row` (`--selected`, `--missing`, `--collapsed`), `__title`, `__avatar`, `__card`, `__mark`, `__remove` | `--project-list-background-hover`, `--project-list-background-selected`, `--project-list-color`, `--project-list-color-secondary`, `--project-list-dragged-opacity`, `--project-list-drop-color`, `--project-list-remove-opacity`, `--project-list-remove-opacity-shown` |
+| `quick-command-form` | `__field`, `__command`, `__toggle`, `__advanced` (`--open`), `__scope` | |
+| `quick-commands` | `__trigger`, `__run`, `__menu`, `__item`, `__option`, `__text`, `__command` | `--quick-commands-background-hover`, `--quick-commands-x`, `--quick-commands-y` |
 | `resize-handle` | `--stacked` (entre dos bloques uno sobre otro) | `--resize-handle-line-color` |
 | `search-panel` | `__modes`, `__mode` (`--active`), `__message`, `__results`, `__content`, `__row` (`--header`, `--line`, `--selected`), `__name`, `__folder`, `__line`, `__preview`, `__match` | `--search-panel-background-hover`, `--search-panel-background-selected`, `--search-panel-color`, `--search-panel-color-secondary`, `--search-panel-marker-color-selected`, `--search-panel-mode-border-color`, `--search-panel-mode-border-color-active`, `--search-panel-row-padding-start`, `--search-panel-row-padding-start-line`, `--search-panel-row-size` |
 | `settings-dialog` | `__sections`, `__section` (`--selected`), `__page`, `__choice`, `__legend` | `--settings-dialog-background-hover`, `--settings-dialog-background-selected`, `--settings-dialog-color`, `--settings-dialog-color-hover`, `--settings-dialog-color-selected`, `--settings-dialog-marker-color-selected`, `--settings-dialog-sections-inline-size` |
@@ -130,6 +133,7 @@ En `s01_utilities/_mixins.scss`, para lo que comparten varios bloques.
 | `icon-button($size)` | Botón cuadrado con el icono centrado |
 | `virtual-content($count, $row-size)` | Contenedor con la altura de todas las filas de una lista virtualizada |
 | `virtual-row($index, $row-size)` | Fila colocada en su sitio dentro de él |
+| `checkbox` | La casilla de toda la app, dibujada a mano: en WebKitGTK la nativa saca la marca del cuadro |
 | `reduce-motion` | Anula duraciones y escalas |
 | `scale-tokens`, `theme-tokens` | Generan los tokens `--nt-sys-*` |
 
@@ -167,7 +171,7 @@ de tema cambian solos.
 | `button` | `<button ntButton variant="primary">`. Sin `variant`, el normal |
 | `context-menu` | `<nt-context-menu [x] [y] [items] (chosen) (closed)>`. Cada `MenuItem` lleva icono y puede ir `separated` o `danger` |
 | `dialog` | `<dialog ntDialog heading="…" (closed)="…">`; los botones llevan `ntDialogActions`. Modal: se abre al crearse, se cierra con `Esc` y devuelve el foco |
-| `icon` | `<nt-icon name="…">`: `arrow-right`, `bot`, `check`, `chevron-down`, `chevron-right`, `circle-check`, `claude`, `code`, `columns`, `copy`, `cut`, `duplicate`, `external-link`, `eye`, `file`, `file-braces`, `file-code`, `file-plus`, `file-text`, `folder`, `folder-open`, `folder-plus`, `house`, `list`, `list-checks`, `list-ordered`, `loader`, `markdown`, `message-question`, `opencode`, `panel-left`, `panel-right`, `paste`, `pencil`, `plus`, `quote`, `refresh`, `rows`, `search`, `settings`, `terminal`, `trash`, `triangle-alert` o `x`. Es decorativo (`aria-hidden`). Su tamaño se cambia con `--icon-size` |
+| `icon` | `<nt-icon name="…">`: `arrow-right`, `bot`, `check`, `chevron-down`, `chevron-right`, `circle-check`, `claude`, `code`, `columns`, `copy`, `cut`, `duplicate`, `external-link`, `eye`, `file`, `file-braces`, `file-code`, `file-plus`, `file-text`, `folder`, `folder-open`, `folder-plus`, `house`, `list`, `list-checks`, `list-ordered`, `loader`, `markdown`, `message-question`, `opencode`, `panel-left`, `panel-right`, `paste`, `pencil`, `play`, `plus`, `quote`, `refresh`, `rows`, `search`, `settings`, `terminal`, `trash`, `triangle-alert` o `x`. Es decorativo (`aria-hidden`). Su tamaño se cambia con `--icon-size` |
 | `list-window` | Listas virtualizadas: `visibleIndexes` (qué filas pintar), `scrollTopShowing` (dejar una a la vista) y `anchoredScrollTop` (conservar la posición si cambian las filas) |
 | `resize-handle` | `<div ntResizeHandle label="…" [size] [min] [max]>`, en %. `reversed` si ajusta el bloque de su derecha; `stacked` si los separa en horizontal, y `[span]` la parte del padre que reparte. `(sizeChange)` mientras cambia y `(resized)` al soltar |
 | `shortcut-list` | `<nt-shortcut-list />`: la lista de atajos con las teclas del sistema |
