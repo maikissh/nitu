@@ -1,0 +1,31 @@
+@use '../s01_utilities' as u;
+
+.c-about {
+  border-block-start: var(--nt-sys-border-width-1) solid var(--nt-sys-color-border);
+  color: var(--nt-sys-color-text-secondary);
+  font-size: var(--nt-sys-font-size-3);
+
+  &__title {
+    margin-block: var(--nt-sys-space-6) var(--nt-sys-space-4);
+    color: var(--nt-sys-color-text);
+    font-family: var(--nt-sys-font-family-display);
+    font-size: var(--nt-sys-font-size-5);
+    font-weight: var(--nt-sys-font-weight-semibold);
+    word-spacing: -0.25em;
+  }
+
+  &__body {
+    display: grid;
+    gap: var(--nt-sys-space-4);
+
+    @include u.from(desktop) {
+      grid-template-columns: repeat(3, 1fr);
+      gap: var(--nt-sys-space-8);
+    }
+  }
+
+  &__link {
+    color: var(--nt-sys-color-accent);
+    text-decoration: none;
+  }
+}

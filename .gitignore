@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.angular/
+src-tauri/target/
+__pycache__/
+.env
+.env.*
+.claude/settings.local.json
+src-tauri/gen/schemas/

@@ -1,0 +1,21 @@
+<article class="c-prose">
+<h1>Instalar en Linux</h1>
+
+<div class="c-tabs" role="group" aria-label="Distribución">
+  @for (distro of distros; track distro.id) {
+    <button type="button" class="c-tabs__tab" [class.c-tabs__tab--active]="selected() === distro.id" [attr.aria-pressed]="selected() === distro.id" (click)="selected.set(distro.id)">{{ distro.name }}</button>
+  }
+</div>
+
+<p class="g--margin-block-start-4">Pégalo en una terminal (bash o zsh) y espera.</p>
+<nt-command-swap [options]="distros" [selected]="selected()" />
+
+<h2>Si algo falla</h2>
+<h3>Ventana en blanco, parpadeos o cierres (sobre todo con NVIDIA)</h3>
+<p>Prueba de una en una, en este orden:</p>
+@for (fix of graphicsFixes; track fix) {
+  <nt-command-block [command]="fix" />
+}
+<h3>La compilación pide una versión más nueva de Rust</h3>
+<nt-command-block command="rustup update" />
+</article>

@@ -1,0 +1,26 @@
+@use '../s01_utilities' as u;
+
+@keyframes nt-rise {
+  from {
+    opacity: var(--nt-sys-opacity-0);
+    translate: 0 var(--nt-sys-space-6);
+  }
+}
+
+@keyframes nt-fade-in {
+  from {
+    opacity: var(--nt-sys-opacity-0);
+  }
+}
+
+@keyframes nt-fade-out {
+  to {
+    opacity: var(--nt-sys-opacity-0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    @include u.reduce-motion;
+  }
+}

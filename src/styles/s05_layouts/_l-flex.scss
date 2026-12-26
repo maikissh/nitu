@@ -1,0 +1,19 @@
+.l-flex {
+  display: flex;
+
+  &--wrap {
+    flex-wrap: wrap;
+  }
+
+  &--align-items-center {
+    align-items: center;
+  }
+
+  &--justify-content-space-between {
+    justify-content: space-between;
+  }
+
+  &--gap-3 {
+    gap: var(--nt-sys-space-3);
+  }
+}

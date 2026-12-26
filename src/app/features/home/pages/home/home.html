@@ -1,0 +1,147 @@
+<div class="home">
+  <div class="home__glow" aria-hidden="true"></div>
+
+  <header class="home__hero">
+    <div>
+      <div class="home__opening">
+        <div>
+          <p class="home__motto">Native IDE for Terminal Users</p>
+          <h1 class="home__headline">Archivos, terminales y agentes.<br><em class="home__highlight">Deja de saltar entre ventanas.</em></h1>
+          <div class="home__tagline">
+            <p class="c-lede">Nitu es un IDE de escritorio ligero para trabajar con agentes de código en terminales.</p>
+          </div>
+        </div>
+        <img class="home__logo" src="logo-n.svg" alt="Logo de Nitu" width="160" height="160">
+      </div>
+    </div>
+
+    <div class="home__showcase">
+      <img class="home__screenshot" src="img/oscura.webp" width="2200" height="1375" alt="Nitu con la lista de proyectos, el editor, dos terminales y el árbol de archivos">
+    </div>
+  </header>
+
+  <section class="c-section">
+    <h2 class="home__story-title">Nitu se programó <em class="home__highlight">con Nitu.</em></h2>
+    <p class="c-lede">Desde su primera versión usable no he vuelto a salir de ella para construirla.</p>
+  </section>
+
+  <section class="c-section">
+    <h2 class="c-title">Lo justo, bien puesto</h2>
+    <div class="c-section__content">
+      <div class="home__features">
+        <div class="home__feature home__feature--wide">
+          <article class="c-card">
+            <h3 class="c-card__title">Tus agentes, a un clic</h3>
+            <p class="c-card__text">Claude y OpenCode, cada uno en su propia terminal. El menú «+» solo enseña los que usas.</p>
+            <img class="c-card__image" src="img/detalle-menu.webp" width="630" height="430" loading="lazy" alt="Menú para abrir una terminal, un Markdown, Claude u OpenCode">
+          </article>
+        </div>
+        <div class="home__feature home__feature--wide">
+          <article class="c-card">
+            <h3 class="c-card__title">Los errores, donde trabaja el agente</h3>
+            <p class="c-card__text">Marcados en el editor y reunidos en una lista del proyecto. Un clic y el agente tiene el error delante.</p>
+            <div class="c-diagnostics">
+              <div class="c-diagnostics__row">
+                <span class="c-diagnostics__mark" aria-hidden="true">✕</span>
+                <span class="c-diagnostics__file">forecast.ts:21</span>
+                <span class="c-diagnostics__message">La propiedad 'gust' no existe en 'Reading'.</span>
+              </div>
+              <div class="c-diagnostics__row">
+                <span class="c-diagnostics__mark" aria-hidden="true">✕</span>
+                <span class="c-diagnostics__file">harbours.ts:8</span>
+                <span class="c-diagnostics__message">El tipo 'string' no se puede asignar a 'number'.</span>
+              </div>
+              <div class="c-diagnostics__row">
+                <span class="c-diagnostics__mark" aria-hidden="true">✕</span>
+                <span class="c-diagnostics__file">cli.ts:13</span>
+                <span class="c-diagnostics__message">No se encuentra el nombre 'formatDay'.</span>
+              </div>
+              <p class="c-diagnostics__action">Enviar al agente →</p>
+            </div>
+          </article>
+        </div>
+        <div class="home__feature">
+          <article class="c-card">
+            <p class="c-card__keys"><kbd class="c-key">Ctrl</kbd><kbd class="c-key">L</kbd></p>
+            <h3 class="c-card__title">Enviar al agente</h3>
+            <p class="c-card__text">Marca el código y mándalo con su archivo y sus líneas. El mensaje lo envías tú.</p>
+          </article>
+        </div>
+        <div class="home__feature">
+          <article class="c-card">
+            <h3 class="c-card__title">Ligero de raíz</h3>
+            <p class="c-card__text">Con un núcleo en Rust y la vista web de tu sistema, sin cargar un navegador a cuestas.</p>
+          </article>
+        </div>
+        <div class="home__feature">
+          <article class="c-card">
+            <h3 class="c-card__title">Sin conexiones propias</h3>
+            <p class="c-card__text">La app no se conecta a internet por su cuenta. Los agentes que abras sí hablan con sus servicios.</p>
+          </article>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="c-section">
+    <h2 class="c-title">Cambia de luz, <em class="home__highlight">no de sitio.</em></h2>
+    <div class="c-section__content">
+      <nt-theme-compare />
+    </div>
+  </section>
+
+  <section class="c-section">
+    <h2 class="c-title">Pruébalo en tu equipo</h2>
+    <div class="c-section__content">
+      <div class="home__platforms">
+        <a class="c-card c-card--link" routerLink="/linux">
+          <h3 class="c-card__title">Linux →</h3>
+          <p class="c-card__text">Arch, Debian, Ubuntu y Fedora.</p>
+        </a>
+        <a class="c-card c-card--link" routerLink="/windows">
+          <h3 class="c-card__title">Windows →</h3>
+          <p class="c-card__text">Windows 11 de 64 bits.</p>
+        </a>
+        <a class="c-card c-card--link" routerLink="/macos">
+          <h3 class="c-card__title">macOS →</h3>
+          <p class="c-card__text">Intel y Apple Silicon.</p>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section class="c-section">
+    <h2 class="c-title">Contacto</h2>
+    <p class="c-lede">¿Has encontrado un error o tienes una sugerencia? Escríbeme.</p>
+    <div class="c-section__content">
+      <div class="home__contact">
+        <a class="c-card c-card--link" href="mailto:daninvv6&#64;gmail.com">
+          <svg class="c-card__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>
+          <h3 class="c-card__title">Correo →</h3>
+          <p class="c-card__text">daninvv6&#64;gmail.com</p>
+        </a>
+        <a class="c-card c-card--link" href="https://x.com/ilymaiki" target="_blank" rel="noopener">
+          <svg class="c-card__icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.24 2.25h3.31l-7.23 8.26 8.5 11.24h-6.66l-5.21-6.82-5.97 6.82H1.67l7.73-8.84L1.25 2.25h6.83l4.71 6.23zm-1.16 17.52h1.83L7.08 4.13H5.12z"/></svg>
+          <h3 class="c-card__title">Twitter →</h3>
+          <p class="c-card__text">x.com/ilymaiki</p>
+        </a>
+        <a class="c-card c-card--link" href="https://github.com/ilymaiki/nitu" target="_blank" rel="noopener">
+          <nt-github-mark class="c-card__icon" />
+          <h3 class="c-card__title">GitHub →</h3>
+          <p class="c-card__text">ilymaiki/nitu</p>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <footer class="c-section home__end">
+    <div class="c-about">
+      <h2 class="c-about__title">Sobre este proyecto</h2>
+      <div class="c-about__body">
+        <p>Soy un estudiante interesado en la creación y el desarrollo de aplicaciones y webs mediante IA. Nitu está hecho con la <a class="c-about__link" href="https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f" target="_blank" rel="noopener">wiki para LLM de Karpathy</a>, adaptada a mi manera.</p>
+        <p>Es mi primer proyecto y puede tener fallos. Se inspira en <a class="c-about__link" href="https://github.com/stablyai/orca" target="_blank" rel="noopener">Orca</a>, sin pretender copiarlo. Si algo no cuadra, escríbeme.</p>
+        <p>Las skills y los scripts, míos o adaptados de otros, están en el <a class="c-about__link" href="https://github.com/ilymaiki/nitu" target="_blank" rel="noopener">repositorio</a>. Úsalos sin problema.</p>
+      </div>
+    </div>
+  </footer>
+</div>

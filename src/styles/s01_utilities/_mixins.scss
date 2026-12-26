@@ -1,0 +1,48 @@
+@use 'sass:map';
+@use 'sass:meta';
+@use 'sass:list';
+@use 'variables' as v;
+
+@mixin scale-tokens($scale, $values) {
+  @each $key, $value in $values {
+    --nt-sys-#{$scale}-#{$key}: #{$value};
+  }
+}
+
+@function palette-color($color) {
+  @if meta.type-of($color) == list {
+    @return map.get(v.$palette, list.nth($color, 1), list.nth($color, 2));
+  }
+  @return map.get(v.$palette, $color);
+}
+
+@mixin theme-tokens($scheme, $colors, $shadows) {
+  color-scheme: $scheme;
+
+  @each $role, $color in $colors {
+    --nt-sys-color-#{$role}: #{palette-color($color)};
+  }
+
+  @include scale-tokens(shadow, $shadows);
+}
+
+@mixin reduce-motion {
+  @each $key, $value in v.$duration {
+    --nt-sys-duration-#{$key}: 0s;
+  }
+
+  @each $key, $value in v.$scale {
+    --nt-sys-scale-#{$key}: 1;
+  }
+}
+
+@mixin from($breakpoint) {
+  @media (min-width: map.get(v.$breakpoints, $breakpoint)) {
+    @content;
+  }
+}
+
+@mixin focus-ring {
+  outline: var(--nt-sys-border-width-2) solid var(--nt-sys-color-accent);
+  outline-offset: var(--nt-sys-border-width-2);
+}

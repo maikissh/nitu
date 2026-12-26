@@ -1,0 +1,33 @@
+.c-diagnostics {
+  margin-block: auto;
+  padding-block-start: var(--nt-sys-space-5);
+  font-family: var(--nt-sys-font-family-numeric);
+  font-size: var(--nt-sys-font-size-3);
+
+  &__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--nt-sys-space-2);
+    padding: var(--nt-sys-space-3);
+    border-block-start: var(--nt-sys-border-width-1) solid var(--nt-sys-color-border);
+  }
+
+  &__mark {
+    color: var(--nt-sys-color-danger);
+  }
+
+  &__file {
+    color: var(--nt-sys-color-text-secondary);
+  }
+
+  &__message {
+    flex: 1 1 100%;
+  }
+
+  &__action {
+    margin-block-start: var(--nt-sys-space-3);
+    color: var(--nt-sys-color-accent);
+    text-align: end;
+  }
+}

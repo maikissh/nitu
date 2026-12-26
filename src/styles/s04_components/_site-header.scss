@@ -1,0 +1,25 @@
+.site-header {
+  position: sticky;
+  z-index: var(--nt-sys-layer-10);
+  inset-block-start: 0;
+  display: block;
+
+  &__bar {
+    padding: var(--nt-sys-space-2) var(--nt-sys-space-2) var(--nt-sys-space-2) var(--nt-sys-space-4);
+    border: var(--nt-sys-border-width-1) solid color-mix(in srgb, var(--nt-sys-color-border) var(--nt-sys-tint-14), transparent);
+    border-radius: var(--nt-sys-radius-8);
+    background: color-mix(in srgb, var(--nt-sys-color-surface) var(--nt-sys-tint-14), transparent);
+    box-shadow: var(--nt-sys-shadow-3);
+    backdrop-filter: blur(var(--nt-sys-space-4));
+  }
+
+  &__link {
+    display: flex;
+    color: var(--nt-sys-color-text-secondary);
+    transition: color var(--nt-sys-duration-2) var(--nt-sys-easing-standard);
+
+    &:hover {
+      color: var(--nt-sys-color-text);
+    }
+  }
+}

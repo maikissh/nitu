@@ -1,0 +1,10 @@
+.l-page {
+  display: block;
+  max-inline-size: var(--nt-sys-size-272);
+  margin-inline: auto;
+  padding: var(--nt-sys-space-4);
+
+  &--narrow {
+    max-inline-size: var(--nt-sys-size-192);
+  }
+}

@@ -1,0 +1,78 @@
+@use '../s01_utilities' as u;
+
+.c-tabs {
+  --c-tabs-indicator-background: var(--nt-sys-color-brand);
+
+  --c-tabs-privateState-indicator-shift: 0%;
+  --c-tabs-privateState-indicator-opacity: var(--nt-sys-opacity-0);
+
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: var(--nt-sys-space-1);
+  border: var(--nt-sys-border-width-1) solid var(--nt-sys-color-border);
+  border-radius: var(--nt-sys-radius-6);
+  background: var(--nt-sys-color-surface);
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset-block: var(--nt-sys-space-1);
+    inset-inline-start: var(--nt-sys-space-1);
+    inline-size: calc((100% - 2 * var(--nt-sys-space-1)) / 3);
+    border-radius: var(--nt-sys-radius-5);
+    background: var(--c-tabs-indicator-background);
+    opacity: var(--c-tabs-privateState-indicator-opacity);
+    translate: var(--c-tabs-privateState-indicator-shift) 0;
+    transition:
+      translate var(--nt-sys-duration-3) var(--nt-sys-easing-standard),
+      opacity var(--nt-sys-duration-3) var(--nt-sys-easing-standard);
+  }
+
+  &:has(.c-tabs__tab--active) {
+    --c-tabs-privateState-indicator-opacity: var(--nt-sys-opacity-10);
+  }
+
+  &:has(.c-tabs__tab--active:nth-child(2)) {
+    --c-tabs-privateState-indicator-shift: 100%;
+  }
+
+  &:has(.c-tabs__tab--active:nth-child(3)) {
+    --c-tabs-privateState-indicator-shift: 200%;
+  }
+
+  &--quiet {
+    --c-tabs-indicator-background: color-mix(in srgb, var(--nt-sys-color-brand) var(--nt-sys-tint-3), transparent);
+
+    border-color: transparent;
+    background: transparent;
+  }
+
+  &--quiet &__tab--active {
+    --c-tabs-privateState-color: var(--nt-sys-color-accent);
+  }
+
+  &__tab {
+    --c-tabs-tab-color: var(--nt-sys-color-text-secondary);
+
+    --c-tabs-privateState-color: var(--c-tabs-tab-color);
+
+    position: relative;
+    padding: var(--nt-sys-space-2) var(--nt-sys-space-3);
+    color: var(--c-tabs-privateState-color);
+    font-size: var(--nt-sys-font-size-3);
+    font-weight: var(--nt-sys-font-weight-semibold);
+    text-align: center;
+    text-decoration: none;
+    transition: color var(--nt-sys-duration-3) var(--nt-sys-easing-standard);
+
+    @include u.from(tablet) {
+      padding: var(--nt-sys-space-3) var(--nt-sys-space-6);
+      font-size: var(--nt-sys-font-size-4);
+    }
+
+    &--active {
+      --c-tabs-privateState-color: var(--nt-sys-color-on-brand);
+    }
+  }
+}
