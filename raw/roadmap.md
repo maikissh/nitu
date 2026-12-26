@@ -20,7 +20,7 @@ Nativo (instalable) para **Windows y Linux**.
 
 | Izquierda | Centro | Derecha |
 |---|---|---|
-| Desplegable de proyectos y sus carpetas | Pestañas, como en Orca: terminales, archivos y diffs | Árbol de archivos y cambios |
+| Proyectos, cada uno con su rama, y un buscador | Pestañas, como en Orca: terminales, archivos y diffs | Árbol de archivos y cambios |
 
 Atajos:
 
@@ -45,7 +45,7 @@ Estilo: cada apartado es un bloque propio (rectángulo redondeado, separado de l
 - Paletas completas en [marca/paletas.md](marca/paletas.md).
 - Letra del título: Liberation Mono, solo para el título (incluirla en la app, porque Windows no la trae).
 - Letra del código y las terminales: JetBrains Mono (en las terminales se puede cambiar).
-- Letra de la interfaz: Geist (por ahora).
+- Letra de la interfaz: Figtree.
 - Colores y letras definidos con tokens desde el principio, para poder cambiarlos en un solo sitio. Normas en [schema/arch/styles.md](../schema/arch/styles.md).
 - Lema: "Native IDE for Terminal Users".
 
@@ -60,22 +60,27 @@ Cada fase se hace y se prueba en Linux. Windows se adapta y se prueba después d
 - [x] Comprobar si se puede pasar de CLI a chat sin perder la conversación.
 
 ### 1. Archivos y editor
-- [ ] Pantalla de inicio sin proyectos: logo, lema, botón "Abrir carpeta" y los atajos principales.
-- [ ] Abrir proyectos y cambiar entre ellos desde el desplegable de la izquierda.
-- [ ] Si la carpeta no es un repo de git, preguntar si se quiere abrir igualmente.
-- [ ] Ajustes en una ventana modal grande, con todas las opciones.
-- [ ] Árbol de archivos a la derecha.
-- [ ] Editor con pestañas y guardar.
-- [ ] Buscar archivos por nombre y texto en el proyecto.
-- [ ] Al reabrir, todo como se dejó: proyecto y pestañas.
+- [x] Pantalla de inicio sin proyectos: logo, lema, botón "Abrir carpeta" y los atajos principales.
+- [x] Abrir proyectos y cambiar entre ellos desde la lista de la izquierda, con la rama de cada uno y un buscador.
+- [x] Si la carpeta no es un repo de git, preguntar si se quiere abrir igualmente.
+- [x] Ajustes en una ventana modal grande, con todas las opciones.
+- [x] Árbol de archivos a la derecha, con buscar, actualizar y crear archivos y carpetas.
+- [x] Editor con pestañas y guardar.
+- [x] Leer y editar los `.md` con formato, además de en código.
+- [x] Vista previa de los `.html` del proyecto, sin salir a internet.
+- [x] Buscar archivos por nombre y texto en el proyecto.
+- [x] Al reabrir, todo como se dejó: proyecto, pestañas, carpetas desplegadas y tamaño de la ventana.
+- [x] Zoom con `Ctrl + +` y `Ctrl + -` (`Ctrl + 0`, normal) y, si se activa en Ajustes, con `Ctrl` y la rueda.
 
 ### 2. Terminales
 - [ ] Varias terminales a la vez.
+- [ ] Botón «+» junto a las pestañas (`Ctrl + T`), como en Orca: un menú con un buscador (pestañas abiertas, historial y archivos), accesos a nueva terminal, nuevo archivo y ajustes, la lista de agentes para lanzar uno y «Ajustes de agentes».
 - [ ] Al cerrar la pestaña de un agente (`Ctrl + W`), preguntar antes.
 - [ ] Dividir la pantalla para verlas a la vez.
 - [ ] Los enlaces se abren en el navegador predeterminado.
 - [ ] Lanzar Claude, Codex, OpenCode y entre 5 y 10 agentes más (por elegir). De estos últimos, solo abrirlos en una terminal; los avisos, retomar la conversación y el chat son para Claude, Codex y OpenCode.
 - [ ] Copiar y pegar bien.
+- [ ] Ver en cada proyecto el estado de su agente.
 - [ ] Al reabrir, las terminales vuelven a su sitio (retomando la conversación del agente cuando se pueda).
 - [ ] Aviso de que un agente ha terminado o está esperando: sonido, icono y notificación del sistema.
 - [ ] Enviar al agente una línea o un bloque marcado, con su archivo y número de línea.
@@ -114,6 +119,7 @@ Usa `gh`, la herramienta oficial de GitHub, con la sesión de cada persona.
 
 ### 9. Para los demás
 - [ ] Instaladores para Windows y Linux.
+- [ ] Actualizaciones desde las releases de GitHub: aviso «Actualización nueva», actualizar con un clic y «Buscar actualizaciones» en Ajustes. Necesita que el repositorio sea público.
 - [ ] README corto y licencia MIT.
 - [ ] "Creado por Nitu" en el README y en la pantalla "Acerca de".
 
@@ -137,5 +143,6 @@ Usa `gh`, la herramienta oficial de GitHub, con la sesión de cada persona.
 
 - Si la carpeta no es un repo de git, ofrecer convertirla en uno.
 - Ver solo los errores nuevos que ha metido un agente.
-- Worktrees: ahora no hacen falta.
+- Worktrees: el botón «+» del panel de proyectos abre su ventana, todavía vacía.
 - Más opciones en Ajustes: tamaño de letra del editor, ajuste de línea, reducir animaciones y tamaño de tabulación.
+- Color e icono para cada proyecto, elegidos en sus ajustes.
