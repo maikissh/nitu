@@ -8,6 +8,8 @@ use tauri::State;
 
 const POLICY: &str = "default-src preview: http://preview.localhost 'unsafe-inline' data: blob:; connect-src 'none'; form-action 'none'; object-src 'none'";
 
+const PDF: &str = "application/pdf";
+
 #[derive(Default)]
 pub struct PreviewFolders(Mutex<HashSet<PathBuf>>);
 
@@ -37,12 +39,19 @@ fn response(status: StatusCode, kind: &str, body: Vec<u8>) -> Response<Vec<u8>> 
     *response.status_mut() = status;
     for (name, value) in [
         (header::CONTENT_TYPE, kind),
-        (header::CONTENT_SECURITY_POLICY, POLICY),
+        (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
         (header::CACHE_CONTROL, "no-store"),
         (header::ACCESS_CONTROL_ALLOW_ORIGIN, "null"),
     ] {
         if let Ok(value) = value.parse() {
             response.headers_mut().insert(name, value);
+        }
+    }
+    if kind != PDF {
+        if let Ok(value) = POLICY.parse() {
+            response
+                .headers_mut()
+                .insert(header::CONTENT_SECURITY_POLICY, value);
         }
     }
     response
@@ -87,11 +96,14 @@ fn content_type(path: &Path) -> &'static str {
         "js" | "mjs" => "text/javascript; charset=utf-8",
         "json" => "application/json",
         "svg" => "image/svg+xml",
+        "pdf" => PDF,
         "png" => "image/png",
         "jpg" | "jpeg" => "image/jpeg",
         "gif" => "image/gif",
         "webp" => "image/webp",
         "ico" => "image/x-icon",
+        "bmp" => "image/bmp",
+        "avif" => "image/avif",
         "woff" => "font/woff",
         "woff2" => "font/woff2",
         "ttf" => "font/ttf",

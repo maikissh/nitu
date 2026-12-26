@@ -16,37 +16,39 @@
         <span class="g--sr-only" role="status">Ruta copiada</span>
       }
     </span>
-    @if (rendered() && kind() === 'html' && unsaved()) {
+    @if (rendered() && (kind() === 'html' || kind() === 'svg') && unsaved()) {
       <span class="g--color-text-secondary">Se ve lo último guardado</span>
     }
     <button ntButton variant="icon" type="button" aria-label="Volver a leer del disco" title="Actualizar" (click)="reload()">
       <nt-icon name="refresh" />
     </button>
     @if (kind(); as kind) {
-      <div class="editor-view__modes" role="group" aria-label="Vista">
-        <button
-          ntButton
-          variant="icon"
-          type="button"
-          aria-label="Ver el código"
-          title="Código"
-          [attr.aria-pressed]="!rendered()"
-          (click)="show(false)"
-        >
-          <nt-icon name="code" />
-        </button>
-        <button
-          ntButton
-          variant="icon"
-          type="button"
-          [attr.aria-label]="kind === 'markdown' ? 'Editar con formato' : 'Vista previa'"
-          [title]="kind === 'markdown' ? 'Con formato' : 'Vista previa'"
-          [attr.aria-pressed]="rendered()"
-          (click)="show(true)"
-        >
-          <nt-icon [name]="kind === 'markdown' ? 'pencil' : 'eye'" />
-        </button>
-      </div>
+      @if (kind !== 'image' && kind !== 'pdf') {
+        <div class="editor-view__modes" role="group" aria-label="Vista">
+          <button
+            ntButton
+            variant="icon"
+            type="button"
+            aria-label="Ver el código"
+            title="Código"
+            [attr.aria-pressed]="!rendered()"
+            (click)="show(false)"
+          >
+            <nt-icon name="code" />
+          </button>
+          <button
+            ntButton
+            variant="icon"
+            type="button"
+            [attr.aria-label]="kind === 'markdown' ? 'Editar con formato' : 'Vista previa'"
+            [title]="kind === 'markdown' ? 'Con formato' : 'Vista previa'"
+            [attr.aria-pressed]="rendered()"
+            (click)="show(true)"
+          >
+            <nt-icon [name]="kind === 'markdown' ? 'pencil' : 'eye'" />
+          </button>
+        </div>
+      }
     }
   </div>
 }
@@ -58,6 +60,6 @@
       <nt-markdown-editor [document]="document" />
     }
   } @else {
-    <nt-html-preview [document]="document" [reloads]="reloads()" />
+    <nt-file-preview [document]="document" [kind]="kind()!" [reloads]="reloads()" />
   }
 }

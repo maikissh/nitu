@@ -14,6 +14,7 @@ export interface TerminalTab extends Partial<TabAgent> {
   kind: 'terminal';
   id: string;
   cwd: string;
+  label?: string;
 }
 
 export type AgentTab = TerminalTab & TabAgent;
@@ -21,6 +22,14 @@ export type AgentTab = TerminalTab & TabAgent;
 export interface AgentSettings {
   hidden?: boolean;
   args?: string;
+}
+
+export interface QuickCommand {
+  id: string;
+  label: string;
+  command: string;
+  enter: boolean;
+  project: string | null;
 }
 
 export type AlertSetting = 'sound' | 'notification';
@@ -70,6 +79,9 @@ export interface AppData {
   claudeUsage?: ClaudeUsage;
   usageRemaining?: boolean;
   newFiles?: string[];
+  formattedFiles?: string[];
+  quickCommands?: QuickCommand[];
+  lastQuickCommand?: string;
   alerts?: Partial<Record<AlertSetting, boolean>>;
   projects: Project[];
   activeProject: string | null;

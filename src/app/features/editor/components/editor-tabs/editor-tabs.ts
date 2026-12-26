@@ -28,6 +28,7 @@ import { DocumentSaving } from '../../logic/document-saving';
 import { editorPanelId, editorTabId } from '../../logic/editor-panel-ids';
 import { NewTabMenu } from '../../../terminals/components/new-tab-menu/new-tab-menu';
 import { AgentStatusMark } from '../../../terminals/components/agent-status-mark/agent-status-mark';
+import { QuickCommands } from '../../../terminals/components/quick-commands/quick-commands';
 import { AgentStates } from '../../../terminals/logic/agent-states';
 import { TerminalSessions } from '../../../terminals/logic/terminal-sessions';
 import { TabClosing } from '../../logic/tab-closing';
@@ -53,7 +54,7 @@ interface ZoneMenu {
 
 @Component({
   selector: 'nt-editor-tabs',
-  imports: [AgentStatusMark, Button, ContextMenu, Icon, NewTabMenu],
+  imports: [AgentStatusMark, Button, ContextMenu, Icon, NewTabMenu, QuickCommands],
   templateUrl: './editor-tabs.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {

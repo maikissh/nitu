@@ -225,6 +225,7 @@ export class EditorDocuments {
       document.scroll = null;
       document.saved = null;
       document.status.set(file.reason);
+      document.revision.update((revision) => revision + 1);
       return;
     }
     const unchanged = document.saved && document.fingerprint === file.fingerprint;

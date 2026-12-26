@@ -1,5 +1,6 @@
 import { Injectable, computed, signal } from '@angular/core';
 
+import { setFileFormatted } from './files/formatted-files';
 import { findDraft, hasProjectDrafts, putDraft, removeDraft } from './files/drafts';
 import {
   AgentId,
@@ -10,6 +11,7 @@ import {
   LoadProblem,
   PanelSide,
   PendingDraft,
+  QuickCommand,
   SplitDirection,
   TabAgent,
   Theme,
@@ -48,6 +50,11 @@ import { chooseAgents, setAgentSettings } from './settings/agent-settings';
 import { setAlertSetting } from './settings/alert-settings';
 import { setTheme } from './settings/theme';
 import { ClaudeUsage } from './terminals/claude-usage';
+import {
+  deleteQuickCommand,
+  duplicateQuickCommand,
+  saveQuickCommand,
+} from './terminals/quick-commands';
 import { DEFAULT_ZOOM, ZoomChange, changeZoom, setWheelZoom } from './settings/zoom';
 import { runBeforeClosing } from './storage/app-closing';
 import {
@@ -94,6 +101,9 @@ export class DataStore {
     sound: this.dataState().alerts?.sound !== false,
     notification: this.dataState().alerts?.notification !== false,
   }));
+  readonly formattedFiles = computed(() => this.dataState().formattedFiles ?? []);
+  readonly quickCommands = computed(() => this.dataState().quickCommands ?? []);
+  readonly lastQuickCommand = computed(() => this.dataState().lastQuickCommand);
   readonly theme = computed(() => this.dataState().theme);
   readonly panelWidths = computed(() => this.dataState().panelWidths);
   readonly projects = computed(() => this.dataState().projects);
@@ -236,8 +246,28 @@ export class DataStore {
     return this.commit((data) => endAgentTab(data, project, id));
   }
 
-  openTerminal(project: string, id: string, cwd: string): Promise<boolean> {
-    return this.commit((data) => openTerminalTab(data, project, id, cwd));
+  openTerminal(project: string, id: string, cwd: string, label?: string): Promise<boolean> {
+    return this.commit((data) => openTerminalTab(data, project, id, cwd, undefined, label));
+  }
+
+  setFileFormatted(path: string, formatted: boolean): Promise<boolean> {
+    return this.commit((data) => setFileFormatted(data, path, formatted));
+  }
+
+  saveQuickCommand(command: QuickCommand): Promise<boolean> {
+    return this.commit((data) => saveQuickCommand(data, command));
+  }
+
+  duplicateQuickCommand(id: string, newId: string): Promise<boolean> {
+    return this.commit((data) => duplicateQuickCommand(data, id, newId));
+  }
+
+  deleteQuickCommand(id: string): Promise<boolean> {
+    return this.commit((data) => deleteQuickCommand(data, id));
+  }
+
+  setLastQuickCommand(lastQuickCommand: string): Promise<boolean> {
+    return this.commit((data) => ({ ...data, lastQuickCommand }));
   }
 
   setTerminalFolder(project: string, id: string, cwd: string): Promise<boolean> {

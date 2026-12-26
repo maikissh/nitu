@@ -1,0 +1,61 @@
+<div class="quick-commands__trigger">
+  @if (main(); as command) {
+    <button class="quick-commands__run" type="button" [title]="command.command" (click)="run(command)">
+      <nt-icon name="play" />
+      <span class="g--truncate">{{ command.label }}</span>
+    </button>
+  }
+  <button
+    #toggler
+    ntButton
+    variant="icon"
+    type="button"
+    aria-label="Comandos rápidos"
+    title="Comandos rápidos"
+    aria-haspopup="true"
+    [attr.aria-expanded]="position() !== null"
+    (click)="toggle()"
+  >
+    <nt-icon [name]="main() ? 'chevron-down' : 'play'" />
+  </button>
+</div>
+@if (failed()) {
+  <span class="g--color-text-secondary" role="alert">No se ha podido hacer</span>
+}
+
+@if (position()) {
+  <div #menu class="quick-commands__menu" popover="manual" tabindex="-1" (keydown)="onKeydown($event)">
+    @for (command of commands(); track command.id) {
+      <div class="quick-commands__item" [class.quick-commands__item--active]="command.id === main()?.id">
+        <button class="quick-commands__option" type="button" (click)="run(command)">
+          <nt-icon name="play" />
+          <span class="quick-commands__text">
+            <span class="g--truncate">{{ command.label }}</span>
+            <span class="quick-commands__command g--truncate">{{ command.command }}</span>
+          </span>
+        </button>
+        <button ntButton variant="icon" type="button" [attr.aria-label]="'Duplicar ' + command.label" title="Duplicar" (click)="duplicate(command)">
+          <nt-icon name="duplicate" />
+        </button>
+        <button ntButton variant="icon" type="button" [attr.aria-label]="'Editar ' + command.label" title="Editar" (click)="edit(command)">
+          <nt-icon name="pencil" />
+        </button>
+        <button ntButton variant="icon" type="button" [attr.aria-label]="'Borrar ' + command.label" title="Borrar" (click)="remove(command)">
+          <nt-icon name="trash" />
+        </button>
+      </div>
+    }
+    <button class="quick-commands__option quick-commands__option--add" type="button" (click)="edit('new')">
+      <nt-icon name="plus" />
+      <span>Agregar comando…</span>
+    </button>
+  </div>
+}
+
+@if (editing(); as editing) {
+  <nt-quick-command-form
+    [command]="editing === 'new' ? null : editing"
+    [project]="project()"
+    (closed)="this.editing.set(null)"
+  />
+}

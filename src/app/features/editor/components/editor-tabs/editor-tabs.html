@@ -89,6 +89,9 @@
   >
     <nt-icon name="plus" />
   </button>
+  @if (hasProject()) {
+    <nt-quick-commands />
+  }
 </div>
 
 @if (menu(); as at) {

@@ -89,12 +89,19 @@ export function openTerminalTab(
   id: string,
   cwd: string,
   agent?: TabAgent,
+  label?: string,
 ): AppData | null {
   const project = findProject(data.projects, projectPath);
   if (!project || !id || isAbsolutePath(id) || findTab(project, id) !== null || !isAbsolutePath(cwd)) {
     return null;
   }
-  const added = { ...project, tabs: [...project.tabs, { kind: 'terminal' as const, id, cwd, ...agent }] };
+  const added = {
+    ...project,
+    tabs: [
+      ...project.tabs,
+      { kind: 'terminal' as const, id, cwd, ...agent, ...(label ? { label } : {}) },
+    ],
+  };
   return replaceProject(data, project, placeTab(added, id, activeZone(project).id));
 }
 

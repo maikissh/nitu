@@ -28,6 +28,9 @@ const FIT_AFTER_MS = 60;
 const SCROLLBACK_LINES = 10_000;
 const PASTE_QUIET_MS = 1000;
 const PASTE_LATEST_MS = 5000;
+const PROMPT_QUIET_MS = 300;
+const PROMPT_LATEST_MS = 5000;
+const PROMPT_CHECK_MS = 50;
 const PROGRAM_STATUS_OSC = 7501;
 const ESCAPE = '\x1b';
 const CONTROL_C = '\x03';
@@ -254,6 +257,24 @@ export class TerminalSession {
       this.xterm.paste(text);
     }
     return ready;
+  }
+
+  async type(text: string, enter: boolean): Promise<void> {
+    const since = Date.now();
+    const ready = () =>
+      this.process !== null &&
+      this.outputAt >= since &&
+      Date.now() - this.outputAt >= PROMPT_QUIET_MS;
+    while (!this.disposed && !ready() && Date.now() - since < PROMPT_LATEST_MS) {
+      await new Promise((resolve) => setTimeout(resolve, PROMPT_CHECK_MS));
+    }
+    if (this.disposed || this.process === null) {
+      return;
+    }
+    this.xterm.paste(text);
+    if (enter) {
+      this.send(this.encoder.encode('\r'));
+    }
   }
 
   readState(): Promise<TerminalProcessState> {

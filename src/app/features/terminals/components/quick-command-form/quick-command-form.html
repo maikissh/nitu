@@ -1,0 +1,51 @@
+<dialog
+  ntDialog
+  [heading]="command() ? 'Editar comando rápido' : 'Agregar comando rápido'"
+  (closed)="closed.emit()"
+  (keydown)="onKeydown($event)"
+>
+  <div class="quick-command-form">
+    <p class="g--color-text-secondary">La barra de pestañas siempre ejecuta este comando en una terminal nueva.</p>
+    <label class="quick-command-form__field">
+      <span>Etiqueta</span>
+      <input class="c-field" type="text" placeholder="Iniciar el servidor de desarrollo" [value]="label()" (input)="label.set($any($event.target).value)" />
+    </label>
+    <label class="quick-command-form__field">
+      <span>Comando</span>
+      <span class="quick-command-form__command">
+        <textarea class="c-field" rows="8" spellcheck="false" placeholder="npm run dev" [value]="text()" (input)="text.set($any($event.target).value)"></textarea>
+      </span>
+    </label>
+    <label class="c-choice">
+      <input class="c-choice__control" type="checkbox" [checked]="enter()" (change)="enter.set($any($event.target).checked)" />
+      <span>Agregar Enter</span>
+      <span class="c-choice__state">Ejecutar de inmediato</span>
+    </label>
+    <div>
+      <button class="quick-command-form__toggle" type="button" aria-controls="quick-command-scope" [attr.aria-expanded]="advancedOpen()" (click)="advancedOpen.set(!advancedOpen())">
+        <nt-icon name="chevron-right" />
+        <span>Avanzado</span>
+        <span class="g--color-text-secondary">{{ shared() ? 'Todos los proyectos' : projectName() }}</span>
+      </button>
+      <div id="quick-command-scope" class="quick-command-form__advanced" [class.quick-command-form__advanced--open]="advancedOpen()" [attr.inert]="advancedOpen() ? null : ''">
+        <div class="quick-command-form__scope" role="radiogroup" aria-label="Proyectos en los que sale">
+          <label class="c-choice">
+            <input class="c-choice__control" type="radio" name="scope" [checked]="!shared()" (change)="shared.set(false)" />
+            <span>Solo {{ projectName() }}</span>
+          </label>
+          <label class="c-choice">
+            <input class="c-choice__control" type="radio" name="scope" [checked]="shared()" (change)="shared.set(true)" />
+            <span>Todos los proyectos</span>
+          </label>
+        </div>
+      </div>
+    </div>
+    @if (saveFailed()) {
+      <p class="g--color-text-secondary" role="alert">No se ha podido guardar.</p>
+    }
+  </div>
+  <button ntButton ntDialogActions type="button" (click)="closed.emit()">Cancelar</button>
+  <button ntButton ntDialogActions variant="primary" type="button" title="Ctrl + Enter" [attr.aria-disabled]="!complete()" (click)="save()">
+    Guardar
+  </button>
+</dialog>

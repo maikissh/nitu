@@ -17,14 +17,14 @@ import { EditorReveal } from '../../logic/editor-reveal';
 import { EditorViews } from '../../logic/editor-views';
 import { viewKindOf } from '../../logic/view-kind';
 import { CodeEditor } from '../code-editor/code-editor';
-import { HtmlPreview } from '../html-preview/html-preview';
+import { FilePreview } from '../file-preview/file-preview';
 import { MarkdownEditor } from '../markdown-editor/markdown-editor';
 
 const COPIED_MS = 1500;
 
 @Component({
   selector: 'nt-editor-view',
-  imports: [Button, CodeEditor, HtmlPreview, Icon, MarkdownEditor],
+  imports: [Button, CodeEditor, FilePreview, Icon, MarkdownEditor],
   templateUrl: './editor-view.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -58,11 +58,16 @@ export class EditorView {
   });
   protected readonly rendered = computed(() => {
     const document = this.current();
-    return !!document && !!this.kind() && this.views.isRendered(document.project, document.path);
+    const kind = this.kind();
+    if (!document || !kind) {
+      return false;
+    }
+    return kind === 'image' || kind === 'pdf' || this.views.isRendered(document.project, document.path);
   });
   protected readonly renderedDocument = computed(() => {
     const document = this.current();
-    return this.rendered() && document?.status() === 'ready' ? document : null;
+    const needsText = this.kind() === 'markdown' || this.kind() === 'html';
+    return this.rendered() && (!needsText || document?.status() === 'ready') ? document : null;
   });
 
   constructor() {
@@ -78,7 +83,7 @@ export class EditorView {
           return;
         }
         if (request.position) {
-          this.views.show(request.project, request.path, false);
+          this.views.showCodeOnce(request.project, request.path);
         } else if (this.views.isRendered(request.project, request.path)) {
           this.reveal.finish();
         }

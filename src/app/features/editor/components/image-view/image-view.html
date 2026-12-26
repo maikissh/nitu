@@ -1,0 +1,24 @@
+@if (broken()) {
+  <div class="c-notice" role="alert">
+    <span class="c-notice__icon"><nt-icon name="triangle-alert" /></span>
+    <p class="c-notice__text">No se puede mostrar esta imagen.</p>
+  </div>
+} @else {
+  <button
+    class="image-view__canvas"
+    type="button"
+    aria-label="Cambiar el zoom de la imagen"
+    [class.image-view__canvas--zoomed]="view().zoom > 1"
+    [class.image-view__canvas--last]="isLastZoom()"
+    (click)="zoomAt($event)"
+  >
+    <img
+      #picture
+      class="image-view__picture"
+      [src]="url()"
+      [alt]="name()"
+      [style.--image-view-width.px]="view().fitted * view().zoom"
+      (error)="broken.set(true)"
+    />
+  </button>
+}

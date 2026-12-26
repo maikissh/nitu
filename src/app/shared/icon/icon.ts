@@ -38,6 +38,7 @@ export type IconName =
   | 'panel-left'
   | 'panel-right'
   | 'plus'
+  | 'play'
   | 'refresh'
   | 'search'
   | 'settings'

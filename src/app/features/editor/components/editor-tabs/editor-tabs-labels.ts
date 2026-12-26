@@ -1,4 +1,4 @@
-import { Tab } from '../../../../data/models';
+import { Tab, TerminalTab } from '../../../../data/models';
 import { isAgentTab, isTerminalTab } from '../../../../data/projects/tabs';
 import { findAgent } from '../../../../data/terminals/agents';
 import { fileName, normalizePath } from '../../../../data/values/paths/file-paths';
@@ -51,8 +51,10 @@ export function tabItems(tabs: readonly Tab[], shell: string): TabItem[] {
       return { key: path, name, folder, title: path, terminal: false, icon: 'file' };
     }
     const agent = isAgentTab(tab) ? findAgent(tab.agent) : null;
-    const same = terminals.filter((other) => (isAgentTab(other) ? other.agent : null) === (agent?.id ?? null));
-    const base = agent?.name ?? shell;
+    const baseOf = (other: TerminalTab) =>
+      (isAgentTab(other) ? findAgent(other.agent)?.name : other.label) ?? shell;
+    const base = baseOf(tab);
+    const same = terminals.filter((other) => baseOf(other) === base);
     const name = same.length > 1 ? `${base} ${same.indexOf(tab) + 1}` : base;
     const title = agent && tab.title ? `${tab.title}\n${tab.cwd}` : tab.cwd;
     return { key: tab.id, name, folder: null, title, terminal: true, icon: agent?.icon ?? 'terminal' };

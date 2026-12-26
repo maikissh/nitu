@@ -17,12 +17,15 @@
 @forward 'file-tree';
 @forward 'icon';
 @forward 'project-list';
+@forward 'quick-command-form';
+@forward 'quick-commands';
 @forward 'resize-handle';
 @forward 'search-panel';
 @forward 'settings-dialog';
 @forward 'shortcut-list';
 @forward 'editor-view';
-@forward 'html-preview';
+@forward 'file-preview';
+@forward 'image-view';
 @forward 'markdown-editor';
 @forward 'terminal-view';
 @forward 'new-tab-menu';

@@ -1,4 +1,4 @@
-import { AgentSettings, AppData, PanelWidths, Project, TabAgent } from '../models';
+import { AgentSettings, AppData, PanelWidths, Project, QuickCommand, TabAgent } from '../models';
 import { DEFAULT_PANEL_WIDTH, isPanelWidth } from '../projects/panel-widths';
 import {
   addProject,
@@ -14,6 +14,7 @@ import { isZoom } from '../settings/zoom';
 import { parseAgentArguments } from '../terminals/agent-arguments';
 import { AGENTS, findAgent } from '../terminals/agents';
 import { parseClaudeUsage } from '../terminals/claude-usage';
+import { saveQuickCommand } from '../terminals/quick-commands';
 import { DATA_VERSION, createInitialData } from './initial-data';
 
 export function parseStoredData(stored: unknown): AppData | null {
@@ -41,7 +42,11 @@ export function parseStoredData(stored: unknown): AppData | null {
   const usage = reading ? { claudeUsage: reading } : {};
   const remaining = stored['usageRemaining'] === true ? { usageRemaining: true } : {};
   const fresh = parseNewFiles(stored['newFiles']);
-  return { ...data, ...panels, ...zoom, ...wheel, ...agents, ...chosen, ...alerts, ...usage, ...remaining, ...fresh, activeProject: parseActiveProject(stored['activeProject'], data.projects) };
+  const formatted = parseFormattedFiles(stored['formattedFiles']);
+  const last = stored['lastQuickCommand'];
+  const used = typeof last === 'string' ? { lastQuickCommand: last } : {};
+  const read = { ...data, ...panels, ...zoom, ...wheel, ...agents, ...chosen, ...alerts, ...usage, ...remaining, ...fresh, ...formatted, ...used, activeProject: parseActiveProject(stored['activeProject'], data.projects) };
+  return parseQuickCommands(read, stored['quickCommands']);
 }
 
 export function isEveryTabRead(stored: unknown, data: AppData): boolean {
@@ -59,6 +64,35 @@ export function isEveryTabRead(stored: unknown, data: AppData): boolean {
 function parseNewFiles(stored: unknown): Pick<AppData, 'newFiles'> {
   const paths = Array.isArray(stored) ? stored.filter((path) => typeof path === 'string') : [];
   return paths.length ? { newFiles: paths } : {};
+}
+
+function parseFormattedFiles(stored: unknown): Pick<AppData, 'formattedFiles'> {
+  const paths = Array.isArray(stored) ? stored.filter((path) => typeof path === 'string') : [];
+  return paths.length ? { formattedFiles: paths } : {};
+}
+
+function parseQuickCommands(data: AppData, stored: unknown): AppData {
+  return (Array.isArray(stored) ? stored : []).reduce<AppData>((result, command) => {
+    const read = parseQuickCommand(command);
+    return (read && saveQuickCommand(result, read)) ?? result;
+  }, data);
+}
+
+function parseQuickCommand(stored: unknown): QuickCommand | null {
+  if (!isRecord(stored)) {
+    return null;
+  }
+  const { id, label, command, enter, project } = stored;
+  if (typeof id !== 'string' || typeof label !== 'string' || typeof command !== 'string') {
+    return null;
+  }
+  return {
+    id,
+    label,
+    command,
+    enter: enter !== false,
+    project: typeof project === 'string' ? project : null,
+  };
 }
 
 function parseAgentSettings(stored: unknown): Pick<AppData, 'agents'> {
@@ -159,9 +193,16 @@ function parseTab(data: AppData, project: string, tab: unknown): AppData | null 
   if (!isRecord(tab) || tab['kind'] !== 'terminal') {
     return null;
   }
-  const { id, cwd } = tab;
+  const { id, cwd, label } = tab;
   return typeof id === 'string' && typeof cwd === 'string'
-    ? openTerminalTab(data, project, id, cwd, parseTabAgent(tab) ?? undefined)
+    ? openTerminalTab(
+        data,
+        project,
+        id,
+        cwd,
+        parseTabAgent(tab) ?? undefined,
+        typeof label === 'string' ? label : undefined,
+      )
     : null;
 }
 

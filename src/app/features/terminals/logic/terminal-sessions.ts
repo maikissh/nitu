@@ -1,7 +1,7 @@
 import { DestroyRef, Injectable, effect, inject, signal, untracked } from '@angular/core';
 
 import { DataStore } from '../../../data/data-store';
-import { AgentId, AgentTab, SplitDirection } from '../../../data/models';
+import { AgentId, AgentTab, QuickCommand, SplitDirection } from '../../../data/models';
 import { findProject } from '../../../data/projects/projects';
 import { findTerminal, isAgentTab } from '../../../data/projects/tabs';
 import { parseAgentArguments } from '../../../data/terminals/agent-arguments';
@@ -29,6 +29,7 @@ export class TerminalSessions {
   private readonly states = inject(AgentStates);
   private readonly sessions = new Map<string, TerminalSession>();
   private readonly shellState = signal('terminal');
+  private readonly pendingCommands = new Map<string, QuickCommand>();
   private pendingFocus: string | null = null;
   private disposing: Promise<unknown> = Promise.resolve();
 
@@ -95,6 +96,17 @@ export class TerminalSessions {
     return this.store.openTerminal(project, id, project);
   }
 
+  async runCommand(project: string, command: QuickCommand): Promise<boolean> {
+    const id = crypto.randomUUID();
+    this.pendingCommands.set(id, command);
+    this.focus(id);
+    const opened = await this.store.openTerminal(project, id, project, command.label);
+    if (!opened) {
+      this.pendingCommands.delete(id);
+    }
+    return opened;
+  }
+
   async openAgent(project: string, agent: AgentId): Promise<boolean> {
     const launch = findAgent(agent)?.launch;
     if (!launch) {
@@ -144,12 +156,18 @@ export class TerminalSessions {
 
   private async startShell(session: TerminalSession, folder: string): Promise<void> {
     const { project, id } = session;
-    await session.start(
+    const started = session.start(
       folder,
       project,
       openTerminalProcess,
       () => void this.store.closeTab(project, id),
     );
+    const command = this.pendingCommands.get(id);
+    if (command) {
+      this.pendingCommands.delete(id);
+      void session.type(command.command, command.enter);
+    }
+    await started;
   }
 
   private async startAgent(
