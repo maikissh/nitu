@@ -18,17 +18,21 @@ Nativo (instalable) para **Windows y Linux**.
 
 ## Pantalla
 
-| Izquierda | Centro | Derecha |
-|---|---|---|
+
+| Izquierda                                      | Centro                                               | Derecha                     |
+| ---------------------------------------------- | ---------------------------------------------------- | --------------------------- |
 | Proyectos, cada uno con su rama, y un buscador | Pestañas, como en Orca: terminales, archivos y diffs | Árbol de archivos y cambios |
+
 
 Atajos:
 
-| Acción | Linux | Windows |
-|---|---|---|
+
+| Acción                   | Linux          | Windows         |
+| ------------------------ | -------------- | --------------- |
 | Ir a la pestaña 1, 2, 3… | `Alt + número` | `Ctrl + número` |
-| Abrir pestaña | `Ctrl + T` | `Ctrl + T` |
-| Cerrar pestaña | `Ctrl + W` | `Ctrl + W` |
+| Abrir pestaña            | `Ctrl + T`     | `Ctrl + T`      |
+| Cerrar pestaña           | `Ctrl + W`     | `Ctrl + W`      |
+
 
 Maqueta orientativa: [maqueta/maqueta.html](maqueta/maqueta.html).
 
@@ -54,12 +58,14 @@ Estilo: cada apartado es un bloque propio (rectángulo redondeado, separado de l
 Cada fase se hace y se prueba en Linux. Windows se adapta y se prueba después de la fase 4.
 
 ### 0. Prueba rápida
+
 - [x] En Tauri, una terminal con Claude y un editor con un archivo grande.
 - [x] Probarlo en Linux y en Windows: que vaya fluido, y copiar, pegar y escribir bien.
 - [x] Comprobar si se puede saber cuándo un agente ha terminado o está esperando.
 - [x] Comprobar si se puede pasar de CLI a chat sin perder la conversación.
 
 ### 1. Archivos y editor
+
 - [x] Pantalla de inicio sin proyectos: logo, lema, botón "Abrir carpeta" y los atajos principales.
 - [x] Abrir proyectos y cambiar entre ellos desde la lista de la izquierda, con la rama de cada uno y un buscador.
 - [x] Si la carpeta no es un repo de git, preguntar si se quiere abrir igualmente.
@@ -77,27 +83,30 @@ Cada fase se hace y se prueba en Linux. Windows se adapta y se prueba después d
 Los agentes se usan solo por su CLI: abrir Claude es abrir una terminal que ejecuta `claude`.
 
 **Meta:** hacer el primer cambio de la fase 3 desde dentro de Nitu.
-- [ ] Varias terminales a la vez.
-- [ ] Botón «+» junto a las pestañas (`Ctrl + T`), como en Orca: un menú con un buscador (pestañas abiertas, historial y archivos), accesos a nueva terminal, nuevo archivo y ajustes, la lista de agentes para lanzar uno y «Ajustes de agentes».
-- [ ] Al cerrar la pestaña de un agente (`Ctrl + W`), preguntar antes.
-- [ ] Dividir la pantalla para verlas a la vez.
-- [ ] Los enlaces se abren en el navegador predeterminado.
-- [ ] Lanzar Claude, Codex, OpenCode y entre 5 y 10 agentes más (por elegir). De estos últimos, solo abrirlos en una terminal; los avisos y retomar la conversación son para Claude, Codex y OpenCode.
-- [ ] Copiar y pegar bien.
-- [ ] Ver en cada proyecto el estado de su agente.
-- [ ] Al reabrir, las terminales vuelven a su sitio (retomando la conversación del agente cuando se pueda).
-- [ ] Aviso de que un agente ha terminado o está esperando: sonido, icono y notificación del sistema.
-- [ ] Enviar al agente una línea o un bloque marcado, con su archivo y número de línea.
-- [ ] Usar a diario la app compilada: en modo desarrollo, cada cambio la recarga y se lleva las terminales.
-- [ ] Datos separados para la app de diario y la de pruebas, para tener las dos abiertas sin pisarse.
-- [ ] Probar cambios de Nitu sin cerrar la de diario.
+
+- [x] Varias terminales a la vez.
+- [x] `Ctrl + T` abre una shell. Botón «+» junto a las pestañas, como en Orca: un menú con accesos a nueva terminal, nuevo archivo Markdown y ajustes, la lista de los agentes habilitados para lanzar uno y «Ajustes de agentes». Los agentes se eligen la primera vez que se abre la app y se cambian en Ajustes.
+- [x] Al cerrar la pestaña de un agente (`Ctrl + W`), preguntar antes.
+- [x] Dividir la pantalla para verlas a la vez.
+- [x] Los enlaces se abren en el navegador predeterminado.
+- [x] Lanzar agentes: Claude, ChatGPT, OpenCode, Copilot y GLM. De momento, Claude y OpenCode, también con los avisos y retomar la conversación.
+- [x] Copiar y pegar bien.
+- [x] Ver en cada proyecto el estado de su agente.
+- [x] Al reabrir, las terminales vuelven a su sitio (retomando la conversación del agente cuando se pueda).
+- [x] Aviso de que un agente ha terminado o está esperando: sonido, icono y notificación del sistema.
+- [x] Enviar al agente una línea o un bloque marcado, con su archivo y número de línea.
+- [x] Usar a diario la app compilada: en modo desarrollo, cada cambio la recarga y se lleva las terminales.
+- [x] Datos separados para la app de diario y la de pruebas, para tener las dos abiertas sin pisarse.
+- [x] Probar cambios de Nitu sin cerrar la de diario.
 
 ### 3. Cambios
+
 - [ ] Lista de archivos modificados y su diff.
 - [ ] El editor se actualiza cuando un agente cambia un archivo, sin pisar lo que está sin guardar.
 - [ ] Enviar al agente líneas del diff.
 
 ### 4. Errores en TypeScript y JavaScript
+
 - [ ] Marcados en el editor y en una lista del proyecto.
 - [ ] Enviar un error al agente.
 
@@ -106,8 +115,10 @@ Los agentes se usan solo por su CLI: abrir Claude es abrir una terminal que ejec
 - [ ] Adaptar a Windows lo hecho en las fases 1 a 4 y probarlo.
 
 ### 5. Issues de GitHub
+
 Solo crear, empezar y terminar. Nitu no hace commits, merges ni push al hacerlo.
 Usa `gh`, la herramienta oficial de GitHub, con la sesión de cada persona.
+
 - [ ] Avisar si falta `gh`, iniciar sesión o el permiso de tableros (`project`), y explicar cómo arreglarlo.
 - [ ] Elegir un tablero existente o crear uno desde Nitu, ya enlazado al repo y con sus columnas (por hacer, haciendo, hecho).
 - [ ] Crear issues desde Nitu (`feature` o `bug`), asignadas a quien las escribe, en "por hacer".
@@ -121,10 +132,21 @@ Usa `gh`, la herramienta oficial de GitHub, con la sesión de cada persona.
 ### 7. Errores en Java y Spring Boot
 
 ### 8. Para los demás
+
 - [ ] Instaladores para Windows y Linux.
 - [ ] Actualizaciones desde las releases de GitHub: aviso «Actualización nueva», actualizar con un clic y «Buscar actualizaciones» en Ajustes. Necesita que el repositorio sea público.
 - [ ] README corto y licencia MIT.
 - [ ] "Creado por Nitu" en el README y en la pantalla "Acerca de".
+
+### 9. macOS
+
+Fase aparte, después de la 8. Sin cuenta de pago de Apple: todo en GitHub.
+
+- [ ] Compilar para Mac con Intel y para Apple Silicon en GitHub Actions (runners de macOS).
+- [ ] Firma ad hoc, gratis, en vez de la firma de Apple Developer.
+- [ ] Instalador `.dmg`.
+- [ ] Explicar en el README cómo abrir la app con Gatekeeper, que avisa de una app sin firmar.
+- [ ] Probarla en un Mac de alguien: la persona no tiene Mac.
 
 ## Fuera
 
@@ -140,6 +162,7 @@ Usa `gh`, la herramienta oficial de GitHub, con la sesión de cada persona.
 ## Decidido
 
 - Licencia: MIT.
+- Sin firma de pago en Windows ni en Mac: el proyecto es open source y todo va en GitHub.
 
 ## Ideas para más adelante
 
@@ -149,3 +172,4 @@ Usa `gh`, la herramienta oficial de GitHub, con la sesión de cada persona.
 - Más opciones en Ajustes: tamaño de letra del editor, ajuste de línea, reducir animaciones y tamaño de tabulación.
 - Color e icono para cada proyecto, elegidos en sus ajustes.
 - Ver un agente como chat además de en la terminal, como en Orca: cambiar de vista sin perder la conversación, con permisos, modelo, `@` y `/`. Se integra agente por agente, y es bastante más trabajo que la terminal.
+- Cambiar la letra y el tamaño en las terminales.
