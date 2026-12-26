@@ -4,7 +4,7 @@ description: "Ajustes: ventana con el tema, la lista de atajos y los datos de la
 
 # Ajustes
 
-Una ventana modal que se abre con el botón «Ajustes» de la cabecera del
+Una ventana modal grande, casi como la de la app, que se abre con el engranaje del panel de proyectos del
 [espacio de trabajo](../projects/index.md#espacio-de-trabajo). No tiene ruta propia. Código en
 `src/app/features/settings/components/settings-dialog/`.
 
@@ -28,6 +28,13 @@ Los apartados van a la izquierda y su contenido a la derecha. Siempre se abre en
   con «Sistema». Sin comprobar en una sesión Wayland de KDE.
 - El dato es `theme` de `data.json` ([datos](../../overview.md#datos)); la regla, en `data/settings/theme.ts`.
 
+## Zoom
+
+Toda la interfaz, del 25 % al 500 % por los escalones habituales de un navegador, con `Ctrl + +`, `Ctrl + -` y `Ctrl + 0`. Con «Cambiarlo
+también con Ctrl y la rueda del ratón» (desactivado al empezar), también con la rueda. Se guarda como `zoom` y
+`wheelZoom` en `data.json`. Al cambiarlo sale un momento el porcentaje abajo en el centro (`c-zoom-badge`), siempre
+del mismo tamaño. Dentro de la vista previa de HTML estos atajos no actúan.
+
 ## Versión
 
 Solo se escribe en `package.json`. `tauri.conf.json` la lee de ahí y la app la pide a Tauri. Si no se puede
@@ -40,4 +47,4 @@ leer, sale «No disponible».
 
 ## Pendiente
 
-- Hacer la ventana más grande.
+- Los apartados nuevos, según lleguen sus partes de la app.

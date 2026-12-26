@@ -24,7 +24,7 @@ tiene pestañas. No tiene ruta propia. Los archivos se abren desde el [árbol](.
   recorta antes que el nombre.
 - Si no caben, la barra se desplaza (también con la rueda) y la activa queda a la vista.
 - Al cerrar la activa pasa a la siguiente, o a la anterior si era la última.
-- Cerrar una con cambios pregunta: «Cancelar», «Descartar» o «Guardar». Si guardar falla o hay conflicto, no
+- Cerrar una con cambios pregunta: «Cancelar», «No guardar» o «Guardar». Si guardar falla o hay conflicto, no
   se cierra.
 
 | Con | Qué hace |
@@ -35,13 +35,14 @@ tiene pestañas. No tiene ruta propia. Los archivos se abren desde el [árbol](.
 | `←` `→` `Inicio` `Fin`, en la barra | Moverse y activar |
 | `Supr`, en la barra | Cerrar la pestaña con el foco |
 
-La ✕ es solo para el ratón. Los tres primeros atajos solo actúan con pestañas abiertas y sin un diálogo
+La ✕ es solo para el ratón, y el botón central sobre una pestaña también la cierra. Los tres primeros atajos solo actúan con pestañas abiertas y sin un diálogo
 delante.
 
 ## Editor de código
 
 CodeMirror 6, con números de línea, deshacer, línea activa y pares de llaves.
 
+- Las líneas que no caben siguen debajo (ajuste de línea), sin desplazamiento lateral.
 - Sin autocompletado ni cierre automático de llaves.
 - `Tab` indenta. `Ctrl + M` alterna entre indentar y mover el foco.
 - `Ctrl + F` abre la búsqueda estándar de CodeMirror, en español.
@@ -51,6 +52,32 @@ CodeMirror 6, con números de línea, deshacer, línea activa y pares de llaves.
   (también TSX y JSX), HTML con Angular, CSS, SCSS, Java, JSON, Markdown, XML y YAML. El resto, como texto.
 - No se colorean los bloques `@if` y `@for` de Angular ni el código dentro de Markdown.
 - Sus estilos, en el [catálogo](../../design-system.md#estilos-de-terceros).
+
+## Otras vistas
+
+Encima del editor va una cabecera con la ruta del archivo, un botón para copiarla y «Actualizar», que vuelve a leer del disco sin tocar lo que no se ha guardado. En los `.md` y los `.html` tiene a la derecha dos botones: código (la vista inicial) y la otra. La elección
+se recuerda por pestaña mientras la app está abierta. Saltar a una línea desde las búsquedas vuelve al código.
+
+### Markdown con formato
+
+Se lee y se escribe sobre el texto ya formateado (Milkdown, `logic/markdown-document.ts`), con una barra para
+texto normal, títulos, negrita, cursiva, tachado, código, listas, tareas y cita. Las casillas se marcan con un
+clic. Comparte documento con el editor de código: guardar, conflictos y textos sin guardar son los mismos.
+
+- Solo se reescriben los bloques editados; el resto queda como estaba (`preserveSource`).
+- La cabecera entre `---` no se muestra y se conserva.
+- Las imágenes remotas no se cargan, las locales tampoco, y el código no lleva colores. Los enlaces no se abren.
+- Si el archivo cambia en el disco, la vista se vuelve a montar.
+
+### Vista previa de HTML
+
+El archivo se ve como página, con sus scripts y sus CSS e imágenes del proyecto. Enseña lo guardado, y se
+recarga al guardar o con «Actualizar».
+
+- Rust sirve los archivos por el esquema `preview:` (`preview.rs`), solo de las carpetas cuya vista se ha
+  abierto.
+- La página va en un `iframe` aislado (`sandbox="allow-scripts"`), sin acceso a la app ni a internet: lo
+  remoto, como las fuentes de Google, no se carga.
 
 ## Abrir
 
@@ -143,6 +170,10 @@ Sin probar en Wayland real, en Windows, con un IME, con teclas muertas ni con un
 
 ## Decisiones
 
+- **2026-12-26** · En Markdown se edita también con formato, reescribiendo solo lo que se toca.
+  *Por qué:* un agente y la persona comparten el archivo, y reformatearlo entero llena el diff de ruido.
+- **2026-12-26** · La vista previa de HTML va aislada y sin red. No es un navegador.
+  *Por qué:* ejecuta scripts de archivos que puede haber escrito un agente.
 - **2026-12-24** · Se guarda solo con `Ctrl + S`.
   *Por qué:* guardar solo podría pisar lo que está cambiando un agente.
 - **2026-12-24** · Antes de escribir se compara la huella del archivo con la que se leyó, y si cambió se

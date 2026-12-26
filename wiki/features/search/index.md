@@ -32,7 +32,7 @@ Una ventana flotante que busca en el proyecto activo, por nombre de archivo o po
 
 ## Dónde se busca
 
-Siempre en todo el proyecto, aunque el árbol esté centrado en una subcarpeta. Los dos modos recorren lo mismo:
+Siempre en todo el proyecto. Los dos modos recorren lo mismo:
 
 - Entran los archivos ocultos. No entran `.git` ni lo que git ignora.
 - En un repositorio cuentan los `.gitignore` hasta la raíz del repo, `info/exclude` y el ignorado global de git.

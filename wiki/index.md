@@ -2,7 +2,7 @@
 
 - [overview.md](overview.md): Qué es Nitu, qué hace hoy, dónde guarda sus datos, decisiones globales y lo aprendido en la fase 0.
 - [design-system.md](design-system.md): Catálogo de estilos y piezas comunes: colores, bloques, layouts, utilidades y componentes de shared/.
-- [features/projects/index.md](features/projects/index.md): Proyectos: pantalla de inicio, abrir y quitar carpetas, espacio de trabajo con tres bloques y sus datos.
+- [features/projects/index.md](features/projects/index.md): Proyectos: pantalla de inicio, abrir, buscar y quitar proyectos, su rama, espacio de trabajo con tres bloques y sus datos.
 - [features/files/index.md](features/files/index.md): Archivos: árbol del proyecto activo, lo que git ignora, teclado y actualización.
 - [features/editor/index.md](features/editor/index.md): Editor: pestañas por proyecto, colores del código, guardado, conflictos y textos sin guardar.
 - [features/search/index.md](features/search/index.md): Búsquedas: ventana para encontrar archivos por nombre y texto en todo el proyecto activo.

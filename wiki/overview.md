@@ -24,6 +24,9 @@ La app está en la raíz del repositorio (`src/` y `src-tauri/`). Cómo arrancar
   ([cómo](features/editor/index.md#al-cerrar-y-reabrir)).
 - Los atajos salen de una sola lista, `SHORTCUTS` (`shared/shortcuts/`), con las teclas de cada sistema.
 - Temas oscuro, claro y el del sistema. El inicial es el oscuro.
+- Zoom de la interfaz ([Ajustes](features/settings/index.md#zoom)).
+- El tamaño de la ventana y si estaba maximizada se guardan al cerrarla, en `window.json` junto a `data.json`
+  (`window_size.rs`).
 
 ## Datos
 
@@ -35,9 +38,9 @@ Los textos sin guardar van aparte, en `drafts/` ([editor](features/editor/index.
 | --- | --- |
 | Versión del formato | `version` (1) |
 | Tema | `theme`: `dark`, `light` o `system` |
-| Ancho de los bloques laterales | `panelWidths` |
+| Zoom | `zoom` y `wheelZoom` |
+| Ancho de los bloques laterales y cuáles están escondidos | `panelWidths`, `hiddenPanels` |
 | Proyectos y cuál está activo | `projects`, `activeProject` |
-| De cada proyecto, si está desplegado y su subcarpeta elegida | `expanded`, `folder` |
 | De cada proyecto, sus pestañas y la activa | `tabs`, `activeTab` |
 
 Las reglas de los proyectos, las pestañas y los anchos, en [proyectos](features/projects/index.md#datos).
@@ -100,7 +103,10 @@ En Windows no se tomaron cifras.
   en Xvfb. Memoria del cgroup: 149 MB recién abierta, 197 MB con tres archivos y un pico de unos 360 MB. Se
   mide de otra forma que en la fase 0, así que no se comparan.
 - Una carpeta con 5.000 archivos se lista en unos 100 ms como mucho.
-- Probada en Xvfb. Sin probar en la sesión Wayland real, en Windows ni con un lector de pantalla.
+- Fase 1 cerrada el 26/12/2026, revisada por la persona en su sesión Wayland. Sin probar en Windows ni con un
+  lector de pantalla.
+- En una sesión real, en modo desarrollo y con recargas, la memoria del cgroup pasó de 900 MB, casi la mitad
+  memoria gráfica compartida. Sin medir con la app compilada.
 - Las medidas del editor y de las búsquedas, en sus páginas ([editor](features/editor/index.md#medidas-y-pruebas),
   [búsquedas](features/search/index.md#medidas-y-pruebas)).
 - La ventana tiene fondo negro para evitar un destello blanco al abrir. Con el tema claro se ve un instante
