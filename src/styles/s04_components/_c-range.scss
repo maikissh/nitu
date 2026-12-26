@@ -1,0 +1,24 @@
+.c-range {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--nt-sys-space-2);
+
+  &__control {
+    inline-size: var(--nt-sys-size-52);
+    accent-color: var(--nt-sys-color-accent);
+    cursor: pointer;
+
+    &:disabled {
+      opacity: var(--nt-sys-opacity-5);
+      cursor: default;
+    }
+  }
+
+  &__value {
+    min-inline-size: var(--nt-sys-size-11);
+    color: var(--nt-sys-color-text-secondary);
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+  }
+}

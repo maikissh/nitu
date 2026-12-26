@@ -1,4 +1,4 @@
-import { DestroyRef, Injectable, effect, inject, signal, untracked } from '@angular/core';
+import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 
 import { DataStore } from '../../../data/data-store';
 import { AgentId, AgentTab, QuickCommand, SplitDirection } from '../../../data/models';
@@ -29,6 +29,10 @@ export class TerminalSessions {
   private readonly states = inject(AgentStates);
   private readonly sessions = new Map<string, TerminalSession>();
   private readonly shellState = signal('terminal');
+  private readonly font = computed(() => ({
+    font: this.store.terminalFont(),
+    fontSize: this.store.terminalFontSize(),
+  }));
   private readonly pendingCommands = new Map<string, QuickCommand>();
   private pendingFocus: string | null = null;
   private disposing: Promise<unknown> = Promise.resolve();
@@ -50,6 +54,14 @@ export class TerminalSessions {
           }
         }
       });
+    });
+    effect(() => {
+      const blink = !this.store.reduceMotion();
+      this.sessions.forEach((session) => session.setCursorBlink(blink));
+    });
+    effect(() => {
+      const font = this.font();
+      untracked(() => this.sessions.forEach((session) => void session.setFont(font)));
     });
     this.followTheme();
     this.store.beforeClosing(() =>
@@ -84,7 +96,12 @@ export class TerminalSessions {
   }
 
   private createSession(project: string, id: string): TerminalSession {
-    const session = new TerminalSession(project, id);
+    const session = new TerminalSession(
+      project,
+      id,
+      !this.store.reduceMotion(),
+      untracked(this.font),
+    );
     session.element.addEventListener('focusin', () => void this.store.useAgent(project, id));
     this.sessions.set(id, session);
     return session;

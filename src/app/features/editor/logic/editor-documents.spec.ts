@@ -467,4 +467,164 @@ describe('EditorDocuments', () => {
       expect(tabs()).toEqual(['/p/a.ts']);
     });
   });
+
+  it('applies the editor settings to shown and cached documents without losing their history', async () => {
+    files.set('/p/b.ts', disk('dos', 'h2'));
+    await start();
+    await store.openTab('/p', '/p/b.ts');
+    const shownDocument = documents.open('/p', '/p/a.ts');
+    const cached = documents.open('/p', '/p/b.ts');
+    await Promise.all([shownDocument.loading, cached.loading]);
+    const editor = new EditorView({ state: shownDocument.state! });
+    views.push(editor);
+    shownDocument.view = editor;
+    type(editor, ' tres');
+    documents.edit(cached, 'dos cuatro');
+
+    await store.setEditorSettings({ lineWrapping: false, tabSize: 8 });
+    TestBed.tick();
+
+    expect(editor.state.tabSize).toBe(8);
+    expect(shownDocument.state).toBe(editor.state);
+    expect(cached.state!.tabSize).toBe(8);
+    expect(cached.state!.doc.toString()).toBe('dos cuatro');
+    expect(store.hasDraft('/p', '/p/a.ts')).toBe(true);
+    expect(store.hasDraft('/p', '/p/b.ts')).toBe(true);
+    expect(undo(editor)).toBe(true);
+  });
+
+  describe('relocate', () => {
+    const keep = async () => undefined;
+
+    async function openInProject(): Promise<EditorDocument> {
+      await store.load();
+      await store.addProject('/p');
+      await store.openTab('/p', '/p/a.ts');
+      const document = documents.open('/p', '/p/a.ts');
+      await document.loading;
+      return document;
+    }
+
+    function transfer(from: string, to: string) {
+      return async () => {
+        files.set(to, files.get(from)!);
+        files.delete(from);
+        return to;
+      };
+    }
+
+    it('keeps the unsaved text, the undo history, the cursor and the view', async () => {
+      const document = await openInProject();
+      const view = new EditorView({ state: document.state! });
+      views.push(view);
+      document.view = view;
+      type(view, ' tres');
+      view.dispatch({ selection: { anchor: 2 } });
+
+      await documents.relocate('/p', '/p/a.ts', transfer('/p/a.ts', '/p/b.json'), keep);
+
+      const moved = documents.open('/p', '/p/b.json');
+      expect(moved.status()).toBe('ready');
+      expect(moved.view).toBe(view);
+      expect(view.state).toBe(moved.state);
+      expect(view.state.doc.toString()).toBe('uno\ndos tres');
+      expect(view.state.selection.main.anchor).toBe(2);
+      expect(view.state.facet(language)?.name).toBe('json');
+      expect(view.contentDOM.getAttribute('aria-label')).toBe('Contenido de b.json');
+      expect(fileTabs(store.projects()[0])).toEqual(['/p/b.json']);
+      expect(store.hasDraft('/p', '/p/b.json')).toBe(true);
+      expect(store.hasDraft('/p', '/p/a.ts')).toBe(false);
+
+      undo(view);
+      expect(view.state.doc.toString()).toBe('uno\ndos');
+      expect(store.hasDraft('/p', '/p/b.json')).toBe(false);
+    });
+
+    it('sends a save asked for during the move to the new path', async () => {
+      const document = await openInProject();
+      const view = new EditorView({ state: document.state! });
+      views.push(view);
+      document.view = view;
+      type(view, ' tres');
+
+      const moving = documents.relocate('/p', '/p/a.ts', transfer('/p/a.ts', '/p/b.ts'), keep);
+      const saving = documents.save('/p', '/p/a.ts');
+      await moving;
+
+      expect(await saving).toEqual({ kind: 'done' });
+      expect(written).toEqual(['\uFEFFuno\r\ndos tres']);
+      expect(files.has('/p/a.ts')).toBe(false);
+    });
+
+    it('does not close a tab loaded while its file is being moved', async () => {
+      await openInProject();
+      files.set('/p/src/c.ts', disk('tres', 'h3'));
+      await store.openTab('/p', '/p/src/c.ts');
+
+      await documents.relocate(
+        '/p',
+        '/p/src',
+        async () => {
+          files.delete('/p/src/c.ts');
+          files.set('/p/lib/c.ts', disk('tres', 'h3'));
+          await documents.open('/p', '/p/src/c.ts').loading;
+          return '/p/lib';
+        },
+        keep,
+      );
+
+      expect(fileTabs(store.projects()[0])).toEqual(['/p/a.ts', '/p/lib/c.ts']);
+    });
+
+    it('changes nothing when the disk refuses the move', async () => {
+      const document = await openInProject();
+
+      const moving = documents.relocate(
+        '/p',
+        '/p/a.ts',
+        async () => {
+          throw 'Ya hay un «b.ts» en p';
+        },
+        keep,
+      );
+
+      await expect(moving).rejects.toBe('Ya hay un «b.ts» en p');
+      expect(fileTabs(store.projects()[0])).toEqual(['/p/a.ts']);
+      expect(documents.open('/p', '/p/a.ts')).toBe(document);
+    });
+
+    it('puts the file back when the tabs cannot be saved', async () => {
+      await openInProject();
+      vi.spyOn(store, 'movePaths').mockResolvedValue(false);
+      const reverted: string[] = [];
+
+      const moving = documents.relocate(
+        '/p',
+        '/p/a.ts',
+        transfer('/p/a.ts', '/p/b.ts'),
+        async (moved) => reverted.push(moved),
+      );
+
+      await expect(moving).rejects.toContain('sigue en su sitio');
+      expect(reverted).toEqual(['/p/b.ts']);
+    });
+
+    it('puts the file back when unsaved text already points at the new path', async () => {
+      await openInProject();
+      await store.openTab('/p', '/p/b.ts');
+      store.setDraft({ project: '/p', path: '/p/b.ts', fingerprint: 'h2', readText: () => 'mío' });
+      const reverted: string[] = [];
+
+      const moving = documents.relocate(
+        '/p',
+        '/p/a.ts',
+        transfer('/p/a.ts', '/p/b.ts'),
+        async (moved) => reverted.push(moved),
+      );
+
+      await expect(moving).rejects.toContain('cambios sin guardar');
+      expect(reverted).toEqual(['/p/b.ts']);
+      expect(store.draftFor('/p', '/p/b.ts')?.text).toBe('mío');
+    });
+  });
 });

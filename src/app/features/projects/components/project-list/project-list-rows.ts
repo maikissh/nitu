@@ -1,9 +1,14 @@
-import { Project } from '../../../../data/models';
+import { Project, ProjectIcon } from '../../../../data/models';
+import { DEFAULT_PROJECT_ICON, projectColorVar } from '../../../../data/projects/project-appearance';
+import { projectName } from '../../../../data/projects/project-name';
 import { fileName, isSamePath } from '../../../../data/values/paths/file-paths';
 
 export interface ProjectRow {
   path: string;
   name: string;
+  folder: string;
+  icon: ProjectIcon;
+  colorVar: string | null;
   branch: string | null;
   missing: boolean;
   selected: boolean;
@@ -20,7 +25,10 @@ export function buildProjectRows(
     const missing = missingPaths.has(project.path);
     return {
       path: project.path,
-      name: fileName(project.path),
+      name: projectName(project.path, project),
+      folder: fileName(project.path),
+      icon: project.icon ?? DEFAULT_PROJECT_ICON,
+      colorVar: projectColorVar(project.color ?? null),
       branch: missing ? null : (branches.get(project.path) ?? null),
       missing,
       selected: activePath !== null && isSamePath(project.path, activePath),

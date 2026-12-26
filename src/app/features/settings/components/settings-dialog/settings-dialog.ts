@@ -1,38 +1,47 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  Injector,
+  afterNextRender,
   computed,
   inject,
   input,
   linkedSignal,
   output,
+  resource,
   signal,
 } from '@angular/core';
 
 import { DataStore } from '../../../../data/data-store';
-import { AlertSetting, Theme } from '../../../../data/models';
+import { Theme } from '../../../../data/models';
 import { readAppName } from '../../../../data/settings/app-name';
 import { readAppVersion } from '../../../../data/settings/app-version';
-import { playAlertSound } from '../../../../data/terminals/agent-alerts';
+import { TAB_SIZES } from '../../../../data/settings/editor-settings';
+import { FONT_SIZES, fontSizeKey } from '../../../../data/settings/font-sizes';
+import { readMonospaceFonts } from '../../../../data/settings/installed-fonts';
 import { Button } from '../../../../shared/button/button';
 import { Dialog } from '../../../../shared/dialog/dialog';
-import { Icon } from '../../../../shared/icon/icon';
+import { Icon, IconName } from '../../../../shared/icon/icon';
+import { ThemeApplier } from '../../../../shared/theme/theme-applier';
 import { AgentSettingsList } from '../agent-settings-list/agent-settings-list';
+import { AlertSettingsList } from '../alert-settings-list/alert-settings-list';
+import { ProjectSettingsList } from '../project-settings-list/project-settings-list';
 import { ShortcutList } from '../../../../shared/shortcut-list/shortcut-list';
+import { UpcomingSetting } from '../upcoming-setting/upcoming-setting';
+import { SettingsDraft } from '../../logic/settings-draft';
+import { terminalFontOptions } from './settings-dialog-fonts';
 
-export type SettingsSection = 'appearance' | 'agents' | 'alerts' | 'shortcuts' | 'about';
+export type SettingsSection = 'appearance' | 'editor' | 'terminals' | 'agents' | 'alerts' | 'projects' | 'shortcuts' | 'about';
 
-const SECTIONS: readonly { id: SettingsSection; label: string }[] = [
-  { id: 'appearance', label: 'Apariencia' },
-  { id: 'agents', label: 'Agentes' },
-  { id: 'alerts', label: 'Avisos' },
-  { id: 'shortcuts', label: 'Atajos' },
-  { id: 'about', label: 'Acerca de' },
-];
-
-const ALERT_OPTIONS: readonly { id: AlertSetting; label: string }[] = [
-  { id: 'sound', label: 'Sonido' },
-  { id: 'notification', label: 'Notificación del sistema' },
+const SECTIONS: readonly { id: SettingsSection; label: string; icon: IconName }[] = [
+  { id: 'appearance', label: 'Apariencia', icon: 'palette' },
+  { id: 'editor', label: 'Editor', icon: 'code' },
+  { id: 'terminals', label: 'Terminales', icon: 'terminal' },
+  { id: 'agents', label: 'Agentes', icon: 'bot' },
+  { id: 'alerts', label: 'Notificaciones', icon: 'bell' },
+  { id: 'projects', label: 'Proyectos', icon: 'folder' },
+  { id: 'shortcuts', label: 'Atajos', icon: 'keyboard' },
+  { id: 'about', label: 'Acerca de', icon: 'info' },
 ];
 
 const THEME_OPTIONS: readonly { id: Theme; label: string }[] = [
@@ -43,25 +52,70 @@ const THEME_OPTIONS: readonly { id: Theme; label: string }[] = [
 
 @Component({
   selector: 'nt-settings-dialog',
-  imports: [AgentSettingsList, Button, Dialog, Icon, ShortcutList],
+  imports: [AgentSettingsList, AlertSettingsList, Button, Dialog, Icon, ProjectSettingsList, ShortcutList, UpcomingSetting],
   templateUrl: './settings-dialog.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  providers: [SettingsDraft],
 })
 export class SettingsDialog {
   readonly initialSection = input<SettingsSection>('appearance');
+  readonly project = input<string | null>(null);
   readonly closed = output<void>();
 
   private readonly store = inject(DataStore);
+  private readonly themeApplier = inject(ThemeApplier);
+  private readonly injector = inject(Injector);
+  protected readonly draft = inject(SettingsDraft);
 
   protected readonly sections = SECTIONS;
   protected readonly themeOptions = THEME_OPTIONS;
-  protected readonly alertOptions = ALERT_OPTIONS;
-  protected readonly alerts = linkedSignal(() => this.store.alerts());
   protected readonly section = linkedSignal(() => this.initialSection());
-  protected readonly theme = linkedSignal(() => this.store.theme());
+  protected readonly title = computed(() => SECTIONS.find(({ id }) => id === this.section())!.label);
+  protected readonly theme = computed(() => this.draft.read('theme', this.store.theme()));
+  protected readonly themeByKeyboard = signal(false);
   protected readonly zoom = computed(() => Math.round(this.store.zoom() * 100));
-  protected readonly wheelZoom = linkedSignal(() => this.store.wheelZoom());
-  protected readonly saveFailed = signal(false);
+  protected readonly wheelZoom = computed(() => this.draft.read('wheelZoom', this.store.wheelZoom()));
+  protected readonly reduceMotion = computed(() =>
+    this.draft.read('reduceMotion', this.store.reduceMotion()),
+  );
+  protected readonly fontSizes = FONT_SIZES;
+  protected readonly tabSizes = TAB_SIZES;
+  protected readonly fontSize = computed(() =>
+    this.draft.read('editor.fontSize', this.store.editorFontSize()),
+  );
+  protected readonly lineWrapping = computed(() =>
+    this.draft.read('editor.lineWrapping', this.store.lineWrapping()),
+  );
+  protected readonly tabSize = computed(() => this.draft.read('editor.tabSize', this.store.tabSize()));
+  protected readonly sampleFontSize = computed(
+    () => `var(--nt-sys-font-size-${fontSizeKey(this.fontSize())})`,
+  );
+  protected readonly terminalFont = computed(() =>
+    this.draft.read('terminal.font', this.store.terminalFont()),
+  );
+  protected readonly terminalFontSize = computed(() =>
+    this.draft.read('terminal.fontSize', this.store.terminalFontSize()),
+  );
+  private readonly installedFonts = resource({
+    params: () => (this.section() === 'terminals' ? true : undefined),
+    loader: () => readMonospaceFonts(),
+  });
+  protected readonly fontOptions = computed(() =>
+    terminalFontOptions(
+      this.terminalFont(),
+      this.installedFonts.hasValue() ? this.installedFonts.value() : null,
+    ),
+  );
+  protected readonly fontsFailed = computed(() => this.installedFonts.status() === 'error');
+  protected readonly terminalSampleFontFamily = computed(
+    () => `${JSON.stringify(this.terminalFont())}, var(--nt-sys-font-family-numeric)`,
+  );
+  protected readonly terminalSampleFontSize = computed(
+    () => `var(--nt-sys-font-size-${fontSizeKey(this.terminalFontSize())})`,
+  );
+  protected readonly saveFailed = linkedSignal({ source: this.section, computation: () => false });
+  protected readonly applying = signal(false);
+  protected readonly confirming = signal(false);
   protected readonly name = signal('');
   protected readonly version = signal('');
 
@@ -76,33 +130,89 @@ export class SettingsDialog {
     );
   }
 
-  protected async chooseWheelZoom(enabled: boolean): Promise<void> {
-    this.wheelZoom.set(enabled);
-    const saved = await this.store.setWheelZoom(enabled);
+  protected chooseWheelZoom(enabled: boolean): void {
+    this.draft.stage('wheelZoom', enabled, this.store.wheelZoom(), () =>
+      this.store.setWheelZoom(enabled),
+    );
+  }
+
+  protected chooseReduceMotion(enabled: boolean): void {
+    this.draft.stage('reduceMotion', enabled, this.store.reduceMotion(), () =>
+      this.store.setReduceMotion(enabled),
+    );
+  }
+
+  protected chooseFontSize(value: string): void {
+    const fontSize = Number(value);
+    this.draft.stage('editor.fontSize', fontSize, this.store.editorFontSize(), () =>
+      this.store.setEditorSettings({ fontSize }),
+    );
+  }
+
+  protected chooseLineWrapping(lineWrapping: boolean): void {
+    this.draft.stage('editor.lineWrapping', lineWrapping, this.store.lineWrapping(), () =>
+      this.store.setEditorSettings({ lineWrapping }),
+    );
+  }
+
+  protected chooseTabSize(value: string): void {
+    const tabSize = value ? Number(value) : null;
+    this.draft.stage('editor.tabSize', tabSize, this.store.tabSize(), () =>
+      this.store.setEditorSettings({ tabSize }),
+    );
+  }
+
+  protected chooseTerminalFont(font: string): void {
+    this.draft.stage('terminal.font', font, this.store.terminalFont(), () =>
+      this.store.setTerminalSettings({ font }),
+    );
+  }
+
+  protected chooseTerminalFontSize(value: string): void {
+    const fontSize = Number(value);
+    this.draft.stage('terminal.fontSize', fontSize, this.store.terminalFontSize(), () =>
+      this.store.setTerminalSettings({ fontSize }),
+    );
+  }
+
+  protected chooseTheme(theme: Theme): void {
+    this.draft.stage('theme', theme, this.store.theme(), () => this.store.setTheme(theme));
+  }
+
+  protected async apply(event: Event): Promise<boolean> {
+    const from = event.currentTarget as Element;
+    if (this.applying()) {
+      return false;
+    }
+    this.applying.set(true);
+    if (this.draft.has('theme')) {
+      this.themeApplier.revealFrom(from);
+    }
+    const saved = await this.draft.apply();
+    this.applying.set(false);
     this.saveFailed.set(!saved);
-    if (!saved) {
-      this.wheelZoom.set(this.store.wheelZoom());
+    return saved;
+  }
+
+  protected async accept(event: Event): Promise<void> {
+    if (this.draft.blocked()) {
+      this.section.set('agents');
+    } else if (await this.apply(event)) {
+      this.closed.emit();
     }
   }
 
-  protected async chooseAlert(setting: AlertSetting, enabled: boolean): Promise<void> {
-    this.alerts.set({ ...this.alerts(), [setting]: enabled });
-    if (setting === 'sound' && enabled) {
-      void playAlertSound();
-    }
-    const saved = await this.store.setAlert(setting, enabled);
-    this.saveFailed.set(!saved);
-    if (!saved) {
-      this.alerts.set(this.store.alerts());
+  protected requestClose(): void {
+    (document.activeElement as HTMLElement | null)?.blur();
+    if (this.draft.pending() || this.draft.blocked()) {
+      this.confirming.set(true);
+    } else {
+      this.closed.emit();
     }
   }
 
-  protected async chooseTheme(theme: Theme): Promise<void> {
-    this.theme.set(theme);
-    const saved = await this.store.setTheme(theme);
-    this.saveFailed.set(!saved);
-    if (!saved) {
-      this.theme.set(this.store.theme());
-    }
+  protected discard(): void {
+    this.confirming.set(false);
+    afterNextRender(() => this.closed.emit(), { injector: this.injector });
   }
 }

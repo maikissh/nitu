@@ -1,0 +1,57 @@
+.c-switch {
+  --switch-inline-size: var(--nt-sys-size-9);
+  --switch-block-size: var(--nt-sys-size-5);
+  --switch-thumb-size: var(--nt-sys-size-3);
+  --switch-background: var(--nt-sys-color-surface-raised);
+  --switch-background-checked: var(--nt-sys-color-accent);
+  --switch-border-color: var(--nt-sys-color-text-secondary);
+  --switch-border-color-checked: var(--nt-sys-color-accent);
+  --switch-thumb-color: var(--nt-sys-color-text-secondary);
+  --switch-thumb-color-checked: var(--nt-sys-color-on-accent);
+
+  --switch-privateState-background: var(--switch-background);
+  --switch-privateState-border-color: var(--switch-border-color);
+  --switch-privateState-thumb-color: var(--switch-thumb-color);
+  --switch-privateState-thumb-offset: 0;
+  --switch-privateState-duration: var(--nt-sys-duration-2);
+  --switch-privateState-thumb-gap: calc((var(--switch-block-size) - var(--switch-thumb-size)) / 2 - var(--nt-sys-border-width-1));
+
+  appearance: none;
+  position: relative;
+  flex: none;
+  inline-size: var(--switch-inline-size);
+  block-size: var(--switch-block-size);
+  border: var(--nt-sys-border-width-1) solid var(--switch-privateState-border-color);
+  border-radius: var(--nt-sys-radius-full);
+  background: var(--switch-privateState-background);
+  cursor: pointer;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset-block-start: var(--switch-privateState-thumb-gap);
+    inset-inline-start: var(--switch-privateState-thumb-gap);
+    inline-size: var(--switch-thumb-size);
+    block-size: var(--switch-thumb-size);
+    border-radius: var(--nt-sys-radius-full);
+    background: var(--switch-privateState-thumb-color);
+    translate: var(--switch-privateState-thumb-offset) 0;
+    transition: translate var(--switch-privateState-duration) var(--nt-sys-easing-standard);
+  }
+
+  &:disabled {
+    opacity: var(--nt-sys-opacity-5);
+    cursor: default;
+  }
+
+  &--always-moves {
+    --switch-privateState-duration: var(--nt-sys-duration-kept-2);
+  }
+
+  &:checked {
+    --switch-privateState-background: var(--switch-background-checked);
+    --switch-privateState-border-color: var(--switch-border-color-checked);
+    --switch-privateState-thumb-color: var(--switch-thumb-color-checked);
+    --switch-privateState-thumb-offset: calc(var(--switch-inline-size) - var(--switch-block-size));
+  }
+}

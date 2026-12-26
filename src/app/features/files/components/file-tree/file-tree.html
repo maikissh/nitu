@@ -1,11 +1,14 @@
 <div
   #tree
   class="file-tree"
+  [class.file-tree--drop]="dropsInRoot()"
+  [class.file-tree--dragging]="drag.current()"
   role="tree"
   tabindex="0"
   [attr.aria-label]="label()"
   [attr.aria-activedescendant]="rows().length ? 'file-tree-row-' + cursorIndex() : null"
   (keydown)="onKeydown($event)"
+  (mousedown)="onBlankMouseDown($event)"
   (scroll)="onScroll()"
   (contextmenu)="openMenu($event)"
 >
@@ -46,14 +49,18 @@
           [class.file-tree__row--message]="item.row.kind === 'message'"
           [class.file-tree__row--modified]="item.change === 'modified'"
           [class.file-tree__row--new]="item.change === 'new'"
+          [class.file-tree__row--cut]="isCut(item.row)"
+          [class.file-tree__row--drop]="item.row.id === dropTarget()"
+          [class.file-tree__row--drop-inside]="isInDropFolder(item.row)"
           [style.--file-tree-index]="item.index"
           [style.--file-tree-level]="item.row.level"
-          [title]="item.row.name"
+          [title]="drag.current() ? '' : item.row.name"
           [attr.aria-level]="item.row.level"
           [attr.aria-posinset]="item.row.position"
           [attr.aria-setsize]="item.row.siblings"
           [attr.aria-expanded]="item.row.kind === 'folder' ? item.row.expanded : null"
           [attr.aria-selected]="item.row.kind === 'file' ? item.row.id === chosen() : null"
+          (pointerdown)="press($event, item.row)"
           (click)="onClick(item.row)"
           (mousedown)="onMouseDown($event)"
           (auxclick)="onAuxClick($event, item.row)"
@@ -67,6 +74,9 @@
             <nt-icon [name]="icon" small />
           }
           <span class="file-tree__name g--truncate">{{ item.row.name }}</span>
+          @if (isCut(item.row)) {
+            <span class="g--sr-only">, cortado</span>
+          }
           @if (item.row.ignored) {
             <span class="g--sr-only">, ignorado por git</span>
           }
@@ -79,6 +89,19 @@
     }
   </div>
 </div>
+@if (drag.current(); as dragged) {
+  <div
+    #ghost
+    class="file-tree__ghost"
+    popover="manual"
+    aria-hidden="true"
+    [style.--file-tree-ghost-x]="dragged.x + 'px'"
+    [style.--file-tree-ghost-y]="dragged.y + 'px'"
+  >
+    <nt-icon [name]="dragged.source.isFolder ? 'folder' : 'file'" small />
+    {{ dragged.source.name }}
+  </div>
+}
 @if (failure(); as message) {
   <div class="c-notice" role="alert">
     <span class="c-notice__icon"><nt-icon name="triangle-alert" /></span>

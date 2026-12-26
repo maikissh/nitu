@@ -3,6 +3,7 @@
     class="context-menu__item"
     type="button"
     role="menuitem"
+    [disabled]="item.disabled"
     [class.context-menu__item--separated]="item.separated"
     [class.context-menu__item--danger]="item.danger"
     (click)="chosen.emit(item.id)"

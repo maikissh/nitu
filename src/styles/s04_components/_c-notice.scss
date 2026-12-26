@@ -34,6 +34,10 @@
     animation: floating-menu-enter var(--nt-sys-duration-2) var(--nt-sys-easing-standard);
   }
 
+  &--done &__icon {
+    color: var(--nt-sys-color-accent);
+  }
+
   &--floating &__icon {
     margin-block-start: var(--nt-sys-space-0);
   }

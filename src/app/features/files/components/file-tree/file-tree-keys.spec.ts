@@ -1,4 +1,4 @@
-import { treeKeyAction } from './file-tree-keys';
+import { treeClipboardAction, treeKeyAction } from './file-tree-keys';
 import { TreeRow } from './file-tree-rows';
 
 const row = (kind: TreeRow['kind'], level: number, expanded = false): TreeRow => ({
@@ -52,5 +52,30 @@ describe('treeKeyAction', () => {
   it('leaves other keys and an empty tree alone', () => {
     expect(action(0, 'Tab')).toBeNull();
     expect(treeKeyAction([], 0, 'ArrowDown')).toBeNull();
+  });
+});
+
+describe('treeClipboardAction', () => {
+  const rows = [row('folder', 1), row('file', 2), row('message', 2)];
+  const press = (key: string, ctrlKey = true, shiftKey = false) => ({
+    key,
+    ctrlKey,
+    shiftKey,
+    altKey: false,
+    metaKey: false,
+  });
+
+  it('cuts files and folders and pastes with Ctrl', () => {
+    expect(treeClipboardAction(rows, 0, press('x'))).toBe('cut');
+    expect(treeClipboardAction(rows, 1, press('X'))).toBe('cut');
+    expect(treeClipboardAction(rows, 2, press('x'))).toBeNull();
+    expect(treeClipboardAction(rows, 2, press('v'))).toBe('paste');
+  });
+
+  it('cancels with Escape and leaves other keys alone', () => {
+    expect(treeClipboardAction(rows, 0, press('Escape', false))).toBe('cancel');
+    expect(treeClipboardAction(rows, 0, press('x', false))).toBeNull();
+    expect(treeClipboardAction(rows, 0, press('v', true, true))).toBeNull();
+    expect(treeClipboardAction([], 0, press('v'))).toBeNull();
   });
 });

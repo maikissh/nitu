@@ -36,7 +36,12 @@
       color: var(--nt-sys-color-danger);
     }
 
-    &:hover,
+    &:disabled {
+      opacity: var(--nt-sys-opacity-5);
+      cursor: default;
+    }
+
+    &:not(:disabled):hover,
     &:focus-visible {
       --context-menu-privateState-item-background: var(--context-menu-item-background-hover);
     }

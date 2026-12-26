@@ -53,6 +53,13 @@
     background: color-mix(in srgb, var(--nt-sys-color-scrim) var(--nt-sys-tint-12), transparent);
   }
 
+  &__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--nt-sys-space-3);
+  }
+
   &__title {
     font-size: var(--nt-sys-font-size-4);
     font-weight: var(--nt-sys-font-weight-semibold);
@@ -83,6 +90,13 @@
     block-size: var(--dialog-block-size-large);
   }
 
+  &--medium {
+    --dialog-privateState-inline-size: var(--nt-sys-size-216);
+    --dialog-privateState-content-overflow: hidden;
+
+    block-size: var(--nt-sys-size-160);
+  }
+
   &--full {
     --dialog-privateState-inline-size: calc(100% - 2 * var(--dialog-margin-full));
     --dialog-privateState-content-overflow: hidden;
@@ -91,11 +105,38 @@
   }
 
   &--large &__content,
+  &--medium &__content,
   &--full &__content {
     display: flex;
     flex: 1;
     flex-direction: column;
     gap: var(--nt-sys-space-3);
+  }
+
+  &--flush {
+    overflow: hidden;
+    padding: var(--nt-sys-space-0);
+  }
+
+  &--flush[open] {
+    gap: var(--nt-sys-space-0);
+  }
+
+  &--flush &__actions {
+    padding: var(--nt-sys-space-3) var(--nt-sys-space-4);
+    border-block-start: var(--nt-sys-border-width-1) solid var(--nt-sys-color-border);
+  }
+
+  &--flush &__header {
+    position: absolute;
+    z-index: var(--nt-sys-layer-1);
+    inset-block-start: var(--nt-sys-space-4);
+    inset-inline: var(--nt-sys-space-6) var(--nt-sys-space-4);
+    pointer-events: none;
+
+    > * {
+      pointer-events: auto;
+    }
   }
 
   &--leaving[open] {
@@ -107,6 +148,8 @@
     animation: dialog-leave var(--nt-sys-duration-2) var(--nt-sys-easing-standard) forwards;
   }
 
+  &--medium[open],
+  &--medium[open]::backdrop,
   &--full[open],
   &--full[open]::backdrop {
     animation-duration: var(--nt-sys-duration-4);

@@ -32,7 +32,21 @@ export interface QuickCommand {
   project: string | null;
 }
 
-export type AlertSetting = 'sound' | 'notification';
+export type AlertSound = 'classic' | 'bell' | 'drop' | 'rise' | 'soft';
+
+export type AlertSoundChoice = AlertSound | 'none';
+
+export interface AlertSettings {
+  sound: boolean;
+  volume: number;
+  sameSound: boolean;
+  doneSound: AlertSoundChoice;
+  askingSound: AlertSoundChoice;
+  doneNotification: boolean;
+  askingNotification: boolean;
+}
+
+export type StoredAlertSettings = Partial<AlertSettings> & { notification?: boolean };
 
 export type Tab = string | TerminalTab;
 
@@ -53,14 +67,44 @@ export interface ZoneSplit {
 
 export type ZoneNode = Zone | ZoneSplit;
 
+export type ProjectColor = 'green' | 'blue' | 'cyan' | 'magenta' | 'amber' | 'orange';
+
+export type ProjectIcon =
+  | 'code'
+  | 'folder'
+  | 'terminal'
+  | 'braces'
+  | 'git-branch'
+  | 'globe'
+  | 'server'
+  | 'database'
+  | 'package'
+  | 'book'
+  | 'rocket'
+  | 'star';
+
 export interface Project {
   path: string;
+  name?: string;
+  color?: ProjectColor;
+  icon?: ProjectIcon;
   collapsed?: boolean;
   expanded?: string[];
   tabs: Tab[];
   activeTab: string | null;
   zones?: ZoneSplit;
   recentAgents?: string[];
+}
+
+export interface EditorSettings {
+  fontSize: number;
+  lineWrapping: boolean;
+  tabSize: number | null;
+}
+
+export interface TerminalSettings {
+  font: string;
+  fontSize: number;
 }
 
 export type PanelSide = 'projects' | 'files';
@@ -72,6 +116,9 @@ export interface AppData {
   theme: Theme;
   zoom?: number;
   wheelZoom?: boolean;
+  reduceMotion?: boolean;
+  editor?: Partial<EditorSettings>;
+  terminal?: Partial<TerminalSettings>;
   panelWidths: PanelWidths;
   hiddenPanels?: PanelSide[];
   agents?: Partial<Record<AgentId, AgentSettings>>;
@@ -82,7 +129,7 @@ export interface AppData {
   formattedFiles?: string[];
   quickCommands?: QuickCommand[];
   lastQuickCommand?: string;
-  alerts?: Partial<Record<AlertSetting, boolean>>;
+  alerts?: StoredAlertSettings;
   projects: Project[];
   activeProject: string | null;
 }

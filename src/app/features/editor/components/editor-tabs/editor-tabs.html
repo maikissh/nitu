@@ -89,6 +89,20 @@
   >
     <nt-icon name="plus" />
   </button>
+  @for (side of asides; track side.direction) {
+    <button
+      ntButton
+      variant="icon"
+      type="button"
+      [attr.aria-label]="side.label"
+      [title]="full() ? 'No caben más divisiones' : side.label"
+      [disabled]="!hasProject() || full()"
+      (mousedown)="$event.preventDefault()"
+      (click)="openTerminalAside(side.direction)"
+    >
+      <nt-icon [name]="side.icon" />
+    </button>
+  }
   @if (hasProject()) {
     <nt-quick-commands />
   }

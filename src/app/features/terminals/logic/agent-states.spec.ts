@@ -2,13 +2,18 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
 import { DataStore } from '../../../data/data-store';
-import { Project } from '../../../data/models';
+import { AlertSettings, Project } from '../../../data/models';
+import { DEFAULT_ALERT_SETTINGS } from '../../../data/settings/alert-settings';
 import { AgentStatus } from '../../../data/terminals/agent-status';
 import { AgentStates } from './agent-states';
 
 describe('AgentStates', () => {
   let focused: boolean;
   let notified: string[];
+  let systemSounds: boolean[];
+  let played: number[];
+  let audioState: AudioContextState;
+  let alerts: AlertSettings;
   let states: AgentStates;
 
   const project = (path: string, id: string): Project => ({
@@ -24,12 +29,43 @@ describe('AgentStates', () => {
   beforeEach(() => {
     focused = true;
     notified = [];
+    systemSounds = [];
+    played = [];
+    audioState = 'running';
+    alerts = { ...DEFAULT_ALERT_SETTINGS, sound: false };
+    vi.stubGlobal(
+      'AudioContext',
+      class {
+        readonly currentTime = 0;
+        readonly destination = {};
+        get state() {
+          return audioState;
+        }
+        resume() {
+          return Promise.resolve();
+        }
+        createGain() {
+          const gain = { setValueAtTime: () => undefined, exponentialRampToValueAtTime: () => undefined };
+          return { gain, connect: (node: unknown) => node, disconnect: () => undefined };
+        }
+        createOscillator() {
+          const frequency = { value: 0 };
+          return {
+            frequency,
+            connect: (node: unknown) => node,
+            start: () => played.push(frequency.value),
+            stop: () => undefined,
+          };
+        }
+      },
+    );
     vi.spyOn(document, 'hasFocus').mockImplementation(() => focused);
     vi.stubGlobal(
       'Notification',
       class {
-        constructor(title: string, options: { body: string }) {
+        constructor(title: string, options: { body: string; sound?: string }) {
           notified.push(`${title}: ${options.body}`);
+          systemSounds.push(!!options.sound);
         }
       },
     );
@@ -40,7 +76,7 @@ describe('AgentStates', () => {
           useValue: {
             projects: signal(projects),
             activeProject: signal(projects[0]),
-            alerts: signal({ sound: false, notification: true }),
+            alerts: () => alerts,
           },
         },
       ],
@@ -76,6 +112,60 @@ describe('AgentStates', () => {
     expect(states.isWaitingForAnswer('b')).toBe(true);
     expect(states.statusIn('/b')).toBe('asking');
     expect(states.statusIn('/a')).toBe('done');
+  });
+
+  const settled = () => new Promise((resolve) => setTimeout(resolve));
+
+  it.each<[string, Partial<AlertSettings>, number[], number[]]>([
+    ['the sound of each case', { doneSound: 'drop', askingSound: 'classic' }, [1200, 700], [660, 880]],
+    ['the same sound for both', { sameSound: true, doneSound: 'drop', askingSound: 'bell' }, [1200, 700], [1200, 700]],
+    ['no sound when finishing', { doneSound: 'none' }, [], [660, 880]],
+    ['no sound when asking', { askingSound: 'none' }, [660, 880], []],
+    ['no sound at all', { sound: false }, [], []],
+    ['no sound at volume 0', { volume: 0 }, [], []],
+  ])('plays %s', async (_, changes, done, asking) => {
+    alerts = { ...DEFAULT_ALERT_SETTINGS, ...changes };
+
+    set('a-hidden', 'done');
+    await settled();
+    expect(played).toEqual(done);
+
+    played = [];
+    set('b', 'asking');
+    await settled();
+    expect(played).toEqual(asking);
+    expect(systemSounds).toEqual([false, false]);
+  });
+
+  it.each<[Partial<AlertSettings>, string[]]>([
+    [{ doneNotification: false }, ['Claude · b: Tiene una pregunta']],
+    [{ askingNotification: false }, ['Claude · a: Ha terminado']],
+    [{ doneNotification: false, askingNotification: false }, []],
+  ])('turns off each notification on its own with %j', async (changes, expected) => {
+    alerts = { ...DEFAULT_ALERT_SETTINGS, ...changes };
+
+    set('a-hidden', 'done');
+    set('b', 'asking');
+    await settled();
+
+    expect(notified).toEqual(expected);
+    expect(played).toHaveLength(4);
+  });
+
+  it.each<[Partial<AlertSettings>, boolean]>([
+    [{}, true],
+    [{ doneSound: 'none' }, false],
+    [{ sound: false }, false],
+    [{ volume: 0 }, false],
+  ])('asks for the system sound only when it had to sound, with %j', async (changes, expected) => {
+    alerts = { ...DEFAULT_ALERT_SETTINGS, ...changes };
+    audioState = 'suspended';
+
+    set('a-hidden', 'done');
+    await settled();
+
+    expect(systemSounds).toEqual([expected]);
+    expect(played).toEqual([]);
   });
 
   it('removes the finished mark when the window is looked at again', () => {

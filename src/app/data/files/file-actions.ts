@@ -4,6 +4,10 @@ export function renameEntry(path: string, name: string): Promise<string> {
   return invoke<string>('rename_entry', { path, name });
 }
 
+export function moveEntry(root: string, path: string, folder: string): Promise<string> {
+  return invoke<string>('move_entry', { root, path, folder });
+}
+
 export function duplicateEntry(path: string): Promise<string> {
   return invoke<string>('duplicate_entry', { path });
 }

@@ -4,10 +4,14 @@ import {
   DestroyRef,
   ElementRef,
   afterNextRender,
+  booleanAttribute,
   inject,
   input,
   output,
 } from '@angular/core';
+
+import { Button } from '../button/button';
+import { Icon } from '../icon/icon';
 
 const LEAVE_LIMIT_MS = 500;
 
@@ -15,6 +19,7 @@ let dialogCount = 0;
 
 @Component({
   selector: 'dialog[ntDialog]',
+  imports: [Button, Icon],
   templateUrl: './dialog.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -26,6 +31,7 @@ let dialogCount = 0;
 })
 export class Dialog {
   readonly heading = input.required<string>();
+  readonly closeable = input(false, { transform: booleanAttribute });
   readonly closed = output<void>();
 
   protected readonly headingId = `dialog-heading-${++dialogCount}`;

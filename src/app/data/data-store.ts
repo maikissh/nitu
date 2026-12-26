@@ -5,17 +5,20 @@ import { findDraft, hasProjectDrafts, putDraft, removeDraft } from './files/draf
 import {
   AgentId,
   AgentSettings,
-  AlertSetting,
+  AlertSettings,
   AppData,
   Draft,
+  EditorSettings,
   LoadProblem,
   PanelSide,
   PendingDraft,
   QuickCommand,
   SplitDirection,
   TabAgent,
+  TerminalSettings,
   Theme,
 } from './models';
+import { isAtOrInside, movePaths, movedPath } from './projects/moved-paths';
 import { setPanelWidth, togglePanel } from './projects/panel-widths';
 import {
   activateProject,
@@ -26,6 +29,8 @@ import {
   findProject,
   removeProject,
 } from './projects/projects';
+import { ProjectAppearance, setProjectAppearance } from './projects/project-appearance';
+import { setProjectName } from './projects/project-name';
 import {
   activateTab,
   activateTabNumber,
@@ -46,8 +51,12 @@ import {
   updateAgentTab,
   useAgentTab,
 } from './projects/tabs';
+import { isSamePath } from './values/paths/file-paths';
 import { chooseAgents, setAgentSettings } from './settings/agent-settings';
-import { setAlertSetting } from './settings/alert-settings';
+import { alertSettings, setAlertSettings } from './settings/alert-settings';
+import { editorSettings, setEditorSettings } from './settings/editor-settings';
+import { setTerminalSettings, terminalSettings } from './settings/terminal-settings';
+import { setReduceMotion } from './settings/motion';
 import { setTheme } from './settings/theme';
 import { ClaudeUsage } from './terminals/claude-usage';
 import {
@@ -89,6 +98,12 @@ export class DataStore {
   readonly hiddenPanels = computed(() => this.dataState().hiddenPanels ?? []);
   readonly zoom = computed(() => this.dataState().zoom ?? DEFAULT_ZOOM);
   readonly wheelZoom = computed(() => this.dataState().wheelZoom ?? false);
+  readonly reduceMotion = computed(() => this.dataState().reduceMotion ?? false);
+  readonly editorFontSize = computed(() => editorSettings(this.dataState()).fontSize);
+  readonly lineWrapping = computed(() => editorSettings(this.dataState()).lineWrapping);
+  readonly tabSize = computed(() => editorSettings(this.dataState()).tabSize);
+  readonly terminalFont = computed(() => terminalSettings(this.dataState()).font);
+  readonly terminalFontSize = computed(() => terminalSettings(this.dataState()).fontSize);
   readonly agentSettings = computed(() => this.dataState().agents ?? {});
   readonly agentsChosen = computed(
     () =>
@@ -97,10 +112,7 @@ export class DataStore {
   );
   readonly claudeUsage = computed(() => this.dataState().claudeUsage);
   readonly usageRemaining = computed(() => this.dataState().usageRemaining ?? false);
-  readonly alerts = computed(() => ({
-    sound: this.dataState().alerts?.sound !== false,
-    notification: this.dataState().alerts?.notification !== false,
-  }));
+  readonly alerts = computed(() => alertSettings(this.dataState()));
   readonly formattedFiles = computed(() => this.dataState().formattedFiles ?? []);
   readonly quickCommands = computed(() => this.dataState().quickCommands ?? []);
   readonly lastQuickCommand = computed(() => this.dataState().lastQuickCommand);
@@ -151,6 +163,18 @@ export class DataStore {
     return this.commit((data) => setWheelZoom(data, wheelZoom));
   }
 
+  setReduceMotion(reduceMotion: boolean): Promise<boolean> {
+    return this.commit((data) => setReduceMotion(data, reduceMotion));
+  }
+
+  setEditorSettings(changes: Partial<EditorSettings>): Promise<boolean> {
+    return this.commit((data) => setEditorSettings(data, changes));
+  }
+
+  setTerminalSettings(changes: Partial<TerminalSettings>): Promise<boolean> {
+    return this.commit((data) => setTerminalSettings(data, changes));
+  }
+
   setExpandedFolders(project: string, folders: readonly string[]): Promise<boolean> {
     return this.commit((data) => setExpandedFolders(data, project, folders));
   }
@@ -173,6 +197,14 @@ export class DataStore {
 
   setProjectCollapsed(path: string, collapsed: boolean): Promise<boolean> {
     return this.commit((data) => setProjectCollapsed(data, path, collapsed));
+  }
+
+  setProjectName(path: string, name: string): Promise<boolean> {
+    return this.commit((data) => setProjectName(data, path, name));
+  }
+
+  setProjectAppearance(path: string, changes: Partial<ProjectAppearance>): Promise<boolean> {
+    return this.commit((data) => setProjectAppearance(data, path, changes));
   }
 
   activateProject(path: string): Promise<boolean> {
@@ -218,8 +250,8 @@ export class DataStore {
     return this.commit((data) => ({ ...data, usageRemaining }));
   }
 
-  setAlert(setting: AlertSetting, enabled: boolean): Promise<boolean> {
-    return this.commit((data) => setAlertSetting(data, setting, enabled));
+  setAlerts(changes: Partial<AlertSettings>): Promise<boolean> {
+    return this.commit((data) => setAlertSettings(data, changes));
   }
 
   openAgent(project: string, id: string, cwd: string, agent: TabAgent): Promise<boolean> {
@@ -268,6 +300,56 @@ export class DataStore {
 
   setLastQuickCommand(lastQuickCommand: string): Promise<boolean> {
     return this.commit((data) => ({ ...data, lastQuickCommand }));
+  }
+
+  hasDraftsUnder(project: string, entry: string): boolean {
+    return this.draftsState().some((draft) => isDraftUnder(draft, project, entry));
+  }
+
+  movePaths(project: string, from: string, to: string, moved: () => void): Promise<boolean> {
+    return this.enqueue(async () => {
+      const data = movePaths(this.dataState(), project, from, to);
+      const occupied = this.draftsState().some(
+        (draft) => isDraftUnder(draft, project, to) && !isDraftUnder(draft, project, from),
+      );
+      if (!data || occupied || !this.canSave) {
+        return false;
+      }
+      const copies: Draft[] = [];
+      try {
+        for (const draft of this.draftsState()) {
+          if (isDraftUnder(draft, project, from)) {
+            const copy = { ...toDraft(draft), path: movedPath(draft.path, from, to)! };
+            await writeDraftFile(copy);
+            copies.push(copy);
+          }
+        }
+        await writeDataFile(data);
+      } catch {
+        await deleteDraftFiles(copies);
+        return false;
+      }
+      const left = this.draftsState().filter((draft) => isDraftUnder(draft, project, from));
+      const renamed = left.map((draft) => ({ ...draft, path: movedPath(draft.path, from, to)! }));
+      this.draftsState.update((drafts) => [
+        ...drafts.filter((draft) => !left.includes(draft)),
+        ...renamed,
+      ]);
+      this.unwritten = [
+        ...this.unwritten.filter((draft) => !isDraftUnder(draft, project, from)),
+        ...renamed,
+      ];
+      if (renamed.length > 0) {
+        this.draftTimer ??= setTimeout(() => void this.flushDrafts(), DRAFT_DELAY_MS);
+      }
+      this.dataState.set(data);
+      moved();
+      await deleteDraftFiles([
+        ...left,
+        ...copies.filter((copy) => !this.hasDraft(copy.project, copy.path)),
+      ]);
+      return true;
+    });
   }
 
   setTerminalFolder(project: string, id: string, cwd: string): Promise<boolean> {
@@ -483,6 +565,16 @@ export class DataStore {
     const result = this.queue.then(task);
     this.queue = result.catch(() => undefined);
     return result;
+  }
+}
+
+function isDraftUnder(draft: PendingDraft, project: string, entry: string): boolean {
+  return isSamePath(draft.project, project) && isAtOrInside(draft.path, entry);
+}
+
+async function deleteDraftFiles(drafts: readonly { project: string; path: string }[]): Promise<void> {
+  for (const { project, path } of drafts) {
+    await deleteDraftFile(project, path).catch(() => undefined);
   }
 }
 

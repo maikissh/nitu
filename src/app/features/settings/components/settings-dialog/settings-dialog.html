@@ -1,4 +1,4 @@
-<dialog ntDialog class="dialog--full" heading="Ajustes" (closed)="closed.emit()">
+<dialog ntDialog closeable class="dialog--medium dialog--flush" heading="Ajustes" (closed)="requestClose()">
   <div class="settings-dialog">
     <nav class="settings-dialog__sections" aria-label="Apartados de ajustes">
       @for (item of sections; track item.id) {
@@ -7,102 +7,252 @@
           class="settings-dialog__section"
           [class.settings-dialog__section--selected]="section() === item.id"
           [attr.aria-current]="section() === item.id ? 'true' : null"
-          [attr.autofocus]="section() === item.id ? '' : null"
+          [attr.autofocus]="section() === item.id && !project() ? '' : null"
           (click)="section.set(item.id)"
         >
+          <span class="settings-dialog__section-icon"><nt-icon [name]="item.icon" /></span>
           {{ item.label }}
         </button>
       }
     </nav>
-    <div class="settings-dialog__page">
-      @switch (section()) {
-        @case ('appearance') {
-          @if (saveFailed()) {
-            <div class="c-notice" role="alert">
-              <span class="c-notice__icon"><nt-icon name="triangle-alert" /></span>
-              <p class="c-notice__text">No se ha podido guardar el ajuste.</p>
+    <div class="settings-dialog__scroll">
+      <div class="settings-dialog__page">
+        <h3 class="settings-dialog__title">{{ title() }}</h3>
+        @if (saveFailed()) {
+          <div class="c-notice" role="alert">
+            <span class="c-notice__icon"><nt-icon name="triangle-alert" /></span>
+            <p class="c-notice__text">No se ha podido guardar el ajuste.</p>
+          </div>
+        }
+        @switch (section()) {
+          @case ('appearance') {
+            <div
+              class="c-theme-picker"
+              role="radiogroup"
+              aria-label="Tema"
+              [class.c-theme-picker--keyboard]="themeByKeyboard()"
+              (keydown)="themeByKeyboard.set(true)"
+              (pointerdown)="themeByKeyboard.set(false)"
+            >
+              @for (option of themeOptions; track option.id) {
+                <label class="c-theme-picker__option" [class.c-theme-picker__option--selected]="theme() === option.id">
+                  <input
+                    type="radio"
+                    class="g--sr-only"
+                    name="theme"
+                    [value]="option.id"
+                    [checked]="theme() === option.id"
+                    (change)="chooseTheme(option.id)"
+                  />
+                  <span [class]="'c-theme-picker__preview c-theme-picker__preview--' + option.id" aria-hidden="true">
+                    <span class="c-theme-picker__block"></span>
+                    <span class="c-theme-picker__block"></span>
+                    <span class="c-theme-picker__block"></span>
+                  </span>
+                  <span class="c-theme-picker__name">{{ option.label }}</span>
+                </label>
+              }
+            </div>
+            <div class="c-settings-group">
+              <div class="c-settings-group__card">
+                <div class="c-setting-row">
+                  <span class="c-setting-row__text">
+                    <span class="c-setting-row__name">Zoom</span>
+                  </span>
+                  <span class="c-setting-row__control">
+                    <kbd class="c-key">Ctrl +</kbd>
+                    <kbd class="c-key">Ctrl −</kbd>
+                    <span class="c-setting-row__value">{{ zoom() }} %</span>
+                  </span>
+                </div>
+                <label class="c-setting-row">
+                  <span class="c-setting-row__text">
+                    <span class="c-setting-row__name">Zoom con Ctrl y la rueda</span>
+                  </span>
+                  <input
+                    #wheel
+                    type="checkbox"
+                    role="switch"
+                    class="c-switch"
+                    [checked]="wheelZoom()"
+                    (change)="chooseWheelZoom(wheel.checked)"
+                  />
+                </label>
+                <label class="c-setting-row">
+                  <span class="c-setting-row__text">
+                    <span class="c-setting-row__name">Reducir animaciones</span>
+                  </span>
+                  <input
+                    #motion
+                    type="checkbox"
+                    role="switch"
+                    class="c-switch c-switch--always-moves"
+                    [checked]="reduceMotion()"
+                    (change)="chooseReduceMotion(motion.checked)"
+                  />
+                </label>
+              </div>
             </div>
           }
-          <fieldset class="settings-dialog__choice">
-            <legend class="settings-dialog__legend">Tema</legend>
-            @for (option of themeOptions; track option.id) {
-              <label class="c-choice">
-                <input
-                  type="radio"
-                  class="c-choice__control"
-                  name="theme"
-                  [value]="option.id"
-                  [checked]="theme() === option.id"
-                  (change)="chooseTheme(option.id)"
-                />
-                {{ option.label }}
-              </label>
-            }
-          </fieldset>
-          <fieldset class="settings-dialog__choice">
-            <legend class="settings-dialog__legend">Zoom</legend>
-            <p class="g--color-text-secondary">Tamaño actual: {{ zoom() }} %. Se cambia con Ctrl + y Ctrl -; Ctrl 0 lo deja normal.</p>
-            <label class="c-choice">
-              <input
-                #wheel
-                type="checkbox"
-                class="c-choice__control"
-                [checked]="wheelZoom()"
-                (change)="chooseWheelZoom(wheel.checked)"
-              />
-              Cambiarlo también con Ctrl y la rueda del ratón
-            </label>
-          </fieldset>
-        }
-        @case ('agents') {
-          <nt-agent-settings-list />
-        }
-        @case ('alerts') {
-          @if (saveFailed()) {
-            <div class="c-notice" role="alert">
-              <span class="c-notice__icon"><nt-icon name="triangle-alert" /></span>
-              <p class="c-notice__text">No se ha podido guardar el ajuste.</p>
+          @case ('editor') {
+            <div class="c-settings-group">
+              <div class="c-settings-group__card">
+                <label class="c-setting-row">
+                  <span class="c-setting-row__text">
+                    <span class="c-setting-row__name">Tamaño de letra</span>
+                  </span>
+                  <span class="c-select">
+                    <select #size class="c-select__control" (change)="chooseFontSize(size.value)">
+                      @for (option of fontSizes; track option) {
+                        <option [value]="option" [selected]="option === fontSize()">{{ option }} px</option>
+                      }
+                    </select>
+                    <span class="c-select__arrow"><nt-icon name="chevron-down" /></span>
+                  </span>
+                </label>
+                <div ngPreserveWhitespaces class="c-code-sample" aria-hidden="true" [style.--code-sample-font-size]="sampleFontSize()"><span class="c-code-sample__keyword">export function</span> hola(nombre) {{ '{' }}
+  <span class="c-code-sample__keyword">return</span> `Hola, $&#123;nombre&#125;`;
+{{ '}' }}</div>
+              </div>
+            </div>
+            <div class="c-settings-group">
+              <div class="c-settings-group__card">
+                <label class="c-setting-row">
+                  <span class="c-setting-row__text">
+                    <span class="c-setting-row__name">Ajuste de línea</span>
+                  </span>
+                  <input
+                    #wrapping
+                    type="checkbox"
+                    role="switch"
+                    class="c-switch"
+                    [checked]="lineWrapping()"
+                    (change)="chooseLineWrapping(wrapping.checked)"
+                  />
+                </label>
+                <label class="c-setting-row">
+                  <span class="c-setting-row__text">
+                    <span class="c-setting-row__name">Tabulación</span>
+                  </span>
+                  <span class="c-select">
+                    <select #tab class="c-select__control" (change)="chooseTabSize(tab.value)">
+                      <option value="" [selected]="tabSize() === null">Predeterminada</option>
+                      @for (option of tabSizes; track option) {
+                        <option [value]="option" [selected]="option === tabSize()">{{ option }}</option>
+                      }
+                    </select>
+                    <span class="c-select__arrow"><nt-icon name="chevron-down" /></span>
+                  </span>
+                </label>
+              </div>
             </div>
           }
-          <fieldset class="settings-dialog__choice">
-            <legend class="settings-dialog__legend">Avisos</legend>
-            <p class="g--color-text-secondary">Cuando un agente termina o pregunta y no lo estás mirando.</p>
-            @for (option of alertOptions; track option.id) {
-              <label class="c-choice">
-                <input
-                  #alert
-                  type="checkbox"
-                  class="c-choice__control"
-                  [checked]="alerts()[option.id]"
-                  (change)="chooseAlert(option.id, alert.checked)"
-                />
-                {{ option.label }}
-              </label>
-            }
-          </fieldset>
-        }
-        @case ('shortcuts') {
-          <nt-shortcut-list />
-        }
-        @case ('about') {
-          <dl>
-            <div class="c-detail-row c-detail-row--separated">
-              <dt>{{ name() }}</dt>
-              <dd class="g--color-text-secondary" lang="en">Native IDE for Terminal Users</dd>
+          @case ('terminals') {
+            <div class="c-settings-group">
+              <div class="c-settings-group__card">
+                <label class="c-setting-row">
+                  <span class="c-setting-row__text">
+                    <span class="c-setting-row__name">Letra</span>
+                    @if (fontsFailed()) {
+                      <span class="c-setting-row__help" role="alert">No se han podido leer las letras instaladas.</span>
+                    }
+                  </span>
+                  <span class="c-select c-select--wide">
+                    <select #font class="c-select__control" (change)="chooseTerminalFont(font.value)">
+                      @for (option of fontOptions(); track option.font) {
+                        <option [value]="option.font" [selected]="option.font === terminalFont()">{{ option.label }}</option>
+                      }
+                    </select>
+                    <span class="c-select__arrow"><nt-icon name="chevron-down" /></span>
+                  </span>
+                </label>
+                <label class="c-setting-row">
+                  <span class="c-setting-row__text">
+                    <span class="c-setting-row__name">Tamaño de letra</span>
+                  </span>
+                  <span class="c-select">
+                    <select #terminalSize class="c-select__control" (change)="chooseTerminalFontSize(terminalSize.value)">
+                      @for (option of fontSizes; track option) {
+                        <option [value]="option" [selected]="option === terminalFontSize()">{{ option }} px</option>
+                      }
+                    </select>
+                    <span class="c-select__arrow"><nt-icon name="chevron-down" /></span>
+                  </span>
+                </label>
+                <div ngPreserveWhitespaces class="c-code-sample" aria-hidden="true" [style.--code-sample-font-family]="terminalSampleFontFamily()" [style.--code-sample-font-size]="terminalSampleFontSize()"><span class="c-code-sample__keyword">nitu ❯</span> npm test
+✔ 42 tests
+<span class="c-code-sample__keyword">nitu ❯</span> </div>
+              </div>
             </div>
-            <div class="c-detail-row c-detail-row--separated">
-              <dt>Versión</dt>
-              <dd class="g--color-text-secondary">{{ version() }}</dd>
+          }
+          @case ('agents') {
+            <nt-agent-settings-list />
+          }
+          @case ('alerts') {
+            <nt-alert-settings-list />
+          }
+          @case ('projects') {
+            <nt-project-settings-list [focused]="project()" />
+            <div class="c-settings-group">
+              <div class="c-settings-group__card">
+                <button ntUpcomingSetting name="Tablero de issues"></button>
+              </div>
             </div>
-            <div class="c-detail-row c-detail-row--separated">
-              <dt>Licencia</dt>
-              <dd class="g--color-text-secondary">MIT</dd>
+          }
+          @case ('shortcuts') {
+            <div class="c-settings-group">
+              <div class="c-settings-group__card">
+                <button ntUpcomingSetting name="Cambiar los atajos"></button>
+              </div>
             </div>
-          </dl>
-          <p>Creado por Nitu</p>
+            <div class="c-settings-group">
+              <div class="c-settings-group__card">
+                <nt-shortcut-list full />
+              </div>
+            </div>
+          }
+          @case ('about') {
+            <div class="c-settings-group">
+              <div class="c-settings-group__card">
+                <div class="c-setting-row">
+                  <span class="c-setting-row__text">
+                    <span class="c-setting-row__name">{{ name() }}</span>
+                    <span class="c-setting-row__help" lang="en">Native IDE for Terminal Users</span>
+                  </span>
+                  <span class="c-setting-row__value"><span class="g--sr-only">Versión </span>{{ version() }}</span>
+                </div>
+                <div class="c-setting-row">
+                  <span class="c-setting-row__text">
+                    <span class="c-setting-row__name">Licencia</span>
+                  </span>
+                  <span class="c-setting-row__value">MIT</span>
+                </div>
+                <button ntUpcomingSetting name="Buscar actualizaciones"></button>
+              </div>
+            </div>
+            <p class="g--color-text-secondary">Creado por Nitu</p>
+          }
         }
-      }
+      </div>
     </div>
   </div>
-  <button ntButton ntDialogActions type="button" (click)="closed.emit()">Cerrar</button>
+  <button
+    ntButton
+    ntDialogActions
+    type="button"
+    [disabled]="!draft.pending() || applying()"
+    (click)="apply($event)"
+  >
+    Aplicar
+  </button>
+  <button ntButton ntDialogActions variant="primary" type="button" (click)="accept($event)">
+    Aceptar
+  </button>
 </dialog>
+@if (confirming()) {
+  <dialog ntDialog heading="Salir sin guardar" (closed)="confirming.set(false)">
+    <p>Hay cambios sin aplicar. ¿Quieres salir sin guardar?</p>
+    <button ntButton ntDialogActions type="button" (click)="confirming.set(false)">Seguir editando</button>
+    <button ntButton ntDialogActions variant="primary" type="button" (click)="discard()">Salir sin guardar</button>
+  </dialog>
+}

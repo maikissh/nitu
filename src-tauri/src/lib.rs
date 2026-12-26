@@ -6,6 +6,7 @@ mod data_file;
 mod drafts;
 mod file_actions;
 mod folders;
+mod fonts;
 mod preview;
 mod programs;
 mod pty;
@@ -72,9 +73,11 @@ pub fn run() {
             folders::folder_exists,
             folders::is_git_repository,
             folders::git_branch,
+            fonts::list_monospace_fonts,
             changes::git_changes,
             create::create_entry,
             file_actions::rename_entry,
+            file_actions::move_entry,
             file_actions::duplicate_entry,
             file_actions::trash_entry,
             file_actions::open_containing_folder,

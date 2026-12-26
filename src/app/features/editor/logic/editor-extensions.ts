@@ -1,7 +1,7 @@
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
-import { bracketMatching, syntaxHighlighting } from '@codemirror/language';
+import { bracketMatching, indentUnit, syntaxHighlighting } from '@codemirror/language';
 import { search, searchKeymap } from '@codemirror/search';
-import { EditorState, Extension } from '@codemirror/state';
+import { Compartment, EditorState, Extension, StateEffect } from '@codemirror/state';
 import {
   EditorView,
   highlightActiveLine,
@@ -12,11 +12,42 @@ import {
 } from '@codemirror/view';
 import { classHighlighter } from '@lezer/highlight';
 
+import { EditorSettings } from '../../../data/models';
 import { revealBeforeTyping } from './cursor-visibility';
 import { EDITOR_PHRASES } from './editor-phrases';
 import { releaseSelectionOnBlur } from './selection-release';
 
-export const EDITOR_EXTENSIONS: Extension = [
+export type EditorBehaviour = Omit<EditorSettings, 'fontSize'>;
+
+const lineWrapping = new Compartment();
+const indentation = new Compartment();
+
+export function editorExtensions(behaviour: EditorBehaviour): Extension {
+  return [
+    BASE_EXTENSIONS,
+    lineWrapping.of(wrappingFor(behaviour)),
+    indentation.of(indentationFor(behaviour)),
+  ];
+}
+
+export function editorBehaviourEffects(behaviour: EditorBehaviour): StateEffect<unknown>[] {
+  return [
+    lineWrapping.reconfigure(wrappingFor(behaviour)),
+    indentation.reconfigure(indentationFor(behaviour)),
+  ];
+}
+
+function wrappingFor({ lineWrapping: wraps }: EditorBehaviour): Extension {
+  return wraps ? EditorView.lineWrapping : [];
+}
+
+function indentationFor({ tabSize }: EditorBehaviour): Extension {
+  return tabSize === null
+    ? []
+    : [EditorState.tabSize.of(tabSize), indentUnit.of(' '.repeat(tabSize))];
+}
+
+const BASE_EXTENSIONS: Extension = [
   revealBeforeTyping,
   releaseSelectionOnBlur,
   EditorState.phrases.of(EDITOR_PHRASES),
@@ -29,6 +60,5 @@ export const EDITOR_EXTENSIONS: Extension = [
   highlightActiveLine(),
   search(),
   keymap.of([...searchKeymap, ...historyKeymap, ...defaultKeymap, indentWithTab]),
-  EditorView.lineWrapping,
   EditorView.contentAttributes.of({ autocorrect: 'off', autocapitalize: 'off' }),
 ];

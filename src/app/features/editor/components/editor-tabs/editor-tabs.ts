@@ -22,6 +22,7 @@ import { activeFile } from '../../../../data/projects/tabs';
 import { MAX_ZONES, activeZone, zonesOf } from '../../../../data/projects/zones';
 import { ContextMenu, MenuItem } from '../../../../shared/context-menu/context-menu';
 import { Button } from '../../../../shared/button/button';
+import { DRAG_THRESHOLD } from '../../../../shared/drag/drag-threshold';
 import { Icon } from '../../../../shared/icon/icon';
 import { belongsToTerminal, shortcutFor, systemFor } from '../../../../shared/shortcuts/shortcuts';
 import { DocumentSaving } from '../../logic/document-saving';
@@ -35,8 +36,6 @@ import { TabClosing } from '../../logic/tab-closing';
 import { TabDrag, TabDrop, splitEdge } from '../../logic/tab-drag';
 import { tabKeyTarget } from './editor-tabs-keys';
 import { tabItems } from './editor-tabs-labels';
-
-const DRAG_THRESHOLD = 5;
 
 const SPLIT_ITEMS: readonly MenuItem[] = [
   { id: 'right', label: 'Dividir a la derecha', icon: 'columns' },
@@ -83,6 +82,10 @@ export class EditorTabs {
   readonly agentSettingsChosen = output<void>();
   readonly fileCreated = output<void>();
 
+  protected readonly asides = [
+    { direction: 'right', icon: 'columns', label: 'Nueva terminal a la derecha' },
+    { direction: 'down', icon: 'rows', label: 'Nueva terminal debajo' },
+  ] as const;
   protected readonly menu = signal<{ x: number; y: number } | null>(null);
   protected readonly zoneMenu = signal<ZoneMenu | null>(null);
   protected readonly hasProject = computed(() => this.store.activeProject() !== null);
@@ -262,6 +265,16 @@ export class EditorTabs {
     const project = this.store.activeProject();
     if (project) {
       this.saveFailed.set(!(await this.sessions.openShell(project.path)));
+    }
+  }
+
+  protected async openTerminalAside(direction: SplitDirection): Promise<void> {
+    const project = this.store.activeProject();
+    if (project) {
+      const opened = this.tabs().length
+        ? this.sessions.splitShell(project.path, this.zone(), direction)
+        : this.sessions.openShell(project.path);
+      this.saveFailed.set(!(await opened));
     }
   }
 

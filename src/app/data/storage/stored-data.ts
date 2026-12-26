@@ -1,4 +1,13 @@
-import { AgentSettings, AppData, PanelWidths, Project, QuickCommand, TabAgent } from '../models';
+import { setProjectName } from '../projects/project-name';
+import {
+  AgentSettings,
+  AppData,
+  PanelWidths,
+  Project,
+  QuickCommand,
+  StoredAlertSettings,
+  TabAgent,
+} from '../models';
 import { DEFAULT_PANEL_WIDTH, isPanelWidth } from '../projects/panel-widths';
 import {
   addProject,
@@ -9,10 +18,20 @@ import {
 } from '../projects/projects';
 import { activateTab, openTab, openTerminalTab, tabKey, useAgentTab } from '../projects/tabs';
 import { parseZones } from '../projects/zones';
+import {
+  isProjectColor,
+  isProjectIcon,
+  setProjectAppearance,
+} from '../projects/project-appearance';
+import { isAlertVolume, DEFAULT_ALERT_SETTINGS } from '../settings/alert-settings';
+import { isTabSize } from '../settings/editor-settings';
+import { DEFAULT_FONT_SIZE, isFontSize } from '../settings/font-sizes';
+import { DEFAULT_TERMINAL_FONT, isFontName } from '../settings/terminal-settings';
 import { isTheme } from '../settings/theme';
 import { isZoom } from '../settings/zoom';
 import { parseAgentArguments } from '../terminals/agent-arguments';
 import { AGENTS, findAgent } from '../terminals/agents';
+import { isAlertSoundChoice } from '../terminals/alert-sounds';
 import { parseClaudeUsage } from '../terminals/claude-usage';
 import { saveQuickCommand } from '../terminals/quick-commands';
 import { DATA_VERSION, createInitialData } from './initial-data';
@@ -35,6 +54,9 @@ export function parseStoredData(stored: unknown): AppData | null {
   const panels = hidden.length ? { hiddenPanels: hidden } : {};
   const zoom = isZoom(stored['zoom']) ? { zoom: stored['zoom'] } : {};
   const wheel = stored['wheelZoom'] === true ? { wheelZoom: true } : {};
+  const motion = stored['reduceMotion'] === true ? { reduceMotion: true } : {};
+  const editor = parseEditorSettings(stored['editor']);
+  const terminal = parseTerminalSettings(stored['terminal']);
   const agents = parseAgentSettings(stored['agents']);
   const alerts = parseAlertSettings(stored['alerts']);
   const chosen = stored['agentsChosen'] === true ? { agentsChosen: true } : {};
@@ -45,7 +67,7 @@ export function parseStoredData(stored: unknown): AppData | null {
   const formatted = parseFormattedFiles(stored['formattedFiles']);
   const last = stored['lastQuickCommand'];
   const used = typeof last === 'string' ? { lastQuickCommand: last } : {};
-  const read = { ...data, ...panels, ...zoom, ...wheel, ...agents, ...chosen, ...alerts, ...usage, ...remaining, ...fresh, ...formatted, ...used, activeProject: parseActiveProject(stored['activeProject'], data.projects) };
+  const read = { ...data, ...panels, ...zoom, ...wheel, ...motion, ...editor, ...terminal, ...agents, ...chosen, ...alerts, ...usage, ...remaining, ...fresh, ...formatted, ...used, activeProject: parseActiveProject(stored['activeProject'], data.projects) };
   return parseQuickCommands(read, stored['quickCommands']);
 }
 
@@ -112,12 +134,50 @@ function parseAgentSettings(stored: unknown): Pick<AppData, 'agents'> {
 }
 
 function parseAlertSettings(stored: unknown): Pick<AppData, 'alerts'> {
-  const silenced = (['sound', 'notification'] as const).filter(
-    (setting) => isRecord(stored) && stored[setting] === false,
-  );
-  return silenced.length
-    ? { alerts: Object.fromEntries(silenced.map((setting) => [setting, false])) }
-    : {};
+  const {
+    sound,
+    notification,
+    volume,
+    sameSound,
+    doneSound,
+    askingSound,
+    doneNotification,
+    askingNotification,
+  } = isRecord(stored) ? stored : {};
+  const alerts: StoredAlertSettings = {
+    ...(sound === false ? { sound } : {}),
+    ...(notification === false ? { notification } : {}),
+    ...(isAlertVolume(volume) && volume !== DEFAULT_ALERT_SETTINGS.volume ? { volume } : {}),
+    ...(sameSound === true ? { sameSound } : {}),
+    ...(isAlertSoundChoice(doneSound) && doneSound !== DEFAULT_ALERT_SETTINGS.doneSound
+      ? { doneSound }
+      : {}),
+    ...(isAlertSoundChoice(askingSound) && askingSound !== DEFAULT_ALERT_SETTINGS.askingSound
+      ? { askingSound }
+      : {}),
+    ...(doneNotification === false ? { doneNotification } : {}),
+    ...(askingNotification === false ? { askingNotification } : {}),
+  };
+  return Object.keys(alerts).length ? { alerts } : {};
+}
+
+function parseEditorSettings(stored: unknown): Pick<AppData, 'editor'> {
+  const { fontSize, lineWrapping, tabSize } = isRecord(stored) ? stored : {};
+  const editor = {
+    ...(isFontSize(fontSize) && fontSize !== DEFAULT_FONT_SIZE ? { fontSize } : {}),
+    ...(lineWrapping === false ? { lineWrapping } : {}),
+    ...(isTabSize(tabSize) ? { tabSize } : {}),
+  };
+  return Object.keys(editor).length ? { editor } : {};
+}
+
+function parseTerminalSettings(stored: unknown): Pick<AppData, 'terminal'> {
+  const { font, fontSize } = isRecord(stored) ? stored : {};
+  const terminal = {
+    ...(isFontName(font) && font !== DEFAULT_TERMINAL_FONT ? { font } : {}),
+    ...(isFontSize(fontSize) && fontSize !== DEFAULT_FONT_SIZE ? { fontSize } : {}),
+  };
+  return Object.keys(terminal).length ? { terminal } : {};
 }
 
 function parsePanelWidths(stored: unknown): PanelWidths {
@@ -145,7 +205,18 @@ function parseProject(data: AppData, stored: unknown): AppData {
   const shown = collapsed === true ? (setProjectCollapsed(added, path, true) ?? added) : added;
   const folders = Array.isArray(expanded) ? expanded.filter((folder) => typeof folder === 'string') : [];
   const opened = folders.length ? (setExpandedFolders(shown, path, folders) ?? shown) : shown;
-  return parseRecentAgents(parseTabs(opened, path, stored), path, stored['recentAgents']);
+  const { name } = stored;
+  const named = typeof name === 'string' ? (setProjectName(opened, path, name) ?? opened) : opened;
+  const dressed = parseAppearance(named, path, stored);
+  return parseRecentAgents(parseTabs(dressed, path, stored), path, stored['recentAgents']);
+}
+
+function parseAppearance(data: AppData, project: string, { color, icon }: Record<string, unknown>): AppData {
+  const appearance = {
+    ...(isProjectColor(color) ? { color } : {}),
+    ...(isProjectIcon(icon) ? { icon } : {}),
+  };
+  return setProjectAppearance(data, project, appearance) ?? data;
 }
 
 function parseRecentAgents(data: AppData, project: string, stored: unknown): AppData {

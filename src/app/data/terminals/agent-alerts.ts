@@ -1,6 +1,8 @@
 import { sendNotification } from '@tauri-apps/plugin-notification';
 
+import { AlertSoundChoice } from '../models';
 import { AgentStatus } from './agent-status';
+import { ALERT_SOUNDS } from './alert-sounds';
 
 export type AlertKind = Extract<AgentStatus, 'asking' | 'done'>;
 
@@ -10,9 +12,7 @@ export interface SentAlert {
 }
 
 const QUIET_MS = 10_000;
-const NOTES_HZ = [660, 880];
-const NOTE_SECONDS = 0.12;
-const VOLUME = 0.2;
+const MAX_GAIN = 0.4;
 const SILENCE = 0.001;
 const SYSTEM_SOUND = 'message-new-instant';
 
@@ -51,26 +51,34 @@ export function showSystemNotification(
 }
 
 let audio: AudioContext | null = null;
+let playing: GainNode | null = null;
 
-export async function playAlertSound(): Promise<boolean> {
+export async function playAlertSound(sound: AlertSoundChoice, volume: number): Promise<boolean> {
+  if (sound === 'none' || volume === 0) {
+    return true;
+  }
   try {
     audio ??= new AudioContext();
     await audio.resume();
     if (audio.state !== 'running') {
       return false;
     }
-    const output = audio;
-    NOTES_HZ.forEach((frequency, index) => {
-      const start = output.currentTime + index * NOTE_SECONDS;
-      const note = output.createOscillator();
-      const volume = output.createGain();
-      note.frequency.value = frequency;
-      volume.gain.setValueAtTime(VOLUME, start);
-      volume.gain.exponentialRampToValueAtTime(SILENCE, start + NOTE_SECONDS);
-      note.connect(volume).connect(output.destination);
-      note.start(start);
-      note.stop(start + NOTE_SECONDS);
-    });
+    const context = audio;
+    playing?.disconnect();
+    const output = context.createGain();
+    output.connect(context.destination);
+    playing = output;
+    for (const { hz, start, seconds, gain } of ALERT_SOUNDS[sound]) {
+      const from = context.currentTime + start;
+      const note = context.createOscillator();
+      const loudness = context.createGain();
+      note.frequency.value = hz;
+      loudness.gain.setValueAtTime((volume / 100) * MAX_GAIN * gain, from);
+      loudness.gain.exponentialRampToValueAtTime(SILENCE, from + seconds);
+      note.connect(loudness).connect(output);
+      note.start(from);
+      note.stop(from + seconds);
+    }
     return true;
   } catch {
     return false;

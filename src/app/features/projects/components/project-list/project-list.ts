@@ -14,10 +14,12 @@ import {
 
 import { DataStore } from '../../../../data/data-store';
 import { folderExists, gitBranch } from '../../../../data/projects/project-folders';
+import { projectName } from '../../../../data/projects/project-name';
 import { dropIndex } from '../../../../data/projects/drop-index';
-import { fileName } from '../../../../data/values/paths/file-paths';
 import { Button } from '../../../../shared/button/button';
+import { ContextMenu } from '../../../../shared/context-menu/context-menu';
 import { Dialog } from '../../../../shared/dialog/dialog';
+import { DRAG_THRESHOLD } from '../../../../shared/drag/drag-threshold';
 import { Icon } from '../../../../shared/icon/icon';
 import { OpenFolderButton } from '../open-folder-button/open-folder-button';
 import { buildProjectRows, filterProjectRows } from './project-list-rows';
@@ -25,11 +27,9 @@ import { buildProjectRows, filterProjectRows } from './project-list-rows';
 import { AgentStatusMark } from '../../../terminals/components/agent-status-mark/agent-status-mark';
 import { AgentStates } from '../../../terminals/logic/agent-states';
 
-const DRAG_THRESHOLD = 5;
-
 @Component({
   selector: 'nt-project-list',
-  imports: [AgentStatusMark, Button, Dialog, Icon, OpenFolderButton],
+  imports: [AgentStatusMark, Button, ContextMenu, Dialog, Icon, OpenFolderButton],
   templateUrl: './project-list.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'l-flex l-flex--column l-flex--gap-2', '(window:focus)': 'refresh()' },
@@ -61,6 +61,10 @@ export class ProjectList {
   protected readonly rows = computed(() => filterProjectRows(this.allRows(), this.query()));
   readonly hide = output();
   readonly settings = output();
+  readonly projectSettings = output<string>();
+
+  protected readonly menu = signal<{ x: number; y: number; path: string } | null>(null);
+  protected readonly menuItems = [{ id: 'settings', icon: 'settings', label: 'Ajustes del proyecto' }] as const;
 
   protected readonly saveFailed = signal(false);
   protected readonly drag = signal<{ path: string; index: number } | null>(null);
@@ -77,7 +81,7 @@ export class ProjectList {
   protected readonly projectToRemove = signal<string | null>(null);
   protected readonly projectToRemoveName = computed(() => {
     const path = this.projectToRemove();
-    return path && fileName(path);
+    return path && projectName(path, this.store.projects().find((project) => project.path === path));
   });
 
   constructor() {
@@ -103,6 +107,22 @@ export class ProjectList {
     this.branches.set(
       new Map(results.flatMap(({ path, branch }) => (branch ? [[path, branch]] : []))),
     );
+  }
+
+  protected openMenu(event: MouseEvent, path: string): void {
+    event.preventDefault();
+    this.cancelPress();
+    const target = event.target as HTMLElement;
+    const box = target.getBoundingClientRect();
+    this.menu.set({ x: event.clientX || box.left, y: event.clientY || box.bottom, path });
+  }
+
+  protected openProjectSettings(): void {
+    const path = this.menu()?.path;
+    this.menu.set(null);
+    if (path !== undefined) {
+      afterNextRender(() => this.projectSettings.emit(path), { injector: this.injector });
+    }
   }
 
   protected startPress(event: PointerEvent, path: string): void {

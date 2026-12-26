@@ -11,9 +11,18 @@ describe('buildProjectRows', () => {
 
   it('shows the name and branch of each project and marks the active one', () => {
     expect(buildProjectRows(projects, '/code/web', branches, new Set())).toEqual([
-      { path: '/code/web', name: 'web', branch: 'develop', missing: false, selected: true, collapsed: false },
-      { path: 'C:\\code\\Api', name: 'Api', branch: null, missing: false, selected: false, collapsed: false },
+      { path: '/code/web', name: 'web', folder: 'web', icon: 'code', colorVar: null, branch: 'develop', missing: false, selected: true, collapsed: false },
+      { path: 'C:\\code\\Api', name: 'Api', folder: 'Api', icon: 'code', colorVar: null, branch: null, missing: false, selected: false, collapsed: false },
     ]);
+  });
+
+  it('shows the chosen icon and color, also when folded', () => {
+    const chosen: Project = { ...project('/code/web'), icon: 'rocket', color: 'blue', collapsed: true };
+
+    expect(buildProjectRows([chosen], null, branches, new Set())[0]).toMatchObject({
+      icon: 'rocket',
+      colorVar: 'var(--nt-sys-color-project-blue)',
+    });
   });
 
   it('shows no branch for a folder that is gone', () => {

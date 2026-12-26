@@ -4,6 +4,7 @@ import { DataStore } from '../../../data/data-store';
 import { AgentId } from '../../../data/models';
 import { findTerminal } from '../../../data/projects/tabs';
 import { visibleTabs } from '../../../data/projects/zones';
+import { alertNotifies, alertSoundFor } from '../../../data/settings/alert-settings';
 import {
   AlertKind,
   SentAlert,
@@ -20,7 +21,7 @@ import {
   mostUrgentStatus,
 } from '../../../data/terminals/agent-status';
 import { findAgent } from '../../../data/terminals/agents';
-import { fileName } from '../../../data/values/paths/file-paths';
+import { projectName } from '../../../data/projects/project-name';
 
 interface TabActivity {
   project: string;
@@ -127,11 +128,15 @@ export class AgentStates {
     if (isRepeatedAlert(last, next)) {
       return last;
     }
-    const { sound, notification } = this.store.alerts();
-    void (sound ? playAlertSound() : Promise.resolve(true)).then((played) => {
-      if (notification) {
+    const alerts = this.store.alerts();
+    void playAlertSound(alertSoundFor(alerts, kind), alerts.volume).then((played) => {
+      if (alertNotifies(alerts, kind)) {
         showSystemNotification(
-          formatAlert(findAgent(agent)!.name, fileName(project), kind),
+          formatAlert(
+          findAgent(agent)!.name,
+          projectName(project, this.store.projects().find((each) => each.path === project)),
+          kind,
+        ),
           !played,
         );
       }

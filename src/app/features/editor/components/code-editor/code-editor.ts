@@ -16,6 +16,7 @@ import {
 import { EditorView } from '@codemirror/view';
 
 import { DataStore } from '../../../../data/data-store';
+import { fontSizeKey } from '../../../../data/settings/font-sizes';
 import { formatAgentMessage } from '../../../../data/terminals/agent-message';
 import { visibleTabs } from '../../../../data/projects/zones';
 import { isSamePath } from '../../../../data/values/paths/file-paths';
@@ -42,6 +43,7 @@ const MENU_ITEMS: readonly MenuItem[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'l-flex l-flex--column l-flex--fill',
+    '[style.--code-editor-font-size]': 'fontSize()',
     '(keydown)': 'onKeydown($event)',
     '(contextmenu)': 'openMenu($event)',
   },
@@ -65,6 +67,10 @@ export class CodeEditor {
   protected readonly menuItems = MENU_ITEMS;
   protected readonly menu = signal<{ x: number; y: number } | null>(null);
 
+  protected readonly fontSize = computed(
+    () => `var(--nt-sys-font-size-${fontSizeKey(this.store.editorFontSize())})`,
+  );
+
   protected readonly problem = computed(() => {
     const document = this.current();
     return document && formatEditorProblem(document.status());
@@ -86,6 +92,10 @@ export class CodeEditor {
           this.revealTarget(document, target);
         }
       });
+    });
+    afterRenderEffect(() => {
+      this.fontSize();
+      untracked(() => this.view?.requestMeasure());
     });
     inject(DestroyRef).onDestroy(() => {
       this.attach(null);

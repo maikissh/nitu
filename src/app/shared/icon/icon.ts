@@ -2,6 +2,10 @@ import { ChangeDetectionStrategy, Component, booleanAttribute, input } from '@an
 
 export type IconName =
   | 'arrow-right'
+  | 'bell'
+  | 'info'
+  | 'keyboard'
+  | 'palette'
   | 'bot'
   | 'columns'
   | 'rows'
@@ -45,6 +49,15 @@ export type IconName =
   | 'terminal'
   | 'markdown'
   | 'triangle-alert'
+  | 'braces'
+  | 'git-branch'
+  | 'globe'
+  | 'server'
+  | 'database'
+  | 'package'
+  | 'book'
+  | 'rocket'
+  | 'star'
   | 'x';
 
 @Component({

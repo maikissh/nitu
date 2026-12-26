@@ -1,0 +1,52 @@
+.c-setting-row {
+  --setting-row-field-inline-size: var(--nt-sys-size-56);
+
+  display: flex;
+  align-items: center;
+  gap: var(--nt-sys-space-6);
+  inline-size: 100%;
+  min-block-size: var(--nt-sys-size-16);
+  padding: var(--nt-sys-space-3) var(--nt-sys-space-4);
+  text-align: start;
+
+  & + & {
+    border-block-start: var(--nt-sys-border-width-1) solid var(--nt-sys-color-border);
+  }
+
+  &__text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  &__name {
+    font-weight: var(--nt-sys-font-weight-medium);
+  }
+
+  &__help {
+    color: var(--nt-sys-color-text-secondary);
+    font-size: var(--nt-sys-font-size-2);
+  }
+
+  &__control {
+    display: flex;
+    align-items: center;
+    gap: var(--nt-sys-space-2);
+
+    &--field {
+      inline-size: var(--setting-row-field-inline-size);
+      max-inline-size: 50%;
+    }
+  }
+
+  &__value {
+    color: var(--nt-sys-color-text-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  &--disabled {
+    color: var(--nt-sys-color-text-secondary);
+  }
+}

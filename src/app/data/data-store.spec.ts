@@ -455,4 +455,43 @@ describe('DataStore', () => {
       expect(writes).toBe(0);
     });
   });
+
+  it('moves the tabs and their unsaved texts to the new path', async () => {
+    const store = await reload();
+    await store.addProject('/p');
+    await store.openTab('/p', '/p/src/a.ts');
+    store.setDraft({ project: '/p', path: '/p/src/a.ts', fingerprint: 'h1', readText: () => 'uno' });
+    await store.flushDrafts();
+    let moved = 0;
+
+    expect(await store.movePaths('/p', '/p/src', '/p/lib', () => (moved += 1))).toBe(true);
+
+    expect(moved).toBe(1);
+    expect([...files.values()]).toEqual([
+      { project: '/p', path: '/p/lib/a.ts', fingerprint: 'h1', text: 'uno' },
+    ]);
+    const reloaded = await reload();
+    expect(reloaded.projects()[0].tabs).toEqual(['/p/lib/a.ts']);
+    expect(reloaded.draftFor('/p', '/p/lib/a.ts')?.text).toBe('uno');
+  });
+
+  it('leaves tabs and unsaved texts alone when the move cannot be saved', async () => {
+    for (const command of ['write_draft', 'write_data_file']) {
+      files.clear();
+      stored = null;
+      failing = null;
+      const store = await reload();
+      await store.addProject('/p');
+      await store.openTab('/p', '/p/a.ts');
+      store.setDraft({ project: '/p', path: '/p/a.ts', fingerprint: 'h1', readText: () => 'uno' });
+      await store.flushDrafts();
+      failing = command;
+
+      expect(await store.movePaths('/p', '/p/a.ts', '/p/b.ts', () => undefined)).toBe(false);
+
+      expect(store.projects()[0].tabs).toEqual(['/p/a.ts']);
+      expect(store.hasDraft('/p', '/p/a.ts')).toBe(true);
+      expect([...files.values()].map((draft) => draft.path)).toEqual(['/p/a.ts']);
+    }
+  });
 });

@@ -7,6 +7,7 @@ import {
 import { provideRouter } from '@angular/router';
 import { routes } from './app.routes';
 import { DataStore } from './data/data-store';
+import { ReduceMotionApplier } from './shared/reduce-motion/reduce-motion-applier';
 import { ThemeApplier } from './shared/theme/theme-applier';
 
 export const appConfig: ApplicationConfig = {
@@ -15,7 +16,11 @@ export const appConfig: ApplicationConfig = {
     provideAppInitializer(() => {
       const store = inject(DataStore);
       const themeApplier = inject(ThemeApplier);
-      return store.load().then(() => themeApplier.apply());
+      const reduceMotionApplier = inject(ReduceMotionApplier);
+      return store.load().then(() => {
+        themeApplier.apply();
+        reduceMotionApplier.apply();
+      });
     }),
     provideRouter(routes)
   ]

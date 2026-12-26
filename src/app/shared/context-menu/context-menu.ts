@@ -18,6 +18,7 @@ export interface MenuItem {
   icon: IconName;
   separated?: boolean;
   danger?: boolean;
+  disabled?: boolean;
 }
 
 @Component({
@@ -94,6 +95,6 @@ export class ContextMenu {
   }
 
   private buttons(): HTMLElement[] {
-    return [...this.element.querySelectorAll<HTMLElement>('button')];
+    return [...this.element.querySelectorAll<HTMLElement>('button:not(:disabled)')];
   }
 }

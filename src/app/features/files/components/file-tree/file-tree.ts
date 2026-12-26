@@ -17,19 +17,19 @@ import {
 
 import { DataStore } from '../../../../data/data-store';
 import { activeFile, fileTabs } from '../../../../data/projects/tabs';
-import { visibleTabs } from '../../../../data/projects/zones';
 import { GitChange } from '../../../../data/models';
 import {
   duplicateEntry,
   openContainingFolder,
-  renameEntry,
   trashEntry,
 } from '../../../../data/files/file-actions';
 import { createEntry } from '../../../../data/files/new-entry';
 import { changeFor, readGitChanges } from '../../../../data/files/git-changes';
+import { isAtOrInside, movedPath } from '../../../../data/projects/moved-paths';
 import { listFolder } from '../../../../data/projects/project-folders';
 import { fileName, isPathInside, isSamePath, parentFolder, stemLength } from '../../../../data/values/paths/file-paths';
 import { EditorDocuments } from '../../../editor/logic/editor-documents';
+import { FileMoving } from '../../logic/file-moving';
 import { ContextMenu, MenuItem } from '../../../../shared/context-menu/context-menu';
 import { Icon } from '../../../../shared/icon/icon';
 import { treeIcon } from './file-tree-icons';
@@ -39,7 +39,9 @@ import {
   scrollTopShowing,
   visibleIndexes,
 } from '../../../../shared/list-window/list-window';
-import { treeKeyAction } from './file-tree-keys';
+import { Entry, FileTreeDrag } from './file-tree-drag';
+import { folderFor } from './file-tree-drop';
+import { treeClipboardAction, treeKeyAction } from './file-tree-keys';
 import { FileTreeListings } from './file-tree-listings';
 import { TreeDraft, TreeRow, buildTreeRows } from './file-tree-rows';
 
@@ -58,12 +60,8 @@ const ENTRY_ITEMS: readonly MenuItem[] = [
 ];
 
 const OPEN_ITEM: MenuItem = { id: 'open', label: 'Abrir', icon: 'file', separated: true };
-
-interface Entry {
-  path: string;
-  name: string;
-  isFolder: boolean;
-}
+const CUT_ITEM: MenuItem = { id: 'cut', label: 'Cortar', icon: 'cut', separated: true };
+const PASTE_ITEM: MenuItem = { id: 'paste', label: 'Pegar', icon: 'paste' };
 
 const AUTO_REFRESH_MS = 2000;
 
@@ -95,15 +93,38 @@ export class FileTree {
   private readonly rowSize = signal(0);
   private readonly listings = new FileTreeListings(listFolder, (path) => this.isViewed(path));
   private readonly draftField = viewChild<ElementRef<HTMLInputElement>>('draftField');
+  private readonly ghost = viewChild<ElementRef<HTMLElement>>('ghost');
+  private readonly moving = inject(FileMoving);
+  private readonly cuts = signal<ReadonlyMap<string, Entry>>(new Map());
+  private followed: object | null = this.moving.relocated();
   private shownIds: string[] = [];
 
   protected readonly menu = signal<{ x: number; y: number; folder: string; entry: Entry | null } | null>(null);
   protected readonly menuItems = computed(() => {
     const entry = this.menu()?.entry;
+    const paste = { ...PASTE_ITEM, disabled: !this.cut() };
     if (!entry) {
-      return CREATE_ITEMS;
+      return [...CREATE_ITEMS, { ...paste, separated: true }];
     }
-    return [...CREATE_ITEMS, ...(entry.isFolder ? [] : [OPEN_ITEM]), ...ENTRY_ITEMS];
+    const open = entry.isFolder ? [] : [OPEN_ITEM];
+    return [...CREATE_ITEMS, ...open, CUT_ITEM, paste, ...ENTRY_ITEMS];
+  });
+  private readonly cut = computed(() => {
+    const root = this.root();
+    return root === null ? null : (this.cuts().get(root) ?? null);
+  });
+  protected readonly drag = new FileTreeDrag({
+    tree: () => this.tree().nativeElement,
+    root: () => this.root(),
+    rows: () => this.rows(),
+    rowSize: () => this.rowSize(),
+    expand: (folder) => this.setExpanded(folder, true),
+    drop: (source, folder) => void this.moveTo(source, folder),
+  });
+  protected readonly dropTarget = computed(() => this.drag.current()?.folder ?? null);
+  protected readonly dropsInRoot = computed(() => {
+    const folder = this.dropTarget();
+    return folder !== null && folder === this.root();
   });
   protected readonly draft = signal<TreeDraft | null>(null);
   protected readonly renaming = signal<Entry | null>(null);
@@ -154,7 +175,15 @@ export class FileTree {
 
   constructor() {
     const timer = setInterval(() => void this.refreshWhileInUse(), AUTO_REFRESH_MS);
-    inject(DestroyRef).onDestroy(() => clearInterval(timer));
+    inject(DestroyRef).onDestroy(() => {
+      clearInterval(timer);
+      this.drag.cancel();
+    });
+    effect(() => {
+      this.moving.relocated();
+      untracked(() => this.follow());
+    });
+    effect(() => this.ghost()?.nativeElement.showPopover?.());
     const target = computed(() => this.store.activeProject()?.path);
     effect(() => {
       target();
@@ -246,8 +275,12 @@ export class FileTree {
     const { entry, folder } = menu;
     if (action === 'new-file' || action === 'new-folder') {
       this.startDraft(folder, entry, action === 'new-folder');
+    } else if (action === 'paste') {
+      await this.paste(folder);
+    } else if (entry && action === 'cut') {
+      this.setCut(entry);
     } else if (entry && action === 'rename') {
-      this.startRename(entry);
+      this.renaming.set(entry);
     } else if (entry && action === 'delete') {
       if (this.canChange(entry)) {
         await this.delete(entry);
@@ -312,12 +345,6 @@ export class FileTree {
     }
   }
 
-  private startRename(entry: Entry): void {
-    if (this.canChange(entry)) {
-      this.renaming.set(entry);
-    }
-  }
-
   private canChange(entry: Entry): boolean {
     const unsaved = this.hasUnsaved(entry.path);
     if (unsaved) {
@@ -327,27 +354,88 @@ export class FileTree {
   }
 
   private async rename(entry: Entry, name: string): Promise<void> {
-    const path = await renameEntry(entry.path, name);
+    const project = this.root();
+    if (project === null) {
+      return;
+    }
+    const path = await this.moving.rename(project, entry.path, name);
     this.renaming.set(null);
-    const project = this.store.activeProject();
-    const seen =
-      !entry.isFolder && project
-        ? visibleTabs(project).find((tab) => isSamePath(tab, entry.path))
-        : undefined;
-    if (seen) {
-      await this.store.activateTab(project!.path, seen);
-      await this.open(path);
-    }
-    await this.closeTabs(entry.path);
+    this.follow();
     await this.show(path);
-    if (!seen) {
-      this.tree().nativeElement.focus();
+    this.tree().nativeElement.focus();
+  }
+
+  private async paste(folder: string): Promise<void> {
+    const cut = this.cut();
+    if (!cut) {
+      return;
     }
+    if (isSamePath(folder, parentFolder(cut.path))) {
+      this.setCut(null);
+    } else if (await this.moveTo(cut, folder)) {
+      this.setCut(null);
+    }
+  }
+
+  private async moveTo(source: Entry, folder: string): Promise<boolean> {
+    const project = this.root();
+    if (project === null) {
+      return false;
+    }
+    this.failure.set(null);
+    const moved = await this.moving.move(project, source.path, folder);
+    if (moved === null) {
+      return false;
+    }
+    this.follow();
+    await this.show(moved);
+    return true;
+  }
+
+  private follow(): void {
+    const relocation = this.moving.relocated();
+    if (!relocation || relocation === this.followed) {
+      return;
+    }
+    this.followed = relocation;
+    const { project, from, to } = relocation;
+    this.cuts.update((cuts) => {
+      const cut = cuts.get(project);
+      const path = cut && movedPath(cut.path, from, to);
+      return cut && path ? new Map(cuts).set(project, { ...cut, path }) : cuts;
+    });
+    if (project !== this.root()) {
+      return;
+    }
+    this.listings.keep((path) => !isAtOrInside(path, from));
+    this.expanded.set(new Set(this.store.activeProject()?.expanded ?? []));
+    this.cursor.set(to);
+    void this.refresh();
+  }
+
+  private setCut(entry: Entry | null): void {
+    const root = this.root();
+    if (root === null) {
+      return;
+    }
+    this.cuts.update((cuts) => {
+      const next = new Map(cuts);
+      if (entry) {
+        next.set(root, entry);
+      } else {
+        next.delete(root);
+      }
+      return next;
+    });
   }
 
   private async delete(entry: Entry): Promise<void> {
     try {
       await trashEntry(entry.path);
+      const cut = this.cut();
+      if (cut && isAtOrInside(cut.path, entry.path)) {
+        this.setCut(null);
+      }
       await this.closeTabs(entry.path);
     } catch (error) {
       this.failure.set(String(error));
@@ -430,7 +518,8 @@ export class FileTree {
   }
 
   private async refreshWhileInUse(): Promise<void> {
-    if (this.refreshing || !document.hasFocus() || this.draft() || this.renaming() || this.menu()) {
+    const busy = this.draft() || this.renaming() || this.menu() || this.drag.current() || this.moving.moving();
+    if (this.refreshing || !document.hasFocus() || busy) {
       return;
     }
     this.refreshing = true;
@@ -457,7 +546,52 @@ export class FileTree {
     this.scrollTop.set(this.tree().nativeElement.scrollTop);
   }
 
+  focus(): void {
+    this.tree().nativeElement.focus();
+  }
+
+  protected isCut(row: TreeRow): boolean {
+    const cut = this.cut();
+    return !!cut && row.kind !== 'message' && row.kind !== 'draft' && isAtOrInside(row.id, cut.path);
+  }
+
+  protected isInDropFolder(row: TreeRow): boolean {
+    const folder = this.dropTarget();
+    return folder !== null && !this.dropsInRoot() && isPathInside(row.id, folder);
+  }
+
+  protected press(event: PointerEvent, row: TreeRow): void {
+    if (row.kind === 'file' || row.kind === 'folder') {
+      this.drag.press(event, { path: row.id, name: row.name, isFolder: row.kind === 'folder' });
+    }
+  }
+
+  private onClipboardKey(event: KeyboardEvent): boolean {
+    const action = treeClipboardAction(this.rows(), this.cursorIndex(), event);
+    const row = this.rows()[this.cursorIndex()];
+    const root = this.root();
+    if (!action || !row || root === null || (action === 'cancel' && !this.cut())) {
+      return false;
+    }
+    event.preventDefault();
+    if (action === 'cancel') {
+      this.setCut(null);
+    } else if (action === 'cut') {
+      this.failure.set(null);
+      this.setCut({ path: row.id, name: row.name, isFolder: row.kind === 'folder' });
+    } else {
+      const folder = folderFor(root, row);
+      if (folder !== null && !event.repeat) {
+        void this.paste(folder);
+      }
+    }
+    return true;
+  }
+
   protected onKeydown(event: KeyboardEvent): void {
+    if (event.target === event.currentTarget && this.onClipboardKey(event)) {
+      return;
+    }
     if (event.target !== event.currentTarget || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) {
       return;
     }
@@ -470,7 +604,7 @@ export class FileTree {
     this.cursor.set(row.id);
     if (action.kind === 'rename') {
       this.failure.set(null);
-      this.startRename({ path: row.id, name: row.name, isFolder: row.kind === 'folder' });
+      this.renaming.set({ path: row.id, name: row.name, isFolder: row.kind === 'folder' });
     } else if (action.kind === 'open') {
       this.choose(row.id);
     } else if (action.kind !== 'move') {
@@ -482,12 +616,26 @@ export class FileTree {
   protected readonly iconOf = treeIcon;
 
   protected onClick(row: TreeRow): void {
+    if (this.drag.consumeClick()) {
+      return;
+    }
     this.cursor.set(row.id);
     if (row.kind === 'file') {
       this.choose(row.id);
     } else if (row.kind === 'folder') {
       this.setExpanded(row.id, !row.expanded);
     }
+  }
+
+  protected onBlankMouseDown(event: MouseEvent): void {
+    const tree = this.tree().nativeElement;
+    const target = event.target as Element;
+    const onScrollbar = target === tree && event.offsetX >= tree.clientWidth;
+    if (event.button !== 0 || onScrollbar || target.closest('.file-tree__row')) {
+      return;
+    }
+    event.preventDefault();
+    (document.activeElement as HTMLElement | null)?.blur();
   }
 
   protected onMouseDown(event: MouseEvent): void {
@@ -505,6 +653,7 @@ export class FileTree {
   }
 
   private showRoot(root: string | null): void {
+    this.drag.cancel();
     this.root.set(root);
     const project = this.store.activeProject();
     this.expanded.set(new Set(project?.expanded ?? []));

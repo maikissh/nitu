@@ -24,6 +24,7 @@ import { ResizeHandle } from '../../../../shared/resize-handle/resize-handle';
 import { EditorQuestions } from '../../../editor/components/editor-questions/editor-questions';
 import { FileSearch } from '../../../files/components/file-search/file-search';
 import { FileTree } from '../../../files/components/file-tree/file-tree';
+import { FileMoving } from '../../../files/logic/file-moving';
 import { TabClosing } from '../../../editor/logic/tab-closing';
 import { AgentSending } from '../../../terminals/logic/agent-sending';
 import { SettingsDialog, SettingsSection } from '../../../settings/components/settings-dialog/settings-dialog';
@@ -54,6 +55,7 @@ export class Workspace {
 
   protected readonly sending = inject(AgentSending);
   protected readonly sendingNotice = this.sending.notice;
+  protected readonly moving = inject(FileMoving);
   protected readonly minWidth = MIN_PANEL_WIDTH;
   protected readonly maxWidth = MAX_PANEL_WIDTH;
   protected readonly widths = linkedSignal(() => this.store.panelWidths());
@@ -63,6 +65,7 @@ export class Workspace {
   }));
   protected readonly saveFailed = signal(false);
   protected readonly settings = signal<SettingsSection | null>(null);
+  protected readonly settingsProject = signal<string | null>(null);
   protected readonly projectRoot = computed(() => this.store.activeProject()?.path ?? null);
   protected readonly showingResults = linkedSignal({ source: this.projectRoot, computation: () => false });
   private readonly search = viewChild.required(FileSearch);
@@ -84,7 +87,8 @@ export class Workspace {
     });
   }
 
-  protected openSettings(section: SettingsSection): void {
+  protected openSettings(section: SettingsSection, project: string | null = null): void {
+    this.settingsProject.set(project);
     this.settings.set(section);
   }
 
@@ -101,6 +105,11 @@ export class Workspace {
       await this.toggle('files');
     }
     afterNextRender(() => this.search().focus(), { injector: this.injector });
+  }
+
+  protected async undoMove(): Promise<void> {
+    this.tree()?.focus();
+    await this.moving.undo();
   }
 
   protected async toggle(side: PanelSide): Promise<void> {

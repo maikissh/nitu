@@ -15,11 +15,11 @@ describe('changeZoom', () => {
     expect(data.zoom).toBeUndefined();
   });
 
-  it('goes from 25 % to 500 % and changes nothing past them', () => {
-    expect(changeZoom({ ...data, zoom: 4 }, 'in')?.zoom).toBe(5);
-    expect(changeZoom({ ...data, zoom: 0.33 }, 'out')?.zoom).toBe(0.25);
-    expect(changeZoom({ ...data, zoom: 5 }, 'in')).toBeNull();
-    expect(changeZoom({ ...data, zoom: 0.25 }, 'out')).toBeNull();
+  it('goes from 50 % to 250 % and changes nothing past them', () => {
+    expect(changeZoom({ ...data, zoom: 2 }, 'in')?.zoom).toBe(2.5);
+    expect(changeZoom({ ...data, zoom: 0.67 }, 'out')?.zoom).toBe(0.5);
+    expect(changeZoom({ ...data, zoom: 2.5 }, 'in')).toBeNull();
+    expect(changeZoom({ ...data, zoom: 0.5 }, 'out')).toBeNull();
     expect(changeZoom(data, 'reset')).toBeNull();
   });
 });

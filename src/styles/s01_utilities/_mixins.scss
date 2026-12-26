@@ -114,3 +114,8 @@
     rotate: 45deg;
   }
 }
+
+@mixin focus-ring {
+  outline: var(--nt-sys-border-width-2) solid var(--nt-sys-color-accent);
+  outline-offset: var(--nt-sys-border-width-2);
+}

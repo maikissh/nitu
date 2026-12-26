@@ -141,6 +141,65 @@ describe('parseStoredData with view settings', () => {
   });
 });
 
+describe('parseStoredData with motion and editor settings', () => {
+  it('brings back what was saved', () => {
+    const data = {
+      ...createInitialData(),
+      reduceMotion: true,
+      editor: { fontSize: 18, lineWrapping: false, tabSize: 8 },
+    };
+
+    expect(parseStoredData(data)).toEqual(data);
+  });
+
+  it('drops what is not valid and keeps the rest', () => {
+    const data = parseStoredData({
+      version: 1,
+      theme: 'light',
+      reduceMotion: 'yes',
+      editor: { fontSize: 15, lineWrapping: 0, tabSize: 2 },
+    });
+
+    expect(data).toEqual({ ...createInitialData(), theme: 'light', editor: { tabSize: 2 } });
+  });
+
+  it.each([
+    'big',
+    null,
+    [],
+    { fontSize: '18', lineWrapping: true, tabSize: 3 },
+    { fontSize: 14, tabSize: null },
+  ])('ignores the editor settings %j', (editor) => {
+    expect(parseStoredData({ version: 1, reduceMotion: false, editor })).toEqual(createInitialData());
+  });
+});
+
+describe('parseStoredData with terminal settings', () => {
+  it('brings back what was saved', () => {
+    const data = { ...createInitialData(), terminal: { font: 'DejaVu Sans Mono', fontSize: 20 } };
+
+    expect(parseStoredData(data)).toEqual(data);
+  });
+
+  it('drops what is not valid and keeps the rest', () => {
+    const data = parseStoredData({ version: 1, terminal: { font: 'Hack', fontSize: 15 } });
+
+    expect(data).toEqual({ ...createInitialData(), terminal: { font: 'Hack' } });
+  });
+
+  it.each([
+    'big',
+    null,
+    [],
+    { font: '', fontSize: '18' },
+    { font: '   ' },
+    { font: 3 },
+    { font: 'JetBrains Mono', fontSize: 14 },
+  ])('ignores the terminal settings %j', (terminal) => {
+    expect(parseStoredData({ version: 1, terminal })).toEqual(createInitialData());
+  });
+});
+
 describe('parseStoredData with terminals and agents', () => {
   const shell = { kind: 'terminal', id: 't', cwd: '/a' };
   const claude = {
@@ -231,5 +290,67 @@ describe('parseStoredData with terminals and agents', () => {
     expect(data).not.toHaveProperty('agentsChosen');
     expect(data).not.toHaveProperty('alerts');
     expect(data?.projects[0]).toEqual({ path: '/a', tabs: [shell], activeTab: 't' });
+  });
+});
+
+describe('parseStoredData with notification settings', () => {
+  const read = (alerts: unknown) => parseStoredData({ ...createInitialData(), alerts })!.alerts;
+
+  it('reads every choice', () => {
+    const alerts = {
+      sound: false,
+      volume: 75,
+      sameSound: true,
+      doneSound: 'bell',
+      askingSound: 'none',
+      doneNotification: false,
+      askingNotification: false,
+    };
+
+    expect(read(alerts)).toEqual(alerts);
+  });
+
+  it('keeps off what was turned off before there were choices', () => {
+    expect(read({ sound: false, notification: false })).toEqual({ sound: false, notification: false });
+  });
+
+  it('drops an invalid value without losing the rest', () => {
+    const alerts = {
+      sound: 0,
+      volume: 33,
+      sameSound: 'yes',
+      doneSound: 'horn',
+      askingSound: 'drop',
+      doneNotification: null,
+      askingNotification: false,
+    };
+
+    expect(read(alerts)).toEqual({ askingSound: 'drop', askingNotification: false });
+  });
+});
+
+describe('parseStoredData with project colors and icons', () => {
+  const read = (project: Record<string, unknown>) =>
+    parseStoredData({ ...createInitialData(), projects: [{ path: '/code/web', tabs: [], ...project }] })!.projects[0];
+
+  it('reads the color and the icon of a project', () => {
+    expect(read({ color: 'magenta', icon: 'database' })).toMatchObject({ color: 'magenta', icon: 'database' });
+  });
+
+  it.each([
+    { color: 'red', icon: 'house' },
+    { color: '#ff0000', icon: 3 },
+    { color: null, icon: 'code' },
+  ])('drops %o and keeps the project', (project) => {
+    const stored = read(project);
+
+    expect(stored.path).toBe('/code/web');
+    expect(stored).not.toHaveProperty('color');
+    expect(stored).not.toHaveProperty('icon');
+  });
+
+  it('keeps the valid value when the other one is unknown', () => {
+    expect(read({ color: 'blue', icon: 'nope' })).toMatchObject({ color: 'blue' });
+    expect(read({ color: 'nope', icon: 'book' })).toMatchObject({ icon: 'book' });
   });
 });

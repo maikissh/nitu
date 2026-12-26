@@ -1,0 +1,18 @@
+.c-settings-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nt-sys-space-2);
+
+  &__title {
+    padding-inline-start: var(--nt-sys-space-1);
+    color: var(--nt-sys-color-text-secondary);
+    font-size: var(--nt-sys-font-size-2);
+    font-weight: var(--nt-sys-font-weight-semibold);
+  }
+
+  &__card {
+    overflow: hidden;
+    border: var(--nt-sys-border-width-1) solid var(--nt-sys-color-border);
+    border-radius: var(--nt-sys-radius-5);
+  }
+}

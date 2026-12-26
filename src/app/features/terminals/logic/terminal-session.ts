@@ -5,6 +5,7 @@ import { WebLinksAddon } from '@xterm/addon-web-links';
 import { WebglAddon } from '@xterm/addon-webgl';
 import { Terminal } from '@xterm/xterm';
 
+import { TerminalSettings } from '../../../data/models';
 import { folderExists } from '../../../data/projects/project-folders';
 import {
   TerminalProcessState,
@@ -16,11 +17,13 @@ import {
   resizeTerminalProcess,
   writeTerminalProcess,
 } from '../../../data/terminals/terminal-processes';
+import { DEFAULT_TERMINAL_SETTINGS } from '../../../data/settings/terminal-settings';
 import { ProgramStatus, parseProgramStatus } from '../../../data/terminals/program-status';
 import { isWebLink, openWebLink } from '../../../data/terminals/web-links';
 import { isKeptInTerminal, systemFor } from '../../../shared/shortcuts/shortcuts';
 import { bindClipboard } from './terminal-clipboard';
 import { bindComposition } from './terminal-composition';
+import { terminalFontFamily } from './terminal-font';
 import { terminalTheme } from './terminal-theme';
 
 const ACK_EVERY = 64 * 1024;
@@ -72,19 +75,23 @@ export class TerminalSession {
   private reportedAt: number | null = null;
   private outputAt = 0;
   private disposed = false;
+  private font: TerminalSettings;
 
   constructor(
     readonly project: string,
     readonly id: string,
+    cursorBlink = true,
+    font: TerminalSettings = DEFAULT_TERMINAL_SETTINGS,
   ) {
+    this.font = font;
     this.element.className = 'terminal-view__screen';
     this.element.dataset['terminal'] = id;
     this.xterm = new Terminal({
       allowProposedApi: true,
-      cursorBlink: true,
+      cursorBlink,
       scrollback: SCROLLBACK_LINES,
-      fontFamily: readToken('font-family-numeric'),
-      fontSize: Number.parseFloat(readToken('font-size-3')),
+      fontFamily: terminalFontFamily(font.font, readToken('font-family-numeric')),
+      fontSize: font.fontSize,
       linkHandler: {
         activate: (event, url) => this.follow(event, url),
         hover: (_event, url) => this.showLink(url),
@@ -123,10 +130,26 @@ export class TerminalSession {
     this.xterm.options.theme = terminalTheme((name) => readToken(`color-${name}`));
   }
 
+  setCursorBlink(blink: boolean): void {
+    this.xterm.options.cursorBlink = blink;
+  }
+
+  async setFont(font: TerminalSettings): Promise<void> {
+    this.font = font;
+    const fontFamily = terminalFontFamily(font.font, readToken('font-family-numeric'));
+    await loadFont(font.fontSize, fontFamily);
+    if (this.disposed || this.font !== font) {
+      return;
+    }
+    this.xterm.options.fontFamily = fontFamily;
+    this.xterm.options.fontSize = font.fontSize;
+    this.fit();
+  }
+
   async show(host: HTMLElement): Promise<boolean> {
     host.append(this.element);
     const { fontFamily, fontSize } = this.xterm.options;
-    await document.fonts.load(`${fontSize}px ${fontFamily}`).catch(() => undefined);
+    await loadFont(fontSize!, fontFamily!);
     if (this.disposed || this.element.parentElement !== host) {
       return false;
     }
@@ -375,6 +398,10 @@ export class TerminalSession {
       void openWebLink(url).catch((error) => this.failure.set(String(error)));
     }
   }
+}
+
+function loadFont(size: number, family: string): Promise<unknown> {
+  return Promise.resolve(document.fonts?.load(`${size}px ${family}`)).catch(() => undefined);
 }
 
 function readToken(name: string): string {

@@ -15,6 +15,20 @@
   </div>
 }
 
+<p class="g--sr-only" role="status">{{ moving.notice()?.message }}</p>
+@if (!sendingNotice() && moving.notice(); as notice) {
+  <div class="c-notice c-notice--floating" [class.c-notice--done]="!notice.failed">
+    <span class="c-notice__icon"><nt-icon [name]="notice.failed ? 'triangle-alert' : 'check'" /></span>
+    <p class="c-notice__text" aria-hidden="true">{{ notice.message }}</p>
+    @if (notice.undo) {
+      <button ntButton type="button" (click)="undoMove()">Deshacer</button>
+    }
+    <button ntButton variant="icon" type="button" aria-label="Cerrar el aviso" title="Cerrar" (click)="moving.dismiss()">
+      <nt-icon name="x" />
+    </button>
+  </div>
+}
+
 <main
   class="l-panels"
   [class.l-panels--without-start]="hidden().projects"
@@ -51,7 +65,7 @@
     <div class="l-panels__content" [class.l-panels__content--hidden]="hidden().projects" [style.--l-panels-content-size]="widths().projects + 'cqw'">
       <section class="c-panel c-panel--column" aria-labelledby="projects-panel-title">
         <div class="c-panel__body">
-          <nt-project-list (hide)="toggle('projects')" (settings)="openSettings('appearance')" />
+          <nt-project-list (hide)="toggle('projects')" (settings)="openSettings('appearance')" (projectSettings)="openSettings('projects', $event)" />
         </div>
         <nt-agent-usage />
       </section>
@@ -136,5 +150,5 @@
   </div>
 </main>
 @if (settings(); as section) {
-  <nt-settings-dialog [initialSection]="section" (closed)="settings.set(null)" />
+  <nt-settings-dialog [initialSection]="section" [project]="settingsProject()" (closed)="settings.set(null)" />
 }

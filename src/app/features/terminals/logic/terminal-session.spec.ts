@@ -116,6 +116,20 @@ describe('TerminalSession', () => {
     });
   });
 
+  describe('setFont', () => {
+    it('changes the font of an open terminal without closing its process', async () => {
+      await start();
+
+      await session.setFont({ font: 'Hack', fontSize: 20 });
+
+      const xterm = (session as unknown as { xterm: Terminal }).xterm;
+      expect(xterm.options.fontFamily).toMatch(/^"Hack", /);
+      expect(xterm.options.fontSize).toBe(20);
+      expect(session.running).toBe(true);
+      expect(calls.map(([command]) => command)).not.toContain('close_terminal');
+    });
+  });
+
   describe('start', () => {
     it('answers that it understands program reports, only to an agent', async () => {
       await start();

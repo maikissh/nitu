@@ -90,7 +90,10 @@
   }
 
   &__avatar {
+    --project-list-avatar-color: currentColor;
+
     display: flex;
+    color: var(--project-list-avatar-color);
     padding: var(--nt-sys-space-1);
     border: var(--nt-sys-border-width-1) solid var(--nt-sys-color-border);
     border-radius: var(--nt-sys-radius-3);

@@ -1,0 +1,80 @@
+@if (projects().length) {
+  <div class="c-settings-group">
+    <div class="c-settings-group__card">
+      @for (project of projects(); track project.path; let index = $index) {
+        <div class="project-settings-list__project" role="group" [attr.aria-label]="project.name">
+          <div class="project-settings-list__header">
+            <span class="project-settings-list__avatar" [style.--project-settings-list-avatar-color]="project.colorVar">
+              <nt-icon [name]="project.icon" />
+            </span>
+            <span class="project-settings-list__text">
+              <span class="project-settings-list__name">{{ project.name }}</span>
+              <span class="project-settings-list__path">{{ project.path }}</span>
+            </span>
+          </div>
+          <label class="l-flex l-flex--column l-flex--gap-2">
+            <span>Nombre</span>
+            <input
+              #name
+              class="c-field"
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+              [attr.autofocus]="project.path === focused() ? '' : null"
+              [attr.aria-label]="'Nombre de ' + project.folder"
+              [maxLength]="maxName"
+              [placeholder]="project.folder"
+              [value]="project.typed"
+              (input)="chooseName(project.path, name.value)"
+            />
+          </label>
+          <div class="project-settings-list__choices" role="radiogroup" [attr.aria-label]="'Color de ' + project.name">
+            @for (option of colors; track option.id) {
+              <label
+                class="project-settings-list__choice"
+                [class.project-settings-list__choice--selected]="project.color === option.id"
+                [title]="option.name"
+              >
+                <input
+                  type="radio"
+                  class="g--sr-only"
+                  [name]="'project-color-' + index"
+                  [value]="option.id ?? ''"
+                  [checked]="project.color === option.id"
+                  (change)="chooseColor(project.path, option.id)"
+                />
+                <span
+                  class="project-settings-list__dot"
+                  [class.project-settings-list__dot--none]="!option.id"
+                  [style.--project-settings-list-dot-color]="option.colorVar"
+                  aria-hidden="true"
+                ></span>
+                <span class="g--sr-only">{{ option.name }}</span>
+              </label>
+            }
+          </div>
+          <div class="project-settings-list__choices" role="radiogroup" [attr.aria-label]="'Icono de ' + project.name">
+            @for (option of icons; track option.id) {
+              <label
+                class="project-settings-list__choice"
+                [class.project-settings-list__choice--selected]="project.icon === option.id"
+                [title]="option.name"
+              >
+                <input
+                  type="radio"
+                  class="g--sr-only"
+                  [name]="'project-icon-' + index"
+                  [value]="option.id"
+                  [checked]="project.icon === option.id"
+                  (change)="chooseIcon(project.path, option.id)"
+                />
+                <nt-icon [name]="option.id" />
+                <span class="g--sr-only">{{ option.name }}</span>
+              </label>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+}

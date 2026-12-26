@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, booleanAttribute, input } from '@angular/core';
 
 import { SHORTCUTS, formatShortcut, systemFor } from '../shortcuts/shortcuts';
 
@@ -8,6 +8,8 @@ import { SHORTCUTS, formatShortcut, systemFor } from '../shortcuts/shortcuts';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ShortcutList {
+  readonly full = input(false, { transform: booleanAttribute });
+
   private readonly system = systemFor(navigator.userAgent);
 
   protected readonly rows = SHORTCUTS.map((shortcut) => ({

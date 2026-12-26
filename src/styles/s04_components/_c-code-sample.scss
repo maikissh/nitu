@@ -1,0 +1,14 @@
+.c-code-sample {
+  overflow: hidden;
+  padding: var(--nt-sys-space-4);
+  border-block-start: var(--nt-sys-border-width-1) solid var(--nt-sys-color-border);
+  background: var(--nt-sys-color-background);
+  font-family: var(--code-sample-font-family, var(--nt-sys-font-family-numeric));
+  font-size: var(--code-sample-font-size, var(--nt-sys-font-size-3));
+  line-height: var(--nt-sys-line-height-6);
+  white-space: pre;
+
+  &__keyword {
+    color: var(--nt-sys-color-syntax-keyword);
+  }
+}

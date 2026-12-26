@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { DataStore } from '../../../../data/data-store';
 import { AgentId, AgentSettings } from '../../../../data/models';
 import { AgentAvailability } from '../../../terminals/logic/agent-availability';
+import { SettingsDraft } from '../../logic/settings-draft';
 import { AgentSettingsList } from './agent-settings-list';
 
 describe('AgentSettingsList', () => {
@@ -11,6 +12,7 @@ describe('AgentSettingsList', () => {
     const saved: [AgentId, AgentSettings][] = [];
     TestBed.configureTestingModule({
       providers: [
+        SettingsDraft,
         {
           provide: DataStore,
           useValue: {
@@ -32,8 +34,10 @@ describe('AgentSettingsList', () => {
 
     async function write(text: string): Promise<void> {
       field.value = text;
+      field.dispatchEvent(new Event('input'));
       field.dispatchEvent(new Event('change'));
       await fixture.whenStable();
+      await TestBed.inject(SettingsDraft).apply();
     }
 
     await write('--resume abc');

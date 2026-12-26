@@ -1,0 +1,90 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  linkedSignal,
+} from '@angular/core';
+
+import { DataStore } from '../../../../data/data-store';
+import { AlertSettings, AlertSoundChoice } from '../../../../data/models';
+import { ALERT_VOLUME_STEP } from '../../../../data/settings/alert-settings';
+import { playAlertSound } from '../../../../data/terminals/agent-alerts';
+import { ALERT_SOUND_CHOICES } from '../../../../data/terminals/alert-sounds';
+import { Button } from '../../../../shared/button/button';
+import { Icon } from '../../../../shared/icon/icon';
+import { SettingsDraft } from '../../logic/settings-draft';
+
+const SOUND_NAMES: Record<AlertSoundChoice, string> = {
+  classic: 'Clásico',
+  bell: 'Campana',
+  drop: 'Gota',
+  rise: 'Ascenso',
+  soft: 'Suave',
+  none: 'Ninguno',
+};
+
+const CASES = [
+  { sound: 'doneSound', notification: 'doneNotification', label: 'Ha terminado' },
+  { sound: 'askingSound', notification: 'askingNotification', label: 'Tiene una pregunta' },
+] as const;
+
+@Component({
+  selector: 'nt-alert-settings-list',
+  imports: [Button, Icon],
+  templateUrl: './alert-settings-list.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'l-flex l-flex--column l-flex--gap-6' },
+})
+export class AlertSettingsList {
+  private readonly store = inject(DataStore);
+  private readonly draft = inject(SettingsDraft);
+
+  protected readonly cases = CASES;
+  protected readonly sounds = ALERT_SOUND_CHOICES.map((id) => ({ id, name: SOUND_NAMES[id] }));
+  protected readonly volumeStep = ALERT_VOLUME_STEP;
+  protected readonly alerts = computed(() => {
+    const stored = this.store.alerts();
+    const keys = Object.keys(stored) as (keyof AlertSettings)[];
+    return Object.fromEntries(
+      keys.map((key) => [key, this.draft.read(`alerts.${key}`, stored[key])]),
+    ) as unknown as AlertSettings;
+  });
+  protected readonly volume = linkedSignal(() => this.alerts().volume);
+  protected readonly soundRows = computed(() =>
+    this.alerts().sameSound ? [{ ...CASES[0], label: 'Sonido' }] : CASES,
+  );
+
+  protected play(sound: AlertSoundChoice): void {
+    void playAlertSound(sound, this.alerts().volume);
+  }
+
+  protected chooseSound(enabled: boolean): void {
+    this.stage('sound', enabled);
+    if (enabled) {
+      this.playSample();
+    }
+  }
+
+  protected chooseVolume(value: string): void {
+    this.stage('volume', Number(value));
+    this.playSample();
+  }
+
+  protected chooseCaseSound(key: 'doneSound' | 'askingSound', value: string): void {
+    const sound = value as AlertSoundChoice;
+    this.stage(key, sound);
+    this.play(sound);
+  }
+
+  protected stage<K extends keyof AlertSettings>(key: K, value: AlertSettings[K]): void {
+    this.draft.stage(`alerts.${key}`, value, this.store.alerts()[key], () =>
+      this.store.setAlerts({ [key]: value }),
+    );
+  }
+
+  private playSample(): void {
+    const { doneSound, askingSound, sameSound } = this.alerts();
+    this.play(doneSound === 'none' && !sameSound ? askingSound : doneSound);
+  }
+}

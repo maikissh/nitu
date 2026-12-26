@@ -66,6 +66,7 @@
   @for (project of rows(); track project.path) {
     <li
       class="project-list__item"
+      (contextmenu)="openMenu($event, project.path)"
       [attr.data-path]="project.path"
       [class.project-list__item--dragged]="drag()?.path === project.path"
       [class.project-list__item--drop-before]="dropMark()?.path === project.path && !dropMark()?.after"
@@ -92,7 +93,9 @@
           (keydown.alt.arrowup)="moveWithKey($event, project.path, -1)"
           (keydown.alt.arrowdown)="moveWithKey($event, project.path, 1)"
         >
-          <span class="project-list__avatar"><nt-icon name="code" /></span>
+          <span class="project-list__avatar" [style.--project-list-avatar-color]="project.colorVar">
+            <nt-icon [name]="project.icon" />
+          </span>
           <span class="g--truncate">{{ project.name }}</span>
           @if (project.collapsed && states.statusIn(project.path); as status) {
             <nt-agent-status-mark [status]="status" />
@@ -113,7 +116,7 @@
                 @if (project.branch) {
                   <span class="g--sr-only">rama </span>
                 }
-                {{ project.branch ?? project.name }}
+                {{ project.branch ?? project.folder }}
               </span>
               @if (project.branch) {
                 <span class="project-list__mark"><nt-icon name="house" small /></span>
@@ -141,10 +144,13 @@
   <p class="g--color-text-secondary" role="status">Ningún proyecto coincide.</p>
 }
 
+@if (menu(); as at) {
+  <nt-context-menu [x]="at.x" [y]="at.y" [items]="menuItems" (chosen)="openProjectSettings()" (closed)="menu.set(null)" />
+}
+
 @if (worktreesOpen()) {
-  <dialog ntDialog heading="Worktrees" (closed)="worktreesOpen.set(false)">
+  <dialog ntDialog closeable heading="Worktrees" (closed)="worktreesOpen.set(false)">
     <p>Todavía no está disponible.</p>
-    <button ntButton ntDialogActions type="button" (click)="worktreesOpen.set(false)">Cerrar</button>
   </dialog>
 }
 

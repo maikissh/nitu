@@ -1,0 +1,116 @@
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+
+import { DataStore } from '../../../../data/data-store';
+import { Project } from '../../../../data/models';
+import { ProjectAppearance, setProjectAppearance } from '../../../../data/projects/project-appearance';
+import { createInitialData } from '../../../../data/storage/initial-data';
+import { SettingsDraft } from '../../logic/settings-draft';
+import { ProjectSettingsList } from './project-settings-list';
+
+describe('ProjectSettingsList', () => {
+  async function render({ saves = true } = {}) {
+    const projects = signal<Project[]>([
+      { path: '/code/web', tabs: [], activeTab: null },
+      { path: 'C:\\code\\Api', tabs: [], activeTab: null, color: 'amber', icon: 'star' },
+    ]);
+    const changes: [string, Partial<ProjectAppearance>][] = [];
+    TestBed.configureTestingModule({
+      providers: [
+        SettingsDraft,
+        {
+          provide: DataStore,
+          useValue: {
+            projects,
+            setProjectAppearance: async (path: string, change: Partial<ProjectAppearance>) => {
+              changes.push([path, change]);
+              await new Promise((resolve) => setTimeout(resolve, 20));
+              if (saves) {
+                const data = { ...createInitialData(), projects: projects() };
+                projects.set(setProjectAppearance(data, path, change)!.projects);
+              }
+              return saves;
+            },
+          },
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(ProjectSettingsList);
+    const draft = TestBed.inject(SettingsDraft);
+    await fixture.whenStable();
+    const element = fixture.nativeElement as HTMLElement;
+    const group = (label: string) => element.querySelector(`[role="radiogroup"][aria-label="${label}"]`)!;
+    const radio = (label: string, name: string) =>
+      [...group(label).querySelectorAll('label')]
+        .find((option) => option.textContent!.trim() === name)!
+        .querySelector('input')!;
+    const chosen = (label: string) =>
+      group(label).querySelector('input:checked')!.parentElement!.textContent!.trim();
+    const avatar = () => element.querySelector<HTMLElement>('.project-settings-list__avatar')!;
+    async function choose(control: HTMLInputElement): Promise<void> {
+      control.click();
+      await fixture.whenStable();
+      await new Promise((resolve) => setTimeout(resolve, 40));
+      await fixture.whenStable();
+    }
+
+    return { element, radio, chosen, avatar, choose, changes, draft };
+  }
+
+  it('shows each project with its path and what it has chosen', async () => {
+    const { element, chosen } = await render();
+
+    const texts = (selector: string) => [...element.querySelectorAll(selector)].map((node) => node.textContent);
+    expect(texts('.project-settings-list__name')).toEqual(['web', 'Api']);
+    expect(texts('.project-settings-list__path')).toEqual(['/code/web', 'C:\\code\\Api']);
+    expect([chosen('Color de web'), chosen('Icono de web')]).toEqual(['Sin color', 'Código']);
+    expect([chosen('Color de Api'), chosen('Icono de Api')]).toEqual(['Ámbar', 'Estrella']);
+  });
+
+  it('saves the color and the icon when applied', async () => {
+    const { radio, chosen, avatar, choose, changes, draft } = await render();
+
+    await choose(radio('Color de web', 'Azul'));
+    await choose(radio('Icono de web', 'Cohete'));
+    expect(changes).toEqual([]);
+    await draft.apply();
+
+    expect(changes).toEqual([
+      ['/code/web', { color: 'blue' }],
+      ['/code/web', { icon: 'rocket' }],
+    ]);
+    expect(draft.pending()).toBe(false);
+    expect([chosen('Color de web'), chosen('Icono de web')]).toEqual(['Azul', 'Cohete']);
+    expect(avatar().style.getPropertyValue('--project-settings-list-avatar-color')).toBe(
+      'var(--nt-sys-color-project-blue)',
+    );
+  });
+
+  it('marks the focus while the keyboard is in use', async () => {
+    const { element, radio } = await render();
+    const marked = () => element.classList.contains('project-settings-list--keyboard');
+    const fire = async (type: string) => {
+      radio('Color de web', 'Azul').dispatchEvent(new Event(type, { bubbles: true }));
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    };
+
+    await fire('keydown');
+    expect(marked()).toBe(true);
+
+    await fire('pointerdown');
+    expect(marked()).toBe(false);
+  });
+
+  it('stages the name as it is typed, keeping the folder as its hint', async () => {
+    const { element, draft } = await render();
+    const field = element.querySelector<HTMLInputElement>('input[aria-label="Nombre de web"]')!;
+
+    field.value = 'Mi web ';
+    field.dispatchEvent(new Event('input'));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    expect(draft.pending()).toBe(true);
+    expect([field.value, field.placeholder]).toEqual(['Mi web ', 'web']);
+    expect(element.querySelector('.project-settings-list__name')!.textContent).toBe('Mi web');
+  });
+});

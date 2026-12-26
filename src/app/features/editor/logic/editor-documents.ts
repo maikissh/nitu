@@ -1,4 +1,12 @@
-import { Injectable, WritableSignal, effect, inject, signal } from '@angular/core';
+import {
+  Injectable,
+  WritableSignal,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { EditorSelection, EditorState, Extension, StateEffect, Text } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 
@@ -6,11 +14,13 @@ import { DataStore } from '../../../data/data-store';
 import { TextFormat, formatTextContents, parseTextContents } from '../../../data/files/text-contents';
 import { overwriteTextFile, readTextFile, saveTextFile } from '../../../data/files/text-files';
 import { FileContents, SaveResult, UnreadableReason } from '../../../data/models';
+import { isAtOrInside, movedPath } from '../../../data/projects/moved-paths';
 import { folderExists } from '../../../data/projects/project-folders';
 import { hasTab } from '../../../data/projects/tabs';
 import { fileName, isSamePath } from '../../../data/values/paths/file-paths';
-import { EDITOR_EXTENSIONS } from './editor-extensions';
+import { EditorBehaviour, editorBehaviourEffects, editorExtensions } from './editor-extensions';
 import { loadLanguage } from './editor-languages';
+import { EditorViews } from './editor-views';
 import { findTextChange } from './text-change';
 import { formatUnreadableReason } from './unreadable-reasons';
 
@@ -26,7 +36,13 @@ interface DiskFile {
   language: Extension;
 }
 
-type Send = (text: string, fingerprint: string) => Promise<SaveResult>;
+type Send = (path: string, text: string, fingerprint: string) => Promise<SaveResult>;
+
+interface Move {
+  project: string;
+  from: string;
+  to: string;
+}
 
 const DONE: DiskOutcome = { kind: 'done' };
 
@@ -47,10 +63,17 @@ export interface EditorDocument {
 @Injectable({ providedIn: 'root' })
 export class EditorDocuments {
   private readonly store = inject(DataStore);
+  private readonly views = inject(EditorViews);
   private readonly documents = new Map<string, EditorDocument>();
+  private readonly moves: Move[] = [];
+  private relocating: { project: string; from: string } | null = null;
   private readonly writeCount = signal(0);
 
   readonly writes = this.writeCount.asReadonly();
+  private readonly behaviour = computed<EditorBehaviour>(() => ({
+    lineWrapping: this.store.lineWrapping(),
+    tabSize: this.store.tabSize(),
+  }));
   private queue: Promise<unknown> = Promise.resolve();
 
   constructor() {
@@ -62,6 +85,21 @@ export class EditorDocuments {
         }
       }
     });
+    effect(() => {
+      const behaviour = this.behaviour();
+      untracked(() => this.reconfigure(behaviour));
+    });
+  }
+
+  private reconfigure(behaviour: EditorBehaviour): void {
+    const effects = editorBehaviourEffects(behaviour);
+    for (const document of this.documents.values()) {
+      if (document.view) {
+        document.view.dispatch({ effects });
+      } else if (document.state) {
+        document.state = document.state.update({ effects }).state;
+      }
+    }
   }
 
   open(project: string, path: string): EditorDocument {
@@ -109,16 +147,49 @@ export class EditorDocuments {
   }
 
   save(project: string, path: string): Promise<DiskOutcome> {
-    return this.store.holdClosing(
-      this.enqueue(() =>
-        this.write(project, path, (text, fingerprint) => saveTextFile(path, text, fingerprint)),
-      ),
-    );
+    return this.writeInTurn(project, path, saveTextFile);
   }
 
   overwrite(project: string, path: string): Promise<DiskOutcome> {
+    return this.writeInTurn(project, path, (target, text) => overwriteTextFile(target, text));
+  }
+
+  relocate(
+    project: string,
+    from: string,
+    transfer: () => Promise<string>,
+    revert: (moved: string) => Promise<unknown>,
+  ): Promise<string> {
     return this.store.holdClosing(
-      this.enqueue(() => this.write(project, path, (text) => overwriteTextFile(path, text))),
+      this.enqueue(async () => {
+        this.relocating = { project, from };
+        try {
+          const open = this.documentsUnder(project, from);
+          await Promise.all(open.map((document) => document.loading));
+          const moved = await transfer();
+          const languages = new Map<string, Extension>();
+          for (const { path } of open) {
+            const next = movedPath(path, from, moved)!;
+            languages.set(next, await loadLanguage(next).catch((): Extension => []));
+          }
+          const saved = await this.store.movePaths(project, from, moved, () => {
+            this.moves.push({ project, from, to: moved });
+            this.views.relocate(project, from, moved);
+            this.carry(project, from, moved, languages);
+          });
+          if (!saved) {
+            await revert(moved).catch(() => {
+              throw `No se han podido guardar las pestañas y «${fileName(from)}» se ha quedado en la ruta nueva.`;
+            });
+            throw this.store.hasDraftsUnder(project, moved)
+              ? `Hay cambios sin guardar en una pestaña que ya apuntaba a «${fileName(moved)}»: guárdala o ciérrala antes.`
+              : `No se han podido guardar las pestañas: «${fileName(from)}» sigue en su sitio.`;
+          }
+          return moved;
+        } finally {
+          this.relocating = null;
+        }
+      }),
     );
   }
 
@@ -163,6 +234,60 @@ export class EditorDocuments {
     }
   }
 
+  private writeInTurn(project: string, path: string, send: Send): Promise<DiskOutcome> {
+    const since = this.moves.length;
+    return this.store.holdClosing(
+      this.enqueue(() => this.write(project, this.pathNow(project, path, since), send)),
+    );
+  }
+
+  private pathNow(project: string, path: string, since: number): string {
+    return this.moves
+      .slice(since)
+      .filter((move) => isSamePath(move.project, project))
+      .reduce((current, move) => movedPath(current, move.from, move.to) ?? current, path);
+  }
+
+  private documentsUnder(project: string, entry: string): EditorDocument[] {
+    return [...this.documents.values()].filter(
+      (document) => isSamePath(document.project, project) && isAtOrInside(document.path, entry),
+    );
+  }
+
+  private carry(
+    project: string,
+    from: string,
+    to: string,
+    languages: ReadonlyMap<string, Extension>,
+  ): void {
+    for (const old of this.documentsUnder(project, from)) {
+      this.documents.delete(documentKey(old.project, old.path));
+      if (old.status() !== 'ready' || !old.state) {
+        continue;
+      }
+      const path = movedPath(old.path, from, to)!;
+      const { view } = old;
+      const document: EditorDocument = {
+        ...old,
+        path,
+        status: signal<DocumentStatus>('ready'),
+        revision: signal(old.revision()),
+        scroll: view?.scrollSnapshot() ?? old.scroll,
+        loading: Promise.resolve(),
+      };
+      const extensions = this.extensions(document, languages.get(path) ?? []);
+      document.state = old.state.update({ effects: StateEffect.reconfigure.of(extensions) }).state;
+      old.view = null;
+      if (view) {
+        view.setState(document.state);
+        if (document.scroll) {
+          view.dispatch({ effects: document.scroll });
+        }
+      }
+      this.documents.set(documentKey(document.project, path), document);
+    }
+  }
+
   private async write(project: string, path: string, send: Send): Promise<DiskOutcome> {
     const document = this.open(project, path);
     await document.loading;
@@ -184,7 +309,7 @@ export class EditorDocuments {
     await this.store.flushDrafts();
     let result: SaveResult;
     try {
-      result = await send(text, document.fingerprint);
+      result = await send(path, text, document.fingerprint);
     } catch (error) {
       document.saved = previous;
       return { kind: 'failed', reason: String(error) };
@@ -293,6 +418,10 @@ export class EditorDocuments {
   }
 
   private async closeIfDeleted({ project, path }: EditorDocument): Promise<void> {
+    const moving = this.relocating;
+    if (moving && isSamePath(moving.project, project) && isAtOrInside(path, moving.from)) {
+      return;
+    }
     if ((await isFolderThere(project)) && !this.store.hasDraft(project, path)) {
       await this.store.closeTab(project, path);
     }
@@ -304,29 +433,29 @@ export class EditorDocuments {
     language: Extension,
     selection?: EditorSelection,
   ): EditorState {
-    return EditorState.create({
-      doc,
-      selection,
-      extensions: [
-        EDITOR_EXTENSIONS,
-        language,
-        EditorView.contentAttributes.of({ 'aria-label': `Contenido de ${fileName(document.path)}` }),
-        EditorView.updateListener.of((update) => {
-          if (update.startState !== document.state) {
-            return;
-          }
-          document.state = update.state;
-          if (update.docChanged) {
-            this.keepUnsaved(document, update.state.doc);
-          }
-        }),
-        EditorView.domEventHandlers({
-          scroll: (_event, view) => {
-            document.scroll = view.scrollSnapshot();
-          },
-        }),
-      ],
-    });
+    return EditorState.create({ doc, selection, extensions: this.extensions(document, language) });
+  }
+
+  private extensions(document: EditorDocument, language: Extension): Extension {
+    return [
+      editorExtensions(untracked(this.behaviour)),
+      language,
+      EditorView.contentAttributes.of({ 'aria-label': `Contenido de ${fileName(document.path)}` }),
+      EditorView.updateListener.of((update) => {
+        if (update.startState !== document.state) {
+          return;
+        }
+        document.state = update.state;
+        if (update.docChanged) {
+          this.keepUnsaved(document, update.state.doc);
+        }
+      }),
+      EditorView.domEventHandlers({
+        scroll: (_event, view) => {
+          document.scroll = view.scrollSnapshot();
+        },
+      }),
+    ];
   }
 
   private keepUnsaved(document: EditorDocument, doc: Text): void {

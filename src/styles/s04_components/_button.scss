@@ -29,6 +29,7 @@
     --button-privateState-background: var(--button-privateState-background-hover);
   }
 
+  &:disabled,
   &[aria-disabled='true'] {
     opacity: var(--nt-sys-opacity-4);
     cursor: default;

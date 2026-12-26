@@ -1,5 +1,29 @@
 @use '../s01_utilities' as u;
 
+@keyframes nt-theme-reveal {
+  from {
+    clip-path: circle(0 at var(--theme-reveal-x) var(--theme-reveal-y));
+  }
+
+  to {
+    clip-path: circle(var(--theme-reveal-radius) at var(--theme-reveal-x) var(--theme-reveal-y));
+  }
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-new(root) {
+  animation: nt-theme-reveal var(--nt-sys-duration-6) var(--nt-sys-easing-gentle);
+}
+
+:root.reduce-motion {
+  @include u.reduce-motion;
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root {
     @include u.reduce-motion;

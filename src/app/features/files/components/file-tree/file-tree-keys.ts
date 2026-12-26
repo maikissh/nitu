@@ -57,3 +57,23 @@ export function treeKeyAction(
       return null;
   }
 }
+
+export type TreeClipboardAction = 'cut' | 'paste' | 'cancel';
+
+export function treeClipboardAction(
+  rows: readonly TreeRow[],
+  index: number,
+  press: { key: string; ctrlKey: boolean; altKey: boolean; metaKey: boolean; shiftKey: boolean },
+): TreeClipboardAction | null {
+  const row = rows[index];
+  if (!row || press.altKey || press.metaKey || press.shiftKey) {
+    return null;
+  }
+  if (!press.ctrlKey) {
+    return press.key === 'Escape' ? 'cancel' : null;
+  }
+  if (press.key.toLowerCase() === 'x') {
+    return row.kind === 'file' || row.kind === 'folder' ? 'cut' : null;
+  }
+  return press.key.toLowerCase() === 'v' && row.kind !== 'draft' ? 'paste' : null;
+}

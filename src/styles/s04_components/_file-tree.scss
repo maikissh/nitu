@@ -14,6 +14,18 @@
   flex: 1;
   min-block-size: 0;
   overflow: auto;
+  user-select: none;
+
+  &--drop {
+    outline: var(--nt-sys-border-width-2) dashed var(--nt-sys-color-accent);
+
+    @include u.inset-outline;
+  }
+
+  &--dragging,
+  &--dragging &__row {
+    cursor: grabbing;
+  }
 
   &__content {
     @include u.virtual-content(var(--file-tree-count), var(--file-tree-row-size));
@@ -67,6 +79,44 @@
     }
   }
 
+  &__row--cut {
+    opacity: var(--nt-sys-opacity-5);
+  }
+
+  &__row--drop-inside {
+    --file-tree-privateState-background: var(--file-tree-background-hover);
+  }
+
+  & &__row--drop {
+    --file-tree-privateState-background: var(--file-tree-background-hover);
+
+    outline: var(--nt-sys-border-width-2) dashed var(--nt-sys-color-accent);
+
+    @include u.inset-outline;
+  }
+
+  &__ghost {
+    position: fixed;
+    inset: auto;
+    inset-block-start: var(--file-tree-ghost-y);
+    inset-inline-start: var(--file-tree-ghost-x);
+    display: flex;
+    align-items: center;
+    gap: var(--nt-sys-space-2);
+    margin: 0;
+    padding: var(--nt-sys-space-1) var(--nt-sys-space-2);
+    border: var(--nt-sys-border-width-1) solid var(--nt-sys-color-border);
+    border-radius: var(--nt-sys-radius-3);
+    background: var(--nt-sys-color-surface);
+    color: var(--file-tree-color);
+    box-shadow: var(--nt-sys-shadow-3);
+    white-space: nowrap;
+    pointer-events: none;
+    translate:
+      min(var(--nt-sys-space-3), calc(100vw - var(--file-tree-ghost-x) - 100%))
+      min(var(--nt-sys-space-3), calc(100vh - var(--file-tree-ghost-y) - 100%));
+  }
+
   &__field {
     flex: 1;
     min-inline-size: 0;
@@ -92,7 +142,7 @@
     font-weight: var(--nt-sys-font-weight-semibold);
   }
 
-  &:focus &__row--cursor {
+  &:focus:not(&--dragging) &__row--cursor {
     outline: var(--nt-sys-border-width-2) solid var(--nt-sys-color-accent);
 
     @include u.inset-outline;
