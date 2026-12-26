@@ -1,7 +1,5 @@
 # Nitu — Roadmap
 
-> Borrador del 23/12/2026, a partir de [bruto.md](bruto.md). Todavía no hay código.
-
 ## Objetivo
 
 Un IDE propio para usarlo a diario, que compañeros y gente cercana también puedan usar.  
