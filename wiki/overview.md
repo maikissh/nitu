@@ -119,7 +119,7 @@ En Windows no se tomaron cifras.
 | Un emoji tecleado repite texto en la terminal (visto solo en pantalla virtual) | Linux | 2 |
 | Los emojis se ven superpuestos en PowerShell | Windows | Al adaptar Windows |
 | Las imágenes se pegan en Claude con `Alt + V`, no con `Ctrl + V` | Windows | Al adaptar Windows |
-| El historial del chat sale de los `.jsonl` de Claude, cuyo formato no está documentado | Los dos | 6 |
+| El historial del chat sale de los `.jsonl` de Claude, cuyo formato no está documentado | Los dos | Sin fase |
 
 Los dos fallos de WebKitGTK en el editor que venían de esta fase (la memoria y la columna del cursor) están
 resueltos: ver [editor](features/editor/index.md#cursor-y-selección-en-webkitgtk).

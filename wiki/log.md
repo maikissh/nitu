@@ -1,5 +1,8 @@
 # Registro
 
+## [2026-12-26] update | agentes solo por CLI
+- El chat sale de las fases. `terminals` y `overview.md`, al día.
+
 ## [2026-12-26] update | fase 1 cerrada
 - Revisada en la app. `overview.md`: estado de las pruebas y memoria.
 

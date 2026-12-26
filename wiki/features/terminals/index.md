@@ -4,7 +4,7 @@ description: "Terminales y agentes: decisiones tomadas; la feature aún no exist
 
 # Terminales
 
-Todavía no hay código. Se hacen en la fase 2 y el chat en la fase 6.
+Todavía no hay código. Se hacen en la fase 2, con los agentes solo por su CLI. Verlos como chat queda para más adelante.
 
 ## Decisiones
 

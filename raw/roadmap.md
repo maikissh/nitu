@@ -73,17 +73,24 @@ Cada fase se hace y se prueba en Linux. Windows se adapta y se prueba después d
 - [x] Zoom con `Ctrl + +` y `Ctrl + -` (`Ctrl + 0`, normal) y, si se activa en Ajustes, con `Ctrl` y la rueda.
 
 ### 2. Terminales
+
+Los agentes se usan solo por su CLI: abrir Claude es abrir una terminal que ejecuta `claude`.
+
+**Meta:** hacer el primer cambio de la fase 3 desde dentro de Nitu.
 - [ ] Varias terminales a la vez.
 - [ ] Botón «+» junto a las pestañas (`Ctrl + T`), como en Orca: un menú con un buscador (pestañas abiertas, historial y archivos), accesos a nueva terminal, nuevo archivo y ajustes, la lista de agentes para lanzar uno y «Ajustes de agentes».
 - [ ] Al cerrar la pestaña de un agente (`Ctrl + W`), preguntar antes.
 - [ ] Dividir la pantalla para verlas a la vez.
 - [ ] Los enlaces se abren en el navegador predeterminado.
-- [ ] Lanzar Claude, Codex, OpenCode y entre 5 y 10 agentes más (por elegir). De estos últimos, solo abrirlos en una terminal; los avisos, retomar la conversación y el chat son para Claude, Codex y OpenCode.
+- [ ] Lanzar Claude, Codex, OpenCode y entre 5 y 10 agentes más (por elegir). De estos últimos, solo abrirlos en una terminal; los avisos y retomar la conversación son para Claude, Codex y OpenCode.
 - [ ] Copiar y pegar bien.
 - [ ] Ver en cada proyecto el estado de su agente.
 - [ ] Al reabrir, las terminales vuelven a su sitio (retomando la conversación del agente cuando se pueda).
 - [ ] Aviso de que un agente ha terminado o está esperando: sonido, icono y notificación del sistema.
 - [ ] Enviar al agente una línea o un bloque marcado, con su archivo y número de línea.
+- [ ] Usar a diario la app compilada: en modo desarrollo, cada cambio la recarga y se lleva las terminales.
+- [ ] Datos separados para la app de diario y la de pruebas, para tener las dos abiertas sin pisarse.
+- [ ] Probar cambios de Nitu sin cerrar la de diario.
 
 ### 3. Cambios
 - [ ] Lista de archivos modificados y su diff.
@@ -109,15 +116,11 @@ Usa `gh`, la herramienta oficial de GitHub, con la sesión de cada persona.
 - [ ] El tablero se elige por proyecto.
 - [ ] Las issues son opcionales: sin configurarlas, Nitu funciona igual.
 
-### 6. Agente en chat
-- [ ] Cambiar entre ver un agente en la terminal (CLI) y verlo como chat.
-- [ ] El chat es como el de Orca: texto con formato, herramientas y cambios a la vista, aceptar o denegar permisos, elegir modelo, `@` para archivos y `/` para comandos.
+### 6. Errores en Angular
 
-### 7. Errores en Angular
+### 7. Errores en Java y Spring Boot
 
-### 8. Errores en Java y Spring Boot
-
-### 9. Para los demás
+### 8. Para los demás
 - [ ] Instaladores para Windows y Linux.
 - [ ] Actualizaciones desde las releases de GitHub: aviso «Actualización nueva», actualizar con un clic y «Buscar actualizaciones» en Ajustes. Necesita que el repositorio sea público.
 - [ ] README corto y licencia MIT.
@@ -133,7 +136,6 @@ Usa `gh`, la herramienta oficial de GitHub, con la sesión de cada persona.
 - Con Tauri, la interfaz usa la vista web del sistema: WebView2 en Windows y WebKitGTK en Linux. Probar las dos pronto.
 - Las terminales y las rutas se comportan distinto en Windows.
 - `jdtls` tarda en arrancar y gasta bastante memoria.
-- La vista de chat hay que integrarla agente por agente (Claude, Codex y OpenCode): es bastante más trabajo que la terminal. Comprobar pronto si se puede seguir la misma conversación al cambiar de vista.
 
 ## Decidido
 
@@ -146,3 +148,4 @@ Usa `gh`, la herramienta oficial de GitHub, con la sesión de cada persona.
 - Worktrees: el botón «+» del panel de proyectos abre su ventana, todavía vacía.
 - Más opciones en Ajustes: tamaño de letra del editor, ajuste de línea, reducir animaciones y tamaño de tabulación.
 - Color e icono para cada proyecto, elegidos en sus ajustes.
+- Ver un agente como chat además de en la terminal, como en Orca: cambiar de vista sin perder la conversación, con permisos, modelo, `@` y `/`. Se integra agente por agente, y es bastante más trabajo que la terminal.
