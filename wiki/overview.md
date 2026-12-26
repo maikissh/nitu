@@ -18,7 +18,8 @@ La app está en la raíz del repositorio (`src/` y `src-tauri/`). Cómo arrancar
 - Abre una ventana de 1280 × 800 (mínimo 900 × 500), con la barra del sistema.
 - Sin proyectos se ve el inicio; con alguno, el espacio de trabajo. Se abren y se quitan carpetas y se cambia
   entre ellas ([proyectos](features/projects/index.md)).
-- Muestra el árbol de archivos del proyecto ([archivos](features/files/index.md)).
+- Muestra el árbol de archivos del proyecto, donde también se crean, mueven, renombran y eliminan
+  ([archivos](features/files/index.md)).
 - Abre archivos en pestañas y los edita y guarda ([editor](features/editor/index.md)).
 - Abre shells, Claude y OpenCode en pestañas junto a los archivos, y retoma sus conversaciones
   ([terminales](features/terminals/index.md)).
@@ -27,7 +28,8 @@ La app está en la raíz del repositorio (`src/` y `src-tauri/`). Cómo arrancar
 - Enseña qué agente trabaja, pregunta o ha terminado, y avisa con sonido y notificación
   ([estado y avisos](features/terminals/index.md#estado-y-avisos)).
 - Busca en el proyecto archivos por nombre y texto ([búsquedas](features/search/index.md)).
-- En [Ajustes](features/settings/index.md) se elige el tema, se ajustan los agentes y los avisos, y se ven los atajos y la versión.
+- En [Ajustes](features/settings/index.md) se elige el tema, se reducen las animaciones, se ajustan el editor, las
+  terminales, los agentes, las notificaciones y el color e icono de cada proyecto, y se ven los atajos y la versión.
 - Al reabrirla vuelven los proyectos, las pestañas (las terminales, sin su texto) y los textos sin guardar
   ([cómo](features/editor/index.md#al-cerrar-y-reabrir)).
 - El menú del clic derecho del sistema solo sale donde se copia o se pega (campos de texto, terminales y texto
@@ -76,9 +78,14 @@ Los textos sin guardar van aparte, en `drafts/` ([editor](features/editor/index.
 | Versión del formato | `version` (1) |
 | Tema | `theme`: `dark`, `light` o `system` |
 | Zoom | `zoom` y `wheelZoom` |
+| Animaciones reducidas | `reduceMotion` |
+| Editor | `editor`: `fontSize`, `lineWrapping` y `tabSize` |
+| Terminales | `terminal`: `font` y `fontSize` |
 | Ancho de los bloques laterales y cuáles están escondidos | `panelWidths`, `hiddenPanels` |
-| Ajustes de los agentes y de los avisos | `agents`, `agentsChosen`, `alerts` |
+| Ajustes de los agentes | `agents`, `agentsChosen` |
+| Sonidos, volumen y notificaciones | `alerts` |
 | Proyectos y cuál está activo | `projects`, `activeProject` |
+| De cada proyecto, su color e icono | `color`, `icon` |
 | De cada proyecto, sus pestañas (archivos, terminales y agentes), la activa, las zonas y los agentes usados | `tabs`, `activeTab`, `zones`, `recentAgents` |
 
 Las reglas de los proyectos, las pestañas y los anchos, en [proyectos](features/projects/index.md#datos).

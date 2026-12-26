@@ -1,5 +1,39 @@
 # Registro
 
+## [2026-12-26] update | projects: nombre propio y ajustes desde el clic derecho
+- `projects`: menú «Ajustes del proyecto» y el dato `name`. `settings`: campo de nombre en «Proyectos».
+
+## [2026-12-26] update | projects: botones para abrir una terminal al lado o debajo
+- `projects`: junto al «+», dos botones dividen la zona y abren una shell a la derecha o debajo.
+
+## [2026-12-26] update | editor: fuera la línea bajo las pestañas
+- `design-system.md`: `editor-tabs__bar` ya no separa con una línea; solo se pinta al soltar una pestaña en ella.
+
+## [2026-12-26] update | settings: aplicar y aceptar, ventana más pequeña y zoom del 50 % al 250 %
+- `settings`: cambios pendientes hasta «Aplicar» o «Aceptar», pregunta al salir, tamaño de la ventana y zoom. `design-system.md`: `dialog--medium`.
+
+## [2026-12-26] update | files y editor: mover archivos
+- `files`: mover arrastrando o con cortar y pegar, «Deshacer», el clic en el hueco, lo que cambia al renombrar, límites y una decisión. `editor`: pestañas, vistas y textos sin guardar siguen la ruta. `projects`: datos.
+- `overview.md`: el árbol. `design-system.md`: `file-tree`, `c-notice`, opciones desactivadas del menú y `shared/drag`. `index.md`: descripción de Archivos.
+
+## [2026-12-26] update | settings y terminals: notificaciones
+- `settings`: «Avisos» pasa a «Notificaciones», con sonidos, volumen, probarlos y notificación según el caso. `terminals`: avisos, datos de `alerts`, pruebas pendientes y una decisión. `overview.md`: datos.
+- `design-system.md`: `c-range` y `disabled` en `button`, `c-select` y `c-switch`. `index.md`: descripción de Ajustes.
+
+## [2026-12-26] update | settings y projects: color e icono de los proyectos
+- `settings`: apartado Proyectos. `projects`: color e icono en la lista y los datos, una decisión y un pendiente menos. `overview.md`: datos.
+- `design-system.md`: funciones `project-*`, `project-settings-list`, nueve iconos, `focus-ring` y `--keyboard`, que arregla el foco entre radios, también en `c-theme-picker`. `index.md`: descripción de Proyectos.
+
+## [2026-12-26] update | settings y terminals: letra y tamaño de las terminales
+- `settings`: apartado Terminales. `terminals`: letra y tamaño, lista de letras, datos y una decisión. `overview.md`: datos.
+- `design-system.md`: `c-select--wide`, `c-code-sample` y la letra de las terminales. `index.md`: descripciones de Ajustes y Terminales.
+
+## [2026-12-26] update | settings: animaciones y editor
+- `settings`: reducir animaciones, transición entre claro y oscuro y apartado Editor. `editor`: tamaño de letra, ajuste de línea y tabulación. `overview.md`: `reduceMotion` y `editor`. `design-system.md`: `c-select`, `c-code-sample`, `c-switch--always-moves` y `nt-theme-reveal`.
+
+## [2026-12-26] update | settings: ventana nueva
+- `settings`: se cierra con la X, filas en tarjetas, interruptores, miniaturas del tema, apartado Proyectos y opciones «Próximamente»; cambia la decisión sobre lo que no funciona. `projects`: Worktrees se cierra con la X. `design-system.md`: sus piezas.
+
 ## [2026-12-26] update | editor y terminales: modo de los .md, PDF y comandos rápidos
 - `editor`: el modo de cada `.md` se recuerda y los `.pdf` se ven. `terminals`: comandos rápidos. `design-system.md`: sus estilos y el icono `play`.
 

@@ -36,6 +36,7 @@ Las tecnologías de Nitu y su estado. Es el único sitio donde se detallan: el r
 | `tauri-plugin-single-instance` (Rust) | 2.5.5 | Una sola instancia de Nitu y de Nitu Dev | Decidido |
 | `ignore` (Rust) | 0.4.35 | Recorrer el proyecto respetando `.gitignore` | Decidido |
 | `serde`, `serde_json` (Rust) | 1.0.230, 1.0.157 | Leer y escribir JSON | Decidido |
+| `fontdb` (Rust) | 0.24.0 | Listar las letras de ancho fijo instaladas | Decidido |
 | `portable-pty` | 0.9.0 | Terminales en Linux y Windows, desde Rust | Decidido |
 
 Requisitos para compilar: Rust 1.94 o posterior (Tauri) y Node `^22.22.3`, `^24.15.0` o `>=26` (Angular).

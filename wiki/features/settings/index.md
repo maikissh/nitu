@@ -1,35 +1,56 @@
 ---
-description: "Ajustes: ventana con el tema, los agentes, los avisos, la lista de atajos y los datos de la app."
+description: "Ajustes: ventana con el tema, las animaciones, el editor, las terminales, los agentes, las notificaciones, los proyectos, los atajos, los datos de la app y lo que llegará."
 ---
 
 # Ajustes
 
-Una ventana modal grande, casi como la de la app, que se abre con el engranaje del panel de proyectos del
+Una ventana modal de 864 × 640 px, o lo que quepa, que se abre con el engranaje del panel de proyectos del
 [espacio de trabajo](../projects/index.md#espacio-de-trabajo). No tiene ruta propia. Código en
 `src/app/features/settings/components/settings-dialog/`.
 
-Los apartados van a la izquierda y su contenido a la derecha. Con el engranaje se abre en «Apariencia»; desde el
-[menú «+»](../terminals/index.md#menú-), en «Agentes».
+Los apartados, cada uno con su icono, van a la izquierda; el elegido lleva fondo y el icono en verde. A la derecha,
+centrado y con 640 px de ancho como mucho, su nombre y su contenido. Con el engranaje se abre en «Apariencia»;
+desde el [menú «+»](../terminals/index.md#menú-), en «Agentes».
 
-| Apartado | Qué tiene |
-| --- | --- |
-| Apariencia | El tema: «Oscuro», «Claro» o «Sistema», con radios nativos |
-| Agentes | Claude y OpenCode: [sus ajustes](#agentes) |
-| Avisos | «Sonido» y «Notificación del sistema»: [avisos](#avisos) |
-| Atajos | La lista de [atajos](../../design-system.md#componentes-y-piezas-de-shared), con las teclas del sistema. Solo se ven |
-| Acerca de | Nombre de la app, «Nitu» o «Nitu Dev» ([las dos apps](../../overview.md#las-dos-apps)), lema, versión, licencia MIT y «Creado por Nitu» |
+| Apartado | Qué funciona | [«Próximamente»](#próximamente) |
+| --- | --- | --- |
+| Apariencia | El [tema](#tema), el [zoom](#zoom) y [reducir animaciones](#reducir-animaciones) | |
+| Editor | Tamaño de letra, ajuste de línea y tabulación: [editor](#editor) | |
+| Terminales | Letra y tamaño de letra: [terminales](#terminales) | |
+| Agentes | Claude y OpenCode: [sus ajustes](#agentes) | ChatGPT, Copilot y GLM |
+| Notificaciones | Sonidos, volumen, probarlos y la notificación del sistema según el caso: [notificaciones](#notificaciones) | |
+| Proyectos | El nombre, el color y el icono de cada proyecto: [proyectos](#proyectos) | Tablero de issues |
+| Atajos | La lista de [atajos](../../design-system.md#componentes-y-piezas-de-shared), con las teclas del sistema. Solo se ven | Cambiar los atajos |
+| Acerca de | Nombre de la app, «Nitu» o «Nitu Dev» ([las dos apps](../../overview.md#las-dos-apps)), lema, versión, licencia MIT y «Creado por Nitu» | Buscar actualizaciones |
 
-- Se cierra con «Cerrar» o `Esc`, y el foco vuelve al botón.
+- Se cierra con «Aceptar», con la X de arriba a la derecha o con `Esc`, no al pulsar fuera, y el foco vuelve a quien
+  la abrió.
+  Al abrirla, el foco está en el apartado elegido.
 - Con la ventana abierta no actúan los atajos de las pestañas ni los de las búsquedas.
+- Cada opción es una fila, con el nombre a la izquierda y el control a la derecha, agrupadas en tarjetas. Las de
+  sí o no son interruptores.
+- Los cambios quedan pendientes hasta pulsar «Aplicar» o «Aceptar», abajo a la derecha; entonces se aplican
+  también en lo que ya está abierto. «Aplicar» deja la ventana abierta y solo está activo si hay algo pendiente.
+  Volver al valor guardado lo quita de pendientes (`logic/settings-draft.ts`).
+- Con cambios pendientes, la X y `Esc` preguntan «¿Quieres salir sin guardar?»: «Seguir editando» o «Salir sin
+  guardar».
+- Con «Argumentos extra» no válidos, «Aceptar» no cierra y lleva a «Agentes».
+- Si algo no se puede guardar, sale «No se ha podido guardar el ajuste.» arriba del apartado, hasta que se cambia
+  de apartado o se guarda bien. El cambio sigue pendiente.
+
+## Próximamente
+
+Filas desactivadas, con la etiqueta «Próximamente» (`upcoming-setting/`): no se activan ni guardan nada. Los
+agentes son los de `AGENTS` que aún no se lanzan; no salen en el menú «+» ni en la [primera apertura](#primera-apertura).
 
 ## Agentes
 
-Solo los que funcionan ([agentes](../terminals/index.md#agentes)). De cada uno:
+Una tarjeta por cada uno de los que funcionan ([agentes](../terminals/index.md#agentes)), con su logo:
 
 - Si está instalado.
 - «Mostrar en el menú «+»». Sin instalar tampoco sale.
-- «Argumentos extra»: se separan respetando las comillas, sin pasar por una shell, y se aplican al siguiente
-  lanzamiento. Se rechazan, diciendo por qué, los que pone Nitu: `--settings`, `--session-id`, `--resume`,
+- «Argumentos extra»: se separan respetando las comillas, sin pasar por una shell, y se aplican la próxima vez que
+  se abra el agente. Se rechazan, diciendo por qué, los que pone Nitu: `--settings`, `--session-id`, `--resume`,
   `--session` y lo que empiece por `-r` o `-s`, en cualquier agente.
 
 Se guardan en `agents` de `data.json` ([datos](../terminals/index.md#datos)).
@@ -41,15 +62,38 @@ instalados ya marcados. «Continuar» guarda la elección; cerrar con `Esc`, los
 lo dice, y al cerrarla no vuelve hasta reabrir la app. No sale con un `data.json` que no se ha podido leer, ni si
 ya hay algún agente escondido.
 
-## Avisos
+## Notificaciones
 
-Las dos opciones empiezan encendidas y deciden cómo se [avisa](../terminals/index.md#estado-y-avisos). Al encender
-el sonido, suena una vez. Se guardan en `alerts` de `data.json`.
+Deciden cómo se [avisa](../terminals/index.md#estado-y-avisos). Código en `alert-settings-list/`.
+
+| Opción | Valores | Al empezar |
+| --- | --- | --- |
+| «Sonidos» | Sí o no: todo el sonido | Sí |
+| «Volumen» | De 0 a 100 %, de 5 en 5 | 50 % |
+| «El mismo sonido para todo» | Sí o no | No |
+| «Ha terminado» y «Tiene una pregunta» | «Clásico», «Campana», «Gota», «Ascenso», «Suave» o «Ninguno» | «Clásico» |
+| «Notificación del sistema», una para cada caso | Sí o no | Sí |
+
+- El 50 % suena como antes de poder elegirlo, y el 100 %, al doble. Con 0 % no suena nada.
+- Con «El mismo sonido para todo» queda una sola lista, «Sonido», con el de «Ha terminado». El de la pregunta se
+  conserva para cuando se desactive.
+- Cada lista tiene su botón «Probar», desactivado con «Ninguno». Al elegir un sonido, suena.
+- Las muestras suenan con lo elegido aunque esté sin aplicar.
+- Al soltar el volumen o encender «Sonidos» suena una muestra: el de «Ha terminado» o, si es «Ninguno» y hay dos
+  listas, el de la pregunta.
+- Con «Sonidos» apagado quedan desactivados el volumen, «El mismo sonido para todo», las listas y «Probar». Las
+  notificaciones del sistema no dependen de él.
+- Un sonido nuevo corta el que esté sonando.
+- Se guardan en `alerts` de `data.json` ([datos](../terminals/index.md#datos)).
 
 ## Tema
 
-- Se aplica y se guarda al elegirlo, también en el editor. Si no se puede guardar, se avisa y se queda el
-  anterior.
+- «Oscuro», «Claro» o «Sistema», cada uno con su miniatura (son radios).
+- Cambia también el editor y las terminales.
+- Al aplicarlo, el nuevo se abre en un círculo desde el botón pulsado hasta cubrir la ventana (600 ms,
+  con View Transitions). Cambia de golpe si los colores no cambian, con las animaciones reducidas (por la opción o
+  por el sistema) o si la vista web no tiene la API o falla. Tampoco se anima al arrancar ni cuando cambia el tema
+  del sistema.
 - El inicial es «Oscuro». «Sistema» sigue a `prefers-color-scheme`.
 - Con `gtk-application-prefer-dark-theme=true` en la configuración de GTK, WebKitGTK puede quedarse en oscuro
   con «Sistema». Sin comprobar en una sesión Wayland de KDE.
@@ -57,10 +101,64 @@ el sonido, suena una vez. Se guardan en `alerts` de `data.json`.
 
 ## Zoom
 
-Toda la interfaz, del 25 % al 500 % por los escalones habituales de un navegador, con `Ctrl + +`, `Ctrl + -` y `Ctrl + 0`. Con «Cambiarlo
-también con Ctrl y la rueda del ratón» (desactivado al empezar), también con la rueda. Se guarda como `zoom` y
-`wheelZoom` en `data.json`. Al cambiarlo sale un momento el porcentaje abajo en el centro (`c-zoom-badge`), siempre
-del mismo tamaño. Dentro de la vista previa de HTML estos atajos no actúan.
+Toda la interfaz, del 50 % al 250 % por los escalones habituales de un navegador, con `Ctrl + +`, `Ctrl + -` y
+`Ctrl + 0`. Su fila enseña las teclas y el porcentaje actual. Con «Zoom con Ctrl y la rueda» (desactivado al
+empezar), también con la rueda. Se guarda como `zoom` y `wheelZoom` en `data.json`. Al cambiarlo sale un momento
+el porcentaje abajo en el centro (`c-zoom-badge`), siempre del mismo tamaño. Dentro de la vista previa de HTML
+estos atajos no actúan.
+
+## Reducir animaciones
+
+Desactivado al empezar. Deja sin movimiento la interfaz, como la preferencia del sistema
+([tokens](../../design-system.md#temas-y-letras)), y para el parpadeo del cursor de las terminales.
+
+- El sistema sigue reduciendo el movimiento aunque la opción esté apagada. El cursor de las terminales solo atiende
+  a la opción.
+- Su interruptor sí se mueve al activarlo.
+- Se guarda como `reduceMotion` en `data.json`.
+
+## Editor
+
+| Opción | Valores | Al empezar |
+| --- | --- | --- |
+| «Tamaño de letra» | De 10 a 24 px, de 2 en 2 | 14 px |
+| «Ajuste de línea» | Sí o no | Sí |
+| «Tabulación» | «Predeterminada», 2, 4 u 8 | «Predeterminada» |
+
+- Debajo del tamaño hay una muestra de código que cambia con él.
+- A qué afecta cada una, en el [editor](../editor/index.md#opciones).
+- Se guardan en `editor` de `data.json`, solo lo que difiere del valor inicial
+  (`data/settings/editor-settings.ts`).
+
+## Terminales
+
+| Opción | Valores | Al empezar |
+| --- | --- | --- |
+| «Letra» | JetBrains Mono, la primera, y las de ancho fijo instaladas en el sistema | JetBrains Mono |
+| «Tamaño de letra» | De 10 a 24 px, de 2 en 2 | 14 px |
+
+- Debajo hay una muestra de terminal que cambia con las dos.
+- La lista se pide al abrir el apartado. Mientras llega, o si falla, solo están JetBrains Mono y la elegida; si
+  falla, se dice: «No se han podido leer las letras instaladas.»
+- Una letra elegida que ya no está instalada sigue en la lista, con «(No instalada)».
+- Cómo se aplican, en las [terminales](../terminals/index.md#letra-y-tamaño).
+- Se guardan en `terminal` de `data.json`, solo lo que difiere del valor inicial
+  (`data/settings/terminal-settings.ts`).
+
+## Proyectos
+
+Una tarjeta con todos los proyectos abiertos, en el orden de la lista, encima de «Tablero de issues». De cada uno:
+su icono con su color, el nombre, la ruta, y para elegir: el nombre que se enseña, el color y el icono. El nombre no
+cambia la carpeta; vacío, se usa el de la carpeta. Desde «Ajustes del proyecto» se abre con el foco en su nombre.
+
+| Opción | Valores | Al empezar |
+| --- | --- | --- |
+| Color | «Sin color», «Verde», «Azul», «Cian», «Magenta», «Ámbar» o «Naranja» | «Sin color» |
+| Icono | «Código», «Carpeta», «Terminal», «Llaves», «Rama de git», «Globo», «Servidor», «Base de datos», «Paquete», «Libro», «Cohete» o «Estrella» | «Código» |
+
+- Son radios, con el nombre de cada valor al pasar el ratón y para lectores de pantalla. El elegido lleva borde, y
+  «Sin color» es un círculo discontinuo.
+- Dónde se ven y cómo se guardan, en [proyectos](../projects/index.md#color-e-icono).
 
 ## Versión
 
@@ -69,9 +167,20 @@ leer, sale «No disponible».
 
 ## Decisiones
 
-- **2026-12-24** · Ajustes solo enseña lo que funciona: ni apartados vacíos ni opciones sin efecto.
-  *Por qué:* una opción que no hace nada confunde.
+- **2026-12-26** · En Ajustes nada se aplica hasta «Aplicar» o «Aceptar», y no se sale con cambios pendientes sin
+  preguntar.
+  *Por qué:* lo pide la persona: se elige con calma y se decide cuándo cambia la app.
+- **2026-12-26** · El zoom va del 50 % al 250 %.
+  *Por qué:* fuera de ahí la interfaz deja de ser usable.
+- **2026-12-26** · Lo que aún no funciona sale en su apartado, desactivado y con «Próximamente», y solo si está
+  en el roadmap.
+  *Por qué:* se ve qué va a llegar sin que parezca roto. Sin la etiqueta, una opción que no hace nada confunde.
+- **2026-12-26** · En Ajustes solo se explica lo que no se entiende con el nombre: ni descripciones de apartado ni
+  títulos que repitan lo que ya se ve.
+  *Por qué:* el texto de sobra no aporta y quita sitio.
+- **2026-12-26** · «Reducir animaciones» solo reduce: si el sistema ya lo pide, apagarla no reactiva el movimiento.
+  *Por qué:* la preferencia del sistema es una necesidad de accesibilidad.
 
 ## Pendiente
 
-- Los apartados nuevos, según lleguen sus partes de la app.
+- Los apartados nuevos, según lleguen sus partes de la app, y lo que hoy sale como «Próximamente».

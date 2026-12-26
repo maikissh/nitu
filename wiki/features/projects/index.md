@@ -1,5 +1,5 @@
 ---
-description: "Proyectos: pantalla de inicio, abrir, buscar y quitar proyectos, su rama, espacio de trabajo con tres bloques, zonas y sus datos."
+description: "Proyectos: pantalla de inicio, abrir, buscar y quitar proyectos, su rama, su color e icono, espacio de trabajo con tres bloques, zonas y sus datos."
 ---
 
 # Proyectos
@@ -56,6 +56,8 @@ El centro se divide para ver a la vez agentes, terminales y archivos. Código: `
 - La zona activa es la última en la que se hizo clic o se escribió, y con varias se distingue por el borde.
   En ella actúan los [atajos de pestañas](../editor/index.md#pestañas), el menú «+», el árbol y las búsquedas.
 - Se divide arrastrando una pestaña cerca del borde derecho o inferior de una zona, o desde su menú.
+- Los botones «Nueva terminal a la derecha» y «Nueva terminal debajo», junto al «+», dividen la zona y abren una
+  shell en la nueva; en una zona sin pestañas la abren en ella. Con cuatro zonas están desactivados.
 - Las pestañas se arrastran para ordenarlas o llevarlas a otra zona, también soltándolas sobre su contenido;
   se ve dónde van a caer y `Esc` lo cancela.
 - El menú de una pestaña (clic derecho, `Shift + F10` o la tecla de menú) tiene «Mover a la zona siguiente»,
@@ -69,9 +71,11 @@ El centro se divide para ver a la vez agentes, terminales y archivos. Código: `
 
 De arriba abajo: «Buscar», el título «Proyectos» con [Ajustes](../settings/index.md), «Añadir carpeta» y «+», y la lista.
 
+- El clic derecho en un proyecto (o la tecla de menú) tiene «Ajustes del proyecto», que abre
+  [sus ajustes](../settings/index.md#proyectos).
 - «Buscar» filtra por el nombre, sin distinguir mayúsculas. No se guarda.
-- «+» (nuevo worktree) abre una ventana todavía vacía: dice que no está disponible.
-- Cada proyecto es un nombre (el de su carpeta) con un icono, igual para todos, y debajo una tarjeta.
+- «+» (nuevo worktree) abre una ventana todavía vacía: dice que no está disponible. Se cierra con la X o `Esc`.
+- Cada proyecto es un nombre (el de su carpeta, o el que se elija) con [su icono y su color](#color-e-icono), y debajo una tarjeta.
   La ruta completa sale al pasar el ratón.
 - La tarjeta lleva la rama (`dev/dani`, `develop`…) y una casita, que marca la carpeta original del
   repositorio. Sin rama activa, los 7 primeros caracteres del commit; fuera de un repositorio, el nombre de
@@ -91,6 +95,12 @@ De arriba abajo: «Buscar», el título «Proyectos» con [Ajustes](../settings/
 - Se vuelve a leer al volver a la ventana.
 - Un proyecto que no se encuentra conserva sus pestañas y sus textos sin guardar hasta que se quita.
 
+## Color e icono
+
+Se eligen en [Ajustes](../settings/index.md#proyectos) y se ven en el icono del nombre, con la tarjeta plegada o
+no. El color pinta solo el icono: ni fondo, ni borde, ni nombre. Sin elegir nada, el icono es el de código, sin
+color. La lógica está en `data/projects/project-appearance.ts`.
+
 ## Datos
 
 Van en `data.json` (ver [Datos](../../overview.md#datos)). La lógica está en `data/projects/` y los cambios
@@ -100,7 +110,10 @@ pasan por `DataStore`.
 | --- | --- |
 | `projects` | Los proyectos, en el orden que elija la persona |
 | `projects[].path` | La carpeta. Normalizada, identifica al proyecto |
+| `projects[].name` | El nombre que se enseña en Nitu: en la lista, en los avisos y en los comandos rápidos. Hasta 60 caracteres. Vacío o igual al de la carpeta, no está |
 | `projects[].collapsed` | Si la tarjeta de la rama está plegada |
+| `projects[].color` | La clave del [color](#color-e-icono): `green`, `blue`, `cyan`, `magenta`, `amber` u `orange`. Sin color, no está |
+| `projects[].icon` | La clave del icono, el nombre del de `shared/icon`. Con el de código, no está |
 | `projects[].tabs` | Las pestañas, en orden: la ruta de un archivo o una [terminal, con o sin agente](../terminals/index.md#datos) |
 | `projects[].activeTab` | La ruta o el `id` de la pestaña activa de la zona activa, o `null` sin pestañas |
 | `projects[].zones` | Solo con dos o más [zonas](#zonas): un árbol de divisiones `{ direction, size, first, second }` cuyas hojas son `{ id, tabs, active }` |
@@ -110,6 +123,9 @@ pasan por `DataStore`.
 | `panelWidths` | `projects` y `files`: el ancho en % de cada lateral |
 
 - Las rutas se comparan normalizadas; las de Windows, sin distinguir mayúsculas.
+- Al [mover o renombrar](../files/index.md#lo-que-sigue-a-la-ruta-nueva) pasan a la ruta nueva, de una vez, las de
+  `tabs`, `activeTab`, `zones` y `expanded` de ese proyecto, y las de `formattedFiles` y `newFiles`.
+- Un color o un icono desconocido se descarta sin perder el proyecto.
 - Al cargar se descarta lo que no vale, sin apartar el archivo: anchos fuera de rango, proyectos mal
   formados o repetidos, archivos fuera de su proyecto y terminales mal formadas. Si la pestaña activa no vale, se
   toma la primera.
@@ -129,8 +145,9 @@ pasan por `DataStore`.
   *Por qué:* las carpetas ya están en el árbol, y verlas en los dos lados confunde.
 - **2026-12-26** · Se divide el centro en hasta cuatro zonas con sus pestañas, no una terminal por dentro.
   *Por qué:* así se ve un archivo junto al agente; con más zonas quedan demasiado pequeñas.
+- **2026-12-26** · El color de un proyecto pinta solo su icono, y no hay rojo.
+  *Por qué:* la app va en blanco y negro, y el rojo se reserva para errores y borrados.
 
 ## Pendiente
 
-- Color e icono de cada proyecto, elegidos en sus ajustes.
 - Los worktrees: hoy solo existe la ventana vacía.

@@ -1,5 +1,5 @@
 ---
-description: "Terminales y agentes: shells, menú «+», Claude y OpenCode, estado y avisos, retomar, enviar líneas al agente, teclado, cierre, recuperación y decisiones."
+description: "Terminales y agentes: shells, menú «+», Claude y OpenCode, estado y avisos, retomar, enviar líneas al agente, letra y tamaño, teclado, cierre, recuperación y decisiones."
 ---
 
 # Terminales
@@ -14,6 +14,7 @@ adelante.
 | Sesiones, agentes instalados, envío, portapapeles, colores y cierre | `src/app/features/terminals/logic/` |
 | Catálogo de agentes, argumentos, OSC 7501, estados, avisos, procesos y enlaces | `src/app/data/terminals/` |
 | Procesos en Rust (`portable-pty`) | `src-tauri/src/pty.rs` y `terminals.rs` |
+| Lista de letras de ancho fijo instaladas | `src-tauri/src/fonts.rs` |
 | Buscar los programas y hooks de Claude | `src-tauri/src/programs.rs` y `claude_hooks.rs` |
 
 ## Abrir
@@ -125,11 +126,14 @@ color, y el texto sale al pasar el ratón y se dice a los lectores de pantalla.
 
 Al pasar a «Tiene una pregunta» o «Ha terminado» sin estar mirando (mirar es tener Nitu con el foco y esa pestaña como activa
 de cualquier [zona](../projects/index.md#zonas) del proyecto activo), suena un aviso corto (Web Audio) y sale una notificación del sistema con el agente, el
-proyecto y qué pasa, sin nada de la conversación.
+proyecto y qué pasa, sin nada de la conversación. Cada caso, «Ha terminado» y «Tiene una pregunta», usa su sonido y
+su notificación.
 
 - El mismo aviso de una pestaña no se repite en 10 s.
-- Si el sonido propio no puede sonar, se pide el de la notificación.
-- Cada cosa se apaga en [Ajustes](../settings/index.md#avisos).
+- Los cinco sonidos son notas descritas en `data/terminals/alert-sounds.ts`.
+- Si el sonido propio tenía que sonar y no puede, se pide el de la notificación. No se pide con «Ninguno», con el
+  sonido apagado ni con el volumen a 0.
+- Los sonidos, el volumen y las notificaciones se eligen en [Ajustes](../settings/index.md#notificaciones).
 - De las notificaciones, la ventana solo tiene permiso para consultarlo, pedirlo y avisar
   (`src-tauri/capabilities/default.json`).
 
@@ -156,12 +160,25 @@ proyecto y qué pasa, sin nada de la conversación.
 
 ## Pantalla
 
-- xterm.js, con 10.000 líneas de historial, letra `numeric` y colores de los tokens, en los dos temas
+- xterm.js, con 10.000 líneas de historial y colores de los tokens, en los dos temas
   ([catálogo](../../design-system.md#funciones-de-color)).
 - Se ajusta al hueco, también con el zoom. WebGL solo en las que se ven; si falla, dibujo normal.
 - Los emojis y las tildes se miden con `addon-unicode-graphemes`
   ([lo que queda](../../overview.md#lo-que-hay-que-tener-en-cuenta)).
 - Al cambiar de proyecto con el ratón, el foco se queda en la tarjeta.
+
+## Letra y tamaño
+
+Se eligen en [Ajustes](../settings/index.md#terminales), para todas las terminales. Al empezar, JetBrains Mono
+a 14 px.
+
+- Al aplicarlos cambian también en las abiertas, sin perder el texto ni el proceso: se espera a que la letra esté
+  cargada, se ajustan las columnas y filas y el programa se entera del tamaño nuevo. Las ocultas se ajustan al
+  volver a verse.
+- JetBrains Mono va siempre detrás como alternativa: si la elegida ya no está instalada, se usa ella y la
+  elección se conserva.
+- La lista la da `list_monospace_fonts`, con `fontdb`: solo las familias que la propia letra marca como de ancho
+  fijo, así que no coincide del todo con `fc-list`.
 
 ## Teclado y portapapeles
 
@@ -207,7 +224,12 @@ El texto y los procesos no se guardan.
 
 - `agents`, por agente: `hidden` y `args`; `agentsChosen`, si ya se ha contestado a la pregunta inicial
   ([Ajustes](../settings/index.md#agentes)).
-- `alerts`: `sound` y `notification`, solo cuando están apagados ([Ajustes](../settings/index.md#avisos)).
+- `terminal`: `font` y `fontSize`, solo lo que difiere del valor inicial
+  ([Ajustes](../settings/index.md#terminales)).
+- `alerts`, solo lo que difiere del valor inicial ([Ajustes](../settings/index.md#notificaciones)): `sound`
+  (`false`), `volume`, `sameSound` (`true`), `doneSound`, `askingSound`, `doneNotification` (`false`) y
+  `askingNotification` (`false`). Un `notification: false` guardado antes se lee como las dos notificaciones
+  apagadas. Un valor no válido se descarta sin perder el resto (`data/settings/alert-settings.ts`).
 
 ## Medidas y pruebas
 
@@ -218,14 +240,21 @@ El texto y los procesos no se guardan.
 - Al recargar la página no quedan procesos.
 - Probado con `vim`, no con `htop`. Sin confirmar que WebGL funcione en Xvfb.
 - En Windows no se sabe en qué carpeta está una shell, así que no se guarda.
-- Sin comprobar: el sonido y la notificación reales, `ExitPlanMode`, `Elicitation`, `/clear`, varios subagentes a
+- Sin comprobar: los avisos con un agente real, la notificación real en KDE, el sonido de reserva del sistema,
+  `ExitPlanMode`, `Elicitation`, `/clear`, varios subagentes a
   la vez y las marcas con un lector de pantalla.
 - Sin probar: quitar un proyecto con agentes, `/resume`, el servidor de hooks sin clave, con clave mala o con un
   cuerpo demasiado grande, el menú con lector de pantalla y abrir Nitu Dev desde el menú de aplicaciones.
 - Nada de los agentes está probado en Windows.
+- La lista de letras, el cambio de letra y tamaño y los avisos, sin probar en Windows.
 
 ## Decisiones
 
+- **2026-12-26** · La letra de las terminales se elige de una lista, solo con las de ancho fijo, que Rust lee con
+  `fontdb`. Ni se escribe a mano ni se usa `fc-list`.
+  *Por qué:* las demás descuadran la terminal, y `fc-list` no existe en Windows.
+- **2026-12-26** · Los sonidos de los avisos los crea la app, con notas. Ni archivos propios ni incluidos.
+  *Por qué:* los propios habría que leerlos desde Rust, y los incluidos piden una licencia compatible.
 - **2026-12-26** · El uso de Claude sale de su línea de estado, no de la consulta de la cuenta que usa Orca.
   *Por qué:* esta pide leer la credencial de la persona y no está documentada.
 - **2026-12-26** · Cerrar no pide confirmación; solo los textos sin guardar preguntan.

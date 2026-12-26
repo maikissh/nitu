@@ -20,6 +20,10 @@ barra de pestañas la comparte con las [terminales](../terminals/index.md) y se 
 - Cada proyecto tiene las suyas, repartidas en sus [zonas](../projects/index.md#zonas), cada una con su
   barra y su pestaña activa ([datos](../projects/index.md#datos)). Abrir un archivo que ya tiene pestaña va a
   ella, también si está en otra zona: un archivo no se edita en dos sitios a la vez.
+- Al [mover o renombrar](../files/index.md#lo-que-sigue-a-la-ruta-nueva) desde el árbol, la pestaña pasa a la ruta
+  nueva sin cerrarse, esté o no a la vista: cambian el nombre, el icono, la cabecera y, con la extensión, los colores
+  del código. Conserva su sitio, su zona, el texto sin guardar y, en el editor de código, el deshacer, el cursor y la
+  posición. Si ya había una pestaña con la ruta de destino (de un archivo que ya no estaba), la sustituye.
 - Se arrastran, y tienen un menú para [moverlas o dividir](../projects/index.md#zonas).
 - Un Markdown creado desde el «+» que se cierra vacío va a la papelera (`newFiles` en los datos).
 - El botón central sobre un archivo del árbol lo abre en una pestaña sin salir de la actual.
@@ -52,7 +56,7 @@ pestaña abierta, y ninguno de ellos ni `Ctrl + T` actúa con un diálogo delant
 
 CodeMirror 6, con números de línea, deshacer, línea activa y pares de llaves.
 
-- Las líneas que no caben siguen debajo (ajuste de línea), sin desplazamiento lateral.
+- El tamaño de letra, el ajuste de línea y la tabulación [se pueden cambiar](#opciones).
 - Sin autocompletado ni cierre automático de llaves.
 - `Tab` indenta. `Ctrl + M` alterna entre indentar y mover el foco.
 - `Ctrl + F` abre la búsqueda estándar de CodeMirror, en español.
@@ -62,6 +66,17 @@ CodeMirror 6, con números de línea, deshacer, línea activa y pares de llaves.
   (también TSX y JSX), HTML con Angular, CSS, SCSS, Java, JSON, Markdown, XML y YAML. El resto, como texto.
 - No se colorean los bloques `@if` y `@for` de Angular ni el código dentro de Markdown.
 - Sus estilos, en el [catálogo](../../design-system.md#estilos-de-terceros).
+
+### Opciones
+
+Se eligen en [Ajustes](../settings/index.md#editor) y se aplican a lo que ya está abierto, sin perder el deshacer, el
+cursor ni lo que no está guardado.
+
+- **Tamaño de letra** (14 px al empezar): solo el editor de código, también en los `.md` en modo código. No cambia
+  el Markdown con formato ni la vista previa de las búsquedas.
+- **Ajuste de línea** (encendido): las líneas que no caben siguen debajo. Apagado, hay desplazamiento lateral.
+- **Tabulación**: con «Predeterminada», el tabulador se ve a 4 y `Tab` mete 2 espacios. Con 2, 4 u 8, ese número
+  es el ancho del tabulador y los espacios que mete `Tab`.
 
 ### Menú del clic derecho
 
@@ -76,7 +91,7 @@ Solo está en el editor de código: ni en Markdown con formato ni en la vista pr
 Encima del editor va una cabecera con la ruta del archivo, un botón para copiarla y «Actualizar», que vuelve a leer del disco sin tocar lo que no se ha guardado. En los `.md`, los `.html` y los `.svg` tiene a la derecha dos botones: código (la vista inicial) y la otra. En
 los `.md` la elección se recuerda por archivo, también tras cerrar la pestaña y la app (`formattedFiles`); en los
 demás, por pestaña mientras la app está abierta. Saltar a una línea desde las búsquedas enseña el código sin
-cambiar lo recordado. Al renombrar o mover un `.md`, vuelve al código.
+cambiar lo recordado. Al renombrar o mover un archivo, conserva su vista.
 
 ### Markdown con formato
 
@@ -88,6 +103,7 @@ clic. Comparte documento con el editor de código: guardar, conflictos y textos 
 - La cabecera entre `---` no se muestra y se conserva.
 - Las imágenes remotas no se cargan, las locales tampoco, y el código no lleva colores. Los enlaces no se abren.
 - Si el archivo cambia en el disco, la vista se vuelve a montar.
+- Al moverlo o renombrarlo se conservan el texto y la posición, pero no el deshacer ni el cursor.
 
 ### Vista previa de HTML
 
@@ -139,7 +155,8 @@ escribe y se pregunta:
 | «Sobrescribir» | Escribe el propio |
 
 - La huella es la longitud y un FNV-1a de 64 bits de los bytes (`"<bytes>-<hex>"`).
-- Los guardados van en una cola, uno detrás de otro. El texto sin guardar se conserva antes de escribir y
+- Los guardados van en una cola, uno detrás de otro, junto con los movimientos: lo que se guarde mientras se mueve va a
+  la ruta nueva. El texto sin guardar se conserva antes de escribir y
   solo se borra si el guardado sale bien. Lo tecleado mientras se guarda sigue contando como cambio.
 - Si falla, la pestaña sigue con cambios y se dice por qué.
 - Se escribe sobre el propio archivo (en un enlace, sobre su destino). Se crean las carpetas que falten. Un
@@ -170,6 +187,8 @@ se encuentra.
 
 - Cada uno es un JSON en `drafts/`, dentro de la [carpeta de datos](../../overview.md#datos): proyecto,
   ruta, huella del original y texto. Hay uno por proyecto y archivo.
+- Al mover o renombrar pasan a la ruta nueva con su huella: primero se escribe el nuevo y luego se borra el viejo.
+  Si en el destino ya hay un texto sin guardar, no se mueve y se avisa.
 - Se escribe en un temporal que luego se renombra. En Linux la carpeta es privada (`0700`).
 - Se escriben como mucho 800 ms después de la primera tecla pendiente, y
   [al cerrar la ventana](#al-cerrar-y-reabrir).
@@ -230,6 +249,8 @@ Sin probar en Wayland real, en Windows, con un IME, con teclas muertas ni con un
   *Por qué:* un texto sin guardar borrado no se recupera.
 - **2026-12-24** · Antes de escribir en el editor se trae el cursor a la vista.
   *Por qué:* si no, WebKitGTK sube la memoria a varios GB.
+- **2026-12-26** · El tamaño de letra va de 2 en 2, sin valores intermedios.
+  *Por qué:* son los de la escala de tokens. Para más está el zoom.
 
 ## Pendiente
 

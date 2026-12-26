@@ -69,6 +69,7 @@ Cada fase se hace y se prueba en Linux. Windows se adapta y se prueba después d
 - [x] Si la carpeta no es un repo de git, preguntar si se quiere abrir igualmente.
 - [x] Ajustes en una ventana modal grande, con todas las opciones.
 - [x] Árbol de archivos a la derecha, con buscar, actualizar y crear archivos y carpetas.
+- [x] Mover archivos y carpetas en el árbol.
 - [x] Editor con pestañas y guardar.
 - [x] Leer y editar los `.md` con formato, además de en código.
 - [x] Vista previa de los `.html` del proyecto, sin salir a internet.
@@ -96,6 +97,10 @@ Los agentes se usan solo por su CLI: abrir Claude es abrir una terminal que ejec
 - [x] Usar a diario la app compilada: en modo desarrollo, cada cambio la recarga y se lleva las terminales.
 - [x] Datos separados para la app de diario y la de pruebas, para tener las dos abiertas sin pisarse.
 - [x] Probar cambios de Nitu sin cerrar la de diario.
+- [x] Más opciones en Ajustes: tamaño de letra del editor, ajuste de línea, reducir animaciones y tamaño de tabulación.
+- [x] Cambiar la letra y el tamaño en las terminales.
+- [x] Color e icono para cada proyecto, elegidos en sus ajustes.
+- [x] Elegir los sonidos de los avisos, su volumen y cuándo sale la notificación.
 
 ### 3. Cambios
 
@@ -167,7 +172,5 @@ Fase aparte, después de la 8. Sin cuenta de pago de Apple: todo en GitHub.
 - Si la carpeta no es un repo de git, ofrecer convertirla en uno.
 - Ver solo los errores nuevos que ha metido un agente.
 - Worktrees: el botón «+» del panel de proyectos abre su ventana, todavía vacía.
-- Más opciones en Ajustes: tamaño de letra del editor, ajuste de línea, reducir animaciones y tamaño de tabulación.
-- Color e icono para cada proyecto, elegidos en sus ajustes.
 - Ver un agente como chat además de en la terminal, como en Orca: cambiar de vista sin perder la conversación, con permisos, modelo, `@` y `/`. Se integra agente por agente, y es bastante más trabajo que la terminal.
-- Cambiar la letra y el tamaño en las terminales.
+- Cambiar los atajos.
