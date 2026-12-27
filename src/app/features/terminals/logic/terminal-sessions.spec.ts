@@ -174,6 +174,13 @@ describe('TerminalSessions', () => {
     expect(tab('a')).toEqual({ kind: 'terminal', id: 'a', cwd: '/p' });
   });
 
+  it('tells which tab it opens for an agent', async () => {
+    const id = await sessions.openAgent('/p', 'opencode');
+
+    expect(tab(id!)).toMatchObject({ kind: 'terminal', agent: 'opencode' });
+    expect(await sessions.openAgent('/nowhere', 'claude')).toBeNull();
+  });
+
   it('closes the process of a tab that is closed', async () => {
     await openAgent('claude');
     await new Promise((resolve) => setTimeout(resolve, 0));

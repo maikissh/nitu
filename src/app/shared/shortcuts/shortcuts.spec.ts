@@ -22,6 +22,7 @@ describe('formatShortcut', () => {
       'Ctrl + F',
       'Ctrl + Shift + G',
       'Ctrl + Shift + M',
+      'Ctrl + Shift + Y',
       'Ctrl + S',
       'Ctrl + T',
       'Ctrl + W',
@@ -38,6 +39,7 @@ describe('formatShortcut', () => {
       'Ctrl + F',
       'Ctrl + Shift + G',
       'Ctrl + Shift + M',
+      'Ctrl + Shift + Y',
       'Ctrl + S',
       'Ctrl + T',
       'Ctrl + W',
@@ -160,6 +162,13 @@ describe('isKeptInTerminal', () => {
     const press = { key: 'M', code: 'KeyM', ctrlKey: true, altKey: false, shiftKey: true, metaKey: false };
 
     expect(shortcutFor(press, 'windows')?.id).toBe('show-errors');
+    expect(isKeptInTerminal(press, 'linux')).toBe(false);
+  });
+
+  it('shows the issues with Ctrl + Shift + Y, which a terminal keeps for itself', () => {
+    const press = { key: 'Y', code: 'KeyY', ctrlKey: true, altKey: false, shiftKey: true, metaKey: false };
+
+    expect(shortcutFor(press, 'linux')?.id).toBe('show-issues');
     expect(isKeptInTerminal(press, 'linux')).toBe(false);
   });
 });

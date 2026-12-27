@@ -1,6 +1,7 @@
 import { Injectable, computed, signal } from '@angular/core';
 
 import { setFileFormatted } from './files/formatted-files';
+import { setIssueBoard } from './issues/issue-board';
 import { findDraft, hasProjectDrafts, putDraft, removeDraft } from './files/drafts';
 import {
   AgentId,
@@ -9,6 +10,7 @@ import {
   AppData,
   Draft,
   EditorSettings,
+  IssueBoard,
   LoadProblem,
   PanelSide,
   PendingDraft,
@@ -211,6 +213,10 @@ export class DataStore {
 
   setErrorCheck(path: string, checkErrors: boolean): Promise<boolean> {
     return this.commit((data) => setErrorCheck(data, path, checkErrors));
+  }
+
+  setIssueBoard(path: string, board: IssueBoard | null): Promise<boolean> {
+    return this.commit((data) => setIssueBoard(data, path, board));
   }
 
   activateProject(path: string): Promise<boolean> {

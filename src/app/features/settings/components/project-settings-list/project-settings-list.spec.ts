@@ -16,6 +16,7 @@ describe('ProjectSettingsList', () => {
     ]);
     const changes: [string, Partial<ProjectAppearance>][] = [];
     const checks: [string, boolean][] = [];
+    const boards: [string, unknown][] = [];
     TestBed.configureTestingModule({
       providers: [
         SettingsDraft,
@@ -23,6 +24,10 @@ describe('ProjectSettingsList', () => {
           provide: DataStore,
           useValue: {
             projects,
+            setIssueBoard: async (path: string, board: unknown) => {
+              boards.push([path, board]);
+              return true;
+            },
             setErrorCheck: async (path: string, checkErrors: boolean) => {
               checks.push([path, checkErrors]);
               return true;
@@ -59,7 +64,7 @@ describe('ProjectSettingsList', () => {
       await fixture.whenStable();
     }
 
-    return { element, radio, chosen, avatar, choose, changes, checks, draft };
+    return { element, radio, chosen, avatar, choose, changes, checks, boards, projects, draft };
   }
 
   it('shows each project with its path and what it has chosen', async () => {
@@ -67,7 +72,7 @@ describe('ProjectSettingsList', () => {
 
     const texts = (selector: string) => [...element.querySelectorAll(selector)].map((node) => node.textContent);
     expect(texts('.project-settings-list__name')).toEqual(['web', 'Api']);
-    expect(texts('.project-settings-list__path')).toEqual(['/code/web', 'C:\\code\\Api']);
+    expect(texts('.project-settings-list__header .project-settings-list__path')).toEqual(['/code/web', 'C:\\code\\Api']);
     expect([chosen('Color de web'), chosen('Icono de web')]).toEqual(['Sin color', 'Código']);
     expect([chosen('Color de Api'), chosen('Icono de Api')]).toEqual(['Ámbar', 'Estrella']);
   });
@@ -89,6 +94,23 @@ describe('ProjectSettingsList', () => {
     expect(avatar().style.getPropertyValue('--project-settings-list-avatar-color')).toBe(
       'var(--nt-sys-color-project-blue)',
     );
+  });
+
+  it('removes the board of a project only when applied', async () => {
+    const { element, choose, draft, projects, boards } = await render();
+    projects.update(([first, second]) => [
+      { ...first, issueBoard: { id: 'B', title: 'My board', todo: '1', doing: '2', done: '3' } },
+      second,
+    ]);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(element.textContent).toContain('My board');
+
+    await choose(element.querySelector<HTMLInputElement>('button[aria-label="Quitar el tablero de web"]')!);
+    expect(element.textContent).not.toContain('My board');
+    expect(boards).toEqual([]);
+    await draft.apply();
+
+    expect(boards).toEqual([['/code/web', null]]);
   });
 
   it('turns the error check of a project on only when applied', async () => {

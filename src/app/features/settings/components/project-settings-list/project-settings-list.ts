@@ -4,6 +4,7 @@ import {
   computed,
   inject,
   input,
+  output,
   signal,
 } from '@angular/core';
 
@@ -17,7 +18,9 @@ import {
 } from '../../../../data/projects/project-appearance';
 import { MAX_PROJECT_NAME, projectName } from '../../../../data/projects/project-name';
 import { fileName } from '../../../../data/values/paths/file-paths';
+import { Button } from '../../../../shared/button/button';
 import { Icon } from '../../../../shared/icon/icon';
+import { readIssueBoard, stageIssueBoard } from '../../logic/issue-board-draft';
 import { SettingsDraft } from '../../logic/settings-draft';
 
 const COLOR_NAMES: Record<ProjectColor, string> = {
@@ -46,7 +49,7 @@ const ICON_NAMES: Record<ProjectIcon, string> = {
 
 @Component({
   selector: 'nt-project-settings-list',
-  imports: [Icon],
+  imports: [Button, Icon],
   templateUrl: './project-settings-list.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -60,6 +63,7 @@ export class ProjectSettingsList {
   private readonly store = inject(DataStore);
   private readonly draft = inject(SettingsDraft);
   readonly focused = input<string | null>(null);
+  readonly boardRequested = output<string>();
 
   protected readonly usingKeyboard = signal(false);
   protected readonly maxName = MAX_PROJECT_NAME;
@@ -83,6 +87,7 @@ export class ProjectSettingsList {
         checkErrors: this.draft.read(`project.${path}.checkErrors`, project.checkErrors === true),
         icon: this.draft.read<ProjectIcon>(`project.${path}.icon`, storedIcon),
         colorVar: projectColorVar(color),
+        board: readIssueBoard(this.draft, path, project.issueBoard ?? null),
       };
     }),
   );
@@ -111,6 +116,10 @@ export class ProjectSettingsList {
     this.draft.stage(`project.${path}.checkErrors`, checkErrors, stored, () =>
       this.store.setErrorCheck(path, checkErrors),
     );
+  }
+
+  protected removeBoard(path: string): void {
+    stageIssueBoard(this.draft, this.store, path, null);
   }
 
   private project(path: string) {

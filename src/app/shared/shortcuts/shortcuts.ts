@@ -1,6 +1,6 @@
 export type System = 'linux' | 'windows';
 
-export type ShortcutId = 'find-file' | 'filter-files' | 'show-changes' | 'show-errors' | 'find-text' | 'save' | 'new-terminal' | 'close-tab' | 'go-to-tab' | 'go-to-project' | 'send-to-agent' | 'zoom-in' | 'zoom-out' | 'zoom-reset';
+export type ShortcutId = 'find-file' | 'filter-files' | 'show-changes' | 'show-errors' | 'show-issues' | 'find-text' | 'save' | 'new-terminal' | 'close-tab' | 'go-to-tab' | 'go-to-project' | 'send-to-agent' | 'zoom-in' | 'zoom-out' | 'zoom-reset';
 
 export interface Shortcut {
   id: ShortcutId;
@@ -30,6 +30,7 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { id: 'filter-files', label: 'Filtrar el árbol', keys: sameKeys('Ctrl', 'F') },
   { id: 'show-changes', label: 'Mostrar los cambios', keys: sameKeys('Ctrl', 'Shift', 'G') },
   { id: 'show-errors', label: 'Mostrar los errores', keys: sameKeys('Ctrl', 'Shift', 'M') },
+  { id: 'show-issues', label: 'Mostrar las issues', keys: sameKeys('Ctrl', 'Shift', 'Y') },
   { id: 'save', label: 'Guardar', keys: sameKeys('Ctrl', 'S') },
   { id: 'new-terminal', label: 'Nueva terminal', keys: sameKeys('Ctrl', 'T') },
   { id: 'close-tab', label: 'Cerrar pestaña', keys: sameKeys('Ctrl', 'W') },

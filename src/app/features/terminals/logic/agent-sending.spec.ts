@@ -105,6 +105,112 @@ describe('AgentSending', () => {
     expect(sending.notice()).toContain('no está listo');
   });
 
+  it('pastes into the given tab, not into the one that would be chosen', async () => {
+    projects.set([{ path: '/p', tabs: [agent, { ...agent, id: 'd' }], activeTab: 'c', recentAgents: ['c'] }]);
+    const found: string[] = [];
+    const sessions = TestBed.inject(TerminalSessions);
+    const find = sessions.find.bind(sessions);
+    sessions.find = (id: string) => {
+      found.push(id);
+      return find(id);
+    };
+
+    await sending.sendToTab('/p', 'd', 'hola');
+
+    expect(found).toEqual(['d']);
+    expect(pasted).toEqual(['hola']);
+    expect(sending.notice()).toBeNull();
+  });
+
+  it('pastes nowhere else when the tab is closed before it is ready, and keeps the text to copy', async () => {
+    projects.set([{ path: '/p', tabs: [agent, { ...agent, id: 'd' }], activeTab: 'd' }]);
+    ready = false;
+    const sent = sending.sendToTab('/p', 'd', 'hola');
+    await vi.advanceTimersByTimeAsync(300);
+    projects.set([{ path: '/p', tabs: [agent], activeTab: 'c' }]);
+    ready = true;
+    await vi.advanceTimersByTimeAsync(100);
+    await sent;
+    await vi.advanceTimersByTimeAsync(10_000);
+
+    expect(pasted).toEqual([]);
+    expect(sending.notice()).toContain('ya no está abierto');
+    expect(sending.unsent()).toBe('hola');
+
+    sending.dismiss();
+
+    expect(sending.notice()).toBeNull();
+  });
+
+  it('keeps the text when the given tab is not ready in time', async () => {
+    ready = false;
+    const sent = sending.sendToTab('/p', 'c', 'hola');
+
+    await vi.advanceTimersByTimeAsync(30_100);
+    await sent;
+
+    expect(sending.notice()).toContain('no está listo');
+    expect(sending.unsent()).toBe('hola');
+  });
+
+  it('pastes nothing into a question of the given tab, and pastes once it is answered', async () => {
+    asking = true;
+    const sent = sending.sendToTab('/p', 'c', 'hola');
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(pasted).toEqual([]);
+
+    asking = false;
+    await vi.advanceTimersByTimeAsync(900);
+    expect(pasted).toEqual([]);
+    await vi.advanceTimersByTimeAsync(300);
+    await sent;
+
+    expect(pasted).toEqual(['hola']);
+    expect(sending.notice()).toBeNull();
+  });
+
+  it('keeps the text when the question of the given tab is not answered in time', async () => {
+    asking = true;
+    const sent = sending.sendToTab('/p', 'c', 'hola');
+
+    await vi.advanceTimersByTimeAsync(30_100);
+    await sent;
+
+    expect(pasted).toEqual([]);
+    expect(sending.notice()).toContain('pregunta');
+    expect(sending.unsent()).toBe('hola');
+  });
+
+  it('counts the time from when the tab is first shown', async () => {
+    const sessions = TestBed.inject(TerminalSessions);
+    const find = sessions.find.bind(sessions);
+    let shownTab = false;
+    sessions.find = (id: string) => (shownTab ? find(id) : null);
+    const sent = sending.sendToTab('/p', 'c', 'hola');
+
+    await vi.advanceTimersByTimeAsync(120_000);
+    shownTab = true;
+    await vi.advanceTimersByTimeAsync(100);
+    await sent;
+
+    expect(pasted).toEqual(['hola']);
+    expect(sending.notice()).toBeNull();
+  });
+
+  it('does not let two tabs or a later message cancel each other', async () => {
+    projects.set([{ path: '/p', tabs: [agent, { ...agent, id: 'd' }], activeTab: 'c' }]);
+    ready = false;
+    const first = sending.sendToTab('/p', 'c', 'uno');
+    const second = sending.sendToTab('/p', 'd', 'dos');
+    const third = sending.send('/p', 'tres');
+    await vi.advanceTimersByTimeAsync(200);
+    ready = true;
+    await vi.advanceTimersByTimeAsync(100);
+    await Promise.all([first, second, third]);
+
+    expect([...pasted].sort()).toEqual(['dos', 'tres', 'uno']);
+  });
+
   it('only pastes the last message sent', async () => {
     ready = false;
     const first = sending.send('/p', 'uno');

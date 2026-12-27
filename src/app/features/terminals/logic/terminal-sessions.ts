@@ -124,17 +124,18 @@ export class TerminalSessions {
     return opened;
   }
 
-  async openAgent(project: string, agent: AgentId): Promise<boolean> {
+  async openAgent(project: string, agent: AgentId): Promise<string | null> {
     const launch = findAgent(agent)?.launch;
     if (!launch) {
-      return false;
+      return null;
     }
     const id = crypto.randomUUID();
     this.focus(id);
-    return this.store.openAgent(project, id, project, {
+    const opened = await this.store.openAgent(project, id, project, {
       agent,
       conversation: launch.newConversation(),
     });
+    return opened ? id : null;
   }
 
   async splitShell(project: string, zone: string, direction: SplitDirection): Promise<boolean> {

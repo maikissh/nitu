@@ -89,6 +89,14 @@ export type ProjectIcon =
   | 'rocket'
   | 'star';
 
+export interface IssueBoard {
+  id: string;
+  title: string;
+  todo: string;
+  doing: string;
+  done: string;
+}
+
 export interface Project {
   path: string;
   name?: string;
@@ -96,6 +104,7 @@ export interface Project {
   icon?: ProjectIcon;
   collapsed?: boolean;
   checkErrors?: boolean;
+  issueBoard?: IssueBoard;
   expanded?: string[];
   tabs: Tab[];
   activeTab: string | null;

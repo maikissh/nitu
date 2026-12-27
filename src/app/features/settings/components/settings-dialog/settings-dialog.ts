@@ -13,7 +13,8 @@ import {
 } from '@angular/core';
 
 import { DataStore } from '../../../../data/data-store';
-import { Theme } from '../../../../data/models';
+import { IssueBoard, Theme } from '../../../../data/models';
+import { findProject } from '../../../../data/projects/projects';
 import { readAppName } from '../../../../data/settings/app-name';
 import { readAppVersion } from '../../../../data/settings/app-version';
 import { TAB_SIZES } from '../../../../data/settings/editor-settings';
@@ -24,11 +25,13 @@ import { Button } from '../../../../shared/button/button';
 import { Dialog } from '../../../../shared/dialog/dialog';
 import { Icon, IconName } from '../../../../shared/icon/icon';
 import { ThemeApplier } from '../../../../shared/theme/theme-applier';
+import { IssueBoardDialog } from '../../../issues/components/issue-board-dialog/issue-board-dialog';
 import { AgentSettingsList } from '../agent-settings-list/agent-settings-list';
 import { AlertSettingsList } from '../alert-settings-list/alert-settings-list';
 import { ProjectSettingsList } from '../project-settings-list/project-settings-list';
 import { ShortcutList } from '../../../../shared/shortcut-list/shortcut-list';
 import { UpcomingSetting } from '../upcoming-setting/upcoming-setting';
+import { readIssueBoard, stageIssueBoard } from '../../logic/issue-board-draft';
 import { SettingsDraft } from '../../logic/settings-draft';
 import { terminalFontOptions } from './settings-dialog-fonts';
 
@@ -53,7 +56,7 @@ const THEME_OPTIONS: readonly { id: Theme; label: string }[] = [
 
 @Component({
   selector: 'nt-settings-dialog',
-  imports: [AgentSettingsList, AlertSettingsList, Button, Dialog, Icon, ProjectSettingsList, ShortcutList, UpcomingSetting],
+  imports: [AgentSettingsList, AlertSettingsList, Button, Dialog, Icon, IssueBoardDialog, ProjectSettingsList, ShortcutList, UpcomingSetting],
   templateUrl: './settings-dialog.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [SettingsDraft],
@@ -117,6 +120,7 @@ export class SettingsDialog {
   protected readonly saveFailed = linkedSignal({ source: this.section, computation: () => false });
   protected readonly applying = signal(false);
   protected readonly confirming = signal(false);
+  protected readonly boardProject = signal<string | null>(null);
   protected readonly name = signal('');
   protected readonly version = signal('');
 
@@ -181,6 +185,16 @@ export class SettingsDialog {
     this.draft.stage('terminal.fontSize', fontSize, this.store.terminalFontSize(), () =>
       this.store.setTerminalSettings({ fontSize }),
     );
+  }
+
+  protected boardOf(path: string): IssueBoard | null {
+    const stored = findProject(this.store.projects(), path)?.issueBoard ?? null;
+    return readIssueBoard(this.draft, path, stored);
+  }
+
+  protected chooseIssueBoard(path: string, board: IssueBoard): void {
+    stageIssueBoard(this.draft, this.store, path, board);
+    this.boardProject.set(null);
   }
 
   protected chooseTheme(theme: Theme): void {

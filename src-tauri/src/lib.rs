@@ -7,6 +7,8 @@ mod drafts;
 mod file_actions;
 mod folders;
 mod fonts;
+mod github_cli;
+mod issues;
 mod language_server;
 mod preview;
 mod programs;
@@ -38,6 +40,7 @@ pub fn run() {
         .manage(pty::Terminals::default())
         .manage(claude_hooks::Hooks::default())
         .manage(type_errors::TypeChecks::default())
+        .manage(github_cli::GithubCli::default())
         .manage(language_server::LanguageServers::default())
         .on_page_load(|webview, payload| {
             if payload.event() == PageLoadEvent::Started {
@@ -112,7 +115,16 @@ pub fn run() {
             language_server::start_language_server,
             language_server::send_language_server,
             language_server::stop_language_server,
-            tray::has_tray
+            tray::has_tray,
+            issues::github_access,
+            issues::github_boards,
+            issues::github_board_issues,
+            issues::create_github_board,
+            issues::link_github_board,
+            issues::create_github_issue,
+            issues::place_github_issue,
+            issues::start_github_issue,
+            issues::finish_github_issue
         ])
         .build(tauri::generate_context!())
         .expect("no se ha podido arrancar Nitu")

@@ -1,0 +1,12 @@
+<span class="c-empty__icon"><nt-icon name="circle-alert" /></span>
+<p class="c-empty__title" role="status">{{ help().message }}</p>
+@if (help().install) {
+  <a [href]="website" (click)="openWebsite($event)">cli.github.com</a>
+}
+@if (help().command; as command) {
+  @if (canOpenTerminal()) {
+    <button ntButton variant="primary" type="button" (click)="commandChosen.emit(command)">Abrir terminal con la orden</button>
+  }
+  <p class="c-empty__text">{{ command }}</p>
+}
+<button ntButton type="button" (click)="rechecked.emit()">Volver a comprobar</button>

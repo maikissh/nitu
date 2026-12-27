@@ -35,7 +35,7 @@ describe('NewTabMenu', () => {
           useValue: {
             openShell: () => Promise.resolve(opened.push('shell') > 0 && works),
             openAgent: (_project: string, agent: string) =>
-              Promise.resolve(opened.push(agent) > 0 && works),
+              Promise.resolve(opened.push(agent) > 0 && works ? 'tab' : null),
           },
         },
       ],

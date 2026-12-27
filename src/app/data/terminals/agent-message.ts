@@ -1,4 +1,5 @@
 import { DiffLine, DiffLineType } from '../files/diff-text';
+import { Issue } from '../issues/github-issues';
 import { CodeError } from '../models';
 import { normalizePath } from '../values/paths/file-paths';
 
@@ -38,6 +39,16 @@ export function formatErrorMessage(
     : header;
 }
 
+export function formatIssueMessage({
+  number,
+  title,
+  url,
+  body,
+}: Pick<Issue, 'number' | 'title' | 'url' | 'body'>): string {
+  const header = `Issue #${number}: ${cleanLine(cleanText(title))}\n${cleanLine(url)}\n`;
+  return body.trim() ? `${header}\n${cleanText(body).trim()}\n` : header;
+}
+
 export function formatDiffMessage(
   project: string,
   path: string,
@@ -62,12 +73,16 @@ function formatRange(first: number, last: number): string {
 }
 
 function relativePath(project: string, path: string): string {
-  return normalizePath(path)
-    .slice(normalizePath(project).length)
-    .replaceAll('\\', '/')
-    .replace(/^\/+/, '')
-    .replace(/[\t\n]/g, ' ')
-    .replace(CONTROL_CHARACTERS, '');
+  return cleanLine(
+    normalizePath(path)
+      .slice(normalizePath(project).length)
+      .replaceAll('\\', '/')
+      .replace(/^\/+/, ''),
+  );
+}
+
+function cleanLine(text: string): string {
+  return text.replace(/[\t\n]/g, ' ').replace(CONTROL_CHARACTERS, '');
 }
 
 function cleanText(text: string): string {

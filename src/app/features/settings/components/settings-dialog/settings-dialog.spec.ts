@@ -301,7 +301,6 @@ describe('SettingsDialog', () => {
 
   it.each<[SettingsSection, string[]]>([
     ['agents', ['ChatGPT', 'Copilot', 'GLM']],
-    ['projects', ['Tablero de issues']],
     ['shortcuts', ['Cambiar los atajos']],
     ['about', ['Buscar actualizaciones']],
   ])('disables what is still to come in %s', async (section, names) => {

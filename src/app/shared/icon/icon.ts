@@ -14,6 +14,7 @@ export type IconName =
   | 'check'
   | 'circle-alert'
   | 'circle-check'
+  | 'circle-dot'
   | 'loader'
   | 'message-question'
   | 'chevron-down'

@@ -1,6 +1,6 @@
 import { Injectable, signal } from '@angular/core';
 
-export type PanelViewName = 'files' | 'changes' | 'errors';
+export type PanelViewName = 'files' | 'changes' | 'errors' | 'issues';
 
 @Injectable({ providedIn: 'root' })
 export class PanelView {

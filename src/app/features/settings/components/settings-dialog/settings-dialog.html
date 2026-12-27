@@ -192,12 +192,7 @@
             <nt-alert-settings-list />
           }
           @case ('projects') {
-            <nt-project-settings-list [focused]="project()" />
-            <div class="c-settings-group">
-              <div class="c-settings-group__card">
-                <button ntUpcomingSetting name="Tablero de issues"></button>
-              </div>
-            </div>
+            <nt-project-settings-list [focused]="project()" (boardRequested)="boardProject.set($event)" />
           }
           @case ('shortcuts') {
             <div class="c-settings-group">
@@ -251,6 +246,15 @@
     Aceptar
   </button>
 </dialog>
+@if (boardProject(); as path) {
+  <nt-issue-board-dialog
+    deferred
+    [project]="path"
+    [current]="boardOf(path)"
+    (chosen)="chooseIssueBoard(path, $event)"
+    (closed)="boardProject.set(null)"
+  />
+}
 @if (confirming()) {
   <dialog ntDialog heading="Salir sin guardar" (closed)="confirming.set(false)">
     <p>Hay cambios sin aplicar. ¿Quieres salir sin guardar?</p>

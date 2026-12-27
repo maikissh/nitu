@@ -1,3 +1,4 @@
+import { cleanIssueBoard, setIssueBoard } from '../issues/issue-board';
 import { setProjectName } from '../projects/project-name';
 import {
   AgentSettings,
@@ -220,7 +221,9 @@ function parseProject(data: AppData, stored: unknown): AppData {
   const { checkErrors } = stored;
   const asked =
     typeof checkErrors === 'boolean' ? (setErrorCheck(dressed, path, checkErrors) ?? dressed) : dressed;
-  return parseRecentAgents(parseTabs(asked, path, stored), path, stored['recentAgents']);
+  const board = cleanIssueBoard(stored['issueBoard']);
+  const boarded = board ? (setIssueBoard(asked, path, board) ?? asked) : asked;
+  return parseRecentAgents(parseTabs(boarded, path, stored), path, stored['recentAgents']);
 }
 
 function parseAppearance(data: AppData, project: string, { color, icon }: Record<string, unknown>): AppData {

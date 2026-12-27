@@ -1,4 +1,4 @@
-import { AgentId } from '../models';
+import { AgentId, AgentSettings } from '../models';
 
 export interface AgentLaunch {
   newConversation: () => string;
@@ -42,6 +42,15 @@ export const AGENTS: readonly Agent[] = [
 ];
 
 export const WORKING_AGENTS: readonly Agent[] = AGENTS.filter((agent) => agent.launch);
+
+export function offeredAgents(
+  settings: Partial<Record<AgentId, AgentSettings>>,
+  installed: ReadonlySet<string> | null,
+): Agent[] {
+  return WORKING_AGENTS.filter(
+    (agent) => !settings[agent.id]?.hidden && (installed === null || installed.has(agent.program)),
+  );
+}
 
 export function findAgent(id: unknown): Agent | null {
   return AGENTS.find((agent) => agent.id === id) ?? null;

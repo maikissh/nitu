@@ -34,6 +34,8 @@ import { AgentSending } from '../../../terminals/logic/agent-sending';
 import { SettingsDialog, SettingsSection } from '../../../settings/components/settings-dialog/settings-dialog';
 import { ErrorsList } from '../../../errors/components/errors-list/errors-list';
 import { ProjectErrors } from '../../../errors/logic/project-errors';
+import { IssuesList } from '../../../issues/components/issues-list/issues-list';
+import { ProjectIssues } from '../../../issues/logic/project-issues';
 import { PanelView, PanelViewName } from '../../logic/panel-view';
 import { ProjectList } from '../../components/project-list/project-list';
 import { ZoneGrid } from '../../components/zone-grid/zone-grid';
@@ -42,6 +44,7 @@ const PANEL_TITLES: Record<PanelViewName, string> = {
   files: 'Archivos',
   changes: 'Cambios',
   errors: 'Errores',
+  issues: 'Issues',
 };
 
 @Component({
@@ -53,6 +56,7 @@ const PANEL_TITLES: Record<PanelViewName, string> = {
     FileSearch,
     FileTree,
     Icon,
+    IssuesList,
     ProjectList,
     ResizeHandle,
     SettingsDialog,
@@ -70,6 +74,7 @@ export class Workspace {
 
   private readonly changes = inject(ProjectChanges);
   private readonly errors = inject(ProjectErrors);
+  private readonly issues = inject(ProjectIssues);
   protected readonly panel = inject(PanelView);
   protected readonly changeCount = computed(() => formatBadgeCount(this.changes.count()));
   protected readonly errorCount = computed(() => formatBadgeCount(this.errors.count()));
@@ -94,6 +99,7 @@ export class Workspace {
   private readonly tree = viewChild(FileTree);
   private readonly changesList = viewChild(ChangesList);
   private readonly errorsList = viewChild(ErrorsList);
+  private readonly issuesList = viewChild(IssuesList);
   private readonly closing = inject(TabClosing);
   private readonly system = systemFor(navigator.userAgent);
   constructor() {
@@ -120,13 +126,15 @@ export class Workspace {
       files: () => this.tree()?.refresh(),
       changes: () => this.changes.refresh(),
       errors: () => this.errors.refresh(),
+      issues: () => this.issues.load(),
     };
     await refreshers[this.panel.view()]();
   }
 
   private async onPanelShortcut(event: KeyboardEvent): Promise<void> {
     const id = shortcutFor(event, this.system)?.id;
-    const view = id === 'show-changes' ? 'changes' : id === 'show-errors' ? 'errors' : null;
+    const views = { 'show-changes': 'changes', 'show-errors': 'errors', 'show-issues': 'issues' } as const;
+    const view = id && id in views ? views[id as keyof typeof views] : null;
     if (
       view === null ||
       belongsToTerminal(event, this.system) ||
@@ -170,7 +178,12 @@ export class Workspace {
   }
 
   private focusPanel(): void {
-    const views = { files: this.tree(), changes: this.changesList(), errors: this.errorsList() };
+    const views = {
+      files: this.tree(),
+      changes: this.changesList(),
+      errors: this.errorsList(),
+      issues: this.issuesList(),
+    };
     views[this.panel.view()]?.focus();
   }
 

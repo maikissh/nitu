@@ -14,7 +14,7 @@ import {
 
 import { DataStore } from '../../../../data/data-store';
 import { createEntry } from '../../../../data/files/new-entry';
-import { WORKING_AGENTS } from '../../../../data/terminals/agents';
+import { offeredAgents } from '../../../../data/terminals/agents';
 import { Icon, IconName } from '../../../../shared/icon/icon';
 import { menuStart } from '../../../../shared/context-menu/menu-position';
 import { EditorReveal } from '../../../editor/logic/editor-reveal';
@@ -134,11 +134,7 @@ export class NewTabMenu {
   }
 
   private start(): MenuGroup[] {
-    const settings = this.store.agentSettings();
-    const installed = this.availability.installed();
-    const agents = WORKING_AGENTS.filter(
-      (agent) => !settings[agent.id]?.hidden && (installed === null || installed.has(agent.program)),
-    );
+    const agents = offeredAgents(this.store.agentSettings(), this.availability.installed());
     const groups: MenuGroup[] = [
       {
         label: 'Acciones',
@@ -155,8 +151,8 @@ export class NewTabMenu {
         label: 'Agentes',
         kind: 'list',
         options: agents.map((agent) =>
-          this.option(`agent-${agent.id}`, agent.name, agent.icon, () =>
-            this.sessions.openAgent(this.project(), agent.id),
+          this.option(`agent-${agent.id}`, agent.name, agent.icon, async () =>
+            (await this.sessions.openAgent(this.project(), agent.id)) !== null,
           ),
         ),
       },

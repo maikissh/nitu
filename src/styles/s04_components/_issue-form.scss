@@ -1,0 +1,30 @@
+.issue-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nt-sys-space-6);
+
+  &__field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--nt-sys-space-2);
+    font-weight: var(--nt-sys-font-weight-medium);
+  }
+
+  &__kinds {
+    display: flex;
+    gap: var(--nt-sys-space-3);
+
+    > * {
+      flex: 1;
+    }
+  }
+
+  &__body {
+    display: flex;
+
+    > textarea {
+      resize: vertical;
+      font-weight: var(--nt-sys-font-weight-regular);
+    }
+  }
+}

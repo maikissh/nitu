@@ -1,0 +1,66 @@
+<dialog ntDialog heading="Nueva issue" (closed)="close()" (keydown)="onKeydown($event)">
+  <div class="issue-form">
+    <p class="g--color-text-secondary">En {{ target().repository.owner }}/{{ target().repository.name }}, asignada a ti y en «Por hacer».</p>
+    <label class="issue-form__field">
+      <span>Título</span>
+      <input class="c-field" type="text" autocomplete="off" [attr.aria-invalid]="!!titleError()" [readOnly]="working() || !!unplaced()" [value]="title()" (input)="title.set($any($event.target).value)" />
+    </label>
+    @if (titleError(); as text) {
+      <p class="g--color-text-secondary" role="alert">{{ text }}</p>
+    }
+    <div class="issue-form__kinds" role="radiogroup" aria-label="Tipo">
+      @for (option of kinds; track option) {
+        <label class="c-choice c-choice--card">
+          <input class="c-choice__control" type="radio" name="issue-kind" [checked]="kind() === option" [disabled]="working() || !!unplaced()" (change)="kind.set(option)" />
+          <span>{{ option }}</span>
+        </label>
+      }
+    </div>
+    <label class="issue-form__field">
+      <span>Descripción (opcional)</span>
+      <span class="issue-form__body">
+        <textarea class="c-field" rows="8" [readOnly]="working() || !!unplaced()" [value]="body()" (input)="body.set($any($event.target).value)"></textarea>
+      </span>
+    </label>
+    @if (problem(); as found) {
+      <nt-github-access [problem]="found" (rechecked)="recheck()" />
+    }
+    @if (unplaced(); as pending) {
+      <div class="c-notice" role="alert">
+        <span class="c-notice__icon"><nt-icon name="triangle-alert" /></span>
+        <p class="c-notice__text">La issue #{{ pending.issue.number }} se ha creado, pero no ha llegado {{ pending.item ? 'a la columna «Por hacer»' : 'al tablero' }}. {{ pending.failure }}</p>
+      </div>
+    }
+    @if (failure(); as text) {
+      <div class="c-notice" role="alert">
+        <span class="c-notice__icon"><nt-icon name="triangle-alert" /></span>
+        <p class="c-notice__text">{{ text }}</p>
+      </div>
+    }
+    @if (discarding()) {
+      <p role="alert">Si cierras, se pierde lo que has escrito.</p>
+    }
+  </div>
+  @if (discarding()) {
+    <button ntButton ntDialogActions type="button" (click)="discarding.set(false)">Seguir escribiendo</button>
+  }
+  @if (discarding()) {
+    <button ntButton ntDialogActions variant="primary" type="button" (click)="closed.emit()">Descartar</button>
+  }
+  @if (!discarding()) {
+    <button ntButton ntDialogActions type="button" [attr.aria-disabled]="working()" (click)="close()">{{ unplaced() ? 'Cerrar' : 'Cancelar' }}</button>
+  }
+  @if (!discarding() && unplaced(); as pending) {
+    <button ntButton ntDialogActions type="button" (click)="view(pending.issue)">Ver en GitHub</button>
+  }
+  @if (!discarding() && unplaced()) {
+    <button ntButton ntDialogActions variant="primary" type="button" [attr.aria-disabled]="working()" (click)="retry()">
+      {{ working() ? 'Un momento…' : 'Reintentar' }}
+    </button>
+  }
+  @if (!discarding() && !unplaced()) {
+    <button ntButton ntDialogActions variant="primary" type="button" title="Ctrl + Enter" [attr.aria-disabled]="!complete()" (click)="create()">
+      {{ working() ? 'Creando…' : 'Crear' }}
+    </button>
+  }
+</dialog>

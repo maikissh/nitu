@@ -1,7 +1,41 @@
 import { DiffLine } from '../files/diff-text';
-import { formatAgentMessage, formatDiffMessage, formatErrorMessage } from './agent-message';
+import {
+  formatAgentMessage,
+  formatDiffMessage,
+  formatErrorMessage,
+  formatIssueMessage,
+} from './agent-message';
 
 const passage = (text: string, firstLine = 3, lastLine = 3) => ({ text, firstLine, lastLine });
+
+describe('formatIssueMessage', () => {
+  const issue = (title: string, body: string) => ({
+    number: 12,
+    title,
+    body,
+    url: 'https://github.com/me/app/issues/12',
+  });
+
+  it('writes the number, the title, the link and the description after a blank line', () => {
+    expect(formatIssueMessage(issue('Fix the menu', 'one\r\n\r\n- two\n'))).toBe(
+      'Issue #12: Fix the menu\nhttps://github.com/me/app/issues/12\n\none\n\n- two\n',
+    );
+  });
+
+  it('writes only the first lines without a description', () => {
+    expect(formatIssueMessage(issue('Fix', ' \n '))).toBe(
+      'Issue #12: Fix\nhttps://github.com/me/app/issues/12\n',
+    );
+  });
+
+  it('cannot press Enter nor leave the paste with the text of someone else', () => {
+    const message = formatIssueMessage(issue('a\rb\x1b[201~c', 'run\x1b[201~\rrm\x03\x9b'));
+
+    expect(message).toBe(
+      'Issue #12: a b[201~c\nhttps://github.com/me/app/issues/12\n\nrun[201~\nrm\n',
+    );
+  });
+});
 
 describe('formatAgentMessage', () => {
   it('writes the path inside the project, the lines and the fenced text', () => {

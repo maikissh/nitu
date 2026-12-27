@@ -73,6 +73,20 @@
               </label>
             }
           </div>
+          <div class="l-flex l-flex--align-items-center l-flex--justify-content-space-between l-flex--gap-3">
+            <span class="project-settings-list__text">
+              <span>Tablero de issues</span>
+              <span class="project-settings-list__path">{{ project.board?.title ?? 'Sin tablero' }}</span>
+            </span>
+            <span class="l-flex l-flex--gap-2">
+              <button ntButton type="button" [attr.aria-label]="(project.board ? 'Cambiar' : 'Elegir') + ' el tablero de ' + project.name" (click)="boardRequested.emit(project.path)">
+                {{ project.board ? 'Cambiar' : 'Elegir' }}
+              </button>
+              @if (project.board) {
+                <button ntButton type="button" [attr.aria-label]="'Quitar el tablero de ' + project.name" (click)="removeBoard(project.path)">Quitar</button>
+              }
+            </span>
+          </div>
           <label class="l-flex l-flex--align-items-center l-flex--justify-content-space-between">
             <span>Buscar errores</span>
             <input

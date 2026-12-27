@@ -1,0 +1,24 @@
+.issue-board-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nt-sys-space-3);
+
+  &__boards {
+    display: flex;
+    flex-direction: column;
+    gap: var(--nt-sys-space-2);
+  }
+
+  &__field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--nt-sys-space-1);
+  }
+
+  &__column {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--nt-sys-space-3);
+  }
+}

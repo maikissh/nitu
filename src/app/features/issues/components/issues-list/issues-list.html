@@ -1,0 +1,152 @@
+@if (state()?.repository; as repository) {
+  <div>
+    <p class="g--truncate" [title]="repository.owner + '/' + repository.name">{{ repository.owner }}/{{ repository.name }}</p>
+    @if (title(); as board) {
+      <p class="g--truncate g--color-text-secondary" [title]="board">{{ board }}</p>
+    }
+  </div>
+}
+@if (target(); as found) {
+  <button ntButton type="button" (click)="creating.set(found)">
+    <nt-icon name="plus" />
+    Nueva issue
+  </button>
+}
+@if (saveFailed()) {
+  <div class="c-notice" role="alert">
+    <span class="c-notice__icon"><nt-icon name="triangle-alert" /></span>
+    <p class="c-notice__text">No se ha podido guardar el tablero.</p>
+  </div>
+}
+@if (notice(); as found) {
+  <div class="c-notice" role="alert">
+    <span class="c-notice__icon"><nt-icon name="triangle-alert" /></span>
+    <div class="l-flex l-flex--column l-flex--fill l-flex--gap-2">
+      <p class="c-notice__text">{{ found.message }}</p>
+      <div class="l-flex l-flex--wrap l-flex--gap-2">
+        @if (found.needsAgent) {
+          <button ntButton type="button" (click)="agentSettingsChosen.emit()">Ajustes de agentes</button>
+        }
+        <button ntButton type="button" (click)="dismissNotice()">Cerrar</button>
+      </div>
+    </div>
+  </div>
+}
+@if (state()?.failure; as failure) {
+  <div class="c-notice" role="alert">
+    <span class="c-notice__icon"><nt-icon name="triangle-alert" /></span>
+    <p class="c-notice__text">{{ failure }}</p>
+  </div>
+}
+@if (state()?.problem; as problem) {
+  <nt-github-access [problem]="problem" [canOpenTerminal]="true" (commandChosen)="openTerminal($event)" (rechecked)="recheck()" />
+} @else if (state()?.repository && !stored()) {
+  <div class="c-empty">
+    <span class="c-empty__icon"><nt-icon name="circle-dot" /></span>
+    <p class="c-empty__title">Este proyecto todavía no tiene tablero de issues.</p>
+    <button ntButton variant="primary" type="button" (click)="chooseBoard()">Elegir tablero</button>
+  </div>
+} @else if (state()?.missing || columnsMissing()) {
+  <div class="c-empty">
+    <span class="c-empty__icon"><nt-icon name="circle-alert" /></span>
+    <p class="c-empty__title" role="status">{{ state()?.missing ? 'El tablero guardado ya no existe.' : 'Una columna guardada del tablero ya no existe.' }}</p>
+    <button ntButton type="button" (click)="chooseBoard()">Elegir otra vez</button>
+  </div>
+}
+@if (loading() && !state()?.board) {
+  <p class="g--color-text-secondary" role="status">Cargando…</p>
+}
+@if (rows().length) {
+  <div
+    #list
+    class="issues-list"
+    role="tree"
+    aria-label="Issues del proyecto"
+    tabindex="0"
+    [attr.aria-activedescendant]="'issues-list-' + rows()[cursorIndex()].id"
+    (keydown)="onKeydown($event)"
+    (scroll)="onScroll()"
+  >
+    @for (row of rows(); track row.id; let index = $index) {
+      <div
+        class="issues-list__item"
+        role="treeitem"
+        [id]="'issues-list-' + row.id"
+        [class.issues-list__item--selected]="index === cursorIndex()"
+        [attr.aria-level]="row.kind === 'group' ? 1 : 2"
+        [attr.aria-expanded]="row.expanded"
+        [attr.aria-selected]="index === cursorIndex()"
+      >
+        @if (row.kind === 'group') {
+          <div class="issues-list__row issues-list__row--group" (click)="onClick(index)">
+            <nt-icon [name]="row.expanded ? 'chevron-down' : 'chevron-right'" />
+            <span class="issues-list__group g--truncate">{{ row.name }}</span>
+            <span class="issues-list__secondary">{{ row.count }}</span>
+          </div>
+        } @else {
+          <div class="issues-list__row issues-list__row--issue" [class.issues-list__row--expanded]="row.expanded" [title]="row.issue.title" (click)="onClick(index)">
+            <span class="issues-list__secondary">#{{ row.issue.number }}</span>
+            <span class="issues-list__title" [class.g--truncate]="!row.expanded">{{ row.issue.title }}</span>
+            @if (row.column) {
+              <span class="issues-list__column g--truncate">{{ row.column }}</span>
+            }
+          </div>
+          @if (row.expanded) {
+            <div class="issues-list__detail">
+              <p class="issues-list__body" [class.g--color-text-secondary]="!row.issue.body.trim()">{{ row.issue.body.trim() ? row.issue.body : 'Sin descripción' }}</p>
+              <p class="issues-list__meta">{{ row.issue.assignees.length ? 'Asignada a ' + row.issue.assignees.join(', ') : 'Sin asignar' }}</p>
+              <div class="l-flex l-flex--wrap l-flex--gap-2">
+                @if ((row.group === 'todo' || row.group === 'other') && target()) {
+                  <button ntButton variant="primary" type="button" [attr.aria-disabled]="working() !== null" (click)="requestStart(row.issue, $event)">
+                    {{ working() === row.issue.url ? 'Un momento…' : 'Empezar' }}
+                  </button>
+                }
+                @if (row.group === 'doing') {
+                  <button ntButton variant="primary" type="button" [attr.aria-disabled]="working() !== null" (click)="requestAgent(row.issue, $event)">
+                    {{ working() === row.issue.url ? 'Un momento…' : 'Abrir agente' }}
+                  </button>
+                }
+                @if (row.group !== 'done' && target()) {
+                  <button ntButton type="button" [attr.aria-disabled]="working() !== null" (click)="requestFinish(row.issue)">Terminar</button>
+                }
+                <button ntButton type="button" (click)="view(row.issue)">Ver en GitHub</button>
+              </div>
+            </div>
+          }
+        }
+      </div>
+    }
+  </div>
+}
+@if (choosing(); as project) {
+  <nt-issue-board-dialog
+    [project]="project"
+    [current]="stored()"
+    (chosen)="keepBoard(project, $event)"
+    (closed)="choosing.set(null)"
+  />
+}
+@if (creating(); as target) {
+  <nt-issue-form [target]="target" (created)="showCreated(target, $event)" (closed)="closeForm()" />
+}
+@if (menu(); as open) {
+  <nt-context-menu [x]="open.x" [y]="open.y" [items]="open.items" (chosen)="chooseAgent($event)" (closed)="menu.set(null)" />
+}
+@if (finishing(); as found) {
+  <dialog ntDialog [heading]="'¿Terminar la issue #' + found.issue.number + '?'" (closed)="closeFinish()">
+    <div class="l-flex l-flex--column l-flex--gap-2">
+      <p>{{ found.issue.title }}</p>
+      <p class="g--color-text-secondary">Se cerrará en GitHub. Nitu no sube tus cambios.</p>
+      @if (finishFailure(); as text) {
+        <div class="c-notice" role="alert">
+          <span class="c-notice__icon"><nt-icon name="triangle-alert" /></span>
+          <p class="c-notice__text">{{ text }}</p>
+        </div>
+      }
+    </div>
+    <button ntButton ntDialogActions type="button" autofocus [attr.aria-disabled]="working() !== null" (click)="closeFinish()">Cancelar</button>
+    <button ntButton ntDialogActions variant="primary" type="button" [attr.aria-disabled]="working() !== null" (click)="confirmFinish()">
+      {{ working() !== null ? 'Terminando…' : 'Terminar' }}
+    </button>
+  </dialog>
+}

@@ -9,6 +9,9 @@
   <div class="c-notice c-notice--floating" role="alert">
     <span class="c-notice__icon"><nt-icon name="triangle-alert" /></span>
     <p class="c-notice__text">{{ message }}</p>
+    @if (sending.unsent()) {
+      <button ntButton type="button" (click)="sending.copyUnsent()">Copiar el texto</button>
+    }
     <button ntButton variant="icon" type="button" aria-label="Cerrar el aviso" title="Cerrar" (click)="sending.dismiss()">
       <nt-icon name="x" />
     </button>
@@ -130,7 +133,7 @@
           </button>
         </nt-file-search>
         <div class="l-flex l-flex--column l-flex--fill l-flex--gap-2" [class.l-flex--hidden]="showingResults()">
-          <div class="l-flex l-flex--align-items-center l-flex--justify-content-space-between">
+          <div class="l-flex l-flex--wrap l-flex--align-items-center l-flex--justify-content-space-between l-flex--gap-2">
             <h2 class="c-panel__title" id="files-panel-title">{{ panelTitle() }}</h2>
             <div class="l-flex l-flex--align-items-center l-flex--gap-2">
               <button
@@ -165,6 +168,17 @@
                 ntButton
                 variant="icon"
                 type="button"
+                title="Issues"
+                aria-label="Issues"
+                [attr.aria-pressed]="panel.view() === 'issues'"
+                (click)="panel.toggle('issues')"
+              >
+                <nt-icon name="circle-dot" />
+              </button>
+              <button
+                ntButton
+                variant="icon"
+                type="button"
                 [attr.aria-label]="'Actualizar ' + panelTitle().toLowerCase()"
                 title="Actualizar"
                 (click)="refreshPanel()"
@@ -182,6 +196,9 @@
             </div>
             <div class="l-stack__area" [class.l-stack__area--hidden]="panel.view() !== 'errors'">
               <nt-errors-list />
+            </div>
+            <div class="l-stack__area" [class.l-stack__area--hidden]="panel.view() !== 'issues'">
+              <nt-issues-list (agentSettingsChosen)="openSettings('agents')" />
             </div>
           </div>
         </div>
