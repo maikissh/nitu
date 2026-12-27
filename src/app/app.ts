@@ -14,8 +14,11 @@ import { DataStore } from './data/data-store';
 import { applyZoom } from './data/settings/webview-zoom';
 import { ZoomChange } from './data/settings/zoom';
 import { AgentsChoice } from './features/settings/components/agents-choice/agents-choice';
+import { LanguagesChoice } from './features/settings/components/languages-choice/languages-choice';
+import { LanguageInstalls } from './features/settings/logic/language-installs';
 import { SearchWindow } from './features/search/components/search-window/search-window';
 import { keepsNativeMenu } from './shared/context-menu/native-menu';
+import { Button } from './shared/button/button';
 import { Icon } from './shared/icon/icon';
 import { ShortcutId, shortcutFor, systemFor } from './shared/shortcuts/shortcuts';
 
@@ -29,7 +32,7 @@ const ZOOM_SHORTCUTS: Partial<Record<ShortcutId, ZoomChange>> = {
 
 @Component({
   selector: 'nt-root',
-  imports: [AgentsChoice, Icon, RouterOutlet, SearchWindow],
+  imports: [AgentsChoice, Button, Icon, LanguagesChoice, RouterOutlet, SearchWindow],
   templateUrl: './app.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -42,6 +45,7 @@ export class App {
   private readonly store = inject(DataStore);
   private readonly system = systemFor(navigator.userAgent);
 
+  protected readonly languages = inject(LanguageInstalls);
   private badgeTimer: ReturnType<typeof setTimeout> | undefined;
   protected readonly zoomBadge = signal(false);
   protected readonly zoom = this.store.zoom;
@@ -50,6 +54,14 @@ export class App {
     () =>
       !this.agentsAsked() &&
       !this.store.agentsChosen() &&
+      this.store.loadProblem()?.kind !== 'unreadable',
+  );
+  protected readonly languagesAsked = signal(false);
+  protected readonly askLanguages = computed(
+    () =>
+      !this.languagesAsked() &&
+      !this.askAgents() &&
+      !this.store.languagesChosen() &&
       this.store.loadProblem()?.kind !== 'unreadable',
   );
   protected readonly zoomPercent = computed(() => Math.round(this.zoom() * 100));

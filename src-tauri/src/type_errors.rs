@@ -11,10 +11,12 @@ use std::thread;
 use std::time::Duration;
 
 use ignore::gitignore::gitconfig_excludes_path;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use tauri::{AppHandle, Manager, State};
 
+use crate::data_file;
+use crate::language_packages;
 use crate::programs;
 use crate::search;
 
@@ -22,7 +24,11 @@ const TSCONFIG: &str = "tsconfig.json";
 const JSCONFIG: &str = "jsconfig.json";
 const DEPENDENCIES: &str = "node_modules";
 const ERROR_MARK: &str = "): error TS";
+const ANGULAR_SCRIPT: &str = include_str!("../scripts/angular-errors.mjs");
+pub(crate) const WEB_SCRIPT: &str = include_str!("../scripts/web-errors.mjs");
+const WEB_LANGUAGES: [&str; 3] = ["html", "css", "scss"];
 const WAIT_STEP: Duration = Duration::from_millis(25);
+pub(crate) const NOT_ALLOWED: &str = "No hay permiso para buscar errores en este proyecto";
 pub(crate) const LOW_MEMORY_FLAG: &str = "--max-semi-space-size=1";
 
 #[derive(Debug, PartialEq, Serialize)]
@@ -31,6 +37,8 @@ pub enum TypeSetup {
     Ready {
         configs: Vec<String>,
         missing: Vec<String>,
+        #[serde(rename = "angularMissing")]
+        angular_missing: Vec<String>,
     },
     NoConfig,
     NoTypescript {
@@ -46,6 +54,8 @@ pub struct CodeError {
     column: u32,
     code: String,
     message: String,
+    severity: &'static str,
+    source: &'static str,
 }
 
 #[derive(Debug, PartialEq, Serialize)]
@@ -57,6 +67,20 @@ pub enum TypeCheck {
 
 pub(crate) struct Installation {
     pub(crate) folder: PathBuf,
+}
+
+#[derive(Deserialize)]
+struct Report {
+    path: String,
+    line: u32,
+    column: u32,
+    #[serde(default)]
+    code: String,
+    message: String,
+    #[serde(default)]
+    severity: String,
+    #[serde(default)]
+    source: String,
 }
 
 #[derive(Default)]
@@ -168,8 +192,36 @@ pub async fn check_type_config(
     id: u64,
 ) -> Result<TypeCheck, String> {
     let cache = app.path().app_cache_dir().map_err(|error| error.to_string())?;
+    let data = data_file::data_dir(&app)?;
     let checks = checks.inner().clone();
-    in_background(move || check(&checks, &project, &config, &cache, id)).await
+    in_background(move || {
+        if !is_allowed(&data, &project) {
+            return Err(NOT_ALLOWED.into());
+        }
+        let angular = language_packages::is_ready(&data, "angular");
+        check(&checks, &project, &config, &cache, id, angular)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn check_web_files(
+    app: AppHandle,
+    checks: State<'_, TypeChecks>,
+    project: PathBuf,
+    id: u64,
+) -> Result<TypeCheck, String> {
+    let cache = app.path().app_cache_dir().map_err(|error| error.to_string())?;
+    let data = data_file::data_dir(&app)?;
+    let checks = checks.inner().clone();
+    in_background(move || {
+        if !is_allowed(&data, &project) {
+            return Err(NOT_ALLOWED.into());
+        }
+        let global = gitconfig_excludes_path();
+        check_web(&checks, &project, global.as_deref(), &data, &cache, id)
+    })
+    .await
 }
 
 #[tauri::command(async)]
@@ -189,12 +241,32 @@ pub(crate) fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
+pub(crate) fn is_allowed(data_dir: &Path, project: &Path) -> bool {
+    let Ok(data) = fs::read(data_dir.join("data.json")) else {
+        return false;
+    };
+    let Ok(data) = serde_json::from_slice::<Value>(&data) else {
+        return false;
+    };
+    let unasked = data["askErrorCheck"] != Value::Bool(true);
+    let project = normalize(project);
+    data["projects"].as_array().is_some_and(|projects| {
+        projects.iter().any(|stored| {
+            stored["checkErrors"].as_bool().unwrap_or(unasked)
+                && stored["path"]
+                    .as_str()
+                    .is_some_and(|path| normalize(Path::new(path)) == project)
+        })
+    })
+}
+
 fn check(
     checks: &TypeChecks,
     project: &Path,
     config: &Path,
     cache: &Path,
     id: u64,
+    with_angular: bool,
 ) -> Result<TypeCheck, String> {
     let project = normalize(project);
     let config = normalize(config);
@@ -205,14 +277,21 @@ fn check(
     let typescript = installation(&project, folder)
         .ok_or("No hay TypeScript instalado en este proyecto")?;
     let (node, path) = checks.node().ok_or("No se encuentra Node")?;
-    let failed = |error: io::Error| format!("No se ha podido ejecutar TypeScript: {error}");
-    fs::create_dir_all(cache).map_err(failed)?;
-    let build_info = build_info(cache, &config);
     let mut command = Command::new(node);
     command
         .current_dir(folder)
         .env("PATH", path)
-        .arg(LOW_MEMORY_FLAG)
+        .arg(LOW_MEMORY_FLAG);
+    if with_angular && has_angular_compiler(&project, folder) {
+        command
+            .args(["--input-type=module", "--eval", ANGULAR_SCRIPT, "--"])
+            .arg(&config);
+        return check_angular(checks, id, &mut command);
+    }
+    let failed = |error: io::Error| format!("No se ha podido ejecutar TypeScript: {error}");
+    fs::create_dir_all(cache).map_err(failed)?;
+    let build_info = build_info(cache, &config);
+    command
         .arg(typescript.folder.join("bin").join("tsc"))
         .args(["--noEmit", "--incremental", "true", "--tsBuildInfoFile"])
         .arg(&build_info)
@@ -228,14 +307,144 @@ fn check(
     let errors = parse_errors(folder, &config, &output);
     if errors.is_empty() && !status.success() {
         let _ = fs::remove_file(&build_info);
-        let reason = output
-            .lines()
-            .map(str::trim)
-            .find(|line| !line.is_empty())
-            .unwrap_or("se ha cerrado sin decir por qué");
-        return Err(format!("TypeScript ha fallado: {reason}"));
+        return Err(format!("TypeScript ha fallado: {}", first_line(&output)));
     }
     Ok(TypeCheck::Ok { errors })
+}
+
+fn check_angular(checks: &TypeChecks, id: u64, command: &mut Command) -> Result<TypeCheck, String> {
+    let ran = checks
+        .run(id, command)
+        .map_err(|error| format!("No se ha podido ejecutar Angular: {error}"))?;
+    let Some((status, output)) = ran else {
+        return Ok(TypeCheck::Cancelled);
+    };
+    parse_angular(&output)
+        .filter(|_| status.success())
+        .map(|errors| TypeCheck::Ok { errors })
+        .ok_or_else(|| format!("Angular ha fallado: {}", first_line(&output)))
+}
+
+fn parse_angular(output: &str) -> Option<Vec<CodeError>> {
+    parse_report(output, |report| match report {
+        "angular" => "angular",
+        _ => "typescript",
+    })
+}
+
+fn parse_report(output: &str, source: fn(&str) -> &'static str) -> Option<Vec<CodeError>> {
+    let reports = output
+        .lines()
+        .rev()
+        .find_map(|line| serde_json::from_str::<Vec<Report>>(line).ok())?;
+    let errors = reports.into_iter().map(|report| CodeError {
+        path: normalize(Path::new(&report.path)).to_string_lossy().into_owned(),
+        line: report.line,
+        column: report.column,
+        code: report.code,
+        message: report.message,
+        severity: if report.severity == "warning" {
+            "warning"
+        } else {
+            "error"
+        },
+        source: source(&report.source),
+    });
+    Some(errors.collect())
+}
+
+pub(crate) fn web_files(project: &Path, global: Option<&Path>) -> Result<Vec<String>, String> {
+    let (_, mut builder) = search::walker(project, global)?;
+    builder.filter_entry(|entry| {
+        entry.file_name() != OsStr::new(".git") && entry.file_name() != OsStr::new(DEPENDENCIES)
+    });
+    let mut files: Vec<String> = builder
+        .build()
+        .filter_map(Result::ok)
+        .filter(|entry| entry.file_type().is_some_and(|kind| kind.is_file()))
+        .map(|entry| entry.into_path())
+        .filter(|path| {
+            path.extension()
+                .and_then(OsStr::to_str)
+                .is_some_and(|extension| {
+                    WEB_LANGUAGES.contains(&extension.to_ascii_lowercase().as_str())
+                })
+        })
+        .filter_map(|path| path.to_str().map(str::to_owned))
+        .collect();
+    files.sort_unstable();
+    Ok(files)
+}
+
+pub(crate) fn web_packages(data: &Path) -> Value {
+    let folder = |package| language_packages::package_folder(data, package);
+    serde_json::json!({
+        "html": folder(&language_packages::HTML),
+        "css": folder(&language_packages::CSS),
+        "scss": folder(&language_packages::SCSS),
+    })
+}
+
+fn check_web(
+    checks: &TypeChecks,
+    project: &Path,
+    global: Option<&Path>,
+    data: &Path,
+    cache: &Path,
+    id: u64,
+) -> Result<TypeCheck, String> {
+    let project = normalize(project);
+    let ready: Vec<&str> = WEB_LANGUAGES
+        .into_iter()
+        .filter(|language| language_packages::is_ready(data, language))
+        .collect();
+    let mut files = web_files(&project, global)?;
+    files.retain(|file| {
+        let file = file.to_ascii_lowercase();
+        ready.iter().any(|language| file.ends_with(&format!(".{language}")))
+    });
+    if files.is_empty() {
+        return Ok(TypeCheck::Ok { errors: Vec::new() });
+    }
+    let (node, path) = checks.node().ok_or("No se encuentra Node")?;
+    let failed = |error: io::Error| format!("No se han podido revisar los estilos y el HTML: {error}");
+    fs::create_dir_all(cache).map_err(failed)?;
+    let request = cache.join(format!("web-check-{id}.json"));
+    let contents = serde_json::json!({
+        "root": project,
+        "files": files,
+        "packages": web_packages(data),
+    });
+    fs::write(&request, contents.to_string()).map_err(failed)?;
+    let mut command = Command::new(node);
+    command
+        .current_dir(&project)
+        .env("PATH", path)
+        .arg(LOW_MEMORY_FLAG)
+        .args(["--input-type=module", "--eval", WEB_SCRIPT, "--", "--check"])
+        .arg(&request);
+    let ran = checks.run(id, &mut command);
+    let _ = fs::remove_file(&request);
+    let Some((status, output)) = ran.map_err(failed)? else {
+        return Ok(TypeCheck::Cancelled);
+    };
+    parse_report(&output, |_| "web")
+        .filter(|_| status.success())
+        .map(|errors| TypeCheck::Ok { errors })
+        .ok_or_else(|| {
+            format!(
+                "La revisión de estilos y HTML ha fallado: {}",
+                first_line(&output)
+            )
+        })
+}
+
+fn first_line(output: &str) -> &str {
+    output
+        .lines()
+        .map(str::trim)
+        .find(|line| !line.is_empty())
+        .unwrap_or("se ha cerrado sin decir por qué")
 }
 
 fn build_info(cache: &Path, config: &Path) -> PathBuf {
@@ -294,12 +503,16 @@ fn setup(
     let project = normalize(project);
     let mut configs = Vec::new();
     let mut missing = Vec::new();
+    let mut angular_missing = Vec::new();
     for config in configs_in(&project, global)? {
         let folder = config.parent().unwrap_or(&project);
         let Some(text) = config.to_str().map(str::to_owned) else {
             continue;
         };
         if installation(&project, folder).is_some() {
+            if !has_angular_compiler(&project, folder) && declares_angular(&project, folder) {
+                angular_missing.push(text.clone());
+            }
             configs.push(text);
         } else {
             missing.push(text);
@@ -309,7 +522,11 @@ fn setup(
         (true, true) => TypeSetup::NoConfig,
         (true, false) => TypeSetup::NoTypescript { missing },
         _ if !has_node() => TypeSetup::NoNode,
-        _ => TypeSetup::Ready { configs, missing },
+        _ => TypeSetup::Ready {
+            configs,
+            missing,
+            angular_missing,
+        },
     })
 }
 
@@ -436,6 +653,30 @@ pub(crate) fn installation(project: &Path, folder: &Path) -> Option<Installation
         .map(|folder| Installation { folder })
 }
 
+pub(crate) fn package_above(project: &Path, folder: &Path, name: &str) -> Option<PathBuf> {
+    folder
+        .ancestors()
+        .take_while(|dir| dir.starts_with(project))
+        .find(|dir| dir.join(DEPENDENCIES).join(name).join("package.json").is_file())
+        .map(Path::to_path_buf)
+}
+
+fn has_angular_compiler(project: &Path, folder: &Path) -> bool {
+    package_above(project, folder, "@angular/compiler-cli").is_some()
+}
+
+fn declares_angular(project: &Path, folder: &Path) -> bool {
+    folder
+        .ancestors()
+        .take_while(|dir| dir.starts_with(project))
+        .any(|dir| {
+            let package = read_config(&dir.join("package.json"));
+            ["dependencies", "devDependencies", "peerDependencies"]
+                .iter()
+                .any(|group| package[group].get("@angular/core").is_some())
+        })
+}
+
 pub(crate) fn normalize(path: &Path) -> PathBuf {
     let mut normalized = PathBuf::new();
     for part in path.components() {
@@ -499,6 +740,8 @@ fn parse_errors(folder: &Path, config: &Path, output: &str) -> Vec<CodeError> {
                 column,
                 code: format!("TS{number}"),
                 message: message.to_owned(),
+                severity: "error",
+                source: "typescript",
             })
         });
         open = found.is_some();
@@ -530,7 +773,7 @@ mod tests {
 
     fn ready(dir: &Path) -> (Vec<String>, Vec<String>) {
         match setup(dir, None, || true).unwrap() {
-            TypeSetup::Ready { configs, missing } => (configs, missing),
+            TypeSetup::Ready { configs, missing, .. } => (configs, missing),
             other => panic!("{other:?}"),
         }
     }
@@ -650,6 +893,8 @@ mod tests {
             column,
             code: code.to_owned(),
             message: message.to_owned(),
+            severity: "error",
+            source: "typescript",
         }
     }
 
@@ -673,6 +918,28 @@ mod tests {
                 error("/code/web/tsconfig.json", 1, 1, "TS5023", "Unknown option."),
             ]
         );
+    }
+
+    #[test]
+    fn allows_only_a_project_with_permission() {
+        let dir = TemporaryDir::new();
+        let allowed = |path: &str| is_allowed(&dir.0, Path::new(path));
+        let projects = r#"[{"path":"/code","checkErrors":true},{"path":"/off","checkErrors":false},{"path":"/unset"}]"#;
+        assert!(!allowed("/code"));
+
+        write(&dir.0, "data.json", &format!(r#"{{"projects":{projects}}}"#));
+        assert!(allowed("/code"));
+        assert!(allowed("/code/"));
+        assert!(!allowed("/off"));
+        assert!(allowed("/unset"));
+        assert!(!allowed("/other"));
+
+        let asking = format!(r#"{{"askErrorCheck":true,"projects":{projects}}}"#);
+        write(&dir.0, "data.json", &asking);
+        assert!(!allowed("/unset"));
+        assert!(allowed("/code"));
+        assert!(!allowed("/off"));
+        assert!(!allowed("/other"));
     }
 
     #[test]
@@ -725,5 +992,192 @@ mod tests {
         assert!(checks.run(6, &mut Command::new("true")).unwrap().is_some());
         checks.close();
         assert!(checks.run(7, &mut Command::new("true")).unwrap().is_none());
+    }
+
+    #[cfg(unix)]
+    fn angular_app(files: &[(&str, &str)]) -> TemporaryDir {
+        let dir = TemporaryDir::new();
+        let installed = Path::new(env!("CARGO_MANIFEST_DIR")).join("../node_modules");
+        std::os::unix::fs::symlink(installed, dir.0.join(DEPENDENCIES)).unwrap();
+        write(
+            &dir.0,
+            TSCONFIG,
+            r#"{"compilerOptions":{"strict":true,"target":"ES2022","module":"preserve","skipLibCheck":true,"experimentalDecorators":true,"types":[]},"angularCompilerOptions":{"strictTemplates":true},"include":["src/**/*.ts"]}"#,
+        );
+        for (name, contents) in files {
+            write(&dir.0, name, contents);
+        }
+        dir
+    }
+
+    #[cfg(unix)]
+    fn checked(dir: &Path, with_angular: bool) -> Vec<(String, u32, String, &'static str)> {
+        let checks = TypeChecks::default();
+        *lock(&checks.0.user_path) = std::env::var("PATH").ok();
+        let cache = dir.join("cache");
+        let TypeCheck::Ok { errors } =
+            check(&checks, dir, &dir.join(TSCONFIG), &cache, 1, with_angular).unwrap()
+        else {
+            panic!();
+        };
+        let mut found: Vec<_> = errors
+            .into_iter()
+            .map(|error| {
+                let file = Path::new(&error.path).strip_prefix(dir).unwrap();
+                let file = file.to_string_lossy().into_owned();
+                (file, error.line, error.code, error.source)
+            })
+            .collect();
+        found.sort();
+        found
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn gives_template_and_typescript_errors_in_one_pass_without_writing() {
+        let dir = angular_app(&[
+            (
+                "src/card.ts",
+                "import { Component, input } from '@angular/core';\n\n@Component({ selector: 'app-card', templateUrl: './card.html' })\nexport class Card {\n  readonly name = input.required<string>();\n}\n",
+            ),
+            ("src/card.html", "<p>{{ name() }}</p>\n<p>{{ nme() }}</p>\n"),
+            (
+                "src/app.ts",
+                "import { Component } from '@angular/core';\nimport { Card } from './card';\n\n@Component({\n  selector: 'app-root',\n  imports: [Card],\n  template: `\n    <app-card />\n  `,\n})\nexport class App {\n  units: number = 'tres';\n}\n",
+            ),
+        ]);
+        let entry = |file: &str, line, code: &str, source| (file.to_owned(), line, code.to_owned(), source);
+
+        assert_eq!(
+            checked(&dir.0, true),
+            [
+                entry("src/app.ts", 8, "NG8008", "angular"),
+                entry("src/app.ts", 12, "TS2322", "typescript"),
+                entry("src/card.html", 2, "TS2551", "angular"),
+            ]
+        );
+        assert!(!dir.0.join("cache").exists());
+        let mut names: Vec<_> = fs::read_dir(&dir.0)
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+            .collect();
+        names.sort();
+        assert_eq!(names, ["node_modules", "src", "tsconfig.json"]);
+        assert_eq!(checked(&dir.0, false), [entry("src/app.ts", 12, "TS2322", "typescript")]);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn says_why_angular_failed_and_cancels_it() {
+        let checks = TypeChecks::default();
+        let run = |id, script: &str| check_angular(&checks, id, Command::new("sh").args(["-c", script]));
+
+        assert_eq!(run(1, "echo; echo '[]'"), Ok(TypeCheck::Ok { errors: Vec::new() }));
+        assert_eq!(
+            run(2, "echo 'The Angular Compiler requires TypeScript' >&2; exit 1"),
+            Err("Angular ha fallado: The Angular Compiler requires TypeScript".to_owned())
+        );
+        checks.cancel(3);
+        assert_eq!(run(3, "echo '[]'"), Ok(TypeCheck::Cancelled));
+    }
+
+    #[test]
+    fn says_where_angular_is_declared_but_not_installed() {
+        let dir = TemporaryDir::new();
+        install(&dir.0, "web");
+        write(&dir.0, "web/tsconfig.json", "{}");
+        write(&dir.0, "web/package.json", r#"{"dependencies":{"@angular/core":"22.3.4"}}"#);
+        install(&dir.0, "api");
+        write(&dir.0, "api/tsconfig.json", "{}");
+        let lacking = |dir: &Path| match setup(dir, None, || true).unwrap() {
+            TypeSetup::Ready { angular_missing, .. } => angular_missing,
+            other => panic!("{other:?}"),
+        };
+
+        assert_eq!(lacking(&dir.0), [path(&dir.0, "web/tsconfig.json")]);
+
+        write(&dir.0, "web/node_modules/@angular/compiler-cli/package.json", "{}");
+        assert!(lacking(&dir.0).is_empty());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn lists_the_web_files_without_dependencies_or_ignored_ones() {
+        let dir = TemporaryDir::new();
+        write(&dir.0, ".git/HEAD", "ref: refs/heads/main\n");
+        write(&dir.0, ".gitignore", "dist/\n");
+        for name in ["index.HTML", "styles/a.scss", "styles/b.css", "main.ts", "dist/c.css"] {
+            write(&dir.0, name, "");
+        }
+        write(&dir.0, "node_modules/lib/d.css", "");
+
+        assert_eq!(
+            web_files(&dir.0, None).unwrap(),
+            [
+                path(&dir.0, "index.HTML"),
+                path(&dir.0, "styles/a.scss"),
+                path(&dir.0, "styles/b.css"),
+            ]
+        );
+    }
+
+    #[test]
+    fn reads_the_errors_and_warnings_of_the_web_script() {
+        let output = "noise\n[{\"path\":\"/a/b.css\",\"line\":2,\"column\":3,\"message\":\"x\",\"severity\":\"warning\"}]\n";
+
+        let found = parse_report(output, |_| "web").unwrap();
+
+        assert_eq!(found[0].severity, "warning");
+        assert_eq!(found[0].source, "web");
+        assert_eq!(found[0].code, "");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn checks_html_and_scss_without_writing_in_the_project() {
+        let dir = TemporaryDir::new();
+        let project = dir.0.join("web");
+        write(&project, "index.html", "<div>\n  <span>x\n</div>\n<ul><li>a<li>b</ul>\n");
+        write(&project, "a.scss", "@use 'part';\n.a { color: part.$none; }\n");
+        write(&project, "_part.scss", "");
+        let installed = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        let request = dir.0.join("request.json");
+        let files: Vec<_> = ["_part.scss", "a.scss", "index.html"]
+            .map(|name| path(&project, name))
+            .into();
+        let contents = serde_json::json!({
+            "root": project,
+            "files": files,
+            "packages": { "html": installed, "css": installed, "scss": installed },
+        });
+        fs::write(&request, contents.to_string()).unwrap();
+
+        let output = Command::new("node")
+            .args(["--input-type=module", "--eval", WEB_SCRIPT, "--", "--check"])
+            .arg(&request)
+            .output()
+            .unwrap();
+
+        let found: Vec<_> = parse_report(&String::from_utf8_lossy(&output.stdout), |_| "web")
+            .unwrap()
+            .into_iter()
+            .map(|error| (error.path, error.line, error.message))
+            .collect();
+        assert_eq!(
+            found,
+            [
+                (
+                    path(&project, "index.html"),
+                    2,
+                    "Falta cerrar la etiqueta <span>.".to_owned()
+                ),
+                (
+                    path(&project, "a.scss"),
+                    2,
+                    "La variable no está definida.".to_owned()
+                ),
+            ]
+        );
+        assert_eq!(fs::read_dir(&project).unwrap().count(), 3);
     }
 }

@@ -53,3 +53,18 @@ under CC0 1.0; see its DISCLAIMER.md about trademarks.
 opencode: OpenCode mark, from https://github.com/anomalyco/opencode (packages/identity/mark-light.svg), MIT
 License, Copyright (c) 2025 opencode. Changes: no background square, cropped view box, and theme text colour
 instead of the original greys.
+
+---
+
+Language logos (not Lucide icons). All are trademarks of their owners and are only used to identify each
+language. Paths taken from Simple Icons, https://github.com/simple-icons/simple-icons, distributed by that
+project under CC0 1.0; see its DISCLAIMER.md about trademarks. Changes: theme text colour instead of the brand one.
+
+lang-typescript: TypeScript logo, trademark of Microsoft. https://www.typescriptlang.org/branding
+lang-javascript: JavaScript logo from https://github.com/voodootikigod/logo.js, MIT License.
+lang-html: HTML5 logo, W3C. https://www.w3.org/html/logo/ (CC BY 3.0)
+lang-css: CSS logo, from https://github.com/CSS-Next/logo.css
+lang-angular: Angular logo, trademark of Google. https://angular.dev/press-kit (CC BY 4.0)
+
+lang-scss, lang-java and lang-spring-boot are Lucide icons (paintbrush, coffee, leaf): the Sass logo is CC
+BY-NC-SA, and the Java and Spring logos are reserved by their owners.

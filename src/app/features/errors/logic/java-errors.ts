@@ -1,0 +1,485 @@
+import {
+  DestroyRef,
+  Injectable,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from "@angular/core";
+
+import { DataStore } from "../../../data/data-store";
+import {
+  JavaModule,
+  ServerEvent,
+  findLanguageServer,
+  javaLoadProblem,
+  removeJavaData,
+  sendLanguageServer,
+  startLanguageServer,
+  stopLanguageServer,
+  syncJavaMirror,
+} from "../../../data/files/language-server";
+import { CodeError } from "../../../data/models";
+import { errorCheckFor } from "../../../data/projects/error-check";
+import { isSamePath } from "../../../data/values/paths/file-paths";
+import { pathToUri } from "../../../data/values/paths/file-uris";
+import { EditorDocuments, OpenText } from "../../editor/logic/editor-documents";
+import { LanguageInstalls } from "../../settings/logic/language-installs";
+import {
+  Mirror,
+  PlacedDiagnostics,
+  isJavaBuildFile,
+  isJavaSource,
+  placeDiagnostics,
+  toJavaErrors,
+  toMirror,
+} from "./java-diagnostics";
+import { DiskChange, LanguageClient } from "./language-client";
+import { toProblems } from "./language-text";
+import { TYPING_PAUSE_MS } from "./server-errors";
+
+export const JAVA_SETTLE_MS = 3000;
+
+export const JAVA_SETTINGS = {
+  java: {
+    autobuild: { enabled: true },
+    configuration: { updateBuildConfiguration: "automatic" },
+    import: { generatesMetadataFilesAtProjectRoot: false },
+  },
+};
+
+const MAX_CRASHES = 2;
+const CRASHED =
+  "El servidor de Java se ha cerrado dos veces: pulsa «Actualizar» para volver a intentarlo.";
+const UNLOADED = "No se ha podido cargar el proyecto de Java";
+
+interface Session {
+  root: string;
+  id: number | null;
+  client: LanguageClient | null;
+  where: Mirror | null;
+  isReady: boolean;
+  isSettled: boolean;
+  hasWarnings: boolean;
+  found: Map<string, PlacedDiagnostics>;
+  open: Map<string, OpenText>;
+  waiting: DiskChange[];
+}
+
+@Injectable({ providedIn: "root" })
+export class JavaErrors {
+  private readonly store = inject(DataStore);
+  private readonly documents = inject(EditorDocuments);
+  private readonly languages = inject(LanguageInstalls);
+  private readonly shown = signal<readonly CodeError[]>([]);
+  private readonly detected = signal(false);
+  private readonly loading = signal(false);
+  private readonly trouble = signal<string | null>(null);
+  private readonly last = new Map<string, readonly CodeError[]>();
+  private session: Session | null = null;
+  private root: string | null = null;
+  private checkedRoot: string | null = null;
+  private starting: string | null = null;
+  private broken = false;
+  private crashes = 0;
+  private known: readonly string[] = [];
+  private pause: ReturnType<typeof setTimeout> | null = null;
+  private settling: ReturnType<typeof setTimeout> | null = null;
+
+  readonly errors = this.shown.asReadonly();
+  readonly active = this.detected.asReadonly();
+  readonly preparing = this.loading.asReadonly();
+  readonly failure = this.trouble.asReadonly();
+
+  constructor() {
+    const root = computed(() => {
+      const project = this.store.activeProject();
+      return this.languages.installed().has("java") &&
+        errorCheckFor(project, this.store.askErrorCheck()) === true
+        ? project!.path
+        : null;
+    });
+    effect(() => {
+      const active = root();
+      this.documents.texts();
+      untracked(() => this.sync(active));
+    });
+    effect(() => {
+      const projects = this.store.projects();
+      const ask = this.store.askErrorCheck();
+      const installed = this.languages.installed().has("java");
+      untracked(() => {
+        const paths = projects.map(({ path }) => path);
+        for (const path of this.known) {
+          if (!paths.some((other) => isSamePath(other, path))) {
+            void removeJavaData(path).catch(() => undefined);
+          }
+        }
+        this.known = paths;
+        for (const path of this.last.keys()) {
+          const project =
+            projects.find((other) => isSamePath(other.path, path)) ?? null;
+          if (!installed || errorCheckFor(project, ask) !== true) {
+            this.last.delete(path);
+          }
+        }
+      });
+    });
+    inject(DestroyRef).onDestroy(() => this.reset(null));
+  }
+
+  checked(root: string): void {
+    this.checkedRoot = root;
+    void this.begin();
+  }
+
+  filesChanged(root: string, changes: readonly DiskChange[]): void {
+    const session = this.session;
+    if (!session || !isSamePath(session.root, root)) {
+      return;
+    }
+    if (!session.isReady) {
+      session.waiting.push(...changes);
+      return;
+    }
+    void this.pass(session, changes);
+  }
+
+  rebuild(): void {
+    const session = this.session;
+    if (session?.isReady && !this.trouble()) {
+      void session.client!.ask("java/buildWorkspace", true);
+      for (const { buildFile } of session.where!.modules) {
+        session.client!.tell("java/projectConfigurationUpdate", {
+          uri: pathToUri(toMirror(session.where!, buildFile)),
+        });
+      }
+      return;
+    }
+    if (session && !session.isReady) {
+      return;
+    }
+    this.stop();
+    this.broken = false;
+    this.crashes = 0;
+    this.trouble.set(null);
+    void this.begin();
+  }
+
+  private sync(root: string | null): void {
+    if (root !== this.root) {
+      this.reset(root);
+      return;
+    }
+    if (this.session?.client) {
+      this.follow(this.session);
+    }
+  }
+
+  private reset(root: string | null): void {
+    if (this.root !== null && this.shown().length) {
+      this.last.set(this.root, this.shown());
+    }
+    this.stop();
+    this.root = root;
+    this.checkedRoot = null;
+    this.starting = null;
+    this.broken = false;
+    this.crashes = 0;
+    this.detected.set(false);
+    this.trouble.set(null);
+    this.shown.set((root !== null && this.last.get(root)) || []);
+  }
+
+  private async begin(): Promise<void> {
+    const root = this.root;
+    if (
+      root === null ||
+      this.checkedRoot !== root ||
+      this.session ||
+      this.starting === root ||
+      this.broken
+    ) {
+      return;
+    }
+    this.starting = root;
+    const found = await findLanguageServer("java", root, root).catch(
+      () => null,
+    );
+    if (this.starting !== root) {
+      return;
+    }
+    this.starting = null;
+    this.detected.set(found !== null);
+    if (found === null) {
+      this.shown.set([]);
+      return;
+    }
+    this.start(root);
+  }
+
+  private start(root: string): void {
+    const session: Session = {
+      root,
+      id: null,
+      client: null,
+      where: null,
+      isReady: false,
+      isSettled: false,
+      hasWarnings: false,
+      found: new Map(),
+      open: new Map(),
+      waiting: [],
+    };
+    this.session = session;
+    this.loading.set(true);
+    const listen = (event: ServerEvent) => {
+      if (event.kind === "message") {
+        session.client?.receive(event.message);
+      } else {
+        this.lost(session);
+      }
+    };
+    startLanguageServer("java", root, root, listen).then(
+      ({ id, options }) => {
+        if (this.session !== session) {
+          void stopLanguageServer(id).catch(() => undefined);
+          return;
+        }
+        const { mirror, modules } = options as {
+          mirror: string;
+          modules: JavaModule[];
+        };
+        session.id = id;
+        session.where = { root, mirror, modules };
+        session.client = this.client(session, mirror);
+        session.client.start({
+          settings: JAVA_SETTINGS,
+          workspaceFolders: [pathToUri(mirror)],
+          extendedClientCapabilities: { progressReportProvider: true },
+        });
+        this.follow(session);
+      },
+      (reason) => {
+        if (this.session === session) {
+          this.stop();
+          this.broken = true;
+          this.trouble.set(String(reason));
+        }
+      },
+    );
+  }
+
+  private client(session: Session, mirror: string): LanguageClient {
+    return new LanguageClient({
+      root: mirror,
+      settings: JAVA_SETTINGS,
+      send: (message) =>
+        void sendLanguageServer(session.id!, message).catch(() => undefined),
+      diagnosed: () => undefined,
+      published: (uri, diagnostics) => {
+        const placed = placeDiagnostics(session.where!, uri, diagnostics);
+        if (this.session === session && placed) {
+          session.found.set(uri, placed);
+          this.publish(session);
+          this.mark(session, placed.path);
+        }
+      },
+      notified: (method, params) => {
+        const { type, message } = (params ?? {}) as {
+          type?: string;
+          message?: string;
+        };
+        if (method !== "language/status" || this.session !== session) {
+          return;
+        }
+        if (type === "ProjectStatus") {
+          session.hasWarnings = message !== "OK";
+        } else if (type === "ServiceReady") {
+          this.ready(session);
+        }
+      },
+    });
+  }
+
+  private ready(session: Session): void {
+    if (session.isReady) {
+      return;
+    }
+    session.isReady = true;
+    this.loading.set(false);
+    const waiting = session.waiting.splice(0);
+    if (waiting.length) {
+      void this.pass(session, waiting);
+    }
+    this.settling = setTimeout(() => {
+      session.isSettled = true;
+      this.publish(session);
+    }, JAVA_SETTLE_MS);
+    void this.verify(session);
+  }
+
+  private async verify(session: Session): Promise<void> {
+    const projects = await session.client!.ask("workspace/executeCommand", {
+      command: "java.project.getAll",
+      arguments: [],
+    });
+    const isEmpty = Array.isArray(projects) && !projects.length;
+    if (!isEmpty && !session.hasWarnings) {
+      return;
+    }
+    const problem = await javaLoadProblem(session.root).catch(() => null);
+    if (this.session === session && (isEmpty || problem)) {
+      const hint = session.found.size
+        ? "mira el error en su archivo de construcción."
+        : "comprueba que se construye desde una terminal.";
+      this.trouble.set(`${UNLOADED}: ${problem ?? hint}`);
+    }
+  }
+
+  private async pass(
+    session: Session,
+    changes: readonly DiskChange[],
+  ): Promise<void> {
+    const modules = await syncJavaMirror(session.root).catch(() => null);
+    if (this.session !== session) {
+      return;
+    }
+    if (modules) {
+      session.where = { ...session.where!, modules };
+    }
+    session.client!.filesChanged(
+      changes.map(({ path, kind }) => ({
+        path: toMirror(session.where!, path),
+        kind,
+      })),
+    );
+  }
+
+  private follow(session: Session): void {
+    const open = new Map(
+      this.documents
+        .openTexts()
+        .filter(
+          ({ project, path }) =>
+            isSamePath(project, session.root) &&
+            (isJavaSource(path) || isJavaBuildFile(path)),
+        )
+        .map((document) => [document.path, document]),
+    );
+    for (const path of session.open.keys()) {
+      if (!open.has(path)) {
+        session.open.delete(path);
+        session.client!.close(toMirror(session.where!, path));
+      }
+    }
+    for (const [path, document] of open) {
+      const before = session.open.get(path);
+      session.open.set(path, document);
+      if (!before) {
+        if (isJavaSource(path)) {
+          session.client!.open(
+            toMirror(session.where!, path),
+            "java",
+            document.text,
+          );
+        }
+        this.mark(session, path);
+        continue;
+      }
+      if (before.text !== document.text) {
+        this.stopTyping();
+        this.pause = setTimeout(() => this.flush(session), TYPING_PAUSE_MS);
+      }
+      if (before.change !== document.change) {
+        this.flush(session);
+        session.client!.save(toMirror(session.where!, path));
+        this.filesChanged(session.root, [{ path, kind: "changed" }]);
+      }
+    }
+  }
+
+  private flush(session: Session): void {
+    this.stopTyping();
+    for (const [path, { text }] of session.open) {
+      session.client!.change(toMirror(session.where!, path), text);
+    }
+  }
+
+  private mark(session: Session, path: string): void {
+    const document = session.open.get(path);
+    if (!document) {
+      return;
+    }
+    const found = [...session.found.values()].filter(
+      (placed) => placed.path === path,
+    );
+    if (found.length) {
+      const diagnostics = found.flatMap((placed) => placed.diagnostics);
+      this.documents.showProblems(
+        session.root,
+        path,
+        document.text,
+        toProblems(document.text, diagnostics),
+      );
+    }
+  }
+
+  private publish(session: Session): void {
+    const fresh = [...session.found.values()].flatMap(toJavaErrors);
+    const reported = new Set(
+      [...session.found.values()].map(({ path }) => path),
+    );
+    const before = session.isSettled
+      ? []
+      : (this.last.get(session.root) ?? []).filter(
+          ({ path }) => !reported.has(path),
+        );
+    const errors = [...before, ...fresh];
+    if (JSON.stringify(errors) !== JSON.stringify(this.shown())) {
+      this.shown.set(errors);
+    }
+  }
+
+  private lost(session: Session): void {
+    if (this.session !== session) {
+      return;
+    }
+    this.stop();
+    this.crashes += 1;
+    if (this.crashes >= MAX_CRASHES) {
+      this.broken = true;
+      this.trouble.set(CRASHED);
+      return;
+    }
+    void this.begin();
+  }
+
+  private stop(): void {
+    this.stopTyping();
+    if (this.settling !== null) {
+      clearTimeout(this.settling);
+      this.settling = null;
+    }
+    const session = this.session;
+    this.session = null;
+    this.loading.set(false);
+    if (!session) {
+      return;
+    }
+    for (const [path, { text }] of session.open) {
+      this.documents.showProblems(session.root, path, text, []);
+    }
+    if (session.id !== null) {
+      void stopLanguageServer(session.id).catch(() => undefined);
+    }
+  }
+
+  private stopTyping(): void {
+    if (this.pause !== null) {
+      clearTimeout(this.pause);
+      this.pause = null;
+    }
+  }
+}

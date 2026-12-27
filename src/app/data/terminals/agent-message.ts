@@ -9,7 +9,7 @@ export interface Passage {
   text: string;
 }
 
-export type ErrorReport = Pick<CodeError, 'line' | 'endLine' | 'code' | 'message'>;
+export type ErrorReport = Pick<CodeError, 'line' | 'endLine' | 'code' | 'message'> & Partial<Pick<CodeError, 'severity'>>;
 
 const CONTROL_CHARACTERS = /[\x00-\x08\x0b-\x1f\x7f-\x9f]/g;
 const MIN_FENCE = 3;
@@ -28,10 +28,11 @@ export function formatAgentMessage(
 export function formatErrorMessage(
   project: string,
   path: string,
-  { line, endLine = line, code, message }: ErrorReport,
+  { line, endLine = line, code, message, severity }: ErrorReport,
   content: string | null,
 ): string {
-  const title = cleanText(code ? `Error ${code}: ${message}` : `Error: ${message}`);
+  const kind = severity === 'warning' ? 'Aviso' : 'Error';
+  const title = cleanText(code ? `${kind} ${code}: ${message}` : `${kind}: ${message}`);
   const header = `${relativePath(project, path)}:${formatRange(line, endLine)}\n${title}\n`;
   const lines = content?.split(/\r\n?|\n/);
   return lines && endLine <= lines.length

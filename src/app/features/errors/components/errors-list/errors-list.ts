@@ -17,9 +17,11 @@ import {
 } from '@angular/core';
 
 import { DataStore } from '../../../../data/data-store';
+import { listProjectFiles } from '../../../../data/search/project-search';
+import { languagesUsedBy } from '../../../../data/settings/languages';
 import { readTextFile } from '../../../../data/files/text-files';
 import { formatErrorMessage } from '../../../../data/terminals/agent-message';
-import { fileName, isSamePath, parentFolder } from '../../../../data/values/paths/file-paths';
+import { fileName, isSamePath, joinPath, parentFolder } from '../../../../data/values/paths/file-paths';
 import { Button } from '../../../../shared/button/button';
 import { ContextMenu, MenuItem } from '../../../../shared/context-menu/context-menu';
 import { Icon } from '../../../../shared/icon/icon';
@@ -32,14 +34,27 @@ import { shortcutFor, systemFor } from '../../../../shared/shortcuts/shortcuts';
 import { EditorDocuments } from '../../../editor/logic/editor-documents';
 import { EditorReveal } from '../../../editor/logic/editor-reveal';
 import { fileIcon } from '../../../files/logic/file-icons';
+import { LanguageInstalls } from '../../../settings/logic/language-installs';
 import { AgentSending } from '../../../terminals/logic/agent-sending';
 import { ProjectErrors } from '../../logic/project-errors';
 import { errorFileContent } from './errors-list-content';
 import { errorsListKeyAction } from './errors-list-keys';
+import { declaresAngular } from './errors-list-manifest';
+import { declaresSpringBoot, isJavaBuildFile } from '../../logic/java-diagnostics';
 import { ErrorRow, ErrorsListRow, buildErrorRows } from './errors-list-rows';
+import { LanguageId } from '../../../../data/models';
 
+const NO_ERRORS_AT_ALL = 'No hay errores';
 const NO_ERRORS = 'No hay errores de TypeScript';
+const NO_SCRIPT_ERRORS = 'No hay errores de JavaScript';
+const NOTHING_TO_CHECK = 'No hay nada que revisar';
+const PREPARING_JAVA = 'Preparando el proyecto de Java…';
+const CHECK_HELP = 'Se ejecuta código de esta carpeta.';
+const JAVA_CHECK_HELP =
+  'Se ejecuta su construcción y puede descargar dependencias.';
+const NO_USED: ReadonlySet<LanguageId> = new Set();
 const INSTALL_HINT = 'ejecuta «npm install»';
+const WEB_LANGUAGES: readonly LanguageId[] = ['html', 'css', 'scss'];
 const MENU_ITEMS: readonly MenuItem[] = [{ id: 'send', label: 'Enviar al agente', icon: 'bot' }];
 
 interface RowMenu {
@@ -59,6 +74,7 @@ interface RowMenu {
 export class ErrorsList {
   private readonly store = inject(DataStore);
   private readonly errors = inject(ProjectErrors);
+  private readonly languages = inject(LanguageInstalls);
   private readonly reveal = inject(EditorReveal);
   private readonly documents = inject(EditorDocuments);
   private readonly sending = inject(AgentSending);
@@ -70,6 +86,9 @@ export class ErrorsList {
   private readonly rowSize = signal(0);
   private readonly collapsed = signal<ReadonlySet<string>>(new Set());
   private shownIds: string[] = [];
+  private readonly used = signal<{ root: string; languages: ReadonlySet<LanguageId> } | null>(null);
+  private readonly builds = signal<string | null>(null);
+
 
   protected readonly iconOf = fileIcon;
   protected readonly menuItems = MENU_ITEMS;
@@ -79,28 +98,74 @@ export class ErrorsList {
   protected readonly saveFailed = linkedSignal({ source: this.root, computation: () => false });
   protected readonly rows = computed(() => buildErrorRows(this.errors.files(), this.collapsed()));
   protected readonly failure = computed(() => this.errors.current()?.failure ?? null);
-  protected readonly serverFailure = this.errors.serverFailure;
+  protected readonly serverFailures = this.errors.serverFailures;
+  protected readonly checkHelp = computed(() =>
+    this.builds() === this.root() ? JAVA_CHECK_HELP : CHECK_HELP,
+  );
+  protected readonly preparing = computed(() =>
+    this.enabled() === true && this.errors.preparingJava()
+      ? PREPARING_JAVA
+      : null,
+  );
+  private readonly absent = computed(() => {
+    const installed = this.languages.installed();
+    return this.languages.rows().filter(({ id, status }) => status !== 'unknown' && !installed.has(id));
+  });
+  protected readonly offer = computed(() => {
+    const used = this.used();
+    const languages = used && used.root === this.root() ? used.languages : NO_USED;
+    return this.absent().filter(({ id }) => languages.has(id));
+  });
+  protected readonly installing = computed(() =>
+    this.offer().some(({ status }) => status === 'installing'),
+  );
   protected readonly missing = computed(() => {
     const current = this.errors.current();
-    const root = this.root();
-    if (root === null || current?.setup !== 'ready' || !current.missing.length) {
-      return null;
-    }
-    const folders = current.missing.map((config) => {
-      const folder = parentFolder(config);
-      return `«${isSamePath(folder, root) ? fileName(root) : fileName(folder)}»`;
-    });
-    return `No hay TypeScript instalado en ${[...new Set(folders)].join(', ')}: ${INSTALL_HINT}.`;
+    return current?.setup === 'ready' ? this.formatMissing('TypeScript', current.missing) : null;
+  });
+  protected readonly angularMissing = computed(() => {
+    const current = this.errors.current();
+    return current?.setup === 'ready' && this.languages.installed().has('angular')
+      ? this.formatMissing('Angular', current.angularMissing)
+      : null;
   });
   protected readonly message = computed(() => {
     if (this.enabled() !== true) {
       return null;
     }
     const current = this.errors.current();
+    const installed = this.languages.installed();
+    if (this.errors.preparingJava() && !this.errors.files().length) {
+      return null;
+    }
+    const checksJava = this.errors.javaActive();
+    if (![...WEB_LANGUAGES, 'typescript' as const, 'javascript' as const].some((id) => installed.has(id))) {
+      if (this.languages.rows().some(({ status }) => status === 'unknown')) {
+        return 'Comprobando…';
+      }
+      if (this.errors.files().length || this.offer().length) {
+        return null;
+      }
+      if (this.errors.checking()) {
+        return 'Comprobando…';
+      }
+      if (checksJava) {
+        return this.errors.serverFailures().length ? null : NO_ERRORS_AT_ALL;
+      }
+      return NOTHING_TO_CHECK;
+    }
+    const checksWeb = WEB_LANGUAGES.some((language) => installed.has(language));
+    const checksOther = checksWeb || checksJava;
     switch (current?.setup) {
       case 'no-config':
+        if (checksOther) {
+          break;
+        }
         return 'Este proyecto no tiene configuración de TypeScript';
       case 'no-typescript':
+        if (checksJava || (checksWeb && this.errors.files().length)) {
+          break;
+        }
         return `No hay TypeScript instalado en este proyecto: ${INSTALL_HINT}`;
       case 'no-node':
         return 'No se encuentra Node';
@@ -111,9 +176,17 @@ export class ErrorsList {
     if (this.errors.checking()) {
       return 'Comprobando…';
     }
-    return current?.failure ? null : NO_ERRORS;
+    if (current?.failure || (checksJava && this.errors.serverFailures().length)) {
+      return null;
+    }
+    if (installed.has('angular') || checksOther) {
+      return NO_ERRORS_AT_ALL;
+    }
+    return installed.has('typescript') ? NO_ERRORS : NO_SCRIPT_ERRORS;
   });
-  protected readonly clean = computed(() => this.message() === NO_ERRORS);
+  protected readonly clean = computed(() =>
+    [NO_ERRORS_AT_ALL, NO_ERRORS, NO_SCRIPT_ERRORS].includes(this.message() ?? ''),
+  );
   private readonly chosen = linkedSignal<string | null, string | null>({
     source: this.root,
     computation: () => null,
@@ -149,6 +222,12 @@ export class ErrorsList {
         this.scrollTop.set(0);
       });
     });
+    effect(() => {
+      const root = this.root();
+      this.errors.current();
+      const isWanted = this.absent().length > 0 || this.enabled() !== true;
+      untracked(() => void this.look(root, isWanted));
+    });
     afterRenderEffect(() => {
       const ids = this.rows().map((row) => row.id);
       untracked(() => {
@@ -180,6 +259,64 @@ export class ErrorsList {
     });
   }
 
+  private async look(root: string | null, isWanted: boolean): Promise<void> {
+    if (root === null || !isWanted) {
+      return;
+    }
+    const files = await listProjectFiles(root).catch(() => []);
+    const languages = new Set(languagesUsedBy(files));
+    const buildFiles = files.filter(isJavaBuildFile);
+    this.builds.set(buildFiles.length ? root : null);
+    if (buildFiles.length) {
+      languages.add('java');
+    }
+    if (
+      this.absent().some(({ id }) => id === 'spring-boot') &&
+      (await this.usesSpringBoot(root, buildFiles))
+    ) {
+      languages.add('spring-boot');
+    }
+    if (this.absent().some(({ id }) => id === 'angular') && (await this.usesAngular(root, files))) {
+      languages.add('angular');
+    }
+    this.used.set({ root, languages });
+  }
+
+  private async usesAngular(root: string, files: readonly string[]): Promise<boolean> {
+    const manifests = files.filter(
+      (each) => fileName(each) === 'package.json' && !each.includes('node_modules'),
+    );
+    for (const file of manifests) {
+      const content = await readTextFile(joinPath(root, file)).catch(() => null);
+      if (content?.kind === 'text' && declaresAngular(content.text)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private async usesSpringBoot(root: string, buildFiles: readonly string[]): Promise<boolean> {
+    for (const file of buildFiles) {
+      const content = await readTextFile(joinPath(root, file)).catch(() => null);
+      if (content?.kind === 'text' && declaresSpringBoot(content.text)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private formatMissing(name: string, configs: readonly string[]): string | null {
+    const root = this.root();
+    if (root === null || !configs.length) {
+      return null;
+    }
+    const folders = configs.map((config) => {
+      const folder = parentFolder(config);
+      return `«${isSamePath(folder, root) ? fileName(root) : fileName(folder)}»`;
+    });
+    return `No hay ${name} instalado en ${[...new Set(folders)].join(', ')}: ${INSTALL_HINT}.`;
+  }
+
   focus(): void {
     this.list().nativeElement.focus();
   }
@@ -188,6 +325,13 @@ export class ErrorsList {
     const root = this.root();
     if (root !== null) {
       this.saveFailed.set(!(await this.store.setErrorCheck(root, true)));
+    }
+  }
+
+  protected async stopAsking(): Promise<void> {
+    const root = this.root();
+    if (root !== null) {
+      this.saveFailed.set(!(await this.store.stopAskingErrorCheck(root)));
     }
   }
 
@@ -220,6 +364,14 @@ export class ErrorsList {
     if (menu) {
       afterNextRender(() => void this.send(menu.project, menu.row), { injector: this.injector });
     }
+  }
+
+  protected installMissing(): void {
+    const installed = this.languages.installed();
+    const ids = this.offer().flatMap(({ id, requires }) =>
+      requires && !installed.has(requires) ? [requires, id] : [id],
+    );
+    void this.languages.installInBackground([...new Set(ids)]);
   }
 
   protected onKeydown(event: KeyboardEvent): void {

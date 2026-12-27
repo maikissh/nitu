@@ -1,0 +1,64 @@
+<dialog ntDialog class="dialog--wide" heading="¿Con qué programas?" (closed)="dismiss()">
+  <div class="l-flex l-flex--column l-flex--gap-6">
+    @if (saveFailed()) {
+      <div class="c-notice" role="alert">
+        <span class="c-notice__icon"><nt-icon name="triangle-alert" /></span>
+        <p class="c-notice__text">No se ha podido guardar el ajuste.</p>
+      </div>
+    }
+    <div class="g--color-text-secondary">
+      <p>Sirve para ver los errores. Podrás cambiarlo después.</p>
+      <p>Nitu ocupa más con cada lenguaje que instalas.</p>
+    </div>
+    @for (section of sections(); track section.id) {
+      <div
+        class="l-flex l-flex--column l-flex--gap-2"
+        role="group"
+        [class.languages-choice__extra]="section.titled"
+        [attr.aria-label]="section.name"
+      >
+        @if (section.titled) {
+          <p class="g--color-text-secondary" aria-hidden="true">{{ section.name }}</p>
+        }
+        <div class="languages-choice__grid">
+          @for (language of section.languages; track language.id) {
+            <label class="c-choice c-choice--card">
+              <input
+                #check
+                type="checkbox"
+                class="c-choice__control"
+                [checked]="language.checked"
+                (change)="toggle(language.id, check)"
+              />
+              <nt-icon [name]="language.icon" />
+              <span>{{ language.name }}</span>
+            </label>
+          }
+        </div>
+      </div>
+    }
+    @if (question(); as asked) {
+      <nt-language-question
+        [text]="asked.text"
+        [action]="asked.action"
+        (confirmed)="answer()"
+        (cancelled)="question.set(null)"
+      />
+    }
+  </div>
+  @if (hasMore()) {
+    <button
+      ntButton
+      ntDialogActions
+      class="languages-choice__more"
+      variant="icon"
+      type="button"
+      [attr.aria-expanded]="expanded()"
+      (click)="expanded.set(!expanded())"
+    >
+      {{ expanded() ? 'Ver menos' : 'Ver todos' }}
+    </button>
+  }
+  <button ntButton ntDialogActions type="button" (click)="dismiss()">Saltar</button>
+  <button ntButton ntDialogActions variant="primary" type="button" (click)="accept()">Continuar</button>
+</dialog>

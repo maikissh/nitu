@@ -1,10 +1,12 @@
 import { Text } from '@codemirror/state';
 
-import { CodeError } from '../../../data/models';
+import { CodeError, ErrorSource } from '../../../data/models';
 import { findTextChange } from '../../editor/logic/text-change';
 import { EditorProblem, problemLines } from '../../editor/logic/editor-problems';
 
 const ERROR_SEVERITY = 1;
+const WARNING_SEVERITY = 2;
+const ANGULAR_CODE = /^-99(\d+)$/;
 
 export interface Position {
   line: number;
@@ -65,28 +67,41 @@ export function contentChange(before: Text, after: Text): ContentChange {
   return { range: { start: positionAt(before, from), end: positionAt(before, to) }, text: insert };
 }
 
-export function toProblems(text: Text, diagnostics: readonly Diagnostic[]): EditorProblem[] {
+export function toProblems(
+  text: Text,
+  diagnostics: readonly Diagnostic[],
+  numberPrefix = '',
+  withWarnings = false,
+): EditorProblem[] {
+  const last = withWarnings ? WARNING_SEVERITY : ERROR_SEVERITY;
   return diagnostics
-    .filter((diagnostic) => (diagnostic.severity ?? ERROR_SEVERITY) === ERROR_SEVERITY)
-    .map(({ range, message, code }) => {
+    .filter((diagnostic) => (diagnostic.severity ?? ERROR_SEVERITY) <= last)
+    .map(({ range, message, code, severity }) => {
       const from = offsetAt(text, range.start);
       return {
         from,
         to: Math.max(from, offsetAt(text, range.end)),
-        code: typeof code === 'number' ? `TS${code}` : (code ?? ''),
+        code: typeof code === 'number' ? formatCode(code, numberPrefix) : (code ?? ''),
         message,
+        severity: severity === WARNING_SEVERITY ? ('warning' as const) : ('error' as const),
       };
     });
+}
+
+function formatCode(code: number, numberPrefix: string): string {
+  const angular = ANGULAR_CODE.exec(`${code}`);
+  return angular ? `NG${angular[1]}` : `${numberPrefix}${code}`;
 }
 
 export function toCodeErrors(
   path: string,
   text: Text,
   problems: readonly EditorProblem[],
+  source: ErrorSource,
 ): CodeError[] {
-  return problems.map(({ from, to, code, message }) => {
+  return problems.map(({ from, to, code, message, severity }) => {
     const column = positionAt(text, from).character + 1;
-    return { path, ...problemLines(text, from, to), column, code, message };
+    return { path, ...problemLines(text, from, to), column, code, message, severity, source };
   });
 }
 

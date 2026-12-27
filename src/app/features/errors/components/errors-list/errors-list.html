@@ -1,16 +1,33 @@
 @if (enabled() === false) {
-  <div class="c-empty">
-    <span class="c-empty__icon"><nt-icon name="circle-alert" /></span>
-    <p class="c-empty__title">Búsqueda apagada</p>
-    <p class="c-empty__text">La búsqueda de errores está apagada en este proyecto.</p>
+  <div class="errors-card">
+    <p class="errors-card__title">Búsqueda apagada</p>
+    <p class="errors-card__text">En este proyecto no se buscan errores.</p>
     <button ntButton type="button" (click)="check()">Volver a encenderla</button>
   </div>
 } @else if (enabled() !== true) {
-  <div class="c-empty">
-    <span class="c-empty__icon"><nt-icon name="search" /></span>
-    <p class="c-empty__title">Buscar errores en este proyecto</p>
-    <p class="c-empty__text">Se ejecuta el TypeScript que hay en esta carpeta.</p>
+  <div class="errors-card">
+    <p class="errors-card__title">Buscar errores</p>
+    <p class="errors-card__text">{{ checkHelp() }}</p>
     <button ntButton variant="primary" type="button" (click)="check()">Buscar errores</button>
+    <button ntButton type="button" title="Vale para todas las carpetas que abras" (click)="stopAsking()">
+      Dejar de preguntar
+    </button>
+  </div>
+}
+@if (offer().length) {
+  <div class="errors-card errors-card--missing" role="status" animate.leave="errors-card--leaving">
+    <p class="errors-card__title">Te falta por instalar</p>
+    <ul class="errors-card__languages">
+      @for (language of offer(); track language.id) {
+        <li class="errors-card__language" [class.errors-card__language--wide]="$last && $index % 2 === 0">
+          <nt-icon [name]="language.icon" small />
+          {{ language.name }}
+        </li>
+      }
+    </ul>
+    <button ntButton type="button" [disabled]="installing()" (click)="installMissing()">
+      {{ installing() ? 'Instalando…' : 'Instalar' }}
+    </button>
   </div>
 }
 @if (saveFailed()) {
@@ -25,13 +42,22 @@
     <p class="c-notice__text">{{ text }}</p>
   </div>
 }
-@if (serverFailure(); as text) {
+@for (text of serverFailures(); track text) {
   <div class="c-notice" role="alert">
     <span class="c-notice__icon"><nt-icon name="triangle-alert" /></span>
     <p class="c-notice__text">{{ text }}</p>
   </div>
 }
+@if (preparing(); as text) {
+  <p class="c-loading" role="status">
+    <span class="c-loading__mark" aria-hidden="true"><nt-icon name="loader" small /></span>
+    {{ text }}
+  </p>
+}
 @if (missing(); as text) {
+  <p class="g--color-text-secondary" role="status">{{ text }}</p>
+}
+@if (angularMissing(); as text) {
   <p class="g--color-text-secondary" role="status">{{ text }}</p>
 }
 @if (message(); as text) {
@@ -71,14 +97,26 @@
         @if (item.row.kind === 'file') {
           <nt-icon [name]="item.row.expanded ? 'chevron-down' : 'chevron-right'" />
           <nt-icon [name]="iconOf(item.row.name)" small />
-          <span class="errors-list__name g--truncate">{{ item.row.name }}</span>
+          <span class="errors-list__name g--truncate" [class.errors-list__name--warnings]="!item.row.count">{{
+            item.row.name
+          }}</span>
           <span class="errors-list__secondary g--truncate">{{ item.row.folder }}</span>
-          <span class="errors-list__count" aria-hidden="true">{{ item.row.count }}</span>
+          @if (item.row.count) {
+            <span class="errors-list__count" aria-hidden="true">{{ item.row.count }}</span>
+          }
+          @if (item.row.warnings) {
+            <span class="errors-list__count errors-list__count--warnings" aria-hidden="true">{{ item.row.warnings }}</span>
+          }
           <span class="g--sr-only">, {{ item.row.description }}</span>
         } @else {
+          <span class="errors-list__severity" [class.errors-list__severity--warning]="item.row.warning">
+            <nt-icon [name]="item.row.warning ? 'triangle-alert' : 'circle-alert'" small />
+          </span>
           <span class="errors-list__message g--truncate" aria-hidden="true">{{ item.row.message }}</span>
           <span class="errors-list__line" aria-hidden="true">{{ item.row.line }}</span>
-          <span class="g--sr-only">{{ item.row.name }}, línea {{ item.row.line }}: {{ item.row.message }}</span>
+          <span class="g--sr-only">
+            {{ item.row.warning ? 'Aviso' : 'Error' }}, {{ item.row.name }}, línea {{ item.row.line }}: {{ item.row.message }}
+          </span>
         }
       </div>
     }

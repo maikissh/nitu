@@ -25,7 +25,12 @@ import {
 } from '../../../../data/files/file-actions';
 import { createEntry } from '../../../../data/files/new-entry';
 import { changeFor } from '../../../../data/files/git-changes';
-import { errorCountAt, hasErrorsInside } from '../../../../data/files/type-errors';
+import {
+  errorCountAt,
+  hasErrorsInside,
+  hasOnlyWarnings,
+  hasWarningsInside,
+} from '../../../../data/files/type-errors';
 import { isAtOrInside, movedPath } from '../../../../data/projects/moved-paths';
 import { listFolder } from '../../../../data/projects/project-folders';
 import { fileName, isPathInside, isSamePath, parentFolder, stemLength } from '../../../../data/values/paths/file-paths';
@@ -171,7 +176,11 @@ export class FileTree {
       const errorCount = entry?.kind === 'file' ? errorCountAt(this.errors.marks(), entry.id) : 0;
       const failing =
         errorCount > 0 || (entry?.kind === 'folder' && hasErrorsInside(this.errors.marks(), entry.id));
-      return { index, row, change, errorCount, failing };
+      const warned =
+        !failing &&
+        ((entry?.kind === 'file' && hasOnlyWarnings(this.errors.marks(), entry.id)) ||
+          (entry?.kind === 'folder' && hasWarningsInside(this.errors.marks(), entry.id)));
+      return { index, row, change, errorCount, failing, warned };
     });
   });
   protected readonly label = computed(() => {

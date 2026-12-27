@@ -11,6 +11,7 @@
   --file-tree-color-modified: var(--nt-sys-color-warning);
   --file-tree-color-new: var(--nt-sys-color-accent);
   --file-tree-color-errors: var(--nt-sys-color-danger);
+  --file-tree-color-warnings: var(--nt-sys-color-info);
 
   flex: 1;
   min-block-size: 0;
@@ -77,6 +78,10 @@
 
     &--new {
       --file-tree-privateState-change-color: var(--file-tree-color-new);
+    }
+
+    &--warnings {
+      --file-tree-privateState-change-color: var(--file-tree-color-warnings);
     }
 
     &--errors {

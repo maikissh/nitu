@@ -3,10 +3,12 @@ import { TestBed } from '@angular/core/testing';
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
 
 import { DataStore } from '../../../data/data-store';
-import { CodeError, GitChange, Project } from '../../../data/models';
+import { CodeError, GitChange, LanguageId, Project } from '../../../data/models';
 import { ProjectChanges } from '../../changes/logic/project-changes';
 import { EditorDocuments } from '../../editor/logic/editor-documents';
+import { LanguageInstalls } from '../../settings/logic/language-installs';
 import { CHANGES_PAUSE_MS, ProjectErrors } from './project-errors';
+import { JavaErrors } from './java-errors';
 import { ServerErrors } from './server-errors';
 
 interface Call {
@@ -17,7 +19,15 @@ interface Call {
 }
 
 function error(path: string): CodeError {
-  return { path, line: 1, column: 1, code: 'TS2322', message: 'Wrong' };
+  return {
+    path,
+    line: 1,
+    column: 1,
+    code: 'TS2322',
+    message: 'Wrong',
+    severity: 'error',
+    source: 'typescript',
+  };
 }
 
 function project(path: string, checkErrors?: boolean): Project {
@@ -29,10 +39,14 @@ describe('ProjectErrors', () => {
   const activePath = signal('/code');
   const writes = signal(0);
   const reads = signal(0);
+  const installed = signal<ReadonlySet<LanguageId>>(new Set());
+  const ask = signal(true);
   let changed: GitChange[];
   let modified: string;
   let git: boolean;
   let calls: Call[];
+  const javaErrors = signal<CodeError[]>([]);
+  let javaCalls: string[];
 
   const activeProject = () => projects().find((each) => each.path === activePath()) ?? null;
 
@@ -42,10 +56,14 @@ describe('ProjectErrors', () => {
     activePath.set('/code');
     writes.set(0);
     reads.set(0);
+    installed.set(new Set<LanguageId>(['typescript', 'javascript']));
+    ask.set(true);
     changed = [{ path: '/code/a.ts', kind: 'modified' }];
     modified = '1';
     git = true;
     calls = [];
+    javaCalls = [];
+    javaErrors.set([]);
     mockIPC((command, args) => {
       if (command === 'stat_files') {
         return (args as { paths: string[] }).paths.map(() => ({ kind: 'found', modified, size: 1 }));
@@ -78,13 +96,26 @@ describe('ProjectErrors', () => {
   async function create(): Promise<ProjectErrors> {
     TestBed.configureTestingModule({
       providers: [
-        { provide: DataStore, useValue: { activeProject, projects } },
+        { provide: DataStore, useValue: { activeProject, projects, askErrorCheck: ask } },
+        { provide: LanguageInstalls, useValue: { installed, loaded: Promise.resolve() } },
         { provide: EditorDocuments, useValue: { writes, changes: 0 } },
+        {
+          provide: JavaErrors,
+          useValue: {
+            errors: javaErrors,
+            active: () => false,
+            preparing: () => false,
+            failure: () => null,
+            checked: (root: string) => javaCalls.push(`checked ${root}`),
+            filesChanged: () => javaCalls.push('changed'),
+            rebuild: () => javaCalls.push('rebuild'),
+          },
+        },
         {
           provide: ServerErrors,
           useValue: {
-            errors: () => new Map(),
-            failure: () => null,
+            errors: () => [],
+            failures: () => [],
             checked: () => undefined,
             filesChanged: () => undefined,
           },
@@ -109,7 +140,7 @@ describe('ProjectErrors', () => {
   }
 
   async function finish(errors: CodeError[], configs = ['/code/tsconfig.json']): Promise<void> {
-    await answer({ status: 'ready', configs, missing: [] });
+    await answer({ status: 'ready', configs, missing: [], angularMissing: [] });
     for (let index = 0; index < configs.length; index += 1) {
       await answer({ status: 'ok', errors });
     }
@@ -121,12 +152,28 @@ describe('ProjectErrors', () => {
     await settle();
   }
 
+  it('adds the Java errors once Java is installed and tells it what to do', async () => {
+    const errors = await create();
+    javaErrors.set([{ ...error('/code/A.java'), source: 'java' }]);
+    expect(errors.count()).toBe(0);
+
+    installed.set(new Set<LanguageId>(['java']));
+    await settle();
+    expect(errors.count()).toBe(1);
+    calls[0].answer({ status: 'no-config' });
+    await settle();
+    expect(javaCalls).toContain('checked /code');
+
+    void errors.refresh();
+    expect(javaCalls).toContain('rebuild');
+  });
+
   it('checks every configuration one after another and counts repeated errors once', async () => {
     const errors = await create();
     expect(commands()).toEqual(['find_type_configs']);
     expect(errors.checking()).toBe(true);
 
-    await answer({ status: 'ready', configs: ['/code/a.json', '/code/b.json'], missing: [] });
+    await answer({ status: 'ready', configs: ['/code/a.json', '/code/b.json'], missing: [], angularMissing: [] });
     expect(commands().slice(1)).toEqual(['check_type_config']);
     await answer({ status: 'ok', errors: [error('/code/a.ts')] });
     await answer({ status: 'ok', errors: [error('/code/a.ts'), error('/outside.ts')] });
@@ -151,7 +198,7 @@ describe('ProjectErrors', () => {
 
     writes.set(2);
     await settle();
-    await answer({ status: 'ready', configs: ['/code/tsconfig.json'], missing: [] });
+    await answer({ status: 'ready', configs: ['/code/tsconfig.json'], missing: [], angularMissing: [] });
     projects.set([project('/code', false)]);
     await settle();
 
@@ -165,7 +212,7 @@ describe('ProjectErrors', () => {
     await finish([error('/code/a.ts')]);
     writes.set(1);
     await settle();
-    await answer({ status: 'ready', configs: ['/code/tsconfig.json'], missing: [] });
+    await answer({ status: 'ready', configs: ['/code/tsconfig.json'], missing: [], angularMissing: [] });
     const stale = last();
 
     activePath.set('/other');
@@ -202,7 +249,7 @@ describe('ProjectErrors', () => {
 
   it('lets a running check end and repeats it once when something changes meanwhile', async () => {
     await create();
-    await answer({ status: 'ready', configs: ['/code/tsconfig.json'], missing: [] });
+    await answer({ status: 'ready', configs: ['/code/tsconfig.json'], missing: [], angularMissing: [] });
     writes.set(1);
     await settle();
     writes.set(2);
@@ -224,7 +271,7 @@ describe('ProjectErrors', () => {
     await finish([error('/code/a.ts')]);
     writes.set(1);
     await settle();
-    await answer({ status: 'ready', configs: ['/code/tsconfig.json'], missing: [] });
+    await answer({ status: 'ready', configs: ['/code/tsconfig.json'], missing: [], angularMissing: [] });
 
     last().fail('TypeScript ha fallado: boom');
     await settle();
@@ -246,5 +293,78 @@ describe('ProjectErrors', () => {
     window.dispatchEvent(new Event('focus'));
     await settle();
     expect(commands()).toEqual(['find_type_configs']);
+  });
+
+  it('runs no tsc without TypeScript and drops its errors when it is uninstalled', async () => {
+    const errors = await create();
+    await finish([error('/code/a.ts'), error('/code/b.js')]);
+    expect(errors.count()).toBe(2);
+
+    installed.set(new Set<LanguageId>(['typescript']));
+    await settle();
+    expect(errors.files().map((file) => file.relative)).toEqual(['a.ts']);
+    await finish([]);
+    calls.length = 0;
+
+    installed.set(new Set<LanguageId>(['javascript']));
+    await settle();
+
+    expect(commands()).toEqual([]);
+    expect(errors.count()).toBe(0);
+    expect(errors.current()?.setup).toBe('off');
+  });
+
+  it('shows the template errors only with Angular installed', async () => {
+    const template: CodeError = { ...error('/code/a.html'), code: 'NG8002', source: 'angular' };
+    installed.set(new Set<LanguageId>(['typescript', 'angular']));
+    const errors = await create();
+    await finish([error('/code/a.ts'), template]);
+    expect(errors.files().map((file) => file.relative)).toEqual(['a.html', 'a.ts']);
+
+    installed.set(new Set<LanguageId>(['typescript']));
+    await settle();
+
+    expect(errors.files().map((file) => file.relative)).toEqual(['a.ts']);
+  });
+
+  it('checks HTML and styles without TypeScript and counts only their errors', async () => {
+    const found = (path: string, severity: CodeError['severity']): CodeError => ({
+      ...error(path),
+      code: '',
+      severity,
+      source: 'web',
+    });
+    installed.set(new Set<LanguageId>(['html', 'css']));
+    const errors = await create();
+    expect(commands()).toEqual(['check_web_files']);
+
+    calls[0].answer({
+      status: 'ok',
+      errors: [
+        found('/code/a.html', 'error'),
+        found('/code/b.css', 'warning'),
+        found('/code/c.scss', 'error'),
+      ],
+    });
+    await settle();
+
+    expect(errors.files().map((file) => file.relative)).toEqual(['a.html', 'b.css']);
+    expect(errors.count()).toBe(1);
+  });
+
+  it('checks a project with no choice once the app stops asking, but not one turned off', async () => {
+    projects.set([project('/code'), project('/other', false)]);
+    await create();
+    expect(commands()).toEqual([]);
+
+    ask.set(false);
+    await settle();
+    expect(commands()).toEqual(['find_type_configs']);
+    await finish([]);
+    calls.length = 0;
+
+    activePath.set('/other');
+    await settle();
+    expect(commands()).toEqual([]);
   });
 });

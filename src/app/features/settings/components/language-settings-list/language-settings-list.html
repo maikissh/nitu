@@ -1,0 +1,99 @@
+@if (saveFailed()) {
+  <div class="c-notice" role="alert">
+    <span class="c-notice__icon"><nt-icon name="triangle-alert" /></span>
+    <p class="c-notice__text">No se ha podido guardar el ajuste.</p>
+  </div>
+}
+<div class="c-settings-group">
+  <div class="c-settings-group__card">
+    <label class="c-setting-row">
+      <span class="c-setting-row__text">
+        <span class="c-setting-row__name">Preguntar por proyecto</span>
+        <span class="c-setting-row__help">Buscar errores ejecuta código de cada carpeta.</span>
+      </span>
+      <input
+        #asking
+        type="checkbox"
+        role="switch"
+        class="c-switch"
+        [checked]="askErrorCheck()"
+        (change)="chooseAsking(asking)"
+      />
+    </label>
+  </div>
+</div>
+<p class="g--color-text-secondary">Nitu ocupa más con cada lenguaje que instalas.</p>
+@for (group of groups(); track group.id) {
+  <div class="c-settings-group">
+    @if (groups().length > 1) {
+      <h4 class="c-settings-group__title">{{ group.name }}</h4>
+    }
+    <div class="c-settings-group__card">
+      @for (row of group.rows; track row.id) {
+        <div class="c-setting-row">
+          <nt-icon [name]="row.icon" />
+          <span class="c-setting-row__text">
+            <span class="c-setting-row__name">{{ row.name }}</span>
+            <span class="c-setting-row__help" role="status">{{ statusNames[row.status] }}</span>
+            @if (row.failure; as failure) {
+              <span class="c-setting-row__help g--color-danger" role="alert">{{ failure }}</span>
+            }
+          </span>
+          <span class="c-setting-row__control c-setting-row__control--even">
+            @switch (row.status) {
+              @case ('missing') {
+                <button
+                  ntButton
+                  type="button"
+                  [attr.aria-label]="(row.failure ? 'Reintentar ' : 'Instalar ') + row.name"
+                  (click)="install(row.id)"
+                >
+                  {{ row.failure ? 'Reintentar' : 'Instalar' }}
+                </button>
+              }
+              @case ('installing') {
+                <button
+                  ntButton
+                  type="button"
+                  [attr.aria-label]="'Cancelar la instalación de ' + row.name"
+                  (click)="installs.cancel(row.id)"
+                >
+                  Cancelar
+                </button>
+              }
+              @case ('installed') {
+                @if (row.updatable) {
+                  <button
+                    ntButton
+                    variant="primary"
+                    type="button"
+                    [attr.aria-label]="(row.failure ? 'Reintentar ' : 'Actualizar ') + row.name"
+                    (click)="installs.update(row.id)"
+                  >
+                    {{ row.failure ? 'Reintentar' : 'Actualizar' }}
+                  </button>
+                }
+                <button
+                  ntButton
+                  type="button"
+                  [attr.aria-label]="'Desinstalar ' + row.name"
+                  (click)="uninstall(row.id)"
+                >
+                  Desinstalar
+                </button>
+              }
+            }
+          </span>
+        </div>
+      }
+    </div>
+  </div>
+}
+@if (question(); as asked) {
+  <nt-language-question
+    [text]="asked.text"
+    [action]="asked.action"
+    (confirmed)="answer()"
+    (cancelled)="question.set(null)"
+  />
+}

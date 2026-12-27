@@ -5,6 +5,7 @@ import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
 import { DataStore } from '../../../../data/data-store';
 import { DEFAULT_ALERT_SETTINGS } from '../../../../data/settings/alert-settings';
 import { AlertSettings, EditorSettings, TerminalSettings, Theme } from '../../../../data/models';
+import { LanguageInstalls } from '../../logic/language-installs';
 import { ThemeApplier } from '../../../../shared/theme/theme-applier';
 import { AgentAvailability } from '../../../terminals/logic/agent-availability';
 import { SettingsDialog, SettingsSection } from './settings-dialog';
@@ -62,6 +63,7 @@ describe('SettingsDialog', () => {
             alerts: signal({ ...DEFAULT_ALERT_SETTINGS }),
             agentSettings: signal({}),
             projects: signal([]),
+            askErrorCheck: signal(true),
             reduceMotion: signal(false),
             editorFontSize: signal(14),
             lineWrapping: signal(true),
@@ -79,6 +81,7 @@ describe('SettingsDialog', () => {
               afterRender(alerts.push(changes) > 0 && saves),
           },
         },
+        { provide: LanguageInstalls, useValue: { rows: signal([]), installed: signal(new Set()) } },
         { provide: ThemeApplier, useValue: { revealFrom: (from: Element) => revealed.push(from) } },
         {
           provide: AgentAvailability,
@@ -144,7 +147,7 @@ describe('SettingsDialog', () => {
       titles.push(element.querySelector('h3')!.textContent!.trim());
     }
 
-    expect(titles).toEqual(['Apariencia', 'Editor', 'Terminales', 'Agentes', 'Notificaciones', 'Proyectos', 'Atajos', 'Acerca de']);
+    expect(titles).toEqual(['Apariencia', 'Editor', 'Terminales', 'Agentes', 'Lenguajes', 'Notificaciones', 'Proyectos', 'Atajos', 'Acerca de']);
   });
 
   it('emits closed from the close button', async () => {

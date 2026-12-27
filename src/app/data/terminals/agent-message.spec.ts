@@ -74,6 +74,12 @@ describe('formatErrorMessage', () => {
     expect(message()).toBe('src/app/login.ts:2\nError TS2322: Mal.\n```\n  dos\n```\n');
   });
 
+  it('says it is a warning when it is one', () => {
+    expect(formatErrorMessage('/code', '/code/a.css', { line: 1, code: '', message: 'No existe', severity: 'warning' }, null)).toBe(
+      'a.css:1\nAviso: No existe\n',
+    );
+  });
+
   it('sends every line of an error that takes several', () => {
     expect(message({ endLine: 3 })).toBe(
       'src/app/login.ts:2-3\nError TS2322: Mal.\n```\n  dos\ntres\n```\n',

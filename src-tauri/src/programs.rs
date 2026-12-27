@@ -42,11 +42,17 @@ pub fn command_line(program: &Path, args: Vec<String>) -> (String, Vec<String>) 
 }
 
 pub fn user_path() -> String {
-    shell_path().unwrap_or_else(|| std::env::var("PATH").unwrap_or_default())
+    user_variable("PATH").unwrap_or_default()
+}
+
+pub fn user_variable(name: &str) -> Option<String> {
+    shell_variable(name)
+        .or_else(|| std::env::var(name).ok())
+        .filter(|value| !value.is_empty())
 }
 
 #[cfg(unix)]
-fn shell_path() -> Option<String> {
+fn shell_variable(name: &str) -> Option<String> {
     use std::io::{BufRead, BufReader};
     use std::os::unix::process::CommandExt;
     use std::process::{Command, Stdio};
@@ -78,10 +84,11 @@ fn shell_path() -> Option<String> {
     }
     let mut child = command.spawn().ok()?;
     let output = child.stdout.take()?;
-    let (found, path) = channel();
+    let (found, value) = channel();
+    let prefix = format!("{name}=");
     thread::spawn(move || {
         let mut inside = false;
-        let mut path = None;
+        let mut value = None;
         for line in BufReader::new(output).split(b'\n').map_while(Result::ok) {
             let line = String::from_utf8_lossy(&line);
             if line.ends_with(MARK) {
@@ -89,20 +96,20 @@ fn shell_path() -> Option<String> {
                     break;
                 }
                 inside = true;
-            } else if inside && let Some(value) = line.strip_prefix("PATH=") {
-                path = Some(value.to_owned());
+            } else if inside && let Some(found) = line.strip_prefix(&prefix) {
+                value = Some(found.to_owned());
             }
         }
-        let _ = found.send(path);
+        let _ = found.send(value);
     });
-    let path = path.recv_timeout(TIMEOUT).ok().flatten();
+    let value = value.recv_timeout(TIMEOUT).ok().flatten();
     unsafe { kill(-child.id().cast_signed(), SIGKILL) };
     let _ = child.wait();
-    path.filter(|path| !path.is_empty())
+    value.filter(|value| !value.is_empty())
 }
 
 #[cfg(not(unix))]
-fn shell_path() -> Option<String> {
+fn shell_variable(_name: &str) -> Option<String> {
     None
 }
 

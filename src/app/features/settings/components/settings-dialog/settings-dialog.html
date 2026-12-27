@@ -91,6 +91,7 @@
                     (change)="chooseReduceMotion(motion.checked)"
                   />
                 </label>
+                <button ntUpcomingSetting name="Idioma"></button>
               </div>
             </div>
           }
@@ -188,6 +189,9 @@
           @case ('agents') {
             <nt-agent-settings-list />
           }
+          @case ('languages') {
+            <nt-language-settings-list />
+          }
           @case ('alerts') {
             <nt-alert-settings-list />
           }
@@ -233,15 +237,17 @@
       </div>
     </div>
   </div>
-  <button
-    ntButton
-    ntDialogActions
-    type="button"
-    [disabled]="!draft.pending() || applying()"
-    (click)="apply($event)"
-  >
-    Aplicar
-  </button>
+  @if (section() !== 'languages') {
+    <button
+      ntButton
+      ntDialogActions
+      type="button"
+      [disabled]="!draft.pending() || applying()"
+      (click)="apply($event)"
+    >
+      Aplicar
+    </button>
+  }
   <button ntButton ntDialogActions variant="primary" type="button" (click)="accept($event)">
     Aceptar
   </button>

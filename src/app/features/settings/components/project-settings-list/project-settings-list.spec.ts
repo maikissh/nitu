@@ -24,6 +24,7 @@ describe('ProjectSettingsList', () => {
           provide: DataStore,
           useValue: {
             projects,
+            askErrorCheck: signal(true),
             setIssueBoard: async (path: string, board: unknown) => {
               boards.push([path, board]);
               return true;

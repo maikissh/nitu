@@ -8,6 +8,7 @@
   --errors-list-color: var(--nt-sys-color-text);
   --errors-list-color-secondary: var(--nt-sys-color-text-secondary);
   --errors-list-color-errors: var(--nt-sys-color-danger);
+  --errors-list-color-warnings: var(--nt-sys-color-info);
 
   flex: 1;
   min-block-size: 0;
@@ -36,7 +37,7 @@
     }
 
     &--error {
-      padding-inline-start: var(--nt-sys-space-8);
+      padding-inline-start: var(--nt-sys-space-6);
       font-size: var(--nt-sys-font-size-2);
     }
 
@@ -56,6 +57,20 @@
     flex: 0 1 auto;
     min-inline-size: 0;
     color: var(--errors-list-color-errors);
+
+    &--warnings {
+      color: var(--errors-list-color-warnings);
+    }
+  }
+
+  &__severity {
+    display: flex;
+    flex: none;
+    color: var(--errors-list-color-errors);
+
+    &--warning {
+      color: var(--errors-list-color-warnings);
+    }
   }
 
   &__secondary,
@@ -79,5 +94,9 @@
     color: var(--errors-list-color-errors);
     font-size: var(--nt-sys-font-size-2);
     font-weight: var(--nt-sys-font-weight-semibold);
+
+    &--warnings {
+      color: var(--errors-list-color-warnings);
+    }
   }
 }

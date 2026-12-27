@@ -28,6 +28,7 @@ import { ThemeApplier } from '../../../../shared/theme/theme-applier';
 import { IssueBoardDialog } from '../../../issues/components/issue-board-dialog/issue-board-dialog';
 import { AgentSettingsList } from '../agent-settings-list/agent-settings-list';
 import { AlertSettingsList } from '../alert-settings-list/alert-settings-list';
+import { LanguageSettingsList } from '../language-settings-list/language-settings-list';
 import { ProjectSettingsList } from '../project-settings-list/project-settings-list';
 import { ShortcutList } from '../../../../shared/shortcut-list/shortcut-list';
 import { UpcomingSetting } from '../upcoming-setting/upcoming-setting';
@@ -35,13 +36,14 @@ import { readIssueBoard, stageIssueBoard } from '../../logic/issue-board-draft';
 import { SettingsDraft } from '../../logic/settings-draft';
 import { terminalFontOptions } from './settings-dialog-fonts';
 
-export type SettingsSection = 'appearance' | 'editor' | 'terminals' | 'agents' | 'alerts' | 'projects' | 'shortcuts' | 'about';
+export type SettingsSection = 'appearance' | 'editor' | 'terminals' | 'agents' | 'languages' | 'alerts' | 'projects' | 'shortcuts' | 'about';
 
 const SECTIONS: readonly { id: SettingsSection; label: string; icon: IconName }[] = [
   { id: 'appearance', label: 'Apariencia', icon: 'palette' },
   { id: 'editor', label: 'Editor', icon: 'code' },
   { id: 'terminals', label: 'Terminales', icon: 'terminal' },
   { id: 'agents', label: 'Agentes', icon: 'bot' },
+  { id: 'languages', label: 'Lenguajes', icon: 'package' },
   { id: 'alerts', label: 'Notificaciones', icon: 'bell' },
   { id: 'projects', label: 'Proyectos', icon: 'folder' },
   { id: 'shortcuts', label: 'Atajos', icon: 'keyboard' },
@@ -56,7 +58,7 @@ const THEME_OPTIONS: readonly { id: Theme; label: string }[] = [
 
 @Component({
   selector: 'nt-settings-dialog',
-  imports: [AgentSettingsList, AlertSettingsList, Button, Dialog, Icon, IssueBoardDialog, ProjectSettingsList, ShortcutList, UpcomingSetting],
+  imports: [AgentSettingsList, AlertSettingsList, Button, Dialog, Icon, IssueBoardDialog, LanguageSettingsList, ProjectSettingsList, ShortcutList, UpcomingSetting],
   templateUrl: './settings-dialog.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [SettingsDraft],

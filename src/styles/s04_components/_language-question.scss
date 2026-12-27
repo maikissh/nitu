@@ -1,0 +1,23 @@
+.language-question {
+  --language-question-background: var(--nt-sys-color-surface);
+  --language-question-border-color: var(--nt-sys-color-border);
+
+  position: sticky;
+  z-index: var(--nt-sys-layer-1);
+  inset-block-end: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nt-sys-space-3);
+  padding: var(--nt-sys-space-3) var(--nt-sys-space-4);
+  border: var(--nt-sys-border-width-1) solid var(--language-question-border-color);
+  border-radius: var(--nt-sys-radius-4);
+  background: var(--language-question-background);
+  box-shadow: var(--nt-sys-shadow-4);
+
+  &__text {
+    min-inline-size: 0;
+    font-size: var(--nt-sys-font-size-2);
+  }
+}

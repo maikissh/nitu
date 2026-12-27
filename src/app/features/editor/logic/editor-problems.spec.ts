@@ -18,7 +18,7 @@ describe('editor problems', () => {
       doc,
       extensions: editorExtensions({ lineWrapping: true, tabSize: null }),
     });
-  const problem = { from: 4, to: 7, code: 'TS2322', message: 'Mal' };
+  const problem = { from: 4, to: 7, code: 'TS2322', message: 'Mal', severity: 'error' as const };
   const show = (state: EditorState, ...problems: (typeof problem)[]) =>
     state.update(problemsSpec(state, problems)!).state;
 

@@ -1,0 +1,538 @@
+use std::ffi::OsStr;
+use std::fs;
+use std::io;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+use std::thread;
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+
+use ignore::gitignore::gitconfig_excludes_path;
+use serde::Serialize;
+use tauri::{AppHandle, Manager};
+
+use crate::language_packages;
+use crate::programs;
+use crate::search;
+use crate::type_errors;
+
+const FOLDER: &str = "java";
+const MARKER: &str = "NITU_JDTLS";
+const MINIMUM_JAVA: u32 = 25;
+const HEAP: &str = "-Xmx1G";
+const DAEMON_IDLE: &str = "-Dorg.gradle.daemon.idletimeout=30000";
+const BUILD_FILES: [&str; 3] = ["pom.xml", "build.gradle", "build.gradle.kts"];
+const BUILD_OUTPUTS: [&str; 8] = [
+    "target",
+    "build",
+    "bin",
+    ".gradle",
+    ".settings",
+    ".project",
+    ".classpath",
+    ".factorypath",
+];
+const NETWORK_FAILURES: [&str; 4] = [
+    "UnknownHostException",
+    "java.net.SocketException",
+    "java.net.ConnectException",
+    "Network is unreachable",
+];
+const PREVIOUS_GRACE: Duration = Duration::from_secs(5);
+const WAIT_STEP: Duration = Duration::from_millis(50);
+const NO_JAVA: &str = "Falta Java 25 o posterior para ver los errores de Java: instálalo con el gestor de paquetes de tu sistema y vuelve a abrir Nitu.";
+const OFFLINE: &str = "no hay conexión a internet para descargar sus dependencias.";
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Module {
+    folder: PathBuf,
+    build_file: PathBuf,
+}
+
+pub(crate) fn modules(project: &Path) -> Vec<Module> {
+    let project = type_errors::normalize(project);
+    let Ok((_, mut builder)) = search::walker(&project, gitconfig_excludes_path().as_deref())
+    else {
+        return Vec::new();
+    };
+    builder.filter_entry(|entry| {
+        let name = entry.file_name();
+        name != OsStr::new(".git") && name != OsStr::new("node_modules")
+    });
+    let mut modules: Vec<Module> = builder
+        .build()
+        .filter_map(Result::ok)
+        .filter(|entry| entry.file_type().is_some_and(|kind| kind.is_file()))
+        .map(|entry| entry.into_path())
+        .filter(|path| {
+            path.file_name()
+                .and_then(OsStr::to_str)
+                .is_some_and(|name| BUILD_FILES.contains(&name))
+        })
+        .filter_map(|build_file| {
+            Some(Module {
+                folder: build_file.parent()?.to_path_buf(),
+                build_file,
+            })
+        })
+        .collect();
+    modules.sort_by(|first, second| first.build_file.cmp(&second.build_file));
+    modules.dedup_by(|next, kept| next.folder == kept.folder);
+    modules
+}
+
+pub(crate) fn mirror(project: &Path, target: &Path, modules: &[Module]) -> io::Result<()> {
+    let project = type_errors::normalize(project);
+    let mut folders = vec![project.clone()];
+    for module in modules {
+        folders.extend(
+            module
+                .folder
+                .ancestors()
+                .take_while(|folder| folder.starts_with(&project) && *folder != project)
+                .map(Path::to_path_buf),
+        );
+    }
+    folders.sort();
+    folders.dedup();
+    for folder in &folders {
+        let Ok(relative) = folder.strip_prefix(&project) else {
+            continue;
+        };
+        let copy = target.join(relative);
+        if copy.is_symlink() {
+            fs::remove_file(&copy)?;
+        }
+        fs::create_dir_all(&copy)?;
+        for entry in fs::read_dir(folder)?.flatten() {
+            let name = entry.file_name();
+            let original = entry.path();
+            if BUILD_OUTPUTS.iter().any(|output| name == OsStr::new(output))
+                || folders.contains(&original)
+            {
+                continue;
+            }
+            let link = copy.join(&name);
+            if fs::symlink_metadata(&link).is_err() {
+                symlink(&original, &link)?;
+            }
+        }
+        for entry in fs::read_dir(&copy)?.flatten() {
+            let link = entry.path();
+            if link.is_symlink() && !link.exists() {
+                fs::remove_file(link)?;
+            }
+        }
+    }
+    Ok(())
+}
+
+#[cfg(unix)]
+fn symlink(original: &Path, link: &Path) -> io::Result<()> {
+    std::os::unix::fs::symlink(original, link)
+}
+
+#[cfg(windows)]
+fn symlink(original: &Path, link: &Path) -> io::Result<()> {
+    if original.is_dir() {
+        std::os::windows::fs::symlink_dir(original, link)
+    } else {
+        std::os::windows::fs::symlink_file(original, link)
+    }
+}
+
+fn root_folder(app: &AppHandle) -> Result<PathBuf, String> {
+    let cache = app.path().app_cache_dir().map_err(|error| error.to_string())?;
+    Ok(cache.join(FOLDER))
+}
+
+fn data_folder(root: &Path, project: &Path) -> PathBuf {
+    let project = type_errors::normalize(project);
+    let hash = project
+        .as_os_str()
+        .as_encoded_bytes()
+        .iter()
+        .fold(0xcbf2_9ce4_8422_2325_u64, |hash, &byte| {
+            (hash ^ u64::from(byte)).wrapping_mul(0x100_0000_01b3)
+        });
+    root.join(format!("{hash:016x}"))
+}
+
+fn java_executable(home: Option<&str>, path: &str) -> Option<PathBuf> {
+    let name = if cfg!(windows) { "java.exe" } else { "java" };
+    home.map(|home| Path::new(home).join("bin").join(name))
+        .filter(|java| java.is_file())
+        .or_else(|| programs::find("java", path))
+}
+
+fn java_version(output: &str) -> Option<u32> {
+    let version = output.split("version \"").nth(1)?;
+    let mut numbers = version.split(|character: char| !character.is_ascii_digit());
+    let first: u32 = numbers.next()?.parse().ok()?;
+    if first == 1 {
+        numbers.next()?.parse().ok()
+    } else {
+        Some(first)
+    }
+}
+
+fn checked_java(java: Option<PathBuf>) -> Result<PathBuf, String> {
+    let java = java.ok_or(NO_JAVA)?;
+    let mut command = Command::new(&java);
+    command.arg("-version");
+    type_errors::in_own_group(&mut command);
+    let output = command.output().map_err(|_| NO_JAVA)?;
+    let version = java_version(&String::from_utf8_lossy(&output.stderr)).ok_or(NO_JAVA)?;
+    if version < MINIMUM_JAVA {
+        return Err(format!(
+            "Tienes Java {version} y hace falta Java {MINIMUM_JAVA} o posterior: instálalo con el gestor de paquetes de tu sistema y vuelve a abrir Nitu."
+        ));
+    }
+    Ok(java)
+}
+
+fn configuration_folder() -> &'static str {
+    if cfg!(windows) {
+        "config_win"
+    } else if cfg!(target_os = "macos") {
+        "config_mac"
+    } else {
+        "config_linux"
+    }
+}
+
+fn launcher(package: &Path) -> Option<PathBuf> {
+    fs::read_dir(package.join("plugins"))
+        .ok()?
+        .flatten()
+        .map(|entry| entry.path())
+        .find(|path| {
+            path.file_name()
+                .and_then(OsStr::to_str)
+                .is_some_and(|name| {
+                    name.starts_with("org.eclipse.equinox.launcher_") && name.ends_with(".jar")
+                })
+        })
+}
+
+fn copy_files(from: &Path, to: &Path) -> io::Result<()> {
+    fs::create_dir_all(to)?;
+    for entry in fs::read_dir(from)?.flatten() {
+        let target = to.join(entry.file_name());
+        if entry.path().is_file() && !target.exists() {
+            fs::copy(entry.path(), target)?;
+        }
+    }
+    Ok(())
+}
+
+pub(crate) struct JavaLaunch {
+    pub command: Command,
+    pub mirror: PathBuf,
+    pub modules: Vec<Module>,
+}
+
+pub(crate) fn launch(app: &AppHandle, data_dir: &Path, project: &Path) -> Result<JavaLaunch, String> {
+    let package = language_packages::package_folder(data_dir, &language_packages::JAVA);
+    let launcher = launcher(&package).ok_or("El paquete de Java no está instalado")?;
+    let path = programs::user_path();
+    let java = checked_java(java_executable(programs::user_variable("JAVA_HOME").as_deref(), &path))?;
+    let data = data_folder(&root_folder(app)?, project);
+    end_previous(&data);
+    let modules = modules(project);
+    let copy = data.join("mirror");
+    let configuration = data.join(format!("config-{}", language_packages::JAVA.version()));
+    let failed = |error: io::Error| format!("No se ha podido preparar: {error}");
+    mirror(project, &copy, &modules).map_err(failed)?;
+    copy_files(&package.join(configuration_folder()), &configuration).map_err(failed)?;
+    fs::write(data.join("project"), project.as_os_str().as_encoded_bytes()).map_err(failed)?;
+    let workspace = data.join("workspace");
+    let _ = fs::remove_file(workspace.join(".metadata").join(".log"));
+
+    let option = |name: &str, value: &Path| {
+        let mut option = std::ffi::OsString::from(name);
+        option.push(value);
+        option
+    };
+    let mut command = Command::new(java);
+    command.args([
+        "-Declipse.application=org.eclipse.jdt.ls.core.id1",
+        "-Dosgi.bundles.defaultStartLevel=4",
+        "-Declipse.product=org.eclipse.jdt.ls.core.product",
+        "-Djava.import.generatesMetadataFilesAtProjectRoot=false",
+        "-Dsun.zip.disableMemoryMapping=true",
+        "-XX:+UseParallelGC",
+        "-XX:GCTimeRatio=4",
+        "-XX:AdaptiveSizePolicyWeight=90",
+        "-Xms100m",
+        HEAP,
+        DAEMON_IDLE,
+    ]);
+    if let Some(home) = std::env::var_os("HOME") {
+        command.arg(option("-Duser.home=", Path::new(&home)));
+    }
+    command
+        .arg(option("-Dorg.gradle.daemon.registry.base=", &data.join("daemons")))
+        .arg(option("-javaagent:", &package.join("lombok.jar")))
+        .args(["--add-modules=ALL-SYSTEM", "--add-opens", "java.base/java.util=ALL-UNNAMED"])
+        .args(["--add-opens", "java.base/java.lang=ALL-UNNAMED", "-jar"])
+        .arg(launcher)
+        .arg("-configuration")
+        .arg(configuration)
+        .arg("-data")
+        .arg(workspace)
+        .current_dir(&copy)
+        .env("PATH", path)
+        .env(MARKER, marker(&data));
+    Ok(JavaLaunch {
+        command,
+        mirror: copy,
+        modules,
+    })
+}
+
+fn marker(data: &Path) -> String {
+    let nonce = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |time| time.as_nanos());
+    format!("{nonce}:{}", data.display())
+}
+
+pub(crate) fn marker_of(command: &Command) -> Option<String> {
+    command
+        .get_envs()
+        .find(|(name, _)| *name == OsStr::new(MARKER))
+        .and_then(|(_, value)| value?.to_str().map(str::to_owned))
+}
+
+#[cfg(target_os = "linux")]
+fn marked(matches: impl Fn(&str) -> bool) -> Vec<i32> {
+    let prefix = format!("{MARKER}=");
+    fs::read_dir("/proc")
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter_map(|entry| {
+            let pid: i32 = entry.file_name().to_str()?.parse().ok()?;
+            let environment = fs::read(entry.path().join("environ")).ok()?;
+            environment
+                .split(|&byte| byte == 0)
+                .filter_map(|variable| std::str::from_utf8(variable).ok())
+                .filter_map(|variable| variable.strip_prefix(&prefix))
+                .any(&matches)
+                .then_some(pid)
+        })
+        .collect()
+}
+
+#[cfg(not(target_os = "linux"))]
+fn marked(_matches: impl Fn(&str) -> bool) -> Vec<i32> {
+    Vec::new()
+}
+
+fn kill(pids: &[i32]) {
+    #[cfg(unix)]
+    {
+        unsafe extern "C" {
+            fn kill(pid: i32, signal: i32) -> i32;
+        }
+        const SIGKILL: i32 = 9;
+        for &pid in pids {
+            unsafe { kill(pid, SIGKILL) };
+        }
+    }
+    #[cfg(not(unix))]
+    let _ = pids;
+}
+
+pub(crate) fn kill_marked(marker: &str) {
+    kill(&marked(|value| value == marker));
+}
+
+fn end_previous(data: &Path) {
+    let suffix = format!(":{}", data.display());
+    let deadline = Instant::now() + PREVIOUS_GRACE;
+    loop {
+        let running = marked(|value| value.ends_with(&suffix));
+        if running.is_empty() {
+            return;
+        }
+        if Instant::now() >= deadline {
+            kill(&running);
+            return;
+        }
+        thread::sleep(WAIT_STEP);
+    }
+}
+
+fn load_problem(data: &Path) -> Option<&'static str> {
+    let log = fs::read(data.join("workspace").join(".metadata").join(".log")).ok()?;
+    let log = String::from_utf8_lossy(&log);
+    NETWORK_FAILURES
+        .iter()
+        .any(|failure| log.contains(failure))
+        .then_some(OFFLINE)
+}
+
+pub(crate) fn remove_all(app: &AppHandle) {
+    if let Ok(root) = root_folder(app) {
+        let _ = fs::remove_dir_all(root);
+    }
+}
+
+#[tauri::command]
+pub async fn sync_java_mirror(app: AppHandle, project: PathBuf) -> Result<Vec<Module>, String> {
+    let data = data_folder(&root_folder(&app)?, &project);
+    type_errors::in_background(move || {
+        let modules = modules(&project);
+        mirror(&project, &data.join("mirror"), &modules)
+            .map_err(|error| format!("No se ha podido preparar: {error}"))?;
+        Ok(modules)
+    })
+    .await
+}
+
+#[tauri::command(async)]
+pub fn java_load_problem(app: AppHandle, project: PathBuf) -> Result<Option<&'static str>, String> {
+    Ok(load_problem(&data_folder(&root_folder(&app)?, &project)))
+}
+
+#[tauri::command]
+pub async fn remove_java_data(app: AppHandle, project: PathBuf) -> Result<(), String> {
+    let data = data_folder(&root_folder(&app)?, &project);
+    type_errors::in_background(move || {
+        end_previous(&data);
+        let _ = fs::remove_dir_all(data);
+        Ok(())
+    })
+    .await
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use super::*;
+    use crate::temporary_dir::TemporaryDir;
+
+    fn write(dir: &Path, name: &str) {
+        let path = dir.join(name);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, name).unwrap();
+    }
+
+    #[test]
+    fn finds_the_modules_that_git_does_not_ignore() {
+        let dir = TemporaryDir::new();
+        assert!(modules(&dir.0).is_empty());
+        write(&dir.0, "pom.xml");
+        write(&dir.0, "services/api/build.gradle.kts");
+        write(&dir.0, "web/node_modules/x/pom.xml");
+        write(&dir.0, "old/pom.xml");
+        write(&dir.0, ".git/HEAD");
+        fs::write(dir.0.join(".gitignore"), "old/\n").unwrap();
+
+        let found: Vec<_> = modules(&dir.0)
+            .into_iter()
+            .map(|module| module.build_file)
+            .collect();
+
+        assert_eq!(found, [dir.0.join("pom.xml"), dir.0.join("services/api/build.gradle.kts")]);
+    }
+
+    #[test]
+    fn links_everything_but_the_build_outputs_and_keeps_what_is_built_apart() {
+        let dir = TemporaryDir::new();
+        let project = dir.0.join("app");
+        let copy = dir.0.join("copy");
+        for file in [
+            "settings.gradle",
+            "src/A.java",
+            "bin/old.class",
+            "api/build.gradle",
+            "api/src/B.java",
+            "api/target/old.class",
+        ] {
+            write(&project, file);
+        }
+        mirror(&project, &copy, &modules(&project)).unwrap();
+
+        assert!(copy.join("src").is_symlink());
+        assert!(!copy.join("api").is_symlink());
+        assert!(copy.join("api/src").is_symlink());
+        assert!(!copy.join("bin").exists());
+        assert!(!copy.join("api/target").exists());
+        write(&copy, "api/target/B.class");
+        assert!(!project.join("api/target/B.class").exists());
+
+        write(&project, "nuevo.txt");
+        fs::remove_file(project.join("settings.gradle")).unwrap();
+        mirror(&project, &copy, &modules(&project)).unwrap();
+
+        assert!(copy.join("nuevo.txt").is_symlink());
+        assert!(fs::symlink_metadata(copy.join("settings.gradle")).is_err());
+        assert!(copy.join("api/target/B.class").is_file());
+    }
+
+    #[test]
+    fn replaces_the_link_of_a_folder_that_becomes_a_module() {
+        let dir = TemporaryDir::new();
+        let project = dir.0.join("app");
+        let copy = dir.0.join("copy");
+        write(&project, "api/src/B.java");
+        mirror(&project, &copy, &modules(&project)).unwrap();
+
+        write(&project, "api/pom.xml");
+        mirror(&project, &copy, &modules(&project)).unwrap();
+        write(&copy, "api/target/B.class");
+
+        assert!(!project.join("api/target").exists());
+    }
+
+    #[test]
+    fn reads_the_version_of_java_and_asks_for_25() {
+        assert_eq!(java_version("openjdk version \"25.0.5.1\" 2026"), Some(25));
+        assert_eq!(java_version("java version \"1.8.0_401\""), Some(8));
+        assert_eq!(java_version("openjdk version \"26\""), Some(26));
+        assert_eq!(java_version("nada"), None);
+        assert_eq!(checked_java(None), Err(NO_JAVA.to_owned()));
+
+        let dir = TemporaryDir::new();
+        write(&dir.0, "bin/java");
+        let script = "#!/bin/sh\necho 'openjdk version \"17.0.2\"' >&2\n";
+        let java = dir.0.join("bin/java");
+        fs::write(&java, script).unwrap();
+        fs::set_permissions(&java, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+        let found = java_executable(dir.0.to_str(), "");
+
+        assert_eq!(found, Some(java));
+        assert!(checked_java(found).unwrap_err().starts_with("Tienes Java 17 "));
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn kills_what_inherited_the_mark_even_outside_the_group() {
+        let dir = TemporaryDir::new();
+        let mark = marker(&dir.0);
+        let mut command = Command::new("sleep");
+        command.arg("30").env(MARKER, &mark);
+        type_errors::in_own_group(&mut command);
+        assert_eq!(marker_of(&command), Some(mark.clone()));
+        let mut child = command.spawn().unwrap();
+
+        kill_marked(&mark);
+
+        assert!(!child.wait().unwrap().success());
+    }
+
+    #[test]
+    fn says_when_the_load_failed_for_lack_of_network() {
+        let dir = TemporaryDir::new();
+        assert_eq!(load_problem(&dir.0), None);
+        let log = dir.0.join("workspace/.metadata/.log");
+        fs::create_dir_all(log.parent().unwrap()).unwrap();
+        fs::write(&log, "Caused by: java.net.UnknownHostException: repo").unwrap();
+
+        assert_eq!(load_problem(&dir.0), Some(OFFLINE));
+        assert_ne!(data_folder(&dir.0, Path::new("/a")), data_folder(&dir.0, Path::new("/b")));
+        assert_eq!(data_folder(&dir.0, Path::new("/a")), data_folder(&dir.0, Path::new("/a/.")));
+    }
+}

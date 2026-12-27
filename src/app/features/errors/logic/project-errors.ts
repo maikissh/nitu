@@ -6,31 +6,50 @@ import {
   buildErrorMarks,
   cancelTypeCheck,
   checkTypeConfig,
+  checkWebFiles,
   findTypeConfigs,
   mergeErrors,
 } from '../../../data/files/type-errors';
-import { CodeError, TypeSetup } from '../../../data/models';
+import { CodeError, ErrorSource, LanguageId, TypeSetup } from '../../../data/models';
+import { errorCheckFor } from '../../../data/projects/error-check';
+import { languageOfPath } from '../../../data/settings/languages';
 import { isGitRepository } from '../../../data/projects/project-folders';
 import { listProjectFiles } from '../../../data/search/project-search';
 import { isSamePath, joinPath } from '../../../data/values/paths/file-paths';
 import { ProjectChanges } from '../../changes/logic/project-changes';
 import { EditorDocuments } from '../../editor/logic/editor-documents';
+import { LanguageInstalls } from '../../settings/logic/language-installs';
 import { Signature, diskChanges } from './disk-changes';
+import { JavaErrors } from './java-errors';
 import { ServerErrors } from './server-errors';
 
 export const CHANGES_PAUSE_MS = 2500;
 
 export interface CheckedProject {
-  setup: TypeSetup['status'] | null;
+  setup: TypeSetup['status'] | 'off' | null;
   results: ReadonlyMap<string, readonly CodeError[]>;
   missing: readonly string[];
+  angularMissing: readonly string[];
+  web: readonly CodeError[];
   failure: string | null;
 }
+
+type Typed = Omit<CheckedProject, 'web'>;
+
+const WEB_LANGUAGES: readonly LanguageId[] = ['html', 'css', 'scss'];
+const NOTHING_TYPED: Typed = {
+  setup: 'off',
+  results: new Map(),
+  missing: [],
+  angularMissing: [],
+  failure: null,
+};
 
 interface Run {
   root: string;
   id: number;
   cancelled: boolean;
+  typed: boolean;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -39,6 +58,8 @@ export class ProjectErrors {
   private readonly changes = inject(ProjectChanges);
   private readonly documents = inject(EditorDocuments);
   private readonly server = inject(ServerErrors);
+  private readonly languages = inject(LanguageInstalls);
+  private readonly java = inject(JavaErrors);
   private readonly states = signal<ReadonlyMap<string, CheckedProject>>(new Map());
   private readonly signatures = new Map<string, string>();
   private readonly reading = new Set<string>();
@@ -51,7 +72,9 @@ export class ProjectErrors {
   private pause: ReturnType<typeof setTimeout> | null = null;
 
   readonly root = computed(() => this.store.activeProject()?.path ?? null);
-  readonly enabled = computed(() => this.store.activeProject()?.checkErrors);
+  readonly enabled = computed(() =>
+    errorCheckFor(this.store.activeProject(), this.store.askErrorCheck()),
+  );
   readonly current = computed(() => {
     const root = this.root();
     return root !== null && this.enabled() === true ? (this.states().get(root) ?? null) : null;
@@ -60,16 +83,34 @@ export class ProjectErrors {
   readonly checking = computed(
     () => this.enabled() === true && (this.current() === null || this.checkingRoot() === this.root()),
   );
-  readonly serverFailure = this.server.failure;
+  readonly javaActive = this.java.active;
+  readonly preparingJava = this.java.preparing;
+  readonly serverFailures = computed(() => {
+    const java = this.java.failure();
+    return java ? [...this.server.failures(), java] : this.server.failures();
+  });
   readonly files = computed(() => {
     const root = this.root();
     const current = this.current();
-    return root === null || this.enabled() !== true
-      ? []
-      : mergeErrors(root, [...(current?.results.values() ?? [])], this.server.errors());
+    if (root === null || this.enabled() !== true) {
+      return [];
+    }
+    const installed = this.languages.installed();
+    const isShown = ({ path, source }: { path: string; source: ErrorSource }) =>
+      installed.has(
+        source === 'angular' || source === 'java' ? source : (languageOfPath(path) ?? 'typescript'),
+      );
+    const checked = installed.has('typescript') ? [...(current?.results.values() ?? [])] : [];
+    return mergeErrors(
+      root,
+      [...checked, current?.web ?? [], this.java.errors()].map((errors) => errors.filter(isShown)),
+      this.server.errors().filter(isShown),
+    );
   });
   readonly count = computed(() =>
-    this.files().reduce((total, file) => total + file.errors.length, 0),
+    this.files()
+      .flatMap((file) => file.errors)
+      .filter((error) => error.severity === 'error').length,
   );
   readonly marks = computed(() => buildErrorMarks(this.root() ?? '', this.files()));
 
@@ -81,11 +122,23 @@ export class ProjectErrors {
     });
     effect(() => {
       const projects = this.store.projects();
+      const ask = this.store.askErrorCheck();
       untracked(() =>
         this.forget((root) =>
-          projects.some((project) => project.checkErrors === true && isSamePath(project.path, root)),
+          projects.some(
+            (project) => errorCheckFor(project, ask) === true && isSamePath(project.path, root),
+          ),
         ),
       );
+    });
+    let installed: ReadonlySet<LanguageId> | null = null;
+    void this.languages.loaded.then(() => (installed = this.languages.installed()));
+    effect(() => {
+      const next = this.languages.installed();
+      if (installed !== null && next !== installed) {
+        installed = next;
+        untracked(() => this.reinstalled(next.has('typescript')));
+      }
     });
     effect(() => {
       if (this.documents.writes() > 0) {
@@ -106,6 +159,7 @@ export class ProjectErrors {
   }
 
   refresh(): Promise<void> {
+    this.java.rebuild();
     return this.recheck();
   }
 
@@ -121,6 +175,13 @@ export class ProjectErrors {
     if (enabled) {
       void this.recheck();
     }
+  }
+
+  private reinstalled(hasTypeScript: boolean): void {
+    if (this.run && !hasTypeScript && this.run.typed) {
+      this.cancel(this.run);
+    }
+    void this.recheck();
   }
 
   private forget(isKept: (root: string) => boolean): void {
@@ -209,13 +270,15 @@ export class ProjectErrors {
   private async tellServers(root: string, previous: Signature, current: Signature): Promise<void> {
     const { changes, gone } = diskChanges(previous, current);
     const stamps = gone.length ? await statFiles(gone).catch(() => []) : [];
-    this.server.filesChanged(root, [
+    const all = [
       ...changes,
       ...gone.map((path, index) => ({
         path,
         kind: stamps[index]?.kind === 'missing' ? ('deleted' as const) : ('changed' as const),
       })),
-    ]);
+    ];
+    this.server.filesChanged(root, all);
+    this.java.filesChanged(root, all);
   }
 
   private async signatureFor(root: string): Promise<string | null> {
@@ -263,58 +326,92 @@ export class ProjectErrors {
   }
 
   private async check(root: string): Promise<void> {
-    const run: Run = { root, id: ++this.lastId, cancelled: false };
+    const run: Run = { root, id: ++this.lastId, cancelled: false, typed: false };
     this.run = run;
     this.checkingRoot.set(root);
     const change = this.documents.changes;
     const previous = this.states().get(root);
     try {
-      const setup = await findTypeConfigs(root);
+      await this.languages.loaded;
       if (run.cancelled) {
         return;
       }
-      if (setup.status !== 'ready') {
-        const missing = setup.status === 'no-typescript' ? setup.missing : [];
-        this.keep(root, { setup: setup.status, results: new Map(), missing, failure: null });
-        this.server.checked(change);
+      const installed = this.languages.installed();
+      run.typed = installed.has('typescript');
+      const typed = run.typed ? await this.checkTypes(run, previous) : NOTHING_TYPED;
+      if (!typed) {
         return;
       }
-      const results = new Map<string, readonly CodeError[]>();
-      let failure: string | null = null;
-      for (const config of setup.configs) {
+      let { failure } = typed;
+      let web: readonly CodeError[] = [];
+      if (WEB_LANGUAGES.some((language) => installed.has(language))) {
         try {
-          const result = await checkTypeConfig(root, config, run.id);
+          const result = await checkWebFiles(root, run.id);
           if (run.cancelled || result.status === 'cancelled') {
             return;
           }
-          results.set(config, result.errors);
+          web = result.errors;
         } catch (error) {
           if (run.cancelled) {
             return;
           }
           failure ??= String(error);
-          const before = previous?.results.get(config);
-          if (before) {
-            results.set(config, before);
-          }
+          web = previous?.web ?? [];
         }
       }
-      this.keep(root, { setup: 'ready', results, missing: setup.missing, failure });
+      this.keep(root, { ...typed, web, failure });
       this.server.checked(change);
+      this.java.checked(root);
     } catch (error) {
       if (!run.cancelled) {
         this.keep(root, {
           setup: previous?.setup ?? null,
           results: previous?.results ?? new Map(),
           missing: previous?.missing ?? [],
+          angularMissing: previous?.angularMissing ?? [],
+          web: previous?.web ?? [],
           failure: String(error),
         });
         this.server.checked(change);
+        this.java.checked(root);
       }
     } finally {
       this.run = null;
       this.checkingRoot.set(null);
     }
+  }
+
+  private async checkTypes(run: Run, previous: CheckedProject | undefined): Promise<Typed | null> {
+    const setup = await findTypeConfigs(run.root);
+    if (run.cancelled) {
+      return null;
+    }
+    if (setup.status !== 'ready') {
+      const missing = setup.status === 'no-typescript' ? setup.missing : [];
+      return { ...NOTHING_TYPED, setup: setup.status, missing };
+    }
+    const results = new Map<string, readonly CodeError[]>();
+    let failure: string | null = null;
+    for (const config of setup.configs) {
+      try {
+        const result = await checkTypeConfig(run.root, config, run.id);
+        if (run.cancelled || result.status === 'cancelled') {
+          return null;
+        }
+        results.set(config, result.errors);
+      } catch (error) {
+        if (run.cancelled) {
+          return null;
+        }
+        failure ??= String(error);
+        const before = previous?.results.get(config);
+        if (before) {
+          results.set(config, before);
+        }
+      }
+    }
+    const { missing, angularMissing } = setup;
+    return { setup: 'ready', results, missing, angularMissing, failure };
   }
 
   private keep(root: string, checked: CheckedProject): void {

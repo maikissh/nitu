@@ -16,6 +16,7 @@ import {
   PROJECT_ICONS,
   projectColorVar,
 } from '../../../../data/projects/project-appearance';
+import { errorCheckFor } from '../../../../data/projects/error-check';
 import { MAX_PROJECT_NAME, projectName } from '../../../../data/projects/project-name';
 import { fileName } from '../../../../data/values/paths/file-paths';
 import { Button } from '../../../../shared/button/button';
@@ -84,7 +85,10 @@ export class ProjectSettingsList {
         typed,
         name: typed.trim() || projectName(path),
         color,
-        checkErrors: this.draft.read(`project.${path}.checkErrors`, project.checkErrors === true),
+        checkErrors: this.draft.read(
+          `project.${path}.checkErrors`,
+          errorCheckFor(project, this.store.askErrorCheck()) === true,
+        ),
         icon: this.draft.read<ProjectIcon>(`project.${path}.icon`, storedIcon),
         colorVar: projectColorVar(color),
         board: readIssueBoard(this.draft, path, project.issueBoard ?? null),
@@ -112,7 +116,7 @@ export class ProjectSettingsList {
   }
 
   protected chooseErrorCheck(path: string, checkErrors: boolean): void {
-    const stored = this.project(path)?.checkErrors === true;
+    const stored = errorCheckFor(this.project(path) ?? null, this.store.askErrorCheck()) === true;
     this.draft.stage(`project.${path}.checkErrors`, checkErrors, stored, () =>
       this.store.setErrorCheck(path, checkErrors),
     );

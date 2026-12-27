@@ -1,6 +1,6 @@
 import { createInitialData } from '../storage/initial-data';
 import { parseStoredData } from '../storage/stored-data';
-import { setErrorCheck } from './error-check';
+import { errorCheckFor, setErrorCheck, stopAskingErrorCheck } from './error-check';
 import { addProject, moveProject, removeProject } from './projects';
 
 describe('setErrorCheck', () => {
@@ -31,5 +31,24 @@ describe('setErrorCheck', () => {
     expect(parseStoredData(next)!.projects[0].checkErrors).toBe(true);
     const unknown = { ...next, projects: [{ ...next.projects[0], checkErrors: 'yes' }] };
     expect(parseStoredData(unknown)!.projects[0].checkErrors).toBeUndefined();
+  });
+});
+
+describe('stopAskingErrorCheck', () => {
+  const data = setErrorCheck(
+    addProject(addProject(createInitialData(), '/code/web')!, '/code/api')!,
+    '/code/api',
+    false,
+  )!;
+
+  it('allows this project and the unchosen ones, but not one turned off', () => {
+    const next = stopAskingErrorCheck(data, '/code/web')!;
+    const added = addProject(next, '/code/new')!;
+
+    expect(added.projects.map((project) => errorCheckFor(project, false))).toEqual([true, false, true]);
+    expect(errorCheckFor(data.projects[0], true)).toBeUndefined();
+    expect(errorCheckFor(null, false)).toBeUndefined();
+    expect(data.askErrorCheck).toBeUndefined();
+    expect(stopAskingErrorCheck(data, '/code/other')).toBeNull();
   });
 });

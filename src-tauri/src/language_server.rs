@@ -8,15 +8,20 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use serde::Serialize;
+use ignore::gitignore::gitconfig_excludes_path;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use tauri::ipc::Channel;
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, State};
 
 use crate::data_file;
+use crate::java_server;
+use crate::language_packages;
 use crate::type_errors::{self, TypeChecks, lock};
 
-const BUNDLED_SERVER: &str = "typescript-language-server";
+const SERVER_ENTRY: &str = "node_modules/typescript-language-server/lib/cli.mjs";
+const ANGULAR_ENTRY: &str = "node_modules/@angular/language-server/bin/ngserver";
+const ANGULAR_CORE: &str = "@angular/core";
 const FIRST_NATIVE_VERSION: u32 = 7;
 const LARGEST_MESSAGE: usize = 256 * 1024 * 1024;
 const WAIT_STEP: Duration = Duration::from_millis(20);
@@ -24,13 +29,22 @@ const GRACE: Duration = Duration::from_secs(3);
 const EXIT_GRACE: Duration = Duration::from_millis(800);
 const SHUTDOWN: &str = r#"{"jsonrpc":"2.0","id":"nitu-shutdown","method":"shutdown"}"#;
 const EXIT: &str = r#"{"jsonrpc":"2.0","method":"exit"}"#;
-const GONE: &str = "El servidor de TypeScript ya no está en marcha";
+const GONE: &str = "El servidor de lenguaje ya no está en marcha";
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(tag = "kind", rename_all = "kebab-case")]
 pub enum ServerEvent {
     Message { message: String },
     Closed,
+}
+
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ServerName {
+    Typescript,
+    Angular,
+    Web,
+    Java,
 }
 
 #[derive(Debug, Serialize)]
@@ -42,6 +56,7 @@ pub struct StartedServer {
 struct Server {
     input: Sender<Vec<u8>>,
     child: Child,
+    marker: Option<String>,
 }
 
 #[derive(Default)]
@@ -121,6 +136,7 @@ impl Server {
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
         type_errors::in_own_group(command);
+        let marker = java_server::marker_of(command);
         let mut child = command.spawn()?;
         let (input, messages) = channel();
         if let Some(stdin) = child.stdin.take() {
@@ -138,11 +154,19 @@ impl Server {
                 emit(ServerEvent::Closed);
             });
         }
-        Ok(Self { input, child })
+        Ok(Self {
+            input,
+            child,
+            marker,
+        })
     }
 
     fn close(self, grace: Duration) {
-        let Self { input, mut child } = self;
+        let Self {
+            input,
+            mut child,
+            marker,
+        } = self;
         let _ = input.send(frame(SHUTDOWN));
         let _ = input.send(frame(EXIT));
         drop(input);
@@ -151,6 +175,9 @@ impl Server {
             thread::sleep(WAIT_STEP);
         }
         type_errors::kill_tree(child);
+        if let Some(marker) = marker {
+            java_server::kill_marked(&marker);
+        }
     }
 }
 
@@ -193,12 +220,19 @@ fn read_message(output: &mut impl BufRead) -> Option<String> {
 #[tauri::command]
 pub async fn find_language_server(
     checks: State<'_, TypeChecks>,
+    server: ServerName,
     project: PathBuf,
     file: PathBuf,
 ) -> Result<Option<String>, String> {
     let checks = checks.inner().clone();
     type_errors::in_background(move || {
-        Ok(installation_for(&project, &file).filter(|_| checks.node().is_some()))
+        let installation = match server {
+            ServerName::Typescript => installation_for(&project, &file),
+            ServerName::Angular => angular_installation_for(&project, &file),
+            ServerName::Web => web_installation_for(&project, &file),
+            ServerName::Java => return Ok(java_installation_for(&project)),
+        };
+        Ok(installation.filter(|_| checks.node().is_some()))
     })
     .await
 }
@@ -208,6 +242,7 @@ pub async fn start_language_server(
     app: AppHandle,
     checks: State<'_, TypeChecks>,
     servers: State<'_, LanguageServers>,
+    server: ServerName,
     project: PathBuf,
     installation: PathBuf,
     events: Channel<ServerEvent>,
@@ -216,30 +251,46 @@ pub async fn start_language_server(
     let servers = servers.inner().clone();
     let generation = servers.generation();
     let data = data_file::data_dir(&app)?;
-    let bundled = bundled_server(&app)?;
+    let package = language_packages::package_folder(
+        &data,
+        match server {
+            ServerName::Angular => &language_packages::ANGULAR,
+            _ => &language_packages::TYPESCRIPT,
+        },
+    );
     type_errors::in_background(move || {
-        if !is_allowed(&data, &project) {
-            return Err("No hay permiso para buscar errores en este proyecto".into());
+        if !type_errors::is_allowed(&data, &project) {
+            return Err(type_errors::NOT_ALLOWED.into());
+        }
+        let emit = move |event| {
+            let _ = events.send(event);
+        };
+        let start = |command, options| {
+            let id = servers
+                .start(generation, command, emit)
+                .map_err(|error| format!("No se ha podido arrancar: {error}"))?
+                .ok_or(GONE)?;
+            Ok(StartedServer { id, options })
+        };
+        if let ServerName::Java = server {
+            let java = java_server::launch(&app, &data, &project)?;
+            let options = json!({ "mirror": java.mirror, "modules": java.modules });
+            return start(java.command, options);
         }
         let (node, path) = checks.node().ok_or("No se encuentra Node")?;
-        let launch = launch(&project, &installation, &bundled)?;
+        let launch = match server {
+            ServerName::Typescript => launch(&project, &installation, &package.join(SERVER_ENTRY))?,
+            ServerName::Angular => launch_angular(&project, &installation, &package)?,
+            ServerName::Web => launch_web(&project, &data)?,
+            ServerName::Java => return Err(GONE.into()),
+        };
         let mut command = Command::new(node);
         command
             .current_dir(&installation)
             .env("PATH", path)
             .env("NODE_OPTIONS", node_options(std::env::var("NODE_OPTIONS").ok()))
             .args(&launch.args);
-        let emit = move |event| {
-            let _ = events.send(event);
-        };
-        let id = servers
-            .start(generation, command, emit)
-            .map_err(|error| format!("No se ha podido arrancar: {error}"))?
-            .ok_or(GONE)?;
-        Ok(StartedServer {
-            id,
-            options: launch.options,
-        })
+        start(command, launch.options)
     })
     .await
 }
@@ -258,38 +309,11 @@ pub fn stop_language_server(servers: State<'_, LanguageServers>, id: u32) {
     drop(servers.stop(id));
 }
 
-fn bundled_server(app: &AppHandle) -> Result<PathBuf, String> {
-    let entry = Path::new(BUNDLED_SERVER).join("lib").join("cli.mjs");
-    let beside = std::env::current_exe()
-        .ok()
-        .and_then(|executable| Some(executable.parent()?.join(&entry)))
-        .filter(|file| file.is_file());
-    match beside {
-        Some(file) => Ok(file),
-        None => app
-            .path()
-            .resource_dir()
-            .map(|folder| folder.join(entry))
-            .map_err(|error| error.to_string()),
-    }
-}
-
-fn is_allowed(data_dir: &Path, project: &Path) -> bool {
-    let Ok(data) = fs::read(data_dir.join("data.json")) else {
-        return false;
-    };
-    let Ok(data) = serde_json::from_slice::<Value>(&data) else {
-        return false;
-    };
+fn java_installation_for(project: &Path) -> Option<String> {
     let project = type_errors::normalize(project);
-    data["projects"].as_array().is_some_and(|projects| {
-        projects.iter().any(|stored| {
-            stored["checkErrors"] == Value::Bool(true)
-                && stored["path"]
-                    .as_str()
-                    .is_some_and(|path| type_errors::normalize(Path::new(path)) == project)
-        })
-    })
+    (!java_server::modules(&project).is_empty())
+        .then(|| project.to_str().map(str::to_owned))
+        .flatten()
 }
 
 fn installation_for(project: &Path, file: &Path) -> Option<String> {
@@ -300,12 +324,44 @@ fn installation_for(project: &Path, file: &Path) -> Option<String> {
     typescript.parent()?.parent()?.to_str().map(str::to_owned)
 }
 
+fn angular_installation_for(project: &Path, file: &Path) -> Option<String> {
+    let project = type_errors::normalize(project);
+    let file = type_errors::normalize(file);
+    let folder = file.parent().filter(|_| file.starts_with(&project))?;
+    type_errors::package_above(&project, folder, ANGULAR_CORE)?
+        .to_str()
+        .map(str::to_owned)
+}
+
+fn web_installation_for(project: &Path, file: &Path) -> Option<String> {
+    let project = type_errors::normalize(project);
+    type_errors::normalize(file)
+        .starts_with(&project)
+        .then(|| project.to_str().map(str::to_owned))
+        .flatten()
+}
+
+fn launch_web(project: &Path, data: &Path) -> Result<Launch, String> {
+    let project = type_errors::normalize(project);
+    let files = type_errors::web_files(&project, gitconfig_excludes_path().as_deref())?;
+    Ok(Launch {
+        args: ["--input-type=module", "--eval", type_errors::WEB_SCRIPT, "--", "--stdio"]
+            .map(PathBuf::from)
+            .into(),
+        options: json!({
+            "root": project,
+            "files": files,
+            "packages": type_errors::web_packages(data),
+        }),
+    })
+}
+
 struct Launch {
     args: Vec<PathBuf>,
     options: Value,
 }
 
-fn launch(project: &Path, installation: &Path, bundled: &Path) -> Result<Launch, String> {
+fn launch(project: &Path, installation: &Path, server: &Path) -> Result<Launch, String> {
     let project = type_errors::normalize(project);
     let installation = type_errors::normalize(installation);
     let typescript = type_errors::installation(&project, &installation)
@@ -327,15 +383,45 @@ fn launch(project: &Path, installation: &Path, bundled: &Path) -> Result<Launch,
             }),
         });
     }
-    if !bundled.is_file() {
-        return Err("Falta el servidor de TypeScript que va con Nitu".into());
+    if !server.is_file() {
+        return Err("El servidor de TypeScript no está instalado".into());
     }
     Ok(Launch {
-        args: vec![bundled.to_path_buf(), "--stdio".into()],
+        args: vec![server.to_path_buf(), "--stdio".into()],
         options: json!({
             "disableAutomaticTypingAcquisition": true,
             "tsserver": { "path": typescript.join("lib"), "useSyntaxServer": "never" },
         }),
+    })
+}
+
+fn launch_angular(project: &Path, installation: &Path, package: &Path) -> Result<Launch, String> {
+    let project = type_errors::normalize(project);
+    let installation = type_errors::normalize(installation);
+    type_errors::package_above(&project, &installation, ANGULAR_CORE)
+        .filter(|_| installation.starts_with(&project))
+        .ok_or("No hay Angular instalado en este proyecto")?;
+    let server = package.join(ANGULAR_ENTRY);
+    if !server.is_file() {
+        return Err("El servidor de Angular no está instalado".into());
+    }
+    let mut args = vec![
+        server,
+        "--stdio".into(),
+        "--tsProbeLocations".into(),
+        package.to_path_buf(),
+        "--ngProbeLocations".into(),
+        package.to_path_buf(),
+    ];
+    if let Some(typescript) = type_errors::installation(&project, &installation) {
+        let library = typescript.folder.join("lib");
+        if library.join("tsserverlibrary.js").is_file() {
+            args.extend(["--tsdk".into(), library]);
+        }
+    }
+    Ok(Launch {
+        args,
+        options: json!({}),
     })
 }
 
@@ -518,25 +604,6 @@ mod tests {
     }
 
     #[test]
-    fn starts_only_for_a_project_that_allowed_it() {
-        let dir = TemporaryDir::new();
-        let project = |path: &str| is_allowed(&dir.0, Path::new(path));
-        assert!(!project("/code"));
-
-        write(
-            &dir.0,
-            "data.json",
-            r#"{"projects":[{"path":"/code","checkErrors":true},{"path":"/off","checkErrors":false},{"path":"/unset"}]}"#,
-        );
-
-        assert!(project("/code"));
-        assert!(project("/code/"));
-        assert!(!project("/off"));
-        assert!(!project("/unset"));
-        assert!(!project("/other"));
-    }
-
-    #[test]
     fn finds_the_typescript_of_a_file_without_leaving_the_project() {
         let dir = TemporaryDir::new();
         let project = dir.0.join("app");
@@ -547,6 +614,34 @@ mod tests {
         assert_eq!(found("web/src/a.ts"), project.join("web").to_str().map(str::to_owned));
         assert_eq!(found("a.ts"), None);
         assert_eq!(found("web/../../a.ts"), None);
+    }
+
+    #[test]
+    fn runs_the_angular_server_with_the_typescript_of_the_project_when_it_can() {
+        let dir = TemporaryDir::new();
+        let project = dir.0.join("app");
+        let package = dir.0.join("angular");
+        write(&project, "web/node_modules/@angular/core/package.json", "{}");
+        install(&project, "6.0.3");
+        write(&package, ANGULAR_ENTRY, "");
+        let web = project.join("web");
+
+        assert_eq!(
+            angular_installation_for(&project, &web.join("src/a.html")),
+            web.to_str().map(str::to_owned)
+        );
+        assert_eq!(angular_installation_for(&project, &project.join("a.html")), None);
+
+        let plain = launch_angular(&project, &web, &package).unwrap();
+        assert_eq!(plain.args[0], package.join(ANGULAR_ENTRY));
+        assert!(!plain.args.contains(&PathBuf::from("--tsdk")));
+
+        write(&project, "node_modules/typescript/lib/tsserverlibrary.js", "");
+        let own = launch_angular(&project, &web, &package).unwrap();
+        assert_eq!(own.args.last(), Some(&project.join("node_modules/typescript/lib")));
+
+        assert!(launch_angular(&project, &project, &package).is_err());
+        assert!(launch_angular(&project, &web, &dir.0.join("missing")).is_err());
     }
 
     #[test]

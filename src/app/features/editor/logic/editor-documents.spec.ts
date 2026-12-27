@@ -139,7 +139,7 @@ describe('EditorDocuments', () => {
     const [{ text }] = documents.openTexts();
 
     documents.showProblems('/p', '/p/a.ts', text, [
-      { from: 0, to: 3, code: 'TS1', message: 'Mal' },
+      { from: 0, to: 3, code: 'TS1', message: 'Mal', severity: 'error' },
     ]);
 
     expect(shownProblems(document.state!)).toHaveLength(1);

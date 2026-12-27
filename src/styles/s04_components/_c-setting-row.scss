@@ -35,6 +35,10 @@
     align-items: center;
     gap: var(--nt-sys-space-2);
 
+    &--even > * {
+      min-inline-size: var(--nt-sys-size-24);
+    }
+
     &--field {
       inline-size: var(--setting-row-field-inline-size);
       max-inline-size: 50%;

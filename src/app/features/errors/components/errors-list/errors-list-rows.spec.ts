@@ -7,6 +7,8 @@ describe('buildErrorRows', () => {
     line,
     column: 3,
     code: 'TS2322',
+    severity: 'error' as const,
+    source: 'typescript' as const,
     message: 'Type mismatch.\n  Detail.',
   });
   const files = mergeErrors('/code', [[error('/code/src/a.ts', 4), error('/code/b.ts', 1)]]);
@@ -22,6 +24,17 @@ describe('buildErrorRows', () => {
       title: 'Type mismatch.\n  Detail. (TS2322)',
       line: 4,
     });
+  });
+
+  it('tells warnings from errors and counts them apart', () => {
+    const warning = { ...error('/code/a.css', 2), code: '', severity: 'warning' as const };
+    const rows = buildErrorRows(mergeErrors('/code', [[warning, error('/code/a.css', 8)]]), new Set());
+
+    expect(rows[0]).toMatchObject({ count: 1, warnings: 1, description: '1 error y 1 aviso' });
+    expect(rows.slice(1)).toMatchObject([
+      { line: 8, warning: false, siblings: 2 },
+      { line: 2, warning: true, title: 'Type mismatch.\n  Detail.' },
+    ]);
   });
 
   it('keeps only the file of a collapsed group', () => {

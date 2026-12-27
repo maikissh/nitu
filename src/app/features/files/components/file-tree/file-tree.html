@@ -50,6 +50,7 @@
           [class.file-tree__row--modified]="item.change === 'modified'"
           [class.file-tree__row--new]="item.change === 'new'"
           [class.file-tree__row--errors]="item.failing"
+          [class.file-tree__row--warnings]="item.warned"
           [class.file-tree__row--cut]="isCut(item.row)"
           [class.file-tree__row--drop]="item.row.id === dropTarget()"
           [class.file-tree__row--drop-inside]="isInDropFolder(item.row)"
@@ -86,6 +87,9 @@
           }
           @if (item.failing) {
             <span class="g--sr-only">, con errores</span>
+          }
+          @if (item.warned) {
+            <span class="g--sr-only">, con avisos</span>
           }
           @if (item.change) {
             <span class="file-tree__change" aria-hidden="true">{{ item.change === 'new' ? 'U' : 'M' }}</span>

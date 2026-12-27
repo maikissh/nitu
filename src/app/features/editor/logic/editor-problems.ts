@@ -8,11 +8,14 @@ import {
 import { EditorState, Extension, Text, TransactionSpec } from '@codemirror/state';
 import { EditorView, keymap } from '@codemirror/view';
 
+import { Severity } from '../../../data/models';
+
 export interface EditorProblem {
   from: number;
   to: number;
   code: string;
   message: string;
+  severity: Severity;
 }
 
 export const SEND_PROBLEM_EVENT = 'nt-send-problem';
@@ -32,11 +35,11 @@ export function problemsSpec(
   problems: readonly EditorProblem[],
 ): TransactionSpec | null {
   const length = state.doc.length;
-  const wanted = problems.map(({ from, to, code, message }) => {
+  const wanted = problems.map(({ from, to, code, message, severity }) => {
     const diagnostic: Diagnostic = {
       from: Math.min(from, length),
       to: Math.min(to, length),
-      severity: 'error',
+      severity,
       source: code,
       message,
       renderMessage: (view) => renderProblem(view, diagnostic),
@@ -48,8 +51,8 @@ export function problemsSpec(
 
 export function shownProblems(state: EditorState): EditorProblem[] {
   const shown: EditorProblem[] = [];
-  forEachDiagnostic(state, ({ source, message }, from, to) =>
-    shown.push({ from, to, code: source ?? '', message }),
+  forEachDiagnostic(state, ({ source, message, severity }, from, to) =>
+    shown.push({ from, to, code: source ?? '', message, severity: toSeverity(severity) }),
   );
   return shown;
 }
@@ -82,8 +85,14 @@ function renderProblem(view: EditorView, diagnostic: Diagnostic): Node {
   button.addEventListener('mousedown', (event) => event.preventDefault());
   button.addEventListener('click', () => requestSend(view, diagnostic));
   button.addEventListener('keydown', (event) => moveFromButton(view, event));
+  const code = document.createElement('span');
+  code.className = 'cm-problemCode';
+  code.textContent = diagnostic.source ?? '';
+  const footer = document.createElement('span');
+  footer.className = 'cm-problemFooter';
+  footer.append(code, button);
   const content = document.createDocumentFragment();
-  content.append(text, button);
+  content.append(text, footer);
   return content;
 }
 
@@ -91,10 +100,15 @@ function requestSend(view: EditorView, diagnostic: Diagnostic): void {
   forEachDiagnostic(view.state, (found, from, to) => {
     if (found === diagnostic) {
       const { source, message } = diagnostic;
-      const detail: EditorProblem = { from, to, code: source ?? '', message };
+      const severity = toSeverity(diagnostic.severity);
+      const detail: EditorProblem = { from, to, code: source ?? '', message, severity };
       view.dom.dispatchEvent(new CustomEvent(SEND_PROBLEM_EVENT, { bubbles: true, detail }));
     }
   });
+}
+
+function toSeverity(severity: Diagnostic['severity']): Severity {
+  return severity === 'warning' ? 'warning' : 'error';
 }
 
 function moveFromButton(view: EditorView, event: KeyboardEvent): void {
@@ -113,12 +127,19 @@ function moveFromButton(view: EditorView, event: KeyboardEvent): void {
 }
 
 function keyOf(
-  problems: readonly { from: number; to: number; source?: string; code?: string; message: string }[],
+  problems: readonly {
+    from: number;
+    to: number;
+    source?: string;
+    code?: string;
+    severity: string;
+    message: string;
+  }[],
 ): string {
   return JSON.stringify(
     problems
-      .map(({ from, to, source, code, message }) =>
-        JSON.stringify([from, to, source ?? code, message]),
+      .map(({ from, to, source, code, severity, message }) =>
+        JSON.stringify([from, to, source ?? code, severity, message]),
       )
       .sort(),
   );

@@ -120,10 +120,10 @@ export class CodeEditor {
     if (!view?.dom.isConnected) {
       return;
     }
-    const { from, to, code, message } = (event as CustomEvent<EditorProblem>).detail;
+    const { from, to, code, message, severity } = (event as CustomEvent<EditorProblem>).detail;
     const { doc } = view.state;
     const project = this.project();
-    const error = { ...problemLines(doc, from, to), code, message };
+    const error = { ...problemLines(doc, from, to), code, message, severity };
     view.focus();
     view.dispatch({ effects: closeHoverTooltips });
     void this.sending.send(

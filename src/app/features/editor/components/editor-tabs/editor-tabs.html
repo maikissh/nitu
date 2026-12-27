@@ -21,6 +21,7 @@
         [class.editor-tabs__item--active]="tab.active"
         [class.editor-tabs__item--unsaved]="tab.unsaved"
         [class.editor-tabs__item--errors]="tab.failing"
+        [class.editor-tabs__item--warnings]="tab.warned"
         [class.editor-tabs__item--dragged]="draggedKey() === tab.key"
         [class.editor-tabs__item--drop-before]="dropMark()?.key === tab.key && !dropMark()?.after"
         [class.editor-tabs__item--drop-after]="dropMark()?.key === tab.key && dropMark()?.after"

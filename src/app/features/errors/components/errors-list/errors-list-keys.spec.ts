@@ -8,6 +8,8 @@ describe('errorsListKeyAction', () => {
     line,
     column: 1,
     code: 'TS1005',
+    severity: 'error' as const,
+    source: 'typescript' as const,
     message: 'Wrong',
   });
   const files = mergeErrors('/code', [[error(1), error(2)]]);

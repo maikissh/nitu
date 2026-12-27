@@ -14,6 +14,7 @@ export interface FileRow extends Row {
   kind: 'file';
   folder: string;
   count: number;
+  warnings: number;
   expanded: boolean;
   description: string;
 }
@@ -23,6 +24,7 @@ export interface ErrorRow extends Row {
   line: number;
   column: number;
   message: string;
+  warning: boolean;
   title: string;
   error: CodeError;
 }
@@ -36,7 +38,8 @@ export function buildErrorRows(
   return files.flatMap(({ path, relative, errors }, index) => {
     const name = fileName(path);
     const expanded = !collapsed.has(path);
-    const count = errors.length;
+    const warnings = errors.filter((error) => error.severity === 'warning').length;
+    const count = errors.length - warnings;
     const file: FileRow = {
       kind: 'file',
       id: path,
@@ -44,13 +47,14 @@ export function buildErrorRows(
       name,
       folder: relative.slice(0, -name.length - 1),
       count,
+      warnings,
       expanded,
-      description: `${count} ${count === 1 ? 'error' : 'errores'}`,
+      description: describe(count, warnings),
       position: index + 1,
       siblings: files.length,
     };
     const inside = (expanded ? errors : []).map((error, position): ErrorRow => {
-      const { line, column, code, message } = error;
+      const { line, column, code, message, severity } = error;
       return {
         kind: 'error',
         id: JSON.stringify([path, line, column, code, message]),
@@ -59,12 +63,22 @@ export function buildErrorRows(
         line,
         column,
         message: message.split('\n')[0],
-        title: `${message} (${code})`,
+        warning: severity === 'warning',
+        title: code ? `${message} (${code})` : message,
         error,
         position: position + 1,
-        siblings: count,
+        siblings: errors.length,
       };
     });
     return [file, ...inside];
   });
+}
+
+function describe(errors: number, warnings: number): string {
+  return [
+    errors && `${errors} ${errors === 1 ? 'error' : 'errores'}`,
+    warnings && `${warnings} ${warnings === 1 ? 'aviso' : 'avisos'}`,
+  ]
+    .filter(Boolean)
+    .join(' y ');
 }

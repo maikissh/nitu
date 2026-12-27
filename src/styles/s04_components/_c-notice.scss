@@ -50,6 +50,14 @@
     flex: 1;
   }
 
+  &--neutral {
+    border-color: var(--nt-sys-color-border);
+  }
+
+  &--neutral &__icon {
+    color: var(--nt-sys-color-text-secondary);
+  }
+
   &--done &__icon {
     color: var(--nt-sys-color-accent);
   }

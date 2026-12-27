@@ -43,23 +43,49 @@ describe('language text', () => {
   });
 
   it('keeps only errors and gives them to the list from line and column one', () => {
-    const problems = toProblems(text, [
+    const diagnostics = [
       { range: range([1, 0], [1, 0]), message: 'Vacía', code: 1005, severity: 1 },
       { range: range([0, 6], [0, 7]), message: 'Sin usar', code: 6133, severity: 4 },
       { range: range([2, 6], [2, 8]), message: 'Mal\n  detalle', code: 2322 },
-    ]);
+    ];
+
+    const problems = toProblems(text, diagnostics, 'TS');
 
     expect(problems).toEqual([
-      { from: 13, to: 13, code: 'TS1005', message: 'Vacía' },
-      { from: 20, to: 22, code: 'TS2322', message: 'Mal\n  detalle' },
+      { from: 13, to: 13, code: 'TS1005', message: 'Vacía', severity: 'error' },
+      { from: 20, to: 22, code: 'TS2322', message: 'Mal\n  detalle', severity: 'error' },
     ]);
-    expect(toCodeErrors('/code/a.ts', text, problems)[1]).toEqual({
+    expect(toCodeErrors('/code/a.ts', text, problems, 'typescript')[1]).toEqual({
       path: '/code/a.ts',
       line: 3,
       column: 7,
       code: 'TS2322',
       message: 'Mal\n  detalle',
+      severity: 'error',
+      source: 'typescript',
     });
+    expect(toProblems(text, [{ range: range([0, 0], [0, 1]), message: 'Raro', code: 7 }])[0].code).toBe('7');
+  });
+
+  it('gives the Angular codes of a template as NG and the rest as they are', () => {
+    const at = range([0, 0], [0, 1]);
+    const diagnostics = [-998002, 2339].map((code) => ({ range: at, message: 'Mal', code }));
+
+    expect(toProblems(text, diagnostics, 'TS').map(({ code }) => code)).toEqual([
+      'NG8002',
+      'TS2339',
+    ]);
+  });
+
+  it('keeps the warnings only when they are asked for, and never hints', () => {
+    const at = range([0, 0], [0, 1]);
+    const diagnostics = [1, 2, 4].map((severity) => ({ range: at, message: `${severity}`, severity }));
+
+    expect(toProblems(text, diagnostics).map(({ message }) => message)).toEqual(['1']);
+    expect(toProblems(text, diagnostics, '', true).map(({ severity }) => severity)).toEqual([
+      'error',
+      'warning',
+    ]);
   });
 
   it('describes a change as one range that never cuts an emoji in half', () => {

@@ -9,6 +9,8 @@ mod folders;
 mod fonts;
 mod github_cli;
 mod issues;
+mod java_server;
+mod language_packages;
 mod language_server;
 mod preview;
 mod programs;
@@ -42,11 +44,13 @@ pub fn run() {
         .manage(type_errors::TypeChecks::default())
         .manage(github_cli::GithubCli::default())
         .manage(language_server::LanguageServers::default())
+        .manage(language_packages::Installs::default())
         .on_page_load(|webview, payload| {
             if payload.event() == PageLoadEvent::Started {
                 webview.state::<pty::Terminals>().close_all_in_background();
                 webview.state::<type_errors::TypeChecks>().stop();
                 webview.state::<language_server::LanguageServers>().stop_all();
+                webview.state::<language_packages::Installs>().cancel_all();
             }
         })
         .manage(preview::PreviewFolders::default())
@@ -54,6 +58,7 @@ pub fn run() {
         .setup(|app| {
             if let Ok(data) = app.path().app_data_dir() {
                 claude_hooks::remove_leftovers(&data);
+                language_packages::remove_leftovers(&data);
             }
             if let Some(window) = app.get_webview_window("main") {
                 window.set_title(&app.package_info().name)?;
@@ -110,11 +115,19 @@ pub fn run() {
             claude_usage::read_claude_usage,
             type_errors::find_type_configs,
             type_errors::check_type_config,
+            type_errors::check_web_files,
             type_errors::cancel_type_check,
             language_server::find_language_server,
             language_server::start_language_server,
             language_server::send_language_server,
             language_server::stop_language_server,
+            java_server::sync_java_mirror,
+            java_server::java_load_problem,
+            java_server::remove_java_data,
+            language_packages::language_packages,
+            language_packages::install_language,
+            language_packages::cancel_language_install,
+            language_packages::remove_language,
             tray::has_tray,
             issues::github_access,
             issues::github_boards,
@@ -134,6 +147,7 @@ pub fn run() {
                 app.state::<claude_hooks::Hooks>().clean_up();
                 app.state::<type_errors::TypeChecks>().close();
                 app.state::<language_server::LanguageServers>().close_all();
+                app.state::<language_packages::Installs>().close();
             }
         });
 }

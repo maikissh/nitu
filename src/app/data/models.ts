@@ -3,6 +3,27 @@ export type Theme = 'dark' | 'light' | 'system';
 
 export type AgentId = 'claude' | 'opencode' | 'codex' | 'copilot' | 'zcode';
 
+export type LanguageId =
+  | 'typescript'
+  | 'javascript'
+  | 'html'
+  | 'css'
+  | 'scss'
+  | 'java'
+  | 'angular'
+  | 'spring-boot';
+
+export type ErrorSource = 'typescript' | 'angular' | 'web' | 'java';
+
+export type Severity = 'error' | 'warning';
+
+export interface PackageState {
+  language: LanguageId;
+  package: string;
+  installed: string | null;
+  version: string;
+}
+
 export interface TabAgent {
   agent: AgentId;
   conversation: string;
@@ -139,6 +160,9 @@ export interface AppData {
   hiddenPanels?: PanelSide[];
   agents?: Partial<Record<AgentId, AgentSettings>>;
   agentsChosen?: boolean;
+  languages?: LanguageId[];
+  languagesChosen?: boolean;
+  askErrorCheck?: boolean;
   claudeUsage?: ClaudeUsage;
   usageRemaining?: boolean;
   newFiles?: string[];
@@ -245,10 +269,12 @@ export interface CodeError {
   column: number;
   code: string;
   message: string;
+  severity: Severity;
+  source: ErrorSource;
 }
 
 export type TypeSetup =
-  | { status: 'ready'; configs: string[]; missing: string[] }
+  | { status: 'ready'; configs: string[]; missing: string[]; angularMissing: string[] }
   | { status: 'no-config' }
   | { status: 'no-typescript'; missing: string[] }
   | { status: 'no-node' };

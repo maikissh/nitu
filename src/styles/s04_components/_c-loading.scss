@@ -1,0 +1,20 @@
+.c-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--nt-sys-space-2);
+  padding: var(--nt-sys-space-4);
+  color: var(--nt-sys-color-text-secondary);
+  font-size: var(--nt-sys-font-size-2);
+
+  &__mark {
+    display: flex;
+    animation: c-loading-spin var(--nt-sys-duration-10) linear infinite;
+  }
+}
+
+@keyframes c-loading-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

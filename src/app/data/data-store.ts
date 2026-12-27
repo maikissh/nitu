@@ -7,6 +7,7 @@ import {
   AgentId,
   AgentSettings,
   AlertSettings,
+  LanguageId,
   AppData,
   Draft,
   EditorSettings,
@@ -33,7 +34,7 @@ import {
 } from './projects/projects';
 import { ProjectAppearance, setProjectAppearance } from './projects/project-appearance';
 import { setProjectName } from './projects/project-name';
-import { setErrorCheck } from './projects/error-check';
+import { setErrorCheck, stopAskingErrorCheck } from './projects/error-check';
 import {
   activateTab,
   activateTabNumber,
@@ -57,6 +58,12 @@ import {
 } from './projects/tabs';
 import { isSamePath } from './values/paths/file-paths';
 import { chooseAgents, setAgentSettings } from './settings/agent-settings';
+import {
+  addLanguages,
+  removeLanguages,
+  setAskErrorCheck,
+  setLanguagesChosen,
+} from './settings/language-settings';
 import { alertSettings, setAlertSettings } from './settings/alert-settings';
 import { editorSettings, setEditorSettings } from './settings/editor-settings';
 import { setTerminalSettings, terminalSettings } from './settings/terminal-settings';
@@ -82,6 +89,8 @@ import { createInitialData } from './storage/initial-data';
 import { isEveryTabRead, parseStoredData } from './storage/stored-data';
 
 export const DRAFT_DELAY_MS = 800;
+
+const NO_LANGUAGES: readonly LanguageId[] = [];
 
 type StoredState = 'complete' | 'doubtful' | 'setAside';
 
@@ -114,6 +123,9 @@ export class DataStore {
       this.dataState().agentsChosen === true ||
       Object.values(this.agentSettings()).some((settings) => settings.hidden),
   );
+  readonly languages = computed(() => this.dataState().languages ?? NO_LANGUAGES);
+  readonly languagesChosen = computed(() => this.dataState().languagesChosen === true);
+  readonly askErrorCheck = computed(() => this.dataState().askErrorCheck === true);
   readonly claudeUsage = computed(() => this.dataState().claudeUsage);
   readonly usageRemaining = computed(() => this.dataState().usageRemaining ?? false);
   readonly alerts = computed(() => alertSettings(this.dataState()));
@@ -213,6 +225,26 @@ export class DataStore {
 
   setErrorCheck(path: string, checkErrors: boolean): Promise<boolean> {
     return this.commit((data) => setErrorCheck(data, path, checkErrors));
+  }
+
+  stopAskingErrorCheck(path: string): Promise<boolean> {
+    return this.commit((data) => stopAskingErrorCheck(data, path));
+  }
+
+  setAskErrorCheck(askErrorCheck: boolean): Promise<boolean> {
+    return this.commit((data) => setAskErrorCheck(data, askErrorCheck));
+  }
+
+  addLanguages(languages: readonly LanguageId[]): Promise<boolean> {
+    return this.commit((data) => addLanguages(data, languages));
+  }
+
+  removeLanguages(languages: readonly LanguageId[]): Promise<boolean> {
+    return this.commit((data) => removeLanguages(data, languages));
+  }
+
+  setLanguagesChosen(): Promise<boolean> {
+    return this.commit(setLanguagesChosen);
   }
 
   setIssueBoard(path: string, board: IssueBoard | null): Promise<boolean> {

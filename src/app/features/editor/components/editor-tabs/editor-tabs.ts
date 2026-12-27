@@ -17,7 +17,7 @@ import {
 
 import { DataStore } from '../../../../data/data-store';
 import { SplitDirection } from '../../../../data/models';
-import { errorCountAt } from '../../../../data/files/type-errors';
+import { errorCountAt, hasOnlyWarnings } from '../../../../data/files/type-errors';
 import { dropIndex } from '../../../../data/projects/drop-index';
 import { activeFile } from '../../../../data/projects/tabs';
 import { MAX_ZONES, activeZone, zonesOf } from '../../../../data/projects/zones';
@@ -126,6 +126,10 @@ export class EditorTabs {
         !items.get(key)!.terminal &&
         !items.get(key)!.diff &&
         errorCountAt(this.errors.marks(), key) > 0,
+      warned:
+        !items.get(key)!.terminal &&
+        !items.get(key)!.diff &&
+        hasOnlyWarnings(this.errors.marks(), key),
     }));
   });
   protected readonly receiving = computed(() => this.drag.dragged()?.drop?.zone === this.zone());

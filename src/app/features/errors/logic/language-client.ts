@@ -14,6 +14,9 @@ export interface ClientOptions {
   root: string;
   send: (message: string) => void;
   diagnosed: (path: string, text: Text, diagnostics: readonly Diagnostic[]) => void;
+  settings?: Record<string, unknown>;
+  published?: (uri: string, diagnostics: readonly Diagnostic[]) => void;
+  notified?: (method: string, params: unknown) => void;
 }
 
 interface Document {
@@ -52,6 +55,17 @@ const CAPABILITIES = {
   },
 };
 
+const SETTINGS_CAPABILITIES = {
+  general: { positionEncodings: ['utf-16'] },
+  textDocument: { synchronization: { didSave: true }, publishDiagnostics: {} },
+  window: { workDoneProgress: true },
+  workspace: {
+    configuration: true,
+    workspaceFolders: true,
+    didChangeWatchedFiles: { dynamicRegistration: true },
+  },
+};
+
 export class LanguageClient {
   private readonly documents = new Map<string, Document>();
   private readonly waiting = new Map<number, (result: unknown) => void>();
@@ -67,7 +81,7 @@ export class LanguageClient {
       {
         processId: null,
         rootUri: pathToUri(this.options.root),
-        capabilities: CAPABILITIES,
+        capabilities: this.options.settings ? SETTINGS_CAPABILITIES : CAPABILITIES,
         initializationOptions,
       },
       (result) => {
@@ -75,6 +89,9 @@ export class LanguageClient {
         this.pulls = !!capabilities?.diagnosticProvider;
         this.ready = true;
         this.notify('initialized', {});
+        if (this.options.settings) {
+          this.notify('workspace/didChangeConfiguration', { settings: this.options.settings });
+        }
         for (const [uri, document] of this.documents) {
           this.notifyOpen(uri, document);
         }
@@ -136,6 +153,14 @@ export class LanguageClient {
     this.pull();
   }
 
+  ask(method: string, params: unknown): Promise<unknown> {
+    return new Promise((resolve) => this.request(method, params, resolve));
+  }
+
+  tell(method: string, params: unknown): void {
+    this.notify(method, params);
+  }
+
   receive(text: string): void {
     let message: Incoming;
     try {
@@ -145,17 +170,25 @@ export class LanguageClient {
     }
     const { id, method, params, result } = message;
     if (method !== undefined && id !== undefined) {
-      this.answer(id, method);
+      this.answer(id, method, params);
     } else if (method === 'textDocument/publishDiagnostics') {
       this.published(params as { uri: string; version?: number; diagnostics: Diagnostic[] });
     } else if (method === undefined && typeof id === 'number') {
       const resolve = this.waiting.get(id);
       this.waiting.delete(id);
       resolve?.(result);
+    } else if (method !== undefined) {
+      this.options.notified?.(method, params);
     }
   }
 
-  private answer(id: number | string, method: string): void {
+  private answer(id: number | string, method: string, params: unknown): void {
+    const { settings } = this.options;
+    if (settings && method === 'workspace/configuration') {
+      const { items } = params as { items: { section?: string }[] };
+      this.write({ id, result: items.map(({ section }) => settings[section ?? ''] ?? null) });
+      return;
+    }
     this.write(
       ACCEPTED_REQUESTS.includes(method)
         ? { id, result: null }
@@ -175,6 +208,10 @@ export class LanguageClient {
     version?: number;
     diagnostics: Diagnostic[];
   }): void {
+    if (this.options.published) {
+      this.options.published(uri, diagnostics);
+      return;
+    }
     const path = uriToPath(uri);
     const document = path === null ? undefined : this.documents.get(pathToUri(path));
     const outdated = typeof version === 'number' && version !== document?.version;

@@ -2,7 +2,7 @@ import { CodeError } from '../models';
 import { buildErrorMarks, errorCountAt, hasErrorsInside, mergeErrors } from './type-errors';
 
 function error(path: string, line = 1, column = 1, message = 'Wrong'): CodeError {
-  return { path, line, column, code: 'TS2322', message };
+  return { path, line, column, code: 'TS2322', message, severity: 'error', source: 'typescript' };
 }
 
 describe('mergeErrors', () => {
@@ -28,14 +28,33 @@ describe('mergeErrors', () => {
 
   it('lets the errors of an opened file replace the checked ones', () => {
     const checked = [[error('/code/a.ts', 1), error('/code/b.ts', 1)]];
-    const opened = new Map([
-      ['/code/a.ts', [error('/code/a.ts', 5)]],
-      ['/code/b.ts', []],
-    ]);
+    const opened = [
+      { path: '/code/a.ts', source: 'typescript' as const, errors: [error('/code/a.ts', 5)] },
+      { path: '/code/b.ts', source: 'typescript' as const, errors: [] },
+    ];
 
     const files = mergeErrors('/code', checked, opened);
 
     expect(files.map(({ path, errors }) => [path, errors[0].line])).toEqual([['/code/a.ts', 5]]);
+  });
+
+  it('replaces only what comes from the same source and counts once what two sources say', () => {
+    const template: CodeError = { ...error('/code/a.ts', 7), code: 'NG1', source: 'angular' };
+    const twice: CodeError = { ...error('/code/a.ts', 5), severity: 'warning', source: 'angular' };
+    const opened = [
+      { path: '/code/a.ts', source: 'typescript' as const, errors: [error('/code/a.ts', 5)] },
+      { path: '/code/a.ts', source: 'angular' as const, errors: [twice, template] },
+    ];
+
+    const [file] = mergeErrors('/code', [[error('/code/a.ts', 1)]], opened);
+
+    expect(file.errors.map(({ line, severity }) => [line, severity])).toEqual([
+      [5, 'error'],
+      [7, 'error'],
+    ]);
+    expect(
+      mergeErrors('/code', [[template]], [opened[0]])[0].errors.map(({ line }) => line),
+    ).toEqual([5, 7]);
   });
 
   it('reads Windows paths without telling apart their letter case', () => {
@@ -47,7 +66,59 @@ describe('mergeErrors', () => {
   });
 });
 
+describe('mergeErrors with warnings', () => {
+  const warning = (path: string, line: number): CodeError => ({
+    ...error(path, line),
+    code: '',
+    severity: 'warning',
+    source: 'web',
+  });
+
+  it('puts the errors of a file before its warnings', () => {
+    const [file] = mergeErrors('/code', [[warning('/code/a.css', 1), error('/code/a.css', 5)]]);
+
+    expect(file.errors.map(({ line }) => line)).toEqual([5, 1]);
+  });
+
+  it('counts once a template mistake that Angular and the HTML check both find', () => {
+    const angular = (message: string): CodeError => ({
+      ...error('/code/a.html', 2, 1, message),
+      code: 'NG5002',
+      source: 'angular',
+    });
+    const html: CodeError = { ...warning('/code/a.html', 1), severity: 'error' };
+    const unexpected = angular('Unexpected closing tag "div".');
+    const binding = angular('Parser Error: Unexpected token');
+
+    expect(mergeErrors('/code', [[unexpected, binding, html]])[0].errors).toEqual([html, binding]);
+    expect(mergeErrors('/code', [[unexpected]])[0].errors).toEqual([unexpected]);
+  });
+});
+
 describe('buildErrorMarks', () => {
+  it('keeps apart the files and folders that only have warnings', () => {
+    const found = (path: string, severity: CodeError['severity']): CodeError => ({
+      ...error(path),
+      severity,
+    });
+    const marks = buildErrorMarks(
+      '/code',
+      mergeErrors('/code', [
+        [
+          found('/code/styles/a.css', 'warning'),
+          found('/code/pages/b.css', 'warning'),
+          found('/code/pages/c.css', 'error'),
+          found('/code/pages/c.css', 'warning'),
+        ],
+      ]),
+    );
+
+    expect([...marks.files]).toEqual([['/code/pages/c.css', 1]]);
+    expect([...marks.warningFiles].sort()).toEqual(['/code/pages/b.css', '/code/styles/a.css']);
+    expect([...marks.folders]).toEqual(['/code/pages']);
+    expect([...marks.warningFolders].sort()).toEqual(['/code/pages', '/code/styles']);
+  });
+
   it('marks each file with its count and every folder that holds it below the root', () => {
     const marks = buildErrorMarks(
       '/code',

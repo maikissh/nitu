@@ -1,0 +1,841 @@
+use std::collections::HashMap;
+use std::fs;
+use std::io::{self, Read};
+use std::path::{Path, PathBuf};
+use std::process::{Child, Command, ExitStatus, Stdio};
+use std::sync::{Arc, Mutex};
+use std::thread;
+use std::time::Duration;
+
+use serde::Serialize;
+use serde_json::Value;
+use tauri::{AppHandle, State};
+
+use crate::data_file;
+use crate::java_server;
+use crate::programs;
+use crate::type_errors::{self, lock};
+
+const FOLDER: &str = "packages";
+const VERSION_FILE: &str = "nitu-version";
+const NOTICE_FILE: &str = "LICENCIAS.txt";
+const STAGING: &str = ".staging-";
+const DISCARDED: &str = ".discarded-";
+const WAIT_STEP: Duration = Duration::from_millis(25);
+const OFFLINE: &str = "No se ha podido descargar: comprueba la conexión a internet.";
+const MISMATCH: &str = "La descarga no coincide con la esperada.";
+const NETWORK_CODES: [&str; 8] = [
+    "ENOTFOUND",
+    "EAI_AGAIN",
+    "ECONNREFUSED",
+    "ECONNRESET",
+    "ETIMEDOUT",
+    "ENETUNREACH",
+    "EHOSTUNREACH",
+    "ERR_SOCKET_TIMEOUT",
+];
+const NETWORK_EXITS: [i32; 7] = [5, 6, 7, 28, 35, 52, 56];
+
+#[derive(Debug)]
+pub(crate) enum Source {
+    Npm {
+        manifest: &'static str,
+        lock: &'static str,
+    },
+    Archive {
+        archive: Download,
+        files: &'static [Download],
+        notice: &'static str,
+    },
+}
+
+#[derive(Debug)]
+pub(crate) struct Download {
+    name: &'static str,
+    url: &'static str,
+    sha256: &'static str,
+}
+
+#[derive(Debug)]
+pub(crate) struct Package {
+    id: &'static str,
+    version: &'static str,
+    source: Source,
+}
+
+pub(crate) const TYPESCRIPT: Package = Package {
+    id: "typescript",
+    version: "6.1.0",
+    source: Source::Npm {
+        manifest: include_str!("../packages/typescript/package.json"),
+        lock: include_str!("../packages/typescript/package-lock.json"),
+    },
+};
+
+pub(crate) const ANGULAR: Package = Package {
+    id: "angular",
+    version: "22.3.4",
+    source: Source::Npm {
+        manifest: include_str!("../packages/angular/package.json"),
+        lock: include_str!("../packages/angular/package-lock.json"),
+    },
+};
+
+pub(crate) const HTML: Package = Package {
+    id: "html",
+    version: "22.3.4",
+    source: Source::Npm {
+        manifest: include_str!("../packages/html/package.json"),
+        lock: include_str!("../packages/html/package-lock.json"),
+    },
+};
+
+pub(crate) const CSS: Package = Package {
+    id: "css",
+    version: "3.2.1",
+    source: Source::Npm {
+        manifest: include_str!("../packages/css/package.json"),
+        lock: include_str!("../packages/css/package-lock.json"),
+    },
+};
+
+pub(crate) const SCSS: Package = Package {
+    id: "scss",
+    version: "1.109.0",
+    source: Source::Npm {
+        manifest: include_str!("../packages/scss/package.json"),
+        lock: include_str!("../packages/scss/package-lock.json"),
+    },
+};
+
+pub(crate) const JAVA: Package = Package {
+    id: "java",
+    version: "1.64.0",
+    source: Source::Archive {
+        archive: Download {
+            name: "download.tar.gz",
+            url: "https://download.eclipse.org/jdtls/milestones/1.64.0/jdt-language-server-1.64.0-202612071418.tar.gz",
+            sha256: "3621cbc4649c676873676bfde8bcf07bf3ed08da19e04bd98ab8aff5debdf6fd",
+        },
+        files: &[Download {
+            name: "lombok.jar",
+            url: "https://repo.maven.apache.org/maven2/org/projectlombok/lombok/1.18.48/lombok-1.18.48.jar",
+            sha256: "85477a4655ebb2c074a9099cfb749be454449fee564d4282610df1b85f7c508b",
+        }],
+        notice: "Eclipse JDT Language Server 1.64.0: Eclipse Public License 2.0\nhttps://github.com/eclipse-jdtls/eclipse.jdt.ls\n\nProject Lombok 1.18.48: MIT License\nhttps://projectlombok.org/LICENSE\n",
+    },
+};
+
+const LANGUAGES: [(&str, &Package); 8] = [
+    ("typescript", &TYPESCRIPT),
+    ("javascript", &TYPESCRIPT),
+    ("html", &HTML),
+    ("css", &CSS),
+    ("scss", &SCSS),
+    ("angular", &ANGULAR),
+    ("java", &JAVA),
+    ("spring-boot", &JAVA),
+];
+
+#[derive(Debug, PartialEq, Serialize)]
+pub struct PackageState {
+    language: &'static str,
+    package: &'static str,
+    installed: Option<String>,
+    version: &'static str,
+}
+
+#[derive(Debug, PartialEq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum InstallResult {
+    Installed,
+    Cancelled,
+}
+
+enum Failure {
+    Cancelled,
+    Reason(String),
+}
+
+impl From<String> for Failure {
+    fn from(reason: String) -> Self {
+        Self::Reason(reason)
+    }
+}
+
+impl From<io::Error> for Failure {
+    fn from(error: io::Error) -> Self {
+        Self::Reason(format!("No se ha podido instalar: {error}"))
+    }
+}
+
+#[derive(Default)]
+struct Job {
+    cancelled: bool,
+    child: Option<Child>,
+    staging: PathBuf,
+}
+
+#[derive(Default)]
+struct Jobs {
+    closed: bool,
+    running: HashMap<&'static str, Job>,
+}
+
+#[derive(Clone, Default)]
+pub struct Installs(Arc<Mutex<Jobs>>);
+
+impl Installs {
+    fn install(
+        &self,
+        root: &Path,
+        package: &Package,
+        path: &str,
+    ) -> Result<InstallResult, String> {
+        let staging = root.join(format!("{STAGING}{}-{}", package.id, std::process::id()));
+        {
+            let mut jobs = lock(&self.0);
+            if jobs.closed {
+                return Ok(InstallResult::Cancelled);
+            }
+            if jobs.running.contains_key(package.id) {
+                return Err("Ya se está instalando".into());
+            }
+            let job = Job {
+                staging: staging.clone(),
+                ..Job::default()
+            };
+            jobs.running.insert(package.id, job);
+        }
+        let result = self
+            .prepare(package, &staging, path)
+            .and_then(|()| self.place(root, package, &staging));
+        let _ = fs::remove_dir_all(&staging);
+        lock(&self.0).running.remove(package.id);
+        match result {
+            Ok(()) => Ok(InstallResult::Installed),
+            Err(Failure::Cancelled) => Ok(InstallResult::Cancelled),
+            Err(Failure::Reason(reason)) => Err(reason),
+        }
+    }
+
+    fn prepare(&self, package: &Package, staging: &Path, path: &str) -> Result<(), Failure> {
+        let _ = fs::remove_dir_all(staging);
+        fs::create_dir_all(staging)?;
+        match package.source {
+            Source::Npm {
+                manifest,
+                lock: locked,
+            } => {
+                fs::write(staging.join("package.json"), manifest)?;
+                fs::write(staging.join("package-lock.json"), locked)?;
+                let args = [
+                    "ci",
+                    "--ignore-scripts",
+                    "--global=false",
+                    "--no-audit",
+                    "--no-fund",
+                    "--fetch-retries=1",
+                    "--fetch-retry-mintimeout=1000",
+                    "--fetch-retry-maxtimeout=5000",
+                    "--fetch-timeout=60000",
+                ];
+                let (status, output) = self.run(package, "npm", &args, staging, path)?;
+                if !status.success() {
+                    return Err(npm_reason(&output).into());
+                }
+            }
+            Source::Archive {
+                ref archive,
+                files,
+                notice,
+            } => {
+                self.download(package, archive, staging, path)?;
+                let args = ["-xzf", archive.name];
+                let (status, output) = self.run(package, "tar", &args, staging, path)?;
+                if !status.success() {
+                    return Err(failed("tar", &output).into());
+                }
+                fs::remove_file(staging.join(archive.name))?;
+                for file in files {
+                    self.download(package, file, staging, path)?;
+                }
+                fs::write(staging.join(NOTICE_FILE), notice)?;
+            }
+        }
+        fs::write(staging.join(VERSION_FILE), package.version)?;
+        Ok(())
+    }
+
+    fn download(
+        &self,
+        package: &Package,
+        file: &Download,
+        staging: &Path,
+        path: &str,
+    ) -> Result<(), Failure> {
+        let args = [
+            "--proto", "=https", "--tlsv1.2", "-fsSL", "-o", file.name, file.url,
+        ];
+        let (status, output) = self.run(package, "curl", &args, staging, path)?;
+        if !status.success() {
+            let offline = status.code().is_some_and(|code| NETWORK_EXITS.contains(&code));
+            return Err(if offline {
+                OFFLINE.to_owned()
+            } else {
+                failed("curl", &output)
+            }
+            .into());
+        }
+        let (status, output) = self.run(package, "sha256sum", &[file.name], staging, path)?;
+        if !status.success() {
+            return Err(failed("sha256sum", &output).into());
+        }
+        if output.split_whitespace().next() != Some(file.sha256) {
+            return Err(MISMATCH.to_owned().into());
+        }
+        Ok(())
+    }
+
+    fn run(
+        &self,
+        package: &Package,
+        program: &str,
+        args: &[&str],
+        folder: &Path,
+        path: &str,
+    ) -> Result<(ExitStatus, String), Failure> {
+        let found = programs::find(program, path)
+            .ok_or_else(|| format!("No se encuentra {program}."))?;
+        let args = args.iter().map(|&arg| arg.to_owned()).collect();
+        let (executable, args) = programs::command_line(&found, args);
+        let mut command = Command::new(executable);
+        command
+            .args(args)
+            .current_dir(folder)
+            .env("PATH", path)
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped());
+        type_errors::in_own_group(&mut command);
+        let (output, errors) = {
+            let mut jobs = lock(&self.0);
+            let job = running(&mut jobs, package)?;
+            let mut child = command.spawn()?;
+            let pipes = (child.stdout.take(), child.stderr.take());
+            job.child = Some(child);
+            pipes
+        };
+        let output = read_in_background(output);
+        let errors = read_in_background(errors);
+        let status = loop {
+            {
+                let mut jobs = lock(&self.0);
+                let job = running(&mut jobs, package)?;
+                let Some(child) = job.child.as_mut() else {
+                    return Err(Failure::Cancelled);
+                };
+                if let Some(status) = child.try_wait()? {
+                    job.child = None;
+                    break status;
+                }
+            }
+            thread::sleep(WAIT_STEP);
+        };
+        let mut text = output.join().unwrap_or_default();
+        text.push_str(&errors.join().unwrap_or_default());
+        Ok((status, text))
+    }
+
+    fn place(&self, root: &Path, package: &Package, staging: &Path) -> Result<(), Failure> {
+        let mut jobs = lock(&self.0);
+        running(&mut jobs, package)?;
+        let target = root.join(package.id);
+        let discarded = discard(root, package)?;
+        if let Err(error) = fs::rename(staging, &target) {
+            if let Some(old) = &discarded {
+                let _ = fs::rename(old, &target);
+            }
+            return Err(error.into());
+        }
+        if let Some(old) = discarded {
+            let _ = fs::remove_dir_all(old);
+        }
+        Ok(())
+    }
+
+    fn cancel(&self, package: &Package) {
+        if let Some(job) = lock(&self.0).running.get_mut(package.id) {
+            stop(job);
+        }
+    }
+
+    pub fn cancel_all(&self) {
+        lock(&self.0).running.values_mut().for_each(stop);
+    }
+
+    pub fn close(&self) {
+        let mut jobs = lock(&self.0);
+        jobs.closed = true;
+        for job in jobs.running.values_mut() {
+            stop(job);
+            let _ = fs::remove_dir_all(&job.staging);
+        }
+    }
+}
+
+fn stop(job: &mut Job) {
+    job.cancelled = true;
+    if let Some(child) = job.child.take() {
+        type_errors::kill_tree(child);
+    }
+}
+
+fn running<'a>(jobs: &'a mut Jobs, package: &Package) -> Result<&'a mut Job, Failure> {
+    if jobs.closed {
+        return Err(Failure::Cancelled);
+    }
+    jobs.running
+        .get_mut(package.id)
+        .filter(|job| !job.cancelled)
+        .ok_or(Failure::Cancelled)
+}
+
+fn discard(root: &Path, package: &Package) -> io::Result<Option<PathBuf>> {
+    let target = root.join(package.id);
+    if !target.exists() {
+        return Ok(None);
+    }
+    let discarded = root.join(format!("{DISCARDED}{}-{}", package.id, std::process::id()));
+    let _ = fs::remove_dir_all(&discarded);
+    fs::rename(target, &discarded)?;
+    Ok(Some(discarded))
+}
+
+fn read_in_background(pipe: Option<impl Read + Send + 'static>) -> thread::JoinHandle<String> {
+    thread::spawn(move || {
+        let mut bytes = Vec::new();
+        if let Some(mut pipe) = pipe {
+            let _ = pipe.read_to_end(&mut bytes);
+        }
+        String::from_utf8_lossy(&bytes).into_owned()
+    })
+}
+
+fn failed(program: &str, output: &str) -> String {
+    let reason = output
+        .lines()
+        .map(str::trim)
+        .find(|line| !line.is_empty())
+        .unwrap_or("se ha cerrado sin decir por qué");
+    format!("{program} ha fallado: {reason}")
+}
+
+fn npm_reason(output: &str) -> String {
+    if output.contains("EINTEGRITY") {
+        return MISMATCH.into();
+    }
+    if NETWORK_CODES.iter().any(|code| output.contains(code)) {
+        return OFFLINE.into();
+    }
+    if output.contains("ENOSPC") {
+        return "No queda espacio en el disco.".into();
+    }
+    failed("npm", output)
+}
+
+impl Package {
+    pub(crate) fn version(&self) -> &'static str {
+        self.version
+    }
+}
+
+pub(crate) fn package_folder(data_dir: &Path, package: &Package) -> PathBuf {
+    data_dir.join(FOLDER).join(package.id)
+}
+
+fn installed_version(data_dir: &Path, package: &Package) -> Option<String> {
+    fs::read_to_string(package_folder(data_dir, package).join(VERSION_FILE))
+        .ok()
+        .map(|version| version.trim().to_owned())
+}
+
+fn states(data_dir: &Path) -> Vec<PackageState> {
+    LANGUAGES
+        .iter()
+        .map(|&(language, package)| PackageState {
+            language,
+            package: package.id,
+            installed: installed_version(data_dir, package),
+            version: package.version,
+        })
+        .collect()
+}
+
+fn package_of(language: &str) -> Result<&'static Package, String> {
+    LANGUAGES
+        .iter()
+        .find(|(id, _)| *id == language)
+        .map(|&(_, package)| package)
+        .ok_or_else(|| "Ese lenguaje todavía no se puede instalar".into())
+}
+
+fn chosen_languages(data_dir: &Path) -> Option<Vec<String>> {
+    let data = fs::read(data_dir.join("data.json")).ok()?;
+    let data: Value = serde_json::from_slice(&data).ok()?;
+    Some(
+        data["languages"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|language| language.as_str().map(str::to_owned))
+            .collect(),
+    )
+}
+
+pub(crate) fn is_ready(data_dir: &Path, language: &str) -> bool {
+    let chosen = chosen_languages(data_dir).unwrap_or_default();
+    chosen.iter().any(|other| other == language)
+        && package_of(language).is_ok_and(|used| installed_version(data_dir, used).is_some())
+}
+
+fn remove(data_dir: &Path, language: &str) -> Result<(), String> {
+    let package = package_of(language)?;
+    let chosen = chosen_languages(data_dir).ok_or("No se han podido leer los datos")?;
+    let shared = chosen
+        .iter()
+        .filter(|other| *other != language)
+        .any(|other| package_of(other).is_ok_and(|used| used.id == package.id));
+    if shared {
+        return Ok(());
+    }
+    let root = data_dir.join(FOLDER);
+    discard(&root, package)
+        .and_then(|discarded| discarded.map_or(Ok(()), fs::remove_dir_all))
+        .map_err(|error| format!("No se ha podido desinstalar: {error}"))
+}
+
+pub fn remove_leftovers(data_dir: &Path) {
+    let Ok(entries) = fs::read_dir(data_dir.join(FOLDER)) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let name = entry.file_name();
+        let name = name.to_string_lossy();
+        if name.starts_with(STAGING) || name.starts_with(DISCARDED) {
+            let _ = fs::remove_dir_all(entry.path());
+        }
+    }
+}
+
+#[tauri::command(async)]
+pub fn language_packages(app: AppHandle) -> Result<Vec<PackageState>, String> {
+    Ok(states(&data_file::data_dir(&app)?))
+}
+
+#[tauri::command]
+pub async fn install_language(
+    app: AppHandle,
+    installs: State<'_, Installs>,
+    language: String,
+) -> Result<InstallResult, String> {
+    let package = package_of(&language)?;
+    let root = data_file::data_dir(&app)?.join(FOLDER);
+    let installs = installs.inner().clone();
+    type_errors::in_background(move || installs.install(&root, package, &programs::user_path()))
+        .await
+}
+
+#[tauri::command(async)]
+pub fn cancel_language_install(
+    installs: State<'_, Installs>,
+    language: String,
+) -> Result<(), String> {
+    installs.cancel(package_of(&language)?);
+    Ok(())
+}
+
+#[tauri::command(async)]
+pub fn remove_language(app: AppHandle, language: String) -> Result<(), String> {
+    let data = data_file::data_dir(&app)?;
+    remove(&data, &language)?;
+    if installed_version(&data, &JAVA).is_none() {
+        java_server::remove_all(&app);
+    }
+    Ok(())
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use std::os::unix::fs::PermissionsExt;
+    use std::time::Instant;
+
+    use super::*;
+    use crate::temporary_dir::TemporaryDir;
+
+    const OLD: Package = Package {
+        id: "typescript",
+        version: "1.0.0",
+        source: Source::Npm {
+            manifest: "{}",
+            lock: "{}",
+        },
+    };
+    const ARCHIVE: Package = Package {
+        id: "archive",
+        version: "1.0.0",
+        source: Source::Archive {
+            archive: Download {
+                name: "download.tar.gz",
+                url: "https://example.invalid/a.tar.gz",
+                sha256: "abc",
+            },
+            files: &[Download {
+                name: "extra.jar",
+                url: "https://example.invalid/extra.jar",
+                sha256: "abc",
+            }],
+            notice: "licencia",
+        },
+    };
+    const NPM: &str = "mkdir node_modules; echo ok > node_modules/done; echo \"$@\" > args";
+
+    struct Machine {
+        dir: TemporaryDir,
+        installs: Installs,
+    }
+
+    impl Machine {
+        fn new() -> Self {
+            Self {
+                dir: TemporaryDir::new(),
+                installs: Installs::default(),
+            }
+        }
+
+        fn program(&self, name: &str, script: &str) {
+            let bin = self.dir.0.join("bin");
+            fs::create_dir_all(&bin).unwrap();
+            let file = bin.join(name);
+            fs::write(&file, format!("#!/bin/sh\n{script}\n")).unwrap();
+            fs::set_permissions(file, fs::Permissions::from_mode(0o755)).unwrap();
+        }
+
+        fn path(&self) -> String {
+            format!("{}:/usr/bin:/bin", self.dir.0.join("bin").display())
+        }
+
+        fn root(&self) -> PathBuf {
+            self.dir.0.join(FOLDER)
+        }
+
+        fn install(&self, package: &Package) -> Result<InstallResult, String> {
+            self.installs.install(&self.root(), package, &self.path())
+        }
+
+        fn entries(&self) -> Vec<String> {
+            let mut names: Vec<String> = fs::read_dir(self.root())
+                .into_iter()
+                .flatten()
+                .flatten()
+                .map(|entry| entry.file_name().to_string_lossy().into_owned())
+                .collect();
+            names.sort();
+            names
+        }
+
+        fn choose(&self, languages: &str) {
+            let data = format!(r#"{{"languages":{languages}}}"#);
+            fs::write(self.dir.0.join("data.json"), data).unwrap();
+        }
+    }
+
+    #[test]
+    fn installs_with_npm_without_running_scripts_and_writes_down_the_version() {
+        let machine = Machine::new();
+        machine.program("npm", NPM);
+        assert_eq!(states(&machine.dir.0)[0].installed, None);
+
+        assert_eq!(machine.install(&TYPESCRIPT), Ok(InstallResult::Installed));
+
+        let folder = package_folder(&machine.dir.0, &TYPESCRIPT);
+        assert!(folder.join("node_modules/done").is_file());
+        assert!(folder.join("package-lock.json").is_file());
+        let args = fs::read_to_string(folder.join("args")).unwrap();
+        assert!(args.starts_with("ci --ignore-scripts "));
+        let installed: Vec<_> = states(&machine.dir.0)
+            .into_iter()
+            .map(|state| (state.language, state.installed))
+            .collect();
+        let version = Some("6.1.0".to_owned());
+        assert_eq!(
+            installed,
+            [
+                ("typescript", version.clone()),
+                ("javascript", version),
+                ("html", None),
+                ("css", None),
+                ("scss", None),
+                ("angular", None),
+                ("java", None),
+                ("spring-boot", None),
+            ]
+        );
+        assert_eq!(machine.entries(), ["typescript"]);
+    }
+
+    #[test]
+    fn keeps_the_old_version_until_the_new_one_is_complete() {
+        let machine = Machine::new();
+        machine.program("npm", NPM);
+        machine.install(&OLD).unwrap();
+        assert_eq!(installed_version(&machine.dir.0, &TYPESCRIPT).as_deref(), Some("1.0.0"));
+
+        machine.program("npm", "mkdir node_modules; echo 'npm error code ENOTFOUND' >&2; exit 1");
+        assert_eq!(machine.install(&TYPESCRIPT), Err(OFFLINE.to_owned()));
+        assert_eq!(installed_version(&machine.dir.0, &TYPESCRIPT).as_deref(), Some("1.0.0"));
+
+        machine.program("npm", NPM);
+        machine.install(&TYPESCRIPT).unwrap();
+        assert_eq!(installed_version(&machine.dir.0, &TYPESCRIPT).as_deref(), Some("6.1.0"));
+        assert_eq!(machine.entries(), ["typescript"]);
+    }
+
+    #[test]
+    fn says_why_it_failed_and_leaves_nothing() {
+        let machine = Machine::new();
+        for (output, reason) in [
+            ("npm error code EINTEGRITY", MISMATCH),
+            ("npm error code ECONNREFUSED", OFFLINE),
+            ("npm error boom", "npm ha fallado: npm error boom"),
+        ] {
+            machine.program("npm", &format!("echo '{output}' >&2; exit 1"));
+            assert_eq!(machine.install(&TYPESCRIPT), Err(reason.to_owned()));
+        }
+        assert_eq!(
+            machine.installs.install(&machine.root(), &TYPESCRIPT, ""),
+            Err("No se encuentra npm.".to_owned())
+        );
+        assert!(machine.entries().is_empty());
+    }
+
+    #[test]
+    fn cancels_with_the_children_and_leaves_nothing() {
+        let machine = Machine::new();
+        let pid = machine.dir.0.join("pid");
+        machine.program("npm", &format!("sleep 30 & echo $! > '{}'; wait", pid.display()));
+        let installs = machine.installs.clone();
+        let root = machine.root();
+        let path = machine.path();
+        let started = thread::spawn(move || installs.install(&root, &TYPESCRIPT, &path));
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while !fs::read_to_string(&pid).is_ok_and(|text| text.ends_with('\n')) {
+            assert!(Instant::now() < deadline);
+            thread::sleep(WAIT_STEP);
+        }
+        assert_eq!(machine.install(&TYPESCRIPT), Err("Ya se está instalando".to_owned()));
+
+        machine.installs.cancel(&TYPESCRIPT);
+
+        assert_eq!(started.join().unwrap(), Ok(InstallResult::Cancelled));
+        assert!(machine.entries().is_empty());
+        let child = fs::read_to_string(pid).unwrap();
+        let stat = format!("/proc/{}/stat", child.trim());
+        while fs::read_to_string(&stat).is_ok_and(|stat| !stat.contains(") Z "))
+            && cfg!(target_os = "linux")
+        {
+            assert!(Instant::now() < deadline);
+            thread::sleep(WAIT_STEP);
+        }
+    }
+
+    #[test]
+    fn installs_nothing_once_closed_and_removes_what_was_cut_off() {
+        let machine = Machine::new();
+        machine.program("npm", NPM);
+        machine.installs.close();
+        assert_eq!(machine.install(&TYPESCRIPT), Ok(InstallResult::Cancelled));
+
+        fs::create_dir_all(machine.root().join(".staging-typescript-1")).unwrap();
+        fs::create_dir_all(machine.root().join(".discarded-typescript-1")).unwrap();
+        fs::create_dir_all(machine.root().join("typescript")).unwrap();
+        remove_leftovers(&machine.dir.0);
+
+        assert_eq!(machine.entries(), ["typescript"]);
+    }
+
+    #[test]
+    fn unpacks_an_archive_only_when_its_sum_matches() {
+        let machine = Machine::new();
+        machine.program("curl", "while [ \"$1\" != -o ]; do shift; done; echo data > \"$2\"");
+        machine.program("sha256sum", "echo 'xyz  download.tar.gz'");
+        machine.program("tar", "touch unpacked");
+
+        assert_eq!(machine.install(&ARCHIVE), Err(MISMATCH.to_owned()));
+        assert!(machine.entries().is_empty());
+
+        machine.program("sha256sum", "echo 'abc  download.tar.gz'");
+        assert_eq!(machine.install(&ARCHIVE), Ok(InstallResult::Installed));
+        let folder = package_folder(&machine.dir.0, &ARCHIVE);
+        assert!(folder.join("unpacked").is_file());
+        assert!(!folder.join("download.tar.gz").exists());
+        assert!(folder.join("extra.jar").is_file());
+        assert_eq!(fs::read_to_string(folder.join(NOTICE_FILE)).unwrap(), "licencia");
+
+        machine.program("curl", "exit 6");
+        assert_eq!(machine.install(&ARCHIVE), Err(OFFLINE.to_owned()));
+    }
+
+    #[test]
+    fn removes_a_shared_package_only_with_its_last_language() {
+        let machine = Machine::new();
+        machine.program("npm", NPM);
+        machine.install(&TYPESCRIPT).unwrap();
+
+        machine.choose(r#"["javascript"]"#);
+        remove(&machine.dir.0, "typescript").unwrap();
+        assert_eq!(machine.entries(), ["typescript"]);
+
+        machine.choose("[]");
+        remove(&machine.dir.0, "javascript").unwrap();
+        assert!(machine.entries().is_empty());
+        assert!(remove(&machine.dir.0, "cobol").is_err());
+    }
+
+    #[test]
+    fn carries_the_version_of_its_lock() {
+        for (package, name) in [
+            (&TYPESCRIPT, "typescript-language-server"),
+            (&ANGULAR, "@angular/language-server"),
+            (&HTML, "@angular/compiler"),
+            (&CSS, "css-tree"),
+            (&SCSS, "sass"),
+        ] {
+            let Source::Npm { manifest, lock } = package.source else {
+                panic!();
+            };
+            for text in [manifest, lock] {
+                let read: Value = serde_json::from_str(text).unwrap();
+                assert_eq!(read["version"], package.version);
+            }
+            let lock: Value = serde_json::from_str(lock).unwrap();
+            let server = &lock["packages"][format!("node_modules/{name}")];
+            assert_eq!(server["version"], package.version);
+            assert!(server["integrity"].as_str().unwrap().starts_with("sha512-"));
+        }
+    }
+
+    #[test]
+    fn says_a_language_is_ready_only_when_it_is_chosen_and_on_the_disk() {
+        let machine = Machine::new();
+        machine.program("npm", NPM);
+        machine.choose(r#"["angular"]"#);
+        assert!(!is_ready(&machine.dir.0, "angular"));
+
+        machine.install(&ANGULAR).unwrap();
+        assert!(is_ready(&machine.dir.0, "angular"));
+
+        machine.choose("[]");
+        assert!(!is_ready(&machine.dir.0, "angular"));
+    }
+}

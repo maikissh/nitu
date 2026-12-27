@@ -41,13 +41,6 @@ const quoted = (path) => `"${path.replace(/["`$\\]/g, '\\$&').replace(/\\/g, '\\
 
 const target = resolve(root, process.env.CARGO_TARGET_DIR || join('src-tauri', 'target'));
 install(join(target, 'release', 'nitu'), executable, 0o755);
-for (const file of [join('lib', 'cli.mjs'), 'package.json', 'LICENSE']) {
-  install(
-    join('node_modules', 'typescript-language-server', file),
-    join(appFolder, 'typescript-language-server', file),
-    0o644,
-  );
-}
 install(join('raw', 'marca', 'logo-n.svg'), join(dataHome, 'icons', 'hicolor', 'scalable', 'apps', 'nitu.svg'), 0o644);
 install(join('src-tauri', 'icons', '128x128@2x.png'), join(dataHome, 'icons', 'hicolor', '256x256', 'apps', 'nitu.png'), 0o644);
 replace(desktopFile, (path) =>

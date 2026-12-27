@@ -80,37 +80,68 @@
     border-block-end-color: var(--nt-sys-color-danger);
   }
 
+  .cm-lintRange-warning {
+    background-image: none;
+    text-decoration: underline wavy var(--nt-sys-color-info);
+    text-decoration-skip-ink: none;
+  }
+
+  .cm-lintPoint-warning::after {
+    border-block-end-color: var(--nt-sys-color-info);
+  }
+
   .cm-tooltip {
+    overflow: hidden;
     border: var(--nt-sys-border-width-1) solid var(--nt-sys-color-border);
-    border-radius: var(--nt-sys-radius-3);
+    border-radius: var(--nt-sys-radius-4);
     color: var(--nt-sys-color-text);
     background: var(--nt-sys-color-surface-raised);
+    box-shadow: var(--nt-sys-shadow-4);
     font-family: var(--nt-sys-font-family-body);
     font-size: var(--nt-sys-font-size-2);
   }
 
-  .cm-diagnostic-error {
-    border-inline-start: var(--nt-sys-border-width-1) solid var(--nt-sys-color-danger);
-    padding-block: var(--nt-sys-space-2);
-    padding-inline: var(--nt-sys-space-3);
+  .cm-diagnostic-error,
+  .cm-diagnostic-warning {
+    border-inline-start: 0;
+    margin-inline-start: 0;
+    padding: var(--nt-sys-space-3) var(--nt-sys-space-4);
+
+    & + & {
+      border-block-start: var(--nt-sys-border-width-1) solid var(--nt-sys-color-border);
+    }
+  }
+
+  .cm-diagnosticText {
+    display: flex;
+    flex-direction: column;
+    gap: var(--nt-sys-space-3);
+  }
+
+  .cm-problemFooter {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--nt-sys-space-4);
+  }
+
+  .cm-problemCode {
+    color: var(--nt-sys-color-text-secondary);
+    font-size: var(--nt-sys-font-size-1);
   }
 
   .cm-diagnosticSource {
-    color: var(--nt-sys-color-text-secondary);
-    font-size: var(--nt-sys-font-size-1);
-    opacity: 1;
+    display: none;
   }
 
   .cm-diagnosticAction {
-    display: block;
-    margin-inline: 0;
-    margin-block-start: var(--nt-sys-space-2);
-    padding-block: var(--nt-sys-space-1);
-    padding-inline: var(--nt-sys-space-2);
+    margin: 0;
+    padding: var(--nt-sys-space-2) var(--nt-sys-space-4);
     border: var(--nt-sys-border-width-1) solid var(--nt-sys-color-border);
-    border-radius: var(--nt-sys-radius-3);
+    border-radius: var(--nt-sys-radius-4);
     color: var(--nt-sys-color-text);
     background: var(--nt-sys-color-surface);
+    font-weight: var(--nt-sys-font-weight-medium);
 
     &:hover {
       background: var(--nt-sys-color-border);

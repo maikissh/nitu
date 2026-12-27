@@ -16,6 +16,7 @@
   --editor-tabs-color-hover: var(--nt-sys-color-text);
   --editor-tabs-color-active: var(--nt-sys-color-text);
   --editor-tabs-color-errors: var(--nt-sys-color-danger);
+  --editor-tabs-color-warnings: var(--nt-sys-color-info);
   --editor-tabs-close-background-hover: var(--nt-sys-color-border);
 
   display: flex;
@@ -93,6 +94,11 @@
       --editor-tabs-privateState-background: var(--editor-tabs-background-active);
       --editor-tabs-privateState-border-color: var(--editor-tabs-border-color-active);
       --editor-tabs-privateState-color: var(--editor-tabs-color-active);
+    }
+
+    &--warnings,
+    &--warnings:hover {
+      --editor-tabs-privateState-color: var(--editor-tabs-color-warnings);
     }
 
     &--errors,

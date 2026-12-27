@@ -87,6 +87,10 @@
     display: none;
   }
 
+  &--wide {
+    --dialog-privateState-inline-size: var(--dialog-inline-size-large);
+  }
+
   &--large {
     --dialog-privateState-inline-size: var(--dialog-inline-size-large);
     --dialog-privateState-content-overflow: hidden;

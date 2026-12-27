@@ -28,6 +28,7 @@ import {
 } from '../projects/tabs';
 import { parseZones } from '../projects/zones';
 import { setErrorCheck } from '../projects/error-check';
+import { isLanguageId } from '../settings/languages';
 import {
   isProjectColor,
   isProjectIcon,
@@ -70,6 +71,9 @@ export function parseStoredData(stored: unknown): AppData | null {
   const agents = parseAgentSettings(stored['agents']);
   const alerts = parseAlertSettings(stored['alerts']);
   const chosen = stored['agentsChosen'] === true ? { agentsChosen: true } : {};
+  const languages = parseLanguages(stored['languages']);
+  const welcomed = stored['languagesChosen'] === true ? { languagesChosen: true } : {};
+  const asking = stored['askErrorCheck'] === true ? { askErrorCheck: true } : {};
   const reading = parseClaudeUsage(stored['claudeUsage']);
   const usage = reading ? { claudeUsage: reading } : {};
   const remaining = stored['usageRemaining'] === true ? { usageRemaining: true } : {};
@@ -77,7 +81,7 @@ export function parseStoredData(stored: unknown): AppData | null {
   const formatted = parseFormattedFiles(stored['formattedFiles']);
   const last = stored['lastQuickCommand'];
   const used = typeof last === 'string' ? { lastQuickCommand: last } : {};
-  const read = { ...data, ...panels, ...zoom, ...wheel, ...motion, ...editor, ...terminal, ...agents, ...chosen, ...alerts, ...usage, ...remaining, ...fresh, ...formatted, ...used, activeProject: parseActiveProject(stored['activeProject'], data.projects) };
+  const read = { ...data, ...panels, ...zoom, ...wheel, ...motion, ...editor, ...terminal, ...agents, ...chosen, ...languages, ...welcomed, ...asking, ...alerts, ...usage, ...remaining, ...fresh, ...formatted, ...used, activeProject: parseActiveProject(stored['activeProject'], data.projects) };
   return parseQuickCommands(read, stored['quickCommands']);
 }
 
@@ -91,6 +95,11 @@ export function isEveryTabRead(stored: unknown, data: AppData): boolean {
       return Array.isArray(tabs) && tabs.length === data.projects[index].tabs.length;
     })
   );
+}
+
+function parseLanguages(stored: unknown): Pick<AppData, 'languages'> {
+  const languages = Array.isArray(stored) ? [...new Set(stored.filter(isLanguageId))] : [];
+  return languages.length ? { languages } : {};
 }
 
 function parseNewFiles(stored: unknown): Pick<AppData, 'newFiles'> {

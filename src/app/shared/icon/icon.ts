@@ -61,7 +61,15 @@ export type IconName =
   | 'book'
   | 'rocket'
   | 'star'
-  | 'x';
+  | 'x'
+  | 'lang-typescript'
+  | 'lang-javascript'
+  | 'lang-html'
+  | 'lang-css'
+  | 'lang-scss'
+  | 'lang-java'
+  | 'lang-angular'
+  | 'lang-spring-boot';
 
 @Component({
   selector: 'nt-icon',
