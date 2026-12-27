@@ -49,7 +49,6 @@ Según el roadmap:
 
 - **Errores de TypeScript y JavaScript**, y después de **Angular** y de **Java con Spring Boot**, marcados en el editor y en una lista, y **enviados al agente** con un clic. Es la razón por la que nació Nitu, y en el índice de la documentación de Orca no aparece nada parecido. Es la gran novedad cuando esté.
 - Ver solo los errores nuevos que ha metido un agente.
-- Lista de cambios y diff, y enviar sus líneas al agente. Orca ya lo tiene, con notas.
 - Issues de GitHub: crear, empezar (abre un agente con la issue escrita) y terminar. Orca ya trabaja con GitHub, Linear y Jira.
 
 ## Lo que tienen los dos
@@ -65,6 +64,7 @@ Está bien contarlo como parte de Nitu, pero **no como novedad**:
 - Color e icono para cada proyecto. En Nitu, con iconos de programación y el color solo en el icono.
 - Elegir la letra y el tamaño de las terminales.
 - Comprobar si el archivo cambió en el disco antes de guardar.
+- Lista de cambios y diff, con envío de sus líneas al agente (Orca además deja notas).
 - Colores de git en el árbol, icono en la bandeja, zoom y uso de Claude.
 - Recuperar las pestañas y divisiones al reabrir.
 - Interfaz en español, gratis y con licencia MIT.

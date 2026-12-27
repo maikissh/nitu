@@ -104,9 +104,9 @@ Los agentes se usan solo por su CLI: abrir Claude es abrir una terminal que ejec
 
 ### 3. Cambios
 
-- [ ] Lista de archivos modificados y su diff.
-- [ ] El editor se actualiza cuando un agente cambia un archivo, sin pisar lo que está sin guardar.
-- [ ] Enviar al agente líneas del diff.
+- [x] Lista de archivos modificados y su diff.
+- [x] El editor se actualiza cuando un agente cambia un archivo, sin pisar lo que está sin guardar.
+- [x] Enviar al agente líneas del diff.
 
 ### 4. Errores en TypeScript y JavaScript
 
@@ -139,7 +139,7 @@ Usa `gh`, la herramienta oficial de GitHub, con la sesión de cada persona.
 - [ ] Instaladores para Windows y Linux.
 - [ ] Actualizaciones desde las releases de GitHub: aviso «Actualización nueva», actualizar con un clic y «Buscar actualizaciones» en Ajustes. Necesita que el repositorio sea público.
 - [ ] README corto y licencia MIT.
-- [ ] "Creado por Nitu" en el README y en la pantalla "Acerca de".
+- [ ] "Creado por Daniel (@ilymaiki)" en el README y en la pantalla "Acerca de".
 
 ### 9. macOS
 
