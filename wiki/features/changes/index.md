@@ -17,7 +17,8 @@ el [diff](#diff) de cada archivo, en una pestaña del centro. No tiene ruta prop
 
 ## Abrir la lista
 
-- El bloque derecho tiene tres vistas: el árbol, los cambios y los [errores](../errors/index.md).
+- El bloque derecho tiene cuatro vistas: el árbol, los cambios, los [errores](../errors/index.md) y las
+  [issues](../issues/index.md).
 - En el título del panel, un botón con icono alterna entre el árbol y los cambios. El título pasa de «Archivos» a
   «Cambios».
 - `Ctrl + Shift + G` («Mostrar los cambios») solo los muestra, no vuelve al árbol. Enseña el bloque derecho si está

@@ -15,11 +15,12 @@ Orca lo hace casi todo: bots, móvil, servidores remotos, navegador, Linear, Jir
 | Qué | En Nitu | En Orca |
 | --- | --- | --- |
 | **Base ligera** | Tauri: usa la vista web del sistema | Electron, que lleva su propio navegador |
-| **No se conecta a internet** | La app no hace ninguna conexión por su cuenta. Solo salen a internet los programas que abres tú | Envía datos de uso seudónimos, que se pueden desactivar |
+| **No se conecta a internet** | Solo consulta GitHub si usas las issues, y a través de `gh` con tu sesión. Por lo demás, solo salen a internet los programas que abres tú | Envía datos de uso seudónimos, que se pueden desactivar |
 | **Uso de Claude sin tocar tu cuenta** | El porcentaje sale de lo que Claude Code ya da a su línea de estado. No lee credenciales ni consulta nada | Para la mayoría de agentes lo pide por internet con la sesión que ya tiene el agente |
 | **Lo que sale en las terminales no se guarda** | El texto nunca va al disco, porque puede llevar contraseñas | Guarda el texto y lo recupera al reabrir |
 | **HTML aislado del todo** | La vista previa ejecuta la página sin salida a internet | También la aísla, pero puede cargar fuentes de proveedores autorizados y abrir enlaces |
 | **Un sonido para «Ha terminado» y otro para «Tiene una pregunta»** | O el mismo para los dos, entre cinco creados por la app | Deja elegir entre nueve sonidos o un archivo propio, pero en su código hay uno solo para todos los avisos |
+| **Errores donde trabaja el agente** | Los de TypeScript y JavaScript, marcados en el editor y reunidos en una lista del proyecto, y enviados al agente con un clic. Es la razón por la que nació Nitu | En el índice de su documentación no aparece nada parecido |
 | **Bloques separados** | Cada zona es un rectángulo redondeado con su espacio | Paneles pegados |
 | **Blanco y negro** | El verde solo aparece en detalles | Temas y color de acento a elegir |
 
@@ -27,6 +28,7 @@ Orca lo hace casi todo: bots, móvil, servidores remotos, navegador, Linear, Jir
 
 Hechos y buenos para enseñar en un vídeo. No está comprobado si Orca los hace igual, así que se cuentan sin decir que son exclusivos.
 
+- **De la issue al agente en un par de clics**: «Empezar» la pasa a «Haciendo» en tu tablero de GitHub y abre Claude u OpenCode con la issue ya escrita, sin enviarla. Se crean y se terminan desde Nitu, que no hace commits ni push. Orca también trabaja con GitHub, así que no se cuenta como exclusivo.
 - **Enviar al agente con `Ctrl + L`**: manda lo marcado en el editor con su archivo y sus líneas, también si no está guardado. Nunca envía el mensaje por ti, y no pega nada si el agente tiene una pregunta abierta, para no responderla sin querer.
 - **Markdown que respeta tu archivo**: al editar con formato solo se reescribe lo que tocas, así que el diff no se llena de ruido.
 - **Lo que no guardaste vuelve**, aunque la app se cierre de golpe (como mucho se pierde el último segundo).
@@ -47,9 +49,8 @@ Hechos y buenos para enseñar en un vídeo. No está comprobado si Orca los hace
 
 Según el roadmap:
 
-- **Errores de TypeScript y JavaScript**, y después de **Angular** y de **Java con Spring Boot**, marcados en el editor y en una lista, y **enviados al agente** con un clic. Es la razón por la que nació Nitu, y en el índice de la documentación de Orca no aparece nada parecido. Es la gran novedad cuando esté.
+- **Errores de Angular** y de **Java con Spring Boot**, marcados y enviados al agente como los de TypeScript y JavaScript.
 - Ver solo los errores nuevos que ha metido un agente.
-- Issues de GitHub: crear, empezar (abre un agente con la issue escrita) y terminar. Orca ya trabaja con GitHub, Linear y Jira.
 
 ## Lo que tienen los dos
 
@@ -72,7 +73,7 @@ Está bien contarlo como parte de Nitu, pero **no como novedad**:
 ## Lo que no hay que decir
 
 - **«Más rápido» o «gasta menos que Orca»**, sin cifras. `node scripts/measure-apps.mjs` mide las dos apps abiertas: con ese resultado, el equipo y la fecha, sí se puede.
-- **«Funciona en Windows»**: lo hecho en las fases 1 y 2 todavía no está adaptado ni probado.
+- **«Funciona en Windows»**: lo hecho hasta ahora todavía no está adaptado ni probado.
 - **«Funciona con cualquier agente»**: hoy, Claude y OpenCode.
 - **«Privado» a secas**: Nitu no envía nada, pero los agentes que abres sí hablan con sus servicios.
 - **Que los agentes siguen al salir de la app**: al esconderla en la bandeja, sí; al cerrarla del todo, se paran. En Orca siguen.

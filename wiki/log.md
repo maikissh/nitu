@@ -1,5 +1,21 @@
 # Registro
 
+## [2026-12-27] update | más aire en errores, issues y las ventanas de agentes y nueva issue
+- Estados vacíos con `c-empty`, filas de issues más altas y detalle en tarjeta, opciones como tarjetas y la ventana
+  sin botón de cerrar ya no enseña el borde de foco.
+
+## [2026-12-27] update | issues: empezar, abrir agente y terminar
+- `issues`: «Empezar», «Abrir agente» y «Terminar», el texto que recibe el agente, mensajes, pruebas y dos decisiones. `terminals`: abrir un agente con un texto escrito.
+- `overview.md` e `index.md` al día.
+
+## [2026-12-27] update | issues: crear issues
+- `features/issues/index.md`: ventana «Nueva issue», etiquetas, fallos a medias, mensajes, lo que falta probar y dos decisiones.
+- `overview.md`, `design-system.md` (`issue-form`) e `index.md`: descripción.
+
+## [2026-12-27] update | issues: tablero y lista de issues de GitHub
+- Creada `features/issues/index.md`: requisitos, avisos, tablero, columnas, lista, datos, límites y cuatro decisiones.
+- `projects`, `settings`, `changes`: cuarta vista, `issueBoard` y el tablero en Ajustes. `overview.md`, `design-system.md` e `index.md`.
+
 ## [2026-12-27] update | changes: la fila plegada del diff
 - Pasa a ser una banda redondeada con `↕` en el margen, que también despliega.
 

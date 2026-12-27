@@ -35,7 +35,7 @@ no se ejecuta nada ni hay errores en ningún sitio.
 | --- | --- |
 | Sin elegir | «Buscar errores en este proyecto», «Se ejecuta el TypeScript que hay en esta carpeta.» y el botón «Buscar errores» |
 | `true` | Los errores |
-| `false` | «La búsqueda de errores está apagada en este proyecto.» y el botón «Volver a encenderla» |
+| `false` | «Búsqueda apagada», «La búsqueda de errores está apagada en este proyecto.» y el botón «Volver a encenderla» |
 
 - Se cambia también en [Ajustes](../settings/index.md#proyectos), con «Buscar errores». Al apagarlo se corta la
   comprobación en marcha, se cierra el servidor y desaparecen los errores.

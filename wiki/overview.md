@@ -24,6 +24,10 @@ La app está en la raíz del repositorio (`src/` y `src-tauri/`). Cómo arrancar
   sus líneas, y enseña el [diff](features/changes/index.md#diff) de cada uno en una pestaña.
 - Con permiso, busca los [errores de TypeScript](features/errors/index.md) del proyecto: los lista, marca en rojo
   sus archivos, carpetas y pestañas, y los subraya en los archivos abiertos mientras se escribe.
+- Con `gh`, enseña en el bloque derecho las [issues](features/issues/index.md) de GitHub del proyecto que están en su
+  tablero. Desde ahí se [crean](features/issues/index.md#crear), se
+  [empiezan](features/issues/index.md#empezar-y-abrir-agente) con un agente que las recibe escritas y sin enviar, y se
+  [terminan](features/issues/index.md#terminar).
 - Abre archivos en pestañas y los edita y guarda ([editor](features/editor/index.md)). Se ponen al día solos
   cuando [cambian en el disco](features/editor/index.md#cuando-cambia-en-el-disco), y avisan si hay algo sin
   guardar.
@@ -36,7 +40,7 @@ La app está en la raíz del repositorio (`src/` y `src-tauri/`). Cómo arrancar
   ([estado y avisos](features/terminals/index.md#estado-y-avisos)).
 - Busca en el proyecto archivos por nombre y texto ([búsquedas](features/search/index.md)).
 - En [Ajustes](features/settings/index.md) se elige el tema, se reducen las animaciones, se ajustan el editor, las
-  terminales, los agentes, las notificaciones y el color e icono de cada proyecto, y se ven los atajos y la versión.
+  terminales, los agentes, las notificaciones y, de cada proyecto, su color, icono y tablero de issues, y se ven los atajos y la versión.
 - Al reabrirla vuelven los proyectos, las pestañas (las terminales, sin su texto) y los textos sin guardar
   ([cómo](features/editor/index.md#al-cerrar-y-reabrir)).
 - El menú del clic derecho del sistema solo sale donde se copia o se pega (campos de texto, terminales y texto
@@ -94,6 +98,7 @@ Los textos sin guardar van aparte, en `drafts/` ([editor](features/editor/index.
 | Proyectos y cuál está activo | `projects`, `activeProject` |
 | De cada proyecto, su color e icono | `color`, `icon` |
 | De cada proyecto, si se buscan sus errores | `checkErrors` |
+| De cada proyecto, su tablero de issues | `issueBoard` |
 | De cada proyecto, sus pestañas (archivos, diff, terminales y agentes), la activa, las zonas y los agentes usados | `tabs`, `activeTab`, `zones`, `recentAgents` |
 
 Las reglas de los proyectos, las pestañas y los anchos, en [proyectos](features/projects/index.md#datos).

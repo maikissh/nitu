@@ -1,5 +1,5 @@
 ---
-description: "Terminales y agentes: shells, menú «+», Claude y OpenCode, estado y avisos, retomar, enviar líneas y errores al agente, letra y tamaño, teclado, cierre, recuperación y decisiones."
+description: "Terminales y agentes: shells, menú «+», Claude y OpenCode, estado y avisos, retomar, enviar líneas y errores al agente, abrirlo con el texto de una issue, letra y tamaño, teclado, cierre, recuperación y decisiones."
 ---
 
 # Terminales
@@ -167,6 +167,28 @@ en el [diff](../changes/index.md#diff). Un error de TypeScript se envía
 - No pega, y lo avisa, si no hay ningún agente, si tiene una pregunta o un permiso abiertos (podría
   responderlos), si se cierra o si no está listo a tiempo.
 
+## Abrir un agente con un texto escrito
+
+Lo usan [«Empezar» y «Abrir agente»](../issues/index.md#empezar-y-abrir-agente) de las issues: se abre una pestaña
+nueva y el texto se pega en ella, con `AgentSending.sendToTab`. Va siempre a esa pestaña, no al último agente, y nunca
+se pulsa `Intro`.
+
+- Se pega cuando el agente está listo. Los 30 s de límite cuentan desde que se ve la pestaña: si es de otro proyecto,
+  espera a que se entre en él.
+- Con una pregunta o un permiso abiertos, espera sin pegar y pega al contestar. Si a los 30 s sigue abierta, se deja.
+- Si la pestaña se cierra, el agente termina o no está listo a tiempo, no se pega en otro sitio. Un aviso dice por qué
+  y lleva «Copiar el texto».
+- Ese aviso no se quita solo: se va al copiar o al cerrarlo. Con varios, salen de uno en uno, y un aviso de «Enviar al
+  agente» pasa delante mientras dura.
+- Cada texto va a su pestaña, así que dos seguidos no se pisan. Lo que esté esperando no se guarda al salir de la app.
+
+| Cuándo | Aviso |
+| --- | --- |
+| Pestaña cerrada o agente terminado | «Claude ya no está abierto y no se ha pegado el texto.» |
+| La pregunta sigue abierta | «Claude tiene una pregunta o un permiso abierto y no se ha pegado el texto.» |
+| No está listo | «Claude no está listo y no se ha pegado el texto.» |
+| No se puede copiar | «No se ha podido copiar el texto.» |
+
 ## Pantalla
 
 - xterm.js, con 10.000 líneas de historial y colores de los tokens, en los dos temas
@@ -259,6 +281,11 @@ El texto y los procesos no se guardan.
 - La lista de letras, el cambio de letra y tamaño y los avisos, sin probar en Windows.
 
 ## Decisiones
+
+- **2026-12-27** · Un texto para un agente recién abierto espera a que se conteste su pregunta, y si no se puede pegar,
+  el aviso se queda, con «Copiar el texto». «Enviar al agente», en cambio, no pega y avisa en el acto.
+  *Por qué:* al arrancar puede preguntar algo, y el texto de una issue no se puede volver a marcar y enviar como unas
+  líneas del editor.
 
 - **2026-12-26** · La letra de las terminales se elige de una lista, solo con las de ancho fijo, que Rust lee con
   `fontdb`. Ni se escribe a mano ni se usa `fc-list`.
