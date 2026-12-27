@@ -32,12 +32,12 @@ En el inicio es el botón «Abrir carpeta»; en el panel de proyectos, el icono 
 
 Tres bloques, sin barra de arriba, poco separados entre sí. Los dos laterales empiezan igual: un campo de búsqueda
 con el botón de esconder y, debajo, su título. Cada lateral tiene dentro su botón para esconderlo; el de proyectos, junto a
-«Buscar», y el de archivos, junto a su título. Escondido, deja una franja con el botón para volver a
+«Buscar», y el de archivos, junto a su título (con «Cambios» y «Actualizar»). Escondido, deja una franja con el botón para volver a
 mostrarlo (la de proyectos, también con [Ajustes](../settings/index.md)).
 
 | Izquierda | Centro | Derecha |
 | --- | --- | --- |
-| El panel de proyectos | De una a cuatro [zonas](#zonas): en cada una, su barra de pestañas y, debajo, el [editor](../editor/index.md), una [terminal o un agente](../terminals/index.md) o, sin pestañas, la lista de atajos | [Árbol de archivos](../files/index.md) |
+| El panel de proyectos | De una a cuatro [zonas](#zonas): en cada una, su barra de pestañas y, debajo, el [editor](../editor/index.md), un [diff](../changes/index.md#diff), una [terminal o un agente](../terminals/index.md) o, sin pestañas, la lista de atajos | [Árbol de archivos](../files/index.md) o [lista de cambios](../changes/index.md) |
 
 - Los laterales empiezan al 22 % y van del 12 % al 40 %, sin bajar de 176 px.
 - Se ajustan arrastrando el borde o, con el foco en él, con las flechas e `Inicio` / `Fin`. El ancho se
@@ -84,9 +84,17 @@ De arriba abajo: «Buscar», el título «Proyectos» con [Ajustes](../settings/
 - La tarjeta lleva el [estado de sus agentes](../terminals/index.md#estado-y-avisos); plegada, sale junto al
   nombre.
 - Pulsar la tarjeta activa el proyecto y el árbol lo enseña. El activo lleva fondo y `aria-current`.
+- `Ctrl + 1…9` (Windows, `Alt`) va al proyecto de esa posición en la lista, esté o no filtrada por «Buscar». También
+  con el foco en una terminal, así que esas teclas no llegan al programa. Con un diálogo abierto no actúa.
+- Con ese atajo el foco pasa a la pestaña activa del proyecto: terminal, diff o editor de código; no en Markdown con
+  formato, imagen ni PDF. Probado en la app el cambio de proyecto con el foco en una terminal y en el editor, el
+  paso del foco a una pestaña de archivo y a una de diff, y que `Alt + número` sigue en las pestañas.
 - El orden se cambia arrastrando un proyecto por su nombre, o con el foco en él y `Alt + ↑` / `Alt + ↓`.
   Con algo escrito en «Buscar» no se puede.
 - Pulsar el nombre pliega o despliega la tarjeta, y se recuerda. Plegado y activo, el fondo va en el nombre.
+  La línea de la rama se anima (200 ms; sin animación con
+  [«Reducir animaciones»](../settings/index.md#reducir-animaciones)). Plegada, no se llega a ella con `Tab`.
+  Probado en la app.
 - La ✕ (al pasar el ratón o con el foco) lo quita de la lista. No toca el disco. Si era el activo, pasa al
   siguiente, o al anterior si era el último.
 - Solo pregunta si tiene [textos sin guardar](../editor/index.md#textos-sin-guardar): «Cancelar», con el foco, o
@@ -114,8 +122,8 @@ pasan por `DataStore`.
 | `projects[].collapsed` | Si la tarjeta de la rama está plegada |
 | `projects[].color` | La clave del [color](#color-e-icono): `green`, `blue`, `cyan`, `magenta`, `amber` u `orange`. Sin color, no está |
 | `projects[].icon` | La clave del icono, el nombre del de `shared/icon`. Con el de código, no está |
-| `projects[].tabs` | Las pestañas, en orden: la ruta de un archivo o una [terminal, con o sin agente](../terminals/index.md#datos) |
-| `projects[].activeTab` | La ruta o el `id` de la pestaña activa de la zona activa, o `null` sin pestañas |
+| `projects[].tabs` | Las pestañas, en orden: la ruta de un archivo, una [terminal, con o sin agente](../terminals/index.md#datos), o la de [diff](../changes/index.md#diff), `{ "kind": "diff", "path" }`, con `previousPath` si es un renombrado |
+| `projects[].activeTab` | La clave de la pestaña activa de la zona activa, o `null` sin pestañas: la ruta de un archivo, el `id` de una terminal o `diff` (`data/projects/tab-kinds.ts`). Las `zones` usan las mismas |
 | `projects[].zones` | Solo con dos o más [zonas](#zonas): un árbol de divisiones `{ direction, size, first, second }` cuyas hojas son `{ id, tabs, active }` |
 | `projects[].recentAgents` | Los `id` de las pestañas de agente, de la usada más recientemente a la que menos ([enviar al agente](../terminals/index.md#enviar-al-agente)) |
 | `activeProject` | La ruta del proyecto activo, o `null` sin proyectos |
@@ -124,10 +132,10 @@ pasan por `DataStore`.
 
 - Las rutas se comparan normalizadas; las de Windows, sin distinguir mayúsculas.
 - Al [mover o renombrar](../files/index.md#lo-que-sigue-a-la-ruta-nueva) pasan a la ruta nueva, de una vez, las de
-  `tabs`, `activeTab`, `zones` y `expanded` de ese proyecto, y las de `formattedFiles` y `newFiles`.
+  `tabs` (también la de diff), `activeTab`, `zones` y `expanded` de ese proyecto, y las de `formattedFiles` y `newFiles`.
 - Un color o un icono desconocido se descarta sin perder el proyecto.
 - Al cargar se descarta lo que no vale, sin apartar el archivo: anchos fuera de rango, proyectos mal
-  formados o repetidos, archivos fuera de su proyecto y terminales mal formadas. Si la pestaña activa no vale, se
+  formados o repetidos, archivos o diffs fuera de su proyecto, un segundo diff y terminales mal formadas. Si la pestaña activa no vale, se
   toma la primera.
 - En las zonas, lo que no cuadra (pestaña repetida o en ninguna, tamaños fuera de rango, más de cuatro) se
   arregla sin perder pestañas.
@@ -137,6 +145,8 @@ pasan por `DataStore`.
 
 ## Decisiones
 
+- **2026-12-27** · `Ctrl + número` cambia de proyecto y `Alt + número` de pestaña (en Windows, al revés).
+  *Por qué:* lo pidió la persona.
 - **2026-12-24** · Un proyecto es una sola carpeta. No un grupo de carpetas de varios sitios.
   *Por qué:* agrupar pide más pantallas y ajustes.
 - **2026-12-24** · Cada proyecto tiene sus propias pestañas. No una barra común.

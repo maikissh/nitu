@@ -1,5 +1,34 @@
 # Registro
 
+## [2026-12-27] update | fase 3 cerrada
+- Probada por la persona en Linux. `changes`, `editor` y `overview.md`: al día con lo probado.
+
+## [2026-12-27] update | changes: número del botón de cambios
+- El número pasa de una etiqueta a una marca en la esquina del botón. `design-system.md`.
+
+## [2026-12-27] update | editor: se pone al día con el disco
+- `editor`: comprobación cada 2 s, franja de aviso, releer conserva el deshacer, pruebas y dos decisiones.
+- `overview.md`: qué hace hoy. `design-system.md`: `c-notice--strip`. `index.md`: descripción del Editor.
+
+## [2026-12-27] update | projects: animación al plegar la tarjeta
+- `projects`: la línea de la rama se anima al plegar y desplegar; probado el foco en archivo y diff con `Ctrl + número`.
+- `design-system.md`: `project-list__fold` y `__fold-content`.
+
+## [2026-12-27] update | changes: diff y envío al agente
+- `changes`: pestaña de diff, plegados, casos, envío, pruebas y tres decisiones. `terminals`: formato `(diff)`. `editor`, `projects` y `files`: la pestaña de diff y cómo se guarda.
+- `overview.md`: qué hace hoy y datos. `design-system.md`: `diff-added`, `diff-removed`, `c-view-header` y `_code-diff.scss`. `index.md`: descripción de Cambios.
+- `projects`: el foco al cambiar con `Ctrl + número` y lo probado. `settings`: lo probado del enlace de «Acerca de».
+
+## [2026-12-27] update | changes: lista de archivos modificados
+- Creada `features/changes/index.md`, con su decisión. `files`: datos comunes y botón. `projects`: el bloque derecho. `editor`: `Ctrl + Shift + G`. `settings`: atajos con la ventana abierta.
+- `overview.md`: qué hace hoy. `design-system.md`: `changes-list`, `l-stack`, `file-diff` y usos de `danger` y `c-tag`. `index.md`: página nueva.
+
+## [2026-12-27] update | projects: cambiar de proyecto con el teclado
+- `projects`: `Ctrl + número` y una decisión. `terminals`: la tecla se la queda Nitu. `overview.md`.
+
+## [2026-12-27] update | settings: autoría en «Acerca de»
+- «Creado por Daniel (@ilymaiki)», con el nombre enlazado a su GitHub.
+
 ## [2026-12-26] update | projects: nombre propio y ajustes desde el clic derecho
 - `projects`: menú «Ajustes del proyecto» y el dato `name`. `settings`: campo de nombre en «Proyectos».
 

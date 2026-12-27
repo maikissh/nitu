@@ -5,7 +5,8 @@ description: "Archivos: árbol del proyecto activo, mover archivos y carpetas, l
 # Archivos
 
 El bloque derecho del [espacio de trabajo](../projects/index.md#espacio-de-trabajo): el árbol del proyecto
-activo. Código en `src/app/features/files/components/file-tree/` y, en Rust,
+activo, que se cambia por la [lista de cambios](../changes/index.md). Código en
+`src/app/features/files/components/file-tree/` y, en Rust,
 `src-tauri/src/folders.rs`, `repository.rs` y `file_actions.rs`; mover, además, en `features/files/logic/file-moving.ts`
 y `data/projects/moved-paths.ts`. No tiene ruta propia.
 
@@ -31,7 +32,8 @@ orden que [Buscar archivo](../search/index.md). Al escribir, los resultados sust
 `↓`, `Intro` o un clic abren el archivo y `Esc` vacía el campo. `Ctrl + F` lo enfoca, y muestra el panel si está
 escondido, salvo con el foco en el editor (busca en el archivo) o en una terminal (es del programa).
 
-En el título, «Actualizar» vuelve a leer las carpetas desplegadas y los cambios sin commit.
+En el título, «Actualizar» vuelve a leer las carpetas desplegadas y los cambios sin commit (con la
+[lista de cambios](../changes/index.md) a la vista, solo los cambios). A su lado va el botón que la abre.
 
 Cada fila lleva su icono: carpeta, abierta o cerrada, o archivo según su extensión (`file-tree-icons.ts`). La
 flecha solo sale en las carpetas con algo dentro.
@@ -53,7 +55,8 @@ pisa: `nombre copia`), «Abrir carpeta contenedora», «Renombrar» y «Eliminar
 - «Eliminar» manda a la papelera con `gio trash`, sin preguntar. No borra del todo. En Windows aún no está.
 - «Renombrar» edita el nombre en la propia fila, con todo seleccionado menos la extensión. `Intro` confirma; `Esc` o
   pulsar fuera cancela. Las pestañas abiertas [pasan al nombre nuevo](#lo-que-sigue-a-la-ruta-nueva).
-- «Eliminar» se niega si dentro hay pestañas con cambios sin guardar. Las pestañas afectadas se cierran.
+- «Eliminar» se niega si dentro hay pestañas con cambios sin guardar. Las pestañas de archivo afectadas se cierran; la de
+  [diff](../changes/index.md#diff) se queda.
 
 ## Mover
 
@@ -121,10 +124,9 @@ Límites:
 - Lo modificado sale en ámbar con una **M** y lo nuevo en verde con una **U**, y los lectores de pantalla lo oyen.
   Solo se colorean el nombre y la letra. Las carpetas, a cualquier nivel, siguen la regla de Orca: M si dentro hay
   algo modificado, U si solo hay cosas nuevas; lo borrado no cuenta. Todo lo de una carpeta nueva lleva la U.
-- Rust ejecuta `git status` (`changes.rs`), con `core.fsmonitor` desactivado y sin bloqueos opcionales. Hace
-  falta `git` instalado; sin él, o fuera de un repositorio, no se marca nada.
-- Con la ventana delante, las carpetas desplegadas y los cambios se vuelven a leer cada 2 s (no mientras se crea,
-  se renombra, se arrastra, se mueve o está abierto el menú). También al volver a la ventana y al guardar. No hay lista de cambios ni diff.
+- Los datos son los mismos que usa la [lista de cambios](../changes/index.md#cuándo-se-relee), que dice cuándo se
+  releen. Hace falta `git` instalado; sin él, o fuera de un repositorio, el árbol no marca nada.
+- Las carpetas desplegadas se releen cada 2 s y al volver a la ventana, solo con el árbol a la vista.
 
 ## Lo que git ignora
 

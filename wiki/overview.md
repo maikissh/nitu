@@ -17,14 +17,18 @@ La app está en la raíz del repositorio (`src/` y `src-tauri/`). Cómo arrancar
   esconde ahí, con las terminales y los agentes en marcha; para salir, «Cerrar». Sin icono, la ✕ cierra la app.
 - Abre una ventana de 1280 × 800 (mínimo 900 × 500), con la barra del sistema.
 - Sin proyectos se ve el inicio; con alguno, el espacio de trabajo. Se abren y se quitan carpetas y se cambia
-  entre ellas ([proyectos](features/projects/index.md)).
+  entre ellas, también con `Ctrl + número` ([proyectos](features/projects/index.md)).
 - Muestra el árbol de archivos del proyecto, donde también se crean, mueven, renombran y eliminan
   ([archivos](features/files/index.md)).
-- Abre archivos en pestañas y los edita y guarda ([editor](features/editor/index.md)).
+- Cambia el árbol por la [lista de archivos modificados](features/changes/index.md) desde el último commit, con
+  sus líneas, y enseña el [diff](features/changes/index.md#diff) de cada uno en una pestaña.
+- Abre archivos en pestañas y los edita y guarda ([editor](features/editor/index.md)). Se ponen al día solos
+  cuando [cambian en el disco](features/editor/index.md#cuando-cambia-en-el-disco), y avisan si hay algo sin
+  guardar.
 - Abre shells, Claude y OpenCode en pestañas junto a los archivos, y retoma sus conversaciones
   ([terminales](features/terminals/index.md)).
 - Divide el centro hasta en cuatro [zonas](features/projects/index.md#zonas), cada una con sus pestañas.
-- Manda lo marcado en el editor [al agente](features/terminals/index.md#enviar-al-agente), sin enviar el mensaje.
+- Manda lo marcado en el editor o en el diff [al agente](features/terminals/index.md#enviar-al-agente), sin enviar el mensaje.
 - Enseña qué agente trabaja, pregunta o ha terminado, y avisa con sonido y notificación
   ([estado y avisos](features/terminals/index.md#estado-y-avisos)).
 - Busca en el proyecto archivos por nombre y texto ([búsquedas](features/search/index.md)).
@@ -86,7 +90,7 @@ Los textos sin guardar van aparte, en `drafts/` ([editor](features/editor/index.
 | Sonidos, volumen y notificaciones | `alerts` |
 | Proyectos y cuál está activo | `projects`, `activeProject` |
 | De cada proyecto, su color e icono | `color`, `icon` |
-| De cada proyecto, sus pestañas (archivos, terminales y agentes), la activa, las zonas y los agentes usados | `tabs`, `activeTab`, `zones`, `recentAgents` |
+| De cada proyecto, sus pestañas (archivos, diff, terminales y agentes), la activa, las zonas y los agentes usados | `tabs`, `activeTab`, `zones`, `recentAgents` |
 
 Las reglas de los proyectos, las pestañas y los anchos, en [proyectos](features/projects/index.md#datos).
 
@@ -162,6 +166,8 @@ En Windows no se tomaron cifras.
   lector de pantalla.
 - Fase 2 (terminales) dada por cerrada por la persona el 26/12/2026, que ya trabaja desde Nitu. Lo que queda
   sin probar está en [terminales](features/terminals/index.md#medidas-y-pruebas).
+- Fase 3 (cambios) cerrada el 27/12/2026, probada por la persona en Linux. Sin probar en Windows ni con un
+  lector de pantalla.
 - En una sesión real, en modo desarrollo y con recargas, la memoria del cgroup pasó de 900 MB, casi la mitad
   memoria gráfica compartida. Sin medir con la app compilada.
 - Las medidas del editor y de las búsquedas, en sus páginas ([editor](features/editor/index.md#medidas-y-pruebas),

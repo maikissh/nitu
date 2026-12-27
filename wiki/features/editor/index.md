@@ -1,11 +1,11 @@
 ---
-description: "Editor: pestañas por proyecto y zona, colores del código, menú del clic derecho, guardado, conflictos y textos sin guardar."
+description: "Editor: pestañas por proyecto y zona, colores del código, menú del clic derecho, guardado, conflictos, cambios en el disco y textos sin guardar."
 ---
 
 # Editor
 
 Lo que se ve en una [zona](../projects/index.md#zonas) del centro cuando su pestaña activa es un archivo. La
-barra de pestañas la comparte con las [terminales](../terminals/index.md) y se ve aunque no haya ninguna. No tiene ruta propia. Los archivos se abren desde el [árbol](../files/index.md) o desde las
+barra de pestañas la comparte con las [terminales](../terminals/index.md) y el [diff](../changes/index.md#diff), y se ve aunque no haya ninguna. No tiene ruta propia. Los archivos se abren desde el [árbol](../files/index.md) o desde las
 [búsquedas](../search/index.md), que además pueden llevar a una línea.
 
 | Qué | Código |
@@ -32,6 +32,10 @@ barra de pestañas la comparte con las [terminales](../terminals/index.md) y se 
 - Cada una lleva icono, nombre, un punto si tiene cambios sin guardar (también dicho a los lectores de
   pantalla) y ✕, que solo se ve en la activa o al pasar el ratón. Si dos archivos se llaman igual, se añade lo justo de su carpeta; si no cabe, la carpeta se
   recorta antes que el nombre.
+- La de [diff](../changes/index.md#diff), una por proyecto, se llama como su archivo, con el icono de cambios, y al
+  pasar el ratón dice «Cambios: » y la ruta (los lectores de pantalla oyen «cambios»). Se mueve y se cierra como las
+  demás, sin preguntar, y `Ctrl + S` no hace nada en ella. Sigue a su archivo si se mueve o se renombra; si se
+  elimina, se queda.
 - Las de agente llevan su logo y su [estado](../terminals/index.md#estado-y-avisos).
 - Si no caben, la barra se desplaza (también con la rueda) y la activa queda a la vista.
 - Al cerrar la activa pasa a la siguiente, o a la anterior si era la última.
@@ -59,9 +63,10 @@ CodeMirror 6, con números de línea, deshacer, línea activa y pares de llaves.
 - El tamaño de letra, el ajuste de línea y la tabulación [se pueden cambiar](#opciones).
 - Sin autocompletado ni cierre automático de llaves.
 - `Tab` indenta. `Ctrl + M` alterna entre indentar y mover el foco.
-- `Ctrl + F` abre la búsqueda estándar de CodeMirror, en español.
+- `Ctrl + F` abre la búsqueda estándar de CodeMirror, en español. `Shift + F3` busca hacia atrás;
+  `Ctrl + Shift + G` no, porque [muestra los cambios](../changes/index.md#abrir-la-lista).
 - Al cambiar de pestaña se conservan el deshacer, el cursor y la posición (en memoria).
-- Releer un archivo que ha cambiado en el disco vacía el deshacer.
+- Lo que llega [del disco](#cuando-cambia-en-el-disco) no vacía el deshacer ni entra en él.
 - El lenguaje sale de la extensión (`editor-languages.ts`) y se carga al necesitarlo: TypeScript, JavaScript
   (también TSX y JSX), HTML con Angular, CSS, SCSS, Java, JSON, Markdown, XML y YAML. El resto, como texto.
 - No se colorean los bloques `@if` y `@for` de Angular ni el código dentro de Markdown.
@@ -73,7 +78,8 @@ Se eligen en [Ajustes](../settings/index.md#editor) y se aplican a lo que ya est
 cursor ni lo que no está guardado.
 
 - **Tamaño de letra** (14 px al empezar): solo el editor de código, también en los `.md` en modo código. No cambia
-  el Markdown con formato ni la vista previa de las búsquedas.
+  el Markdown con formato ni la vista previa de las búsquedas. El [diff](../changes/index.md#diff) usa también
+  las tres opciones.
 - **Ajuste de línea** (encendido): las líneas que no caben siguen debajo. Apagado, hay desplazamiento lateral.
 - **Tabulación**: con «Predeterminada», el tabulador se ve a 4 y `Tab` mete 2 espacios. Con 2, 4 u 8, ese número
   es el ancho del tabulador y los espacios que mete `Tab`.
@@ -84,11 +90,13 @@ Sobre el texto (también con `Shift + F10` o la tecla de menú): «Cortar», «C
 agente». Sin nada marcado, «Cortar» y «Copiar» no hacen nada.
 
 «Enviar al agente», o `Ctrl + L`, manda lo marcado ([cómo](../terminals/index.md#enviar-al-agente)).
-Solo está en el editor de código: ni en Markdown con formato ni en la vista previa.
+Está en el editor de código y en el [diff](../changes/index.md#enviar-al-agente), que tiene su propio menú: ni en
+Markdown con formato ni en la vista previa.
 
 ## Otras vistas
 
-Encima del editor va una cabecera con la ruta del archivo, un botón para copiarla y «Actualizar», que vuelve a leer del disco sin tocar lo que no se ha guardado. En los `.md`, los `.html` y los `.svg` tiene a la derecha dos botones: código (la vista inicial) y la otra. En
+Encima del editor va una cabecera con la ruta del archivo, un botón para copiarla y «Actualizar», que vuelve a leer del disco sin tocar lo que no se ha guardado. Bajo ella sale, cuando toca, la
+[franja de aviso](#franja-de-aviso). En los `.md`, los `.html` y los `.svg` tiene a la derecha dos botones: código (la vista inicial) y la otra. En
 los `.md` la elección se recuerda por archivo, también tras cerrar la pestaña y la app (`formattedFiles`); en los
 demás, por pestaña mientras la app está abierta. Saltar a una línea desde las búsquedas enseña el código sin
 cambiar lo recordado. Al renombrar o mover un archivo, conserva su vista.
@@ -102,13 +110,14 @@ clic. Comparte documento con el editor de código: guardar, conflictos y textos 
 - Solo se reescriben los bloques editados; el resto queda como estaba (`preserveSource`).
 - La cabecera entre `---` no se muestra y se conserva.
 - Las imágenes remotas no se cargan, las locales tampoco, y el código no lleva colores. Los enlaces no se abren.
-- Si el archivo cambia en el disco, la vista se vuelve a montar.
+- Si el archivo cambia en el disco, la vista se vuelve a montar: el cursor y el deshacer no se conservan.
 - Al moverlo o renombrarlo se conservan el texto y la posición, pero no el deshacer ni el cursor.
 
 ### Vista previa de HTML
 
 El archivo se ve como página, con sus scripts y sus CSS e imágenes del proyecto. Enseña lo guardado, y se
-recarga al guardar o con «Actualizar».
+recarga al guardar, con «Actualizar» o cuando el propio archivo [cambia en el disco](#cuando-cambia-en-el-disco)
+(no por un cambio solo en sus CSS o imágenes).
 
 - Rust sirve los archivos por el esquema `preview:` (`preview.rs`), solo de las carpetas cuya vista se ha
   abierto.
@@ -123,8 +132,8 @@ recarga al guardar o con «Actualizar».
   El puntero es una lupa con «+», o con «−» cuando el siguiente clic vuelve al tamaño ajustado.
   Lo ampliado se recorre con la rueda o las barras.
 - Los `.svg` abren el código y tienen el botón de vista previa, que enseña lo guardado.
-- Se sirven por `preview:`, como la vista previa de HTML, y se vuelven a pedir al volver a la ventana y con
-  «Actualizar».
+- Se sirven por `preview:`, como la vista previa de HTML, y se vuelven a pedir cuando el archivo
+  [cambia en el disco](#cuando-cambia-en-el-disco), al volver a la ventana y con «Actualizar».
 
 ### PDF
 
@@ -151,7 +160,7 @@ escribe y se pregunta:
 | Opción | Qué hace |
 | --- | --- |
 | «Cancelar» (primera y con el foco) | Nada |
-| «Cargar el del disco» | Cambia el texto propio por el del disco. Si este no se puede mostrar, se conserva el propio |
+| «Cargar el del disco» | Cambia el texto propio por el del disco, y `Ctrl + Z` no lo recupera. Si este no se puede mostrar, se conserva el propio |
 | «Sobrescribir» | Escribe el propio |
 
 - La huella es la longitud y un FNV-1a de 64 bits de los bytes (`"<bytes>-<hex>"`).
@@ -165,18 +174,51 @@ escribe y se pregunta:
 - `Ctrl + S` sin cambios propios no escribe: relee el archivo.
 - Al guardar, el mismo archivo abierto sin cambios en otro proyecto se actualiza.
 
-## Al volver a la ventana
+## Cuando cambia en el disco
 
-Se releen, sin cambios propios, solo las pestañas que ya se han mostrado desde que se abrió la app, y se
-cierra la de los archivos borrados. Los que tienen cambios no se tocan, ni las pestañas de un proyecto que no
-se encuentra.
+Con la ventana delante, cada 2 s se mira la fecha y el tamaño (`stat_files`, sin leer el contenido) de los
+archivos ya cargados del proyecto activo, estén o no a la vista, y solo se releen los que han cambiado. El
+temporizador está en `editor-questions`. No se vigila el disco.
+
+- No empieza una comprobación sin acabar la anterior, y va en la cola de guardados y movimientos.
+- Guardar desde Nitu no cuenta como cambio de fuera.
+- Sin cambios propios, el archivo se pone al día solo. En el editor de código se conservan el deshacer, el
+  cursor, lo marcado y la posición, y no queda como sin guardar.
+- Lo del disco se aplica por líneas enteras (`findLineChanges`, en `logic/text-change.ts`), en cambios
+  separados. Con más de 1000 líneas de diferencia se aplica en un solo bloque.
+- Un archivo que falta en dos comprobaciones seguidas, sin cambios propios, cierra su pestaña; si vuelve
+  antes, se relee. Con cambios propios, la pestaña se queda. No poder mirarlo (permisos, por ejemplo) no
+  cuenta como borrado.
+- Las pestañas de un proyecto que no se encuentra no se tocan.
+
+Al volver a la ventana y con «Actualizar» se releen, además, todos los ya cargados de todos los proyectos, sin
+mirar la fecha, y los borrados sin cambios propios se cierran a la primera.
+
+### Franja de aviso
+
+Si el archivo tiene cambios sin guardar, no se toca. Si su contenido ya no es el que se leyó (un cambio de
+fecha no basta), bajo la cabecera sale «Este archivo ha cambiado en el disco», en el editor de código y en
+Markdown con formato. También sale si ha pasado a ser binario, a no ser UTF-8 o a pasar de 10 MB.
+
+| Botón | Qué hace |
+| --- | --- |
+| «Cargar el del disco» | Lo mismo que en el [conflicto](#guardar-y-conflictos) al guardar |
+| «Seguir con el mío» | Quita la franja hasta que el disco vuelva a cambiar. `Ctrl + S` sigue preguntando |
+
+- Tras «Cargar el del disco», `Ctrl + Z` no recupera lo propio, y a veces una pulsación no hace nada visible.
+- Tras los botones el foco vuelve al editor de código; en Markdown con formato, no.
+- Desaparece al guardar o sobrescribir, si el disco vuelve a coincidir y si el archivo se borra.
+- Deshacer todos los cambios propios con la franja puesta la quita y carga lo del disco.
+- No quita el foco, y va en una región `role="status"` para los lectores de pantalla.
+- En una zona estrecha ocupa dos filas.
 
 ## Al cerrar y reabrir
 
 - Al cerrar la ventana se espera a los guardados en curso y se escriben los textos pendientes, con un tope de
   3 s (`data/storage/app-closing.ts`). No se pregunta nada.
 - Al reabrir vuelven las pestañas de cada proyecto, la activa y los textos sin guardar, con su punto y su
-  huella: si el archivo cambió mientras tanto, al guardar salta el conflicto.
+  huella: si el archivo cambió mientras tanto, sale la [franja](#franja-de-aviso) y al guardar salta el
+  conflicto.
 - Del disco solo se leen las pestañas que se ven, una por zona; las demás, al activarlas.
 - Si al leer una pestaña su archivo ya no existe: sin cambios propios se cierra; con cambios se queda, y
   `Ctrl + S` lo crea.
@@ -225,7 +267,13 @@ En pantalla virtual (Xvfb):
 - Un TypeScript de 50.000 líneas se ve en 121 ms.
 - Memoria: 165 MB al arrancar, 220–230 MB con ese archivo y un pico de 486 MB recorriéndolo.
 
-Sin probar en Wayland real, en Windows, con un IME, con teclas muertas ni con un lector de pantalla.
+[Lo que cambia en el disco](#cuando-cambia-en-el-disco), probado en Nitu Dev: un cambio desde una terminal
+(con `sed`), el deshacer, la franja en código y en Markdown con formato, borrar y recrear, y una imagen. En
+reposo, unos 615 MB y un 1 % de CPU, estable.
+
+La persona probó la fase 3 en Linux el 2026-12-27.
+
+Sin probar en Windows, con un IME, con teclas muertas ni con un lector de pantalla.
 
 ## Decisiones
 
@@ -235,6 +283,11 @@ Sin probar en Wayland real, en Windows, con un IME, con teclas muertas ni con un
   *Por qué:* ejecuta scripts de archivos que puede haber escrito un agente.
 - **2026-12-24** · Se guarda solo con `Ctrl + S`.
   *Por qué:* guardar solo podría pisar lo que está cambiando un agente.
+- **2026-12-26** · Los archivos abiertos se comprueban cada 2 s por fecha y tamaño, y solo se releen si
+  cambian. No se vigila el disco.
+  *Por qué:* no pide otra dependencia y es lo que ya hace el árbol.
+- **2026-12-26** · Lo que llega del disco no entra en el deshacer.
+  *Por qué:* un `Ctrl + Z` de más y un guardado borrarían el trabajo del agente.
 - **2026-12-24** · Antes de escribir se compara la huella del archivo con la que se leyó, y si cambió se
   pregunta.
   *Por qué:* un agente puede haberlo modificado.

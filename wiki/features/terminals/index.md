@@ -146,11 +146,16 @@ su notificación.
 
 ## Enviar al agente
 
-`Ctrl + L`, o clic derecho y «Enviar al agente», en el [editor de código](../editor/index.md#menú-del-clic-derecho).
+`Ctrl + L`, o clic derecho y «Enviar al agente», en el [editor de código](../editor/index.md#menú-del-clic-derecho) y
+en el [diff](../changes/index.md#diff).
 
-- Pega la ruta desde la carpeta del proyecto con sus líneas (`src/app/login.ts:12-20`, o `:12`) y debajo el
+- Desde el editor pega la ruta desde la carpeta del proyecto con sus líneas (`src/app/login.ts:12-20`, o `:12`) y debajo el
   texto en un bloque de código. Sin selección, la línea del cursor. Se quitan los caracteres de control salvo
   saltos y tabuladores (`data/terminals/agent-message.ts`).
+- Desde el diff pega `src/app/login.ts:12-20 (diff)` y debajo un bloque `diff` con cada línea precedida de `+`,
+  `-` o un espacio. Los números son los del archivo de ahora. Si solo hay líneas quitadas, son los de antes:
+  `src/app/login.ts (diff, líneas borradas 12-14)`, o `(diff, línea borrada 12)`. Lo plegado que quede dentro de lo
+  marcado va como una línea `…`.
 - Es un pegado normal (`xterm.paste`): nunca manda el mensaje.
 - Va al último agente cuya terminal ha tenido el foco (`recentAgents`) y, si ninguno, a la última pestaña de
   agente. Su pestaña pasa a verse, con el foco.
@@ -183,7 +188,8 @@ a 14 px.
 ## Teclado y portapapeles
 
 Con el foco en una terminal, Nitu solo se queda `Ctrl + T`, `Ctrl + W`, ir a una pestaña (`Alt + 1…9`; en
-Windows, `Ctrl`), `Ctrl + Shift + F` y el zoom. El resto va a la shell, también `Ctrl + P` y `Ctrl + S`.
+Windows, `Ctrl`) o a un [proyecto](../projects/index.md#panel-de-proyectos) (`Ctrl + 1…9`; en Windows, `Alt`),
+`Ctrl + Shift + F` y el zoom. El resto va a la shell, también `Ctrl + P` y `Ctrl + S`.
 `Ctrl + Shift + -` se lo queda el zoom.
 
 | Con | Qué hace |
@@ -265,8 +271,8 @@ El texto y los procesos no se guardan.
   el botón tapa código.
 - **2026-12-26** · El texto de las terminales no se guarda en el disco.
   *Por qué:* puede llevar contraseñas.
-- **2026-12-26** · Con el foco en una terminal, Nitu solo se queda los atajos de pestañas, `Ctrl + Shift + F` y
-  el zoom.
+- **2026-12-26** · Con el foco en una terminal, Nitu solo se queda los atajos de pestañas y de proyectos,
+  `Ctrl + Shift + F` y el zoom.
   *Por qué:* las shells y los agentes usan `Ctrl + P` y `Ctrl + S`.
 - **2026-12-26** · Los agentes se lanzan con la configuración y los permisos de la persona. Nitu no los salta ni
   cambia sus ajustes.

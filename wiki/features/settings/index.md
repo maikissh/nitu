@@ -21,12 +21,14 @@ desde el [menú «+»](../terminals/index.md#menú-), en «Agentes».
 | Notificaciones | Sonidos, volumen, probarlos y la notificación del sistema según el caso: [notificaciones](#notificaciones) | |
 | Proyectos | El nombre, el color y el icono de cada proyecto: [proyectos](#proyectos) | Tablero de issues |
 | Atajos | La lista de [atajos](../../design-system.md#componentes-y-piezas-de-shared), con las teclas del sistema. Solo se ven | Cambiar los atajos |
-| Acerca de | Nombre de la app, «Nitu» o «Nitu Dev» ([las dos apps](../../overview.md#las-dos-apps)), lema, versión, licencia MIT y «Creado por Nitu» | Buscar actualizaciones |
+| Acerca de | Nombre de la app, «Nitu» o «Nitu Dev» ([las dos apps](../../overview.md#las-dos-apps)), lema, versión, licencia MIT y «Creado por Daniel (@ilymaiki)», con el nombre enlazado a su GitHub | Buscar actualizaciones |
 
 - Se cierra con «Aceptar», con la X de arriba a la derecha o con `Esc`, no al pulsar fuera, y el foco vuelve a quien
   la abrió.
   Al abrirla, el foco está en el apartado elegido.
-- Con la ventana abierta no actúan los atajos de las pestañas ni los de las búsquedas.
+- Con la ventana abierta no actúan los atajos de las pestañas, los proyectos, los cambios ni las búsquedas.
+- El enlace de «Acerca de» va subrayado, se alcanza con `Tab` y se abre en el navegador predeterminado. Que se abra,
+  sin probar en la app.
 - Cada opción es una fila, con el nombre a la izquierda y el control a la derecha, agrupadas en tarjetas. Las de
   sí o no son interruptores.
 - Los cambios quedan pendientes hasta pulsar «Aplicar» o «Aceptar», abajo a la derecha; entonces se aplican
