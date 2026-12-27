@@ -53,7 +53,7 @@ Estilo: cada apartado es un bloque propio (rectángulo redondeado, separado de l
 
 ## Fases
 
-Cada fase se hace y se prueba en Linux. Windows se adapta y se prueba después de la fase 4.
+Cada fase se hace y se prueba en Linux. Windows se adapta y se prueba en la fase 8, con la app ya completa.
 
 ### 0. Prueba rápida
 
@@ -110,12 +110,10 @@ Los agentes se usan solo por su CLI: abrir Claude es abrir una terminal que ejec
 
 ### 4. Errores en TypeScript y JavaScript
 
-- [ ] Marcados en el editor y en una lista del proyecto.
-- [ ] Enviar un error al agente.
+- [x] Marcados en el editor y en una lista del proyecto.
+- [x] Enviar un error al agente.
 
 **Aquí ya debería servir para el día a día.**
-
-- [ ] Adaptar a Windows lo hecho en las fases 1 a 4 y probarlo.
 
 ### 5. Issues de GitHub
 
@@ -134,22 +132,26 @@ Usa `gh`, la herramienta oficial de GitHub, con la sesión de cada persona.
 
 ### 7. Errores en Java y Spring Boot
 
-### 8. Para los demás
+### 8. Windows
 
-- [ ] Instaladores para Windows y Linux.
-- [ ] Actualizaciones desde las releases de GitHub: aviso «Actualización nueva», actualizar con un clic y «Buscar actualizaciones» en Ajustes. Necesita que el repositorio sea público.
-- [ ] README corto y licencia MIT.
-- [ ] "Creado por Daniel (@ilymaiki)" en el README y en la pantalla "Acerca de".
+- [ ] Adaptar a Windows lo hecho en las fases 1 a 7 y probarlo.
 
 ### 9. macOS
 
-Fase aparte, después de la 8. Sin cuenta de pago de Apple: todo en GitHub.
+Fase aparte. Sin cuenta de pago de Apple: todo en GitHub.
 
 - [ ] Compilar para Mac con Intel y para Apple Silicon en GitHub Actions (runners de macOS).
 - [ ] Firma ad hoc, gratis, en vez de la firma de Apple Developer.
 - [ ] Instalador `.dmg`.
 - [ ] Explicar en el README cómo abrir la app con Gatekeeper, que avisa de una app sin firmar.
 - [ ] Probarla en un Mac de alguien: la persona no tiene Mac.
+
+### 10. Distribución oficial
+
+- [ ] Instaladores para Windows y Linux.
+- [ ] Actualizaciones desde las releases de GitHub: aviso «Actualización nueva», actualizar con un clic y «Buscar actualizaciones» en Ajustes. Necesita que el repositorio sea público.
+- [ ] README corto y licencia MIT.
+- [ ] "Creado por Daniel (@ilymaiki)" en el README y en la pantalla "Acerca de".
 
 ## Fuera
 

@@ -129,7 +129,7 @@ Las reglas de los proyectos, las pestañas y los anchos, en [proyectos](features
 
 ## Plataformas
 
-Se desarrolla y se prueba primero en Linux. Windows se adapta después de la fase 4.
+Se desarrolla y se prueba primero en Linux. Windows se adapta en la fase 8 del [roadmap](../raw/roadmap.md), con la app ya completa.
 
 ## Fase 0 · Prueba rápida
 
@@ -172,6 +172,8 @@ En Windows no se tomaron cifras.
   sin probar está en [terminales](features/terminals/index.md#medidas-y-pruebas).
 - Fase 3 (cambios) cerrada el 27/12/2026, probada por la persona en Linux. Sin probar en Windows ni con un
   lector de pantalla.
+- Fase 4 (errores de TypeScript y JavaScript) dada por cerrada por la persona el 27/12/2026. Lo que queda sin probar
+  está en [errores](features/errors/index.md#pruebas).
 - En una sesión real, en modo desarrollo y con recargas, la memoria del cgroup pasó de 900 MB, casi la mitad
   memoria gráfica compartida. Sin medir con la app compilada.
 - Las medidas del editor y de las búsquedas, en sus páginas ([editor](features/editor/index.md#medidas-y-pruebas),

@@ -1,6 +1,6 @@
 # Windows: preparar el equipo
 
-> El prototipo se compiló en Windows 11 el 24/12/2026. La app se desarrolla primero en Linux y se adapta a Windows después de la fase 4.
+> El prototipo se compiló en Windows 11 el 24/12/2026. La app se desarrolla primero en Linux y se adapta a Windows en la fase 8 del roadmap, con la app ya completa.
 
 Para Windows 10 u 11 de 64 bits. Todos los comandos son para **PowerShell** (menú Inicio → «PowerShell»).
 

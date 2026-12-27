@@ -1,5 +1,12 @@
 # Registro
 
+## [2026-12-27] update | changes: la fila plegada del diff
+- Pasa a ser una banda redondeada con `↕` en el margen, que también despliega.
+
+## [2026-12-27] update | nuevo orden de las fases
+- Windows pasa a la fase 8, macOS sigue en la 9 y la distribución oficial es la 10. Fase 4 cerrada.
+- `overview.md` y `docs/windows.md`.
+
 ## [2026-12-27] update | errores con menos memoria
 - `tsc` conserva su archivo incremental, Node limpia más a menudo y el servidor espera a la primera comprobación.
 - Medidas nuevas en errores, con un proyecto de 1.492 archivos.
