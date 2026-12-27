@@ -1,0 +1,83 @@
+@use '../s01_utilities' as u;
+
+.errors-list {
+  --errors-list-row-size: var(--nt-sys-size-7);
+  --errors-list-background-hover: var(--nt-sys-color-surface-raised);
+  --errors-list-background-selected: var(--nt-sys-color-surface-raised);
+  --errors-list-marker-color-selected: var(--nt-sys-color-accent);
+  --errors-list-color: var(--nt-sys-color-text);
+  --errors-list-color-secondary: var(--nt-sys-color-text-secondary);
+  --errors-list-color-errors: var(--nt-sys-color-danger);
+
+  flex: 1;
+  min-block-size: 0;
+  overflow: auto;
+  user-select: none;
+
+  &__content {
+    @include u.virtual-content(var(--errors-list-count), var(--errors-list-row-size));
+  }
+
+  &__row {
+    --errors-list-privateState-background: transparent;
+    --errors-list-privateState-marker-color: transparent;
+
+    @include u.virtual-row(var(--errors-list-index), var(--errors-list-row-size));
+    @include u.marked-row(var(--errors-list-privateState-marker-color), var(--errors-list-privateState-background));
+
+    gap: var(--nt-sys-space-1);
+    padding-inline: var(--nt-sys-space-1) var(--nt-sys-space-2);
+    color: var(--errors-list-color);
+    cursor: pointer;
+    transition: background-color var(--nt-sys-duration-1) var(--nt-sys-easing-standard);
+
+    &:hover {
+      --errors-list-privateState-background: var(--errors-list-background-hover);
+    }
+
+    &--error {
+      padding-inline-start: var(--nt-sys-space-8);
+      font-size: var(--nt-sys-font-size-2);
+    }
+
+    &--selected {
+      --errors-list-privateState-background: var(--errors-list-background-selected);
+      --errors-list-privateState-marker-color: var(--errors-list-marker-color-selected);
+    }
+  }
+
+  &:focus &__row--selected {
+    outline: var(--nt-sys-border-width-2) solid var(--nt-sys-color-accent);
+
+    @include u.inset-outline;
+  }
+
+  &__name {
+    flex: 0 1 auto;
+    min-inline-size: 0;
+    color: var(--errors-list-color-errors);
+  }
+
+  &__secondary,
+  &__message {
+    flex: 1 1 0;
+    min-inline-size: 0;
+  }
+
+  &__secondary,
+  &__line {
+    color: var(--errors-list-color-secondary);
+    font-size: var(--nt-sys-font-size-2);
+  }
+
+  &__count,
+  &__line {
+    flex: none;
+  }
+
+  &__count {
+    color: var(--errors-list-color-errors);
+    font-size: var(--nt-sys-font-size-2);
+    font-weight: var(--nt-sys-font-weight-semibold);
+  }
+}

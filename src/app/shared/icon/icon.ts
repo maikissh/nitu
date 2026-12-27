@@ -12,6 +12,7 @@ export type IconName =
   | 'claude'
   | 'opencode'
   | 'check'
+  | 'circle-alert'
   | 'circle-check'
   | 'loader'
   | 'message-question'

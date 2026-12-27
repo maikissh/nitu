@@ -131,7 +131,7 @@
         </nt-file-search>
         <div class="l-flex l-flex--column l-flex--fill l-flex--gap-2" [class.l-flex--hidden]="showingResults()">
           <div class="l-flex l-flex--align-items-center l-flex--justify-content-space-between">
-            <h2 class="c-panel__title" id="files-panel-title">{{ changes.listOpen() ? 'Cambios' : 'Archivos' }}</h2>
+            <h2 class="c-panel__title" id="files-panel-title">{{ panelTitle() }}</h2>
             <div class="l-flex l-flex--align-items-center l-flex--gap-2">
               <button
                 ntButton
@@ -139,8 +139,8 @@
                 type="button"
                 title="Cambios"
                 [attr.aria-label]="changeCount() ? 'Cambios: ' + changeCount() : 'Cambios'"
-                [attr.aria-pressed]="changes.listOpen()"
-                (click)="toggleChanges()"
+                [attr.aria-pressed]="panel.view() === 'changes'"
+                (click)="panel.toggle('changes')"
               >
                 <nt-icon name="file-diff" />
                 @if (changeCount()) {
@@ -151,7 +151,21 @@
                 ntButton
                 variant="icon"
                 type="button"
-                [attr.aria-label]="changes.listOpen() ? 'Actualizar cambios' : 'Actualizar archivos'"
+                title="Errores"
+                [attr.aria-label]="errorCount() ? 'Errores: ' + errorCount() : 'Errores'"
+                [attr.aria-pressed]="panel.view() === 'errors'"
+                (click)="panel.toggle('errors')"
+              >
+                <nt-icon name="circle-alert" />
+                @if (errorCount()) {
+                  <span class="button__badge" aria-hidden="true">{{ errorCount() }}</span>
+                }
+              </button>
+              <button
+                ntButton
+                variant="icon"
+                type="button"
+                [attr.aria-label]="'Actualizar ' + panelTitle().toLowerCase()"
                 title="Actualizar"
                 (click)="refreshPanel()"
               >
@@ -160,11 +174,14 @@
             </div>
           </div>
           <div class="l-stack">
-            <div class="l-stack__area" [class.l-stack__area--hidden]="changes.listOpen()">
-              <nt-file-tree #fileTree [shownInPanel]="!changes.listOpen()" />
+            <div class="l-stack__area" [class.l-stack__area--hidden]="panel.view() !== 'files'">
+              <nt-file-tree #fileTree [shownInPanel]="panel.view() === 'files'" />
             </div>
-            <div class="l-stack__area" [class.l-stack__area--hidden]="!changes.listOpen()">
+            <div class="l-stack__area" [class.l-stack__area--hidden]="panel.view() !== 'changes'">
               <nt-changes-list />
+            </div>
+            <div class="l-stack__area" [class.l-stack__area--hidden]="panel.view() !== 'errors'">
+              <nt-errors-list />
             </div>
           </div>
         </div>

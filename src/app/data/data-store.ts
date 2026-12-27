@@ -31,6 +31,7 @@ import {
 } from './projects/projects';
 import { ProjectAppearance, setProjectAppearance } from './projects/project-appearance';
 import { setProjectName } from './projects/project-name';
+import { setErrorCheck } from './projects/error-check';
 import {
   activateTab,
   activateTabNumber,
@@ -206,6 +207,10 @@ export class DataStore {
 
   setProjectAppearance(path: string, changes: Partial<ProjectAppearance>): Promise<boolean> {
     return this.commit((data) => setProjectAppearance(data, path, changes));
+  }
+
+  setErrorCheck(path: string, checkErrors: boolean): Promise<boolean> {
+    return this.commit((data) => setErrorCheck(data, path, checkErrors));
   }
 
   activateProject(path: string): Promise<boolean> {

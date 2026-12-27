@@ -21,6 +21,7 @@ describe('formatShortcut', () => {
       'Ctrl + P',
       'Ctrl + F',
       'Ctrl + Shift + G',
+      'Ctrl + Shift + M',
       'Ctrl + S',
       'Ctrl + T',
       'Ctrl + W',
@@ -36,6 +37,7 @@ describe('formatShortcut', () => {
       'Ctrl + P',
       'Ctrl + F',
       'Ctrl + Shift + G',
+      'Ctrl + Shift + M',
       'Ctrl + S',
       'Ctrl + T',
       'Ctrl + W',
@@ -151,6 +153,13 @@ describe('isKeptInTerminal', () => {
     const press = { key: 'G', code: 'KeyG', ctrlKey: true, altKey: false, shiftKey: true, metaKey: false };
 
     expect(shortcutFor(press, 'linux')?.id).toBe('show-changes');
+    expect(isKeptInTerminal(press, 'linux')).toBe(false);
+  });
+
+  it('shows the errors with Ctrl + Shift + M, which a terminal keeps for itself', () => {
+    const press = { key: 'M', code: 'KeyM', ctrlKey: true, altKey: false, shiftKey: true, metaKey: false };
+
+    expect(shortcutFor(press, 'windows')?.id).toBe('show-errors');
     expect(isKeptInTerminal(press, 'linux')).toBe(false);
   });
 });

@@ -1,4 +1,5 @@
 import { DiffLine, DiffLineType } from '../files/diff-text';
+import { CodeError } from '../models';
 import { normalizePath } from '../values/paths/file-paths';
 
 export interface Passage {
@@ -6,6 +7,8 @@ export interface Passage {
   lastLine: number;
   text: string;
 }
+
+export type ErrorReport = Pick<CodeError, 'line' | 'endLine' | 'code' | 'message'>;
 
 const CONTROL_CHARACTERS = /[\x00-\x08\x0b-\x1f\x7f-\x9f]/g;
 const MIN_FENCE = 3;
@@ -19,6 +22,20 @@ export function formatAgentMessage(
 ): string {
   const lines = formatRange(firstLine, lastLine);
   return `${relativePath(project, path)}:${lines}\n${formatBlock('', text)}`;
+}
+
+export function formatErrorMessage(
+  project: string,
+  path: string,
+  { line, endLine = line, code, message }: ErrorReport,
+  content: string | null,
+): string {
+  const title = cleanText(code ? `Error ${code}: ${message}` : `Error: ${message}`);
+  const header = `${relativePath(project, path)}:${formatRange(line, endLine)}\n${title}\n`;
+  const lines = content?.split(/\r\n?|\n/);
+  return lines && endLine <= lines.length
+    ? header + formatBlock('', lines.slice(line - 1, endLine).join('\n'))
+    : header;
 }
 
 export function formatDiffMessage(
@@ -53,8 +70,12 @@ function relativePath(project: string, path: string): string {
     .replace(CONTROL_CHARACTERS, '');
 }
 
+function cleanText(text: string): string {
+  return text.replace(/\r\n?/g, '\n').replace(CONTROL_CHARACTERS, '');
+}
+
 function formatBlock(language: string, text: string): string {
-  const clean = text.replace(/\r\n?/g, '\n').replace(CONTROL_CHARACTERS, '');
+  const clean = cleanText(text);
   const longest = Math.max(0, ...(clean.match(/`+/g) ?? []).map((run) => run.length));
   const fence = '`'.repeat(Math.max(MIN_FENCE, longest + 1));
   return `${fence}${language}\n${clean}\n${fence}\n`;

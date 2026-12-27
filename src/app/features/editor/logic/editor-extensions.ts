@@ -15,6 +15,7 @@ import { classHighlighter } from '@lezer/highlight';
 import { EditorSettings } from '../../../data/models';
 import { revealBeforeTyping } from './cursor-visibility';
 import { EDITOR_PHRASES } from './editor-phrases';
+import { problemMarks } from './editor-problems';
 import { releaseSelectionOnBlur } from './selection-release';
 
 export type EditorBehaviour = Omit<EditorSettings, 'fontSize'>;
@@ -74,5 +75,6 @@ const BASE_EXTENSIONS: Extension = [
   bracketMatching(),
   syntaxHighlighting(classHighlighter),
   search(),
+  problemMarks,
   keymap.of([...searchKeymap, ...historyKeymap, ...defaultKeymap, indentWithTab]),
 ];

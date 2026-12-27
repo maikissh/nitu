@@ -80,6 +80,7 @@ export class ProjectSettingsList {
         typed,
         name: typed.trim() || projectName(path),
         color,
+        checkErrors: this.draft.read(`project.${path}.checkErrors`, project.checkErrors === true),
         icon: this.draft.read<ProjectIcon>(`project.${path}.icon`, storedIcon),
         colorVar: projectColorVar(color),
       };
@@ -102,6 +103,13 @@ export class ProjectSettingsList {
     const stored = this.project(path)?.icon ?? DEFAULT_PROJECT_ICON;
     this.draft.stage(`project.${path}.icon`, icon, stored, () =>
       this.store.setProjectAppearance(path, { icon }),
+    );
+  }
+
+  protected chooseErrorCheck(path: string, checkErrors: boolean): void {
+    const stored = this.project(path)?.checkErrors === true;
+    this.draft.stage(`project.${path}.checkErrors`, checkErrors, stored, () =>
+      this.store.setErrorCheck(path, checkErrors),
     );
   }
 

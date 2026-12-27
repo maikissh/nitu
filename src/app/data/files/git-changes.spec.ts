@@ -1,4 +1,4 @@
-import { changeFor, countChanges, formatChangeCount } from './git-changes';
+import { changeFor, countChanges } from './git-changes';
 
 describe('changeFor', () => {
   const changes = [
@@ -53,13 +53,5 @@ describe('countChanges', () => {
 
   it('counts a new folder that holds the whole project', () => {
     expect(countChanges([{ path: 'C:\\Code', kind: 'new' }], 'c:\\code\\app')).toBe(1);
-  });
-});
-
-describe('formatChangeCount', () => {
-  it('writes nothing without changes and stops at 99', () => {
-    expect(formatChangeCount(0)).toBe('');
-    expect(formatChangeCount(99)).toBe('99');
-    expect(formatChangeCount(100)).toBe('99+');
   });
 });

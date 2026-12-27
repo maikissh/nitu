@@ -93,7 +93,7 @@ impl<'a> Ticket<'a> {
     }
 }
 
-fn walker(root: &Path, global: Option<&Path>) -> Result<(PathBuf, WalkBuilder), String> {
+pub fn walker(root: &Path, global: Option<&Path>) -> Result<(PathBuf, WalkBuilder), String> {
     let root: PathBuf = root.components().collect();
     fs::read_dir(&root).map_err(|error| folders::describe(&error))?;
     let repository = repository_root(&root);

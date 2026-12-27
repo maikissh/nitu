@@ -4,6 +4,7 @@ import { DataStore } from '../../../data/data-store';
 import { countChanges, readChangeList, readGitChanges } from '../../../data/files/git-changes';
 import { ChangeList, GitChange } from '../../../data/models';
 import { EditorDocuments } from '../../editor/logic/editor-documents';
+import { PanelView } from '../../projects/logic/panel-view';
 
 export type ChangeListState = ChangeList | { status: 'failed'; message: string };
 
@@ -23,15 +24,15 @@ const REFRESH_MS = 2000;
 export class ProjectChanges {
   private readonly store = inject(DataStore);
   private readonly documents = inject(EditorDocuments);
+  private readonly panel = inject(PanelView);
   private readonly root = computed(() => this.store.activeProject()?.path ?? null);
   private readonly marks = signal<{ root: string; changes: GitChange[] } | null>(null);
   private readonly listed = signal<{ root: string; list: ChangeListState } | null>(null);
-  private readonly listOpenState = signal(false);
   private readonly readCount = signal(0);
   private readonly followers = new Set<ChangesFollower>();
   private readonly readings = new Map<string, Reading>();
 
-  readonly listOpen = this.listOpenState.asReadonly();
+  readonly listOpen = computed(() => this.panel.view() === 'changes');
   readonly reads = this.readCount.asReadonly();
   readonly changes = computed(() => {
     const marks = this.marks();
@@ -63,10 +64,6 @@ export class ProjectChanges {
       this.documents.writes();
       untracked(() => void this.refresh());
     });
-  }
-
-  showList(open: boolean): void {
-    this.listOpenState.set(open);
   }
 
   follow(follower: ChangesFollower): () => void {

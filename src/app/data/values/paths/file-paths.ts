@@ -49,7 +49,7 @@ function rootOf(path: string, windows: boolean): string {
   return path.startsWith('\\\\') ? '\\\\' : `${path.charAt(0).toUpperCase()}:\\`;
 }
 
-function comparablePath(path: string): string {
+export function comparablePath(path: string): string {
   const normalized = normalizePath(path);
   return WINDOWS_PATH.test(normalized) ? normalized.toLowerCase() : normalized;
 }

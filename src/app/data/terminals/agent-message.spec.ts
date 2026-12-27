@@ -1,5 +1,5 @@
 import { DiffLine } from '../files/diff-text';
-import { formatAgentMessage, formatDiffMessage } from './agent-message';
+import { formatAgentMessage, formatDiffMessage, formatErrorMessage } from './agent-message';
 
 const passage = (text: string, firstLine = 3, lastLine = 3) => ({ text, firstLine, lastLine });
 
@@ -27,6 +27,47 @@ describe('formatAgentMessage', () => {
     );
 
     expect(message).toBe('x y.ts:3\n```\na\nb\nc[201~d\te\n```\n');
+  });
+});
+
+describe('formatErrorMessage', () => {
+  const error = { line: 2, code: 'TS2322', message: 'Mal.' };
+  const content = 'uno\r\n  dos\ntres';
+  const message = (changes: object = {}, text: string | null = content) =>
+    formatErrorMessage('/code', '/code/src/app/login.ts', { ...error, ...changes }, text);
+
+  it('writes the path and line, the error and its line of code', () => {
+    expect(message()).toBe('src/app/login.ts:2\nError TS2322: Mal.\n```\n  dos\n```\n');
+  });
+
+  it('sends every line of an error that takes several', () => {
+    expect(message({ endLine: 3 })).toBe(
+      'src/app/login.ts:2-3\nError TS2322: Mal.\n```\n  dos\ntres\n```\n',
+    );
+  });
+
+  it('keeps the detail lines of the message', () => {
+    expect(message({ message: 'Mal.\n  Detalle.' }, null)).toBe(
+      'src/app/login.ts:2\nError TS2322: Mal.\n  Detalle.\n',
+    );
+  });
+
+  it('goes without block when the line cannot be read', () => {
+    expect(message({}, null)).toBe('src/app/login.ts:2\nError TS2322: Mal.\n');
+    expect(message({ line: 9 })).toBe('src/app/login.ts:9\nError TS2322: Mal.\n');
+    expect(message({ code: '' }, null)).toBe('src/app/login.ts:2\nError: Mal.\n');
+  });
+
+  it('writes a Windows path inside the project', () => {
+    expect(formatErrorMessage('C:\\code', 'c:\\code\\src\\a.ts', error, null)).toBe(
+      'src/a.ts:2\nError TS2322: Mal.\n',
+    );
+  });
+
+  it('removes control characters, also from the message and with fences', () => {
+    expect(message({ message: 'a\x1b[201~\x03\r\nb', code: 'TS\x071' }, 'x\n\x1b```')).toBe(
+      'src/app/login.ts:2\nError TS1: a[201~\nb\n````\n```\n````\n',
+    );
   });
 });
 

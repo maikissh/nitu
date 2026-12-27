@@ -8,7 +8,8 @@ import { clearMocks, mockIPC, mockWindows } from '@tauri-apps/api/mocks';
 import { DataStore } from '../../../data/data-store';
 import { fileTabs } from '../../../data/projects/tabs';
 import { Draft, FileContents, FileStamp } from '../../../data/models';
-import { EditorDocument, EditorDocuments } from './editor-documents';
+import { ClosedDocument, EditorDocument, EditorDocuments } from './editor-documents';
+import { shownProblems } from './editor-problems';
 
 describe('EditorDocuments', () => {
   let files: Map<string, FileContents>;
@@ -131,6 +132,33 @@ describe('EditorDocuments', () => {
     views.push(editor);
     return editor;
   }
+
+  it('marks problems in a file not on screen without making it unsaved', async () => {
+    await start();
+    const document = await open();
+    const [{ text }] = documents.openTexts();
+
+    documents.showProblems('/p', '/p/a.ts', text, [
+      { from: 0, to: 3, code: 'TS1', message: 'Mal' },
+    ]);
+
+    expect(shownProblems(document.state!)).toHaveLength(1);
+    expect(store.hasDraft('/p', '/p/a.ts')).toBe(false);
+  });
+
+  it('counts saves and tells how a file was closed', async () => {
+    const closed: ClosedDocument[] = [];
+    documents.onClose((document) => closed.push(document));
+    await edit();
+    const before = documents.changes;
+
+    await documents.save('/p', '/p/a.ts');
+    expect(documents.changes).toBeGreaterThan(before);
+    await store.closeTab('/p', '/p/a.ts');
+    TestBed.tick();
+
+    expect(closed).toMatchObject([{ path: '/p/a.ts', clean: true, change: documents.changes }]);
+  });
 
   it('keeps what is typed with the original line breaks and BOM', async () => {
     await start();

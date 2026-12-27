@@ -17,6 +17,7 @@ import {
 
 import { DataStore } from '../../../../data/data-store';
 import { SplitDirection } from '../../../../data/models';
+import { errorCountAt } from '../../../../data/files/type-errors';
 import { dropIndex } from '../../../../data/projects/drop-index';
 import { activeFile } from '../../../../data/projects/tabs';
 import { MAX_ZONES, activeZone, zonesOf } from '../../../../data/projects/zones';
@@ -27,6 +28,7 @@ import { Icon } from '../../../../shared/icon/icon';
 import { belongsToTerminal, shortcutFor, systemFor } from '../../../../shared/shortcuts/shortcuts';
 import { DocumentSaving } from '../../logic/document-saving';
 import { editorPanelId, editorTabId } from '../../logic/editor-panel-ids';
+import { ProjectErrors } from '../../../errors/logic/project-errors';
 import { NewTabMenu } from '../../../terminals/components/new-tab-menu/new-tab-menu';
 import { AgentStatusMark } from '../../../terminals/components/agent-status-mark/agent-status-mark';
 import { QuickCommands } from '../../../terminals/components/quick-commands/quick-commands';
@@ -66,6 +68,7 @@ interface ZoneMenu {
 })
 export class EditorTabs {
   private readonly store = inject(DataStore);
+  private readonly errors = inject(ProjectErrors);
   private readonly closing = inject(TabClosing);
   private readonly saving = inject(DocumentSaving);
   private readonly sessions = inject(TerminalSessions);
@@ -119,6 +122,10 @@ export class EditorTabs {
         !items.get(key)!.terminal &&
         !items.get(key)!.diff &&
         this.store.hasDraft(project.path, key),
+      failing:
+        !items.get(key)!.terminal &&
+        !items.get(key)!.diff &&
+        errorCountAt(this.errors.marks(), key) > 0,
     }));
   });
   protected readonly receiving = computed(() => this.drag.dragged()?.drop?.zone === this.zone());

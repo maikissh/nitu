@@ -1,0 +1,89 @@
+@if (enabled() !== true) {
+  <div class="l-flex l-flex--column l-flex--align-items-center l-flex--gap-2 g--text-align-center">
+    @if (enabled() === false) {
+      <p>La búsqueda de errores está apagada en este proyecto.</p>
+      <button ntButton type="button" (click)="check()">Volver a encenderla</button>
+    } @else {
+      <p>Buscar errores en este proyecto</p>
+      <p class="g--color-text-secondary">Se ejecuta el TypeScript que hay en esta carpeta.</p>
+      <button ntButton variant="primary" type="button" (click)="check()">Buscar errores</button>
+    }
+  </div>
+}
+@if (saveFailed()) {
+  <div class="c-notice" role="alert">
+    <span class="c-notice__icon"><nt-icon name="triangle-alert" /></span>
+    <p class="c-notice__text">No se ha podido guardar el ajuste.</p>
+  </div>
+}
+@if (failure(); as text) {
+  <div class="c-notice" role="alert">
+    <span class="c-notice__icon"><nt-icon name="triangle-alert" /></span>
+    <p class="c-notice__text">{{ text }}</p>
+  </div>
+}
+@if (serverFailure(); as text) {
+  <div class="c-notice" role="alert">
+    <span class="c-notice__icon"><nt-icon name="triangle-alert" /></span>
+    <p class="c-notice__text">{{ text }}</p>
+  </div>
+}
+@if (missing(); as text) {
+  <p class="g--color-text-secondary" role="status">{{ text }}</p>
+}
+@if (message(); as text) {
+  <p class="g--color-text-secondary" role="status">{{ text }}</p>
+}
+<div
+  #list
+  class="errors-list"
+  role="tree"
+  aria-label="Errores del proyecto"
+  [attr.tabindex]="rows().length ? 0 : -1"
+  [attr.aria-activedescendant]="rows().length ? 'errors-list-row-' + cursorIndex() : null"
+  (keydown)="onKeydown($event)"
+  (contextmenu)="openMenu($event)"
+  (scroll)="onScroll()"
+>
+  <div class="errors-list__content" role="presentation" [style.--errors-list-count]="rows().length">
+    @for (item of shown(); track item.row.id) {
+      <div
+        class="errors-list__row"
+        role="treeitem"
+        [id]="'errors-list-row-' + item.index"
+        [class.errors-list__row--error]="item.row.kind === 'error'"
+        [class.errors-list__row--selected]="item.index === cursorIndex()"
+        [style.--errors-list-index]="item.index"
+        [title]="item.row.kind === 'error' ? item.row.title : item.row.path"
+        [attr.aria-level]="item.row.kind === 'file' ? 1 : 2"
+        [attr.aria-posinset]="item.row.position"
+        [attr.aria-setsize]="item.row.siblings"
+        [attr.aria-expanded]="item.row.kind === 'file' ? item.row.expanded : null"
+        [attr.aria-selected]="item.index === cursorIndex()"
+        (click)="onClick(item.index)"
+      >
+        @if (item.row.kind === 'file') {
+          <nt-icon [name]="item.row.expanded ? 'chevron-down' : 'chevron-right'" />
+          <nt-icon [name]="iconOf(item.row.name)" small />
+          <span class="errors-list__name g--truncate">{{ item.row.name }}</span>
+          <span class="errors-list__secondary g--truncate">{{ item.row.folder }}</span>
+          <span class="errors-list__count" aria-hidden="true">{{ item.row.count }}</span>
+          <span class="g--sr-only">, {{ item.row.description }}</span>
+        } @else {
+          <span class="errors-list__message g--truncate" aria-hidden="true">{{ item.row.message }}</span>
+          <span class="errors-list__line" aria-hidden="true">{{ item.row.line }}</span>
+          <span class="g--sr-only">{{ item.row.name }}, línea {{ item.row.line }}: {{ item.row.message }}</span>
+        }
+      </div>
+    }
+  </div>
+</div>
+@if (menu(); as at) {
+  <nt-context-menu
+    [x]="at.x"
+    [y]="at.y"
+    [items]="menuItems"
+    (chosen)="chooseInMenu()"
+    (closed)="menu.set(null)"
+  />
+}

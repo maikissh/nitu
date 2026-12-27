@@ -95,6 +95,7 @@ export interface Project {
   color?: ProjectColor;
   icon?: ProjectIcon;
   collapsed?: boolean;
+  checkErrors?: boolean;
   expanded?: string[];
   tabs: Tab[];
   activeTab: string | null;
@@ -227,3 +228,20 @@ export interface FileMatch {
   path: string;
   positions: number[];
 }
+
+export interface CodeError {
+  path: string;
+  line: number;
+  endLine?: number;
+  column: number;
+  code: string;
+  message: string;
+}
+
+export type TypeSetup =
+  | { status: 'ready'; configs: string[]; missing: string[] }
+  | { status: 'no-config' }
+  | { status: 'no-typescript'; missing: string[] }
+  | { status: 'no-node' };
+
+export type TypeCheck = { status: 'ok'; errors: CodeError[] } | { status: 'cancelled' };

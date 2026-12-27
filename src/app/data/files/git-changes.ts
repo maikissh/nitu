@@ -3,8 +3,6 @@ import { invoke } from '@tauri-apps/api/core';
 import { ChangeList, FileDiff, GitChange, GitChangeKind } from '../models';
 import { isPathInside, isSamePath, normalizePath } from '../values/paths/file-paths';
 
-const MAX_SHOWN_COUNT = 99;
-
 export function readGitChanges(path: string): Promise<GitChange[]> {
   return invoke<GitChange[]>('git_changes', { path });
 }
@@ -28,13 +26,6 @@ export function countChanges(changes: readonly GitChange[], root: string): numbe
     )
     .map(({ path }) => normalizePath(path));
   return new Set(inside).size;
-}
-
-export function formatChangeCount(count: number): string {
-  if (count === 0) {
-    return '';
-  }
-  return count > MAX_SHOWN_COUNT ? `${MAX_SHOWN_COUNT}+` : String(count);
 }
 
 export function changeFor(

@@ -25,6 +25,7 @@ import { hasTab } from '../../../data/projects/tabs';
 import { fileName, isSamePath } from '../../../data/values/paths/file-paths';
 import { EditorBehaviour, editorBehaviourEffects, editorExtensions } from './editor-extensions';
 import { loadLanguage } from './editor-languages';
+import { EditorProblem, problemsSpec } from './editor-problems';
 import { EditorViews } from './editor-views';
 import { findLineChanges, findTextChange, trimChange } from './text-change';
 import { formatUnreadableReason } from './unreadable-reasons';
@@ -54,6 +55,21 @@ const DONE: DiskOutcome = { kind: 'done' };
 
 const CHANGED_CONTENTS: readonly UnreadableReason[] = ['notText', 'notUtf8', 'tooLarge'];
 
+export interface OpenText {
+  project: string;
+  path: string;
+  text: Text;
+  change: number;
+}
+
+export interface ClosedDocument {
+  project: string;
+  path: string;
+  text: Text | null;
+  clean: boolean;
+  change: number;
+}
+
 export interface EditorDocument {
   readonly project: string;
   readonly path: string;
@@ -61,6 +77,7 @@ export interface EditorDocument {
   readonly revision: WritableSignal<number>;
   readonly changedOnDisk: WritableSignal<boolean>;
   stamp: string | null;
+  change: number;
   missed: boolean;
   newerOnDisk: string | null;
   dismissed: string | null;
@@ -82,7 +99,12 @@ export class EditorDocuments {
   private relocating: { project: string; from: string } | null = null;
   private readonly writeCount = signal(0);
 
+  private readonly textCount = signal(0);
+  private readonly closeListeners = new Set<(document: ClosedDocument) => void>();
+  private lastChange = 0;
+
   readonly writes = this.writeCount.asReadonly();
+  readonly texts = this.textCount.asReadonly();
   private readonly behaviour = computed<EditorBehaviour>(() => ({
     lineWrapping: this.store.lineWrapping(),
     tabSize: this.store.tabSize(),
@@ -93,16 +115,74 @@ export class EditorDocuments {
   constructor() {
     effect(() => {
       const projects = this.store.projects();
-      for (const [key, { project, path }] of this.documents) {
-        if (!hasTab(projects, project, path)) {
-          this.documents.delete(key);
+      untracked(() => {
+        for (const [key, document] of this.documents) {
+          if (!hasTab(projects, document.project, document.path)) {
+            this.documents.delete(key);
+            this.noteClosed(document);
+          }
         }
-      }
+      });
     });
     effect(() => {
       const behaviour = this.behaviour();
       untracked(() => this.reconfigure(behaviour));
     });
+  }
+
+  get changes(): number {
+    return this.lastChange;
+  }
+
+  openTexts(): OpenText[] {
+    return [...this.documents.values()].flatMap(({ project, path, state, change, status }) =>
+      state && untracked(status) === 'ready' ? [{ project, path, text: state.doc, change }] : [],
+    );
+  }
+
+  onClose(listener: (document: ClosedDocument) => void): () => void {
+    this.closeListeners.add(listener);
+    return () => this.closeListeners.delete(listener);
+  }
+
+  showProblems(
+    project: string,
+    path: string,
+    text: Text,
+    problems: readonly EditorProblem[],
+  ): void {
+    const document = this.documents.get(documentKey(project, path));
+    if (!document?.state || document.state.doc !== text) {
+      return;
+    }
+    const spec = problemsSpec(document.state, problems);
+    if (!spec) {
+      return;
+    }
+    if (document.view) {
+      document.view.dispatch(spec);
+    } else {
+      document.state = document.state.update(spec).state;
+    }
+  }
+
+  private noteClosed({ project, path, state, saved, change }: EditorDocument): void {
+    const text = state?.doc ?? null;
+    const clean = !!text && !!saved?.eq(text);
+    for (const listener of this.closeListeners) {
+      listener({ project, path, text, clean, change });
+    }
+    this.touch();
+  }
+
+  private touch(): void {
+    this.textCount.update((count) => count + 1);
+  }
+
+  private noteChange(document: EditorDocument): void {
+    this.lastChange += 1;
+    document.change = this.lastChange;
+    this.touch();
   }
 
   private reconfigure(behaviour: EditorBehaviour): void {
@@ -134,6 +214,7 @@ export class EditorDocuments {
       revision: signal(0),
       changedOnDisk: signal(false),
       stamp: null,
+      change: 0,
       missed: false,
       newerOnDisk: null,
       dismissed: null,
@@ -163,6 +244,7 @@ export class EditorDocuments {
     }
     document.state = transaction.state;
     this.keepUnsaved(document, transaction.state.doc);
+    this.touch();
   }
 
   save(project: string, path: string): Promise<DiskOutcome> {
@@ -395,6 +477,7 @@ export class EditorDocuments {
       }
       this.documents.set(documentKey(document.project, path), document);
     }
+    this.touch();
   }
 
   private async write(project: string, path: string, send: Send): Promise<DiskOutcome> {
@@ -431,6 +514,7 @@ export class EditorDocuments {
     document.saved = doc;
     document.stamp = null;
     this.forgetNewer(document);
+    this.noteChange(document);
     this.writeCount.update((count) => count + 1);
     if (hasTab(this.store.projects(), project, path)) {
       this.keepUnsaved(document, document.state.doc);
@@ -464,6 +548,7 @@ export class EditorDocuments {
       document.saved = null;
       document.status.set(file.reason);
       document.revision.update((revision) => revision + 1);
+      this.touch();
       return;
     }
     const unchanged = document.saved && document.fingerprint === file.fingerprint;
@@ -482,7 +567,8 @@ export class EditorDocuments {
     document.fingerprint = file.fingerprint;
     document.saved = toText(content);
     this.forgetNewer(document);
-    if (document.state) {
+    const reread = !!document.state;
+    if (reread) {
       this.applyFromDisk(document, content);
     } else {
       document.state = this.createState(document, document.saved, language);
@@ -490,6 +576,11 @@ export class EditorDocuments {
     }
     document.revision.update((revision) => revision + 1);
     document.status.set('ready');
+    if (reread) {
+      this.noteChange(document);
+    } else {
+      this.touch();
+    }
   }
 
   private applyFromDisk(document: EditorDocument, content: string): void {
@@ -544,6 +635,7 @@ export class EditorDocuments {
       return;
     }
     document.status.set('ready');
+    this.touch();
   }
 
   private async closeIfDeleted({ project, path }: EditorDocument): Promise<void> {
@@ -572,6 +664,7 @@ export class EditorDocuments {
         document.state = update.state;
         if (update.docChanged) {
           this.keepUnsaved(document, update.state.doc);
+          this.touch();
         }
       }),
       EditorView.domEventHandlers({

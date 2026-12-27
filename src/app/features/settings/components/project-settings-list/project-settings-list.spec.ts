@@ -15,6 +15,7 @@ describe('ProjectSettingsList', () => {
       { path: 'C:\\code\\Api', tabs: [], activeTab: null, color: 'amber', icon: 'star' },
     ]);
     const changes: [string, Partial<ProjectAppearance>][] = [];
+    const checks: [string, boolean][] = [];
     TestBed.configureTestingModule({
       providers: [
         SettingsDraft,
@@ -22,6 +23,10 @@ describe('ProjectSettingsList', () => {
           provide: DataStore,
           useValue: {
             projects,
+            setErrorCheck: async (path: string, checkErrors: boolean) => {
+              checks.push([path, checkErrors]);
+              return true;
+            },
             setProjectAppearance: async (path: string, change: Partial<ProjectAppearance>) => {
               changes.push([path, change]);
               await new Promise((resolve) => setTimeout(resolve, 20));
@@ -54,7 +59,7 @@ describe('ProjectSettingsList', () => {
       await fixture.whenStable();
     }
 
-    return { element, radio, chosen, avatar, choose, changes, draft };
+    return { element, radio, chosen, avatar, choose, changes, checks, draft };
   }
 
   it('shows each project with its path and what it has chosen', async () => {
@@ -84,6 +89,18 @@ describe('ProjectSettingsList', () => {
     expect(avatar().style.getPropertyValue('--project-settings-list-avatar-color')).toBe(
       'var(--nt-sys-color-project-blue)',
     );
+  });
+
+  it('turns the error check of a project on only when applied', async () => {
+    const { element, choose, draft, checks } = await render();
+    const toggle = element.querySelector<HTMLInputElement>('input[aria-label="Buscar errores en web"]')!;
+    expect(toggle.checked).toBe(false);
+
+    await choose(toggle);
+    expect(checks).toEqual([]);
+    await draft.apply();
+
+    expect(checks).toEqual([['/code/web', true]]);
   });
 
   it('marks the focus while the keyboard is in use', async () => {

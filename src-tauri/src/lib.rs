@@ -7,6 +7,7 @@ mod drafts;
 mod file_actions;
 mod folders;
 mod fonts;
+mod language_server;
 mod preview;
 mod programs;
 mod pty;
@@ -18,6 +19,7 @@ mod terminals;
 mod text_file;
 mod window_front;
 mod tray;
+mod type_errors;
 mod window_size;
 
 use tauri::webview::PageLoadEvent;
@@ -35,9 +37,13 @@ pub fn run() {
         )
         .manage(pty::Terminals::default())
         .manage(claude_hooks::Hooks::default())
+        .manage(type_errors::TypeChecks::default())
+        .manage(language_server::LanguageServers::default())
         .on_page_load(|webview, payload| {
             if payload.event() == PageLoadEvent::Started {
                 webview.state::<pty::Terminals>().close_all_in_background();
+                webview.state::<type_errors::TypeChecks>().stop();
+                webview.state::<language_server::LanguageServers>().stop_all();
             }
         })
         .manage(preview::PreviewFolders::default())
@@ -99,6 +105,13 @@ pub fn run() {
             terminals::open_agent_terminal,
             terminals::find_programs,
             claude_usage::read_claude_usage,
+            type_errors::find_type_configs,
+            type_errors::check_type_config,
+            type_errors::cancel_type_check,
+            language_server::find_language_server,
+            language_server::start_language_server,
+            language_server::send_language_server,
+            language_server::stop_language_server,
             tray::has_tray
         ])
         .build(tauri::generate_context!())
@@ -107,6 +120,8 @@ pub fn run() {
             if let RunEvent::Exit = event {
                 app.state::<pty::Terminals>().close_all();
                 app.state::<claude_hooks::Hooks>().clean_up();
+                app.state::<type_errors::TypeChecks>().close();
+                app.state::<language_server::LanguageServers>().close_all();
             }
         });
 }

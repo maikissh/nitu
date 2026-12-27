@@ -26,6 +26,7 @@ import {
   useAgentTab,
 } from '../projects/tabs';
 import { parseZones } from '../projects/zones';
+import { setErrorCheck } from '../projects/error-check';
 import {
   isProjectColor,
   isProjectIcon,
@@ -216,7 +217,10 @@ function parseProject(data: AppData, stored: unknown): AppData {
   const { name } = stored;
   const named = typeof name === 'string' ? (setProjectName(opened, path, name) ?? opened) : opened;
   const dressed = parseAppearance(named, path, stored);
-  return parseRecentAgents(parseTabs(dressed, path, stored), path, stored['recentAgents']);
+  const { checkErrors } = stored;
+  const asked =
+    typeof checkErrors === 'boolean' ? (setErrorCheck(dressed, path, checkErrors) ?? dressed) : dressed;
+  return parseRecentAgents(parseTabs(asked, path, stored), path, stored['recentAgents']);
 }
 
 function parseAppearance(data: AppData, project: string, { color, icon }: Record<string, unknown>): AppData {

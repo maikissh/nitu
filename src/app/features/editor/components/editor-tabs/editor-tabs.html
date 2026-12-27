@@ -20,6 +20,7 @@
         role="presentation"
         [class.editor-tabs__item--active]="tab.active"
         [class.editor-tabs__item--unsaved]="tab.unsaved"
+        [class.editor-tabs__item--errors]="tab.failing"
         [class.editor-tabs__item--dragged]="draggedKey() === tab.key"
         [class.editor-tabs__item--drop-before]="dropMark()?.key === tab.key && !dropMark()?.after"
         [class.editor-tabs__item--drop-after]="dropMark()?.key === tab.key && dropMark()?.after"
@@ -53,6 +54,9 @@
               <span class="editor-tabs__folder g--truncate"><span class="g--sr-only">, en </span>{{ tab.folder }}</span>
             }
           </span>
+          @if (tab.failing) {
+            <span class="g--sr-only">, con errores</span>
+          }
           @if (tab.diff) {
             <span class="g--sr-only">, cambios</span>
           }

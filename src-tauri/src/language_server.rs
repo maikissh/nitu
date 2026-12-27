@@ -1,0 +1,577 @@
+use std::collections::HashMap;
+use std::fs;
+use std::io::{self, BufRead, BufReader, Write};
+use std::path::{Path, PathBuf};
+use std::process::{Child, ChildStdin, Command, Stdio};
+use std::sync::mpsc::{Receiver, Sender, channel};
+use std::sync::{Arc, Mutex};
+use std::thread;
+use std::time::{Duration, Instant};
+
+use serde::Serialize;
+use serde_json::{Value, json};
+use tauri::ipc::Channel;
+use tauri::{AppHandle, Manager, State};
+
+use crate::data_file;
+use crate::type_errors::{self, TypeChecks, lock};
+
+const BUNDLED_SERVER: &str = "typescript-language-server";
+const FIRST_NATIVE_VERSION: u32 = 7;
+const LARGEST_MESSAGE: usize = 256 * 1024 * 1024;
+const WAIT_STEP: Duration = Duration::from_millis(20);
+const GRACE: Duration = Duration::from_secs(3);
+const EXIT_GRACE: Duration = Duration::from_millis(800);
+const SHUTDOWN: &str = r#"{"jsonrpc":"2.0","id":"nitu-shutdown","method":"shutdown"}"#;
+const EXIT: &str = r#"{"jsonrpc":"2.0","method":"exit"}"#;
+const GONE: &str = "El servidor de TypeScript ya no está en marcha";
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(tag = "kind", rename_all = "kebab-case")]
+pub enum ServerEvent {
+    Message { message: String },
+    Closed,
+}
+
+#[derive(Debug, Serialize)]
+pub struct StartedServer {
+    id: u32,
+    options: Value,
+}
+
+struct Server {
+    input: Sender<Vec<u8>>,
+    child: Child,
+}
+
+#[derive(Default)]
+struct Registry {
+    generation: u64,
+    last_id: u32,
+    servers: HashMap<u32, Server>,
+}
+
+#[derive(Clone, Default)]
+pub struct LanguageServers(Arc<Mutex<Registry>>);
+
+impl LanguageServers {
+    fn generation(&self) -> u64 {
+        lock(&self.0).generation
+    }
+
+    fn start(
+        &self,
+        generation: u64,
+        mut command: Command,
+        emit: impl Fn(ServerEvent) + Send + 'static,
+    ) -> io::Result<Option<u32>> {
+        let mut registry = lock(&self.0);
+        if registry.generation != generation {
+            return Ok(None);
+        }
+        let server = Server::spawn(&mut command, emit)?;
+        registry.last_id += 1;
+        let id = registry.last_id;
+        registry.servers.insert(id, server);
+        Ok(Some(id))
+    }
+
+    fn send(&self, id: u32, message: &str) -> Result<(), String> {
+        let registry = lock(&self.0);
+        let server = registry.servers.get(&id).ok_or(GONE)?;
+        server.input.send(frame(message)).map_err(|_| GONE.to_owned())
+    }
+
+    fn stop(&self, id: u32) -> Option<thread::JoinHandle<()>> {
+        let server = lock(&self.0).servers.remove(&id)?;
+        Some(thread::spawn(move || server.close(GRACE)))
+    }
+
+    fn take_all(&self) -> Vec<Server> {
+        let mut registry = lock(&self.0);
+        registry.generation += 1;
+        registry.servers.drain().map(|(_, server)| server).collect()
+    }
+
+    pub fn stop_all(&self) {
+        for server in self.take_all() {
+            thread::spawn(move || server.close(GRACE));
+        }
+    }
+
+    pub fn close_all(&self) {
+        let closing: Vec<_> = self
+            .take_all()
+            .into_iter()
+            .map(|server| thread::spawn(move || server.close(EXIT_GRACE)))
+            .collect();
+        for thread in closing {
+            let _ = thread.join();
+        }
+    }
+}
+
+impl Server {
+    fn spawn(
+        command: &mut Command,
+        emit: impl Fn(ServerEvent) + Send + 'static,
+    ) -> io::Result<Self> {
+        command
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped());
+        type_errors::in_own_group(command);
+        let mut child = command.spawn()?;
+        let (input, messages) = channel();
+        if let Some(stdin) = child.stdin.take() {
+            thread::spawn(move || write_messages(stdin, &messages));
+        }
+        if let Some(mut errors) = child.stderr.take() {
+            thread::spawn(move || io::copy(&mut errors, &mut io::sink()));
+        }
+        if let Some(output) = child.stdout.take() {
+            thread::spawn(move || {
+                let mut output = BufReader::new(output);
+                while let Some(message) = read_message(&mut output) {
+                    emit(ServerEvent::Message { message });
+                }
+                emit(ServerEvent::Closed);
+            });
+        }
+        Ok(Self { input, child })
+    }
+
+    fn close(self, grace: Duration) {
+        let Self { input, mut child } = self;
+        let _ = input.send(frame(SHUTDOWN));
+        let _ = input.send(frame(EXIT));
+        drop(input);
+        let deadline = Instant::now() + grace;
+        while matches!(child.try_wait(), Ok(None)) && Instant::now() < deadline {
+            thread::sleep(WAIT_STEP);
+        }
+        type_errors::kill_tree(child);
+    }
+}
+
+fn write_messages(mut stdin: ChildStdin, messages: &Receiver<Vec<u8>>) {
+    for message in messages {
+        if stdin.write_all(&message).and_then(|()| stdin.flush()).is_err() {
+            break;
+        }
+    }
+}
+
+fn frame(message: &str) -> Vec<u8> {
+    format!("Content-Length: {}\r\n\r\n{message}", message.len()).into_bytes()
+}
+
+fn read_message(output: &mut impl BufRead) -> Option<String> {
+    let mut length = None;
+    loop {
+        let mut line = Vec::new();
+        if output.read_until(b'\n', &mut line).ok()? == 0 {
+            return None;
+        }
+        let line = String::from_utf8_lossy(&line);
+        let line = line.trim_end();
+        if line.is_empty() {
+            break;
+        }
+        if let Some((name, value)) = line.split_once(':')
+            && name.eq_ignore_ascii_case("content-length")
+        {
+            length = value.trim().parse::<usize>().ok();
+        }
+    }
+    let length = length.filter(|&length| length <= LARGEST_MESSAGE)?;
+    let mut body = vec![0; length];
+    output.read_exact(&mut body).ok()?;
+    Some(String::from_utf8_lossy(&body).into_owned())
+}
+
+#[tauri::command]
+pub async fn find_language_server(
+    checks: State<'_, TypeChecks>,
+    project: PathBuf,
+    file: PathBuf,
+) -> Result<Option<String>, String> {
+    let checks = checks.inner().clone();
+    type_errors::in_background(move || {
+        Ok(installation_for(&project, &file).filter(|_| checks.node().is_some()))
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn start_language_server(
+    app: AppHandle,
+    checks: State<'_, TypeChecks>,
+    servers: State<'_, LanguageServers>,
+    project: PathBuf,
+    installation: PathBuf,
+    events: Channel<ServerEvent>,
+) -> Result<StartedServer, String> {
+    let checks = checks.inner().clone();
+    let servers = servers.inner().clone();
+    let generation = servers.generation();
+    let data = data_file::data_dir(&app)?;
+    let bundled = bundled_server(&app)?;
+    type_errors::in_background(move || {
+        if !is_allowed(&data, &project) {
+            return Err("No hay permiso para buscar errores en este proyecto".into());
+        }
+        let (node, path) = checks.node().ok_or("No se encuentra Node")?;
+        let launch = launch(&project, &installation, &bundled)?;
+        let mut command = Command::new(node);
+        command
+            .current_dir(&installation)
+            .env("PATH", path)
+            .env("NODE_OPTIONS", node_options(std::env::var("NODE_OPTIONS").ok()))
+            .args(&launch.args);
+        let emit = move |event| {
+            let _ = events.send(event);
+        };
+        let id = servers
+            .start(generation, command, emit)
+            .map_err(|error| format!("No se ha podido arrancar: {error}"))?
+            .ok_or(GONE)?;
+        Ok(StartedServer {
+            id,
+            options: launch.options,
+        })
+    })
+    .await
+}
+
+#[tauri::command(async)]
+pub fn send_language_server(
+    servers: State<'_, LanguageServers>,
+    id: u32,
+    message: String,
+) -> Result<(), String> {
+    servers.send(id, &message)
+}
+
+#[tauri::command(async)]
+pub fn stop_language_server(servers: State<'_, LanguageServers>, id: u32) {
+    drop(servers.stop(id));
+}
+
+fn bundled_server(app: &AppHandle) -> Result<PathBuf, String> {
+    let entry = Path::new(BUNDLED_SERVER).join("lib").join("cli.mjs");
+    let beside = std::env::current_exe()
+        .ok()
+        .and_then(|executable| Some(executable.parent()?.join(&entry)))
+        .filter(|file| file.is_file());
+    match beside {
+        Some(file) => Ok(file),
+        None => app
+            .path()
+            .resource_dir()
+            .map(|folder| folder.join(entry))
+            .map_err(|error| error.to_string()),
+    }
+}
+
+fn is_allowed(data_dir: &Path, project: &Path) -> bool {
+    let Ok(data) = fs::read(data_dir.join("data.json")) else {
+        return false;
+    };
+    let Ok(data) = serde_json::from_slice::<Value>(&data) else {
+        return false;
+    };
+    let project = type_errors::normalize(project);
+    data["projects"].as_array().is_some_and(|projects| {
+        projects.iter().any(|stored| {
+            stored["checkErrors"] == Value::Bool(true)
+                && stored["path"]
+                    .as_str()
+                    .is_some_and(|path| type_errors::normalize(Path::new(path)) == project)
+        })
+    })
+}
+
+fn installation_for(project: &Path, file: &Path) -> Option<String> {
+    let project = type_errors::normalize(project);
+    let file = type_errors::normalize(file);
+    let folder = file.parent().filter(|_| file.starts_with(&project))?;
+    let typescript = type_errors::installation(&project, folder)?.folder;
+    typescript.parent()?.parent()?.to_str().map(str::to_owned)
+}
+
+struct Launch {
+    args: Vec<PathBuf>,
+    options: Value,
+}
+
+fn launch(project: &Path, installation: &Path, bundled: &Path) -> Result<Launch, String> {
+    let project = type_errors::normalize(project);
+    let installation = type_errors::normalize(installation);
+    let typescript = type_errors::installation(&project, &installation)
+        .filter(|_| installation.starts_with(&project))
+        .ok_or("No hay TypeScript instalado en este proyecto")?
+        .folder;
+    if major_version(&typescript).is_some_and(|version| version >= FIRST_NATIVE_VERSION) {
+        return Ok(Launch {
+            args: vec![
+                typescript.join("bin").join("tsc"),
+                "--lsp".into(),
+                "--stdio".into(),
+            ],
+            options: json!({
+                "userPreferences": {
+                    "disableAutomaticTypeAcquisition": true,
+                    "tsserver": { "automaticTypeAcquisition": { "enabled": false } },
+                },
+            }),
+        });
+    }
+    if !bundled.is_file() {
+        return Err("Falta el servidor de TypeScript que va con Nitu".into());
+    }
+    Ok(Launch {
+        args: vec![bundled.to_path_buf(), "--stdio".into()],
+        options: json!({
+            "disableAutomaticTypingAcquisition": true,
+            "tsserver": { "path": typescript.join("lib"), "useSyntaxServer": "never" },
+        }),
+    })
+}
+
+fn node_options(inherited: Option<String>) -> String {
+    match inherited.filter(|options| !options.is_empty()) {
+        Some(options) => format!("{} {options}", type_errors::LOW_MEMORY_FLAG),
+        None => type_errors::LOW_MEMORY_FLAG.to_owned(),
+    }
+}
+
+fn major_version(typescript: &Path) -> Option<u32> {
+    let package = fs::read(typescript.join("package.json")).ok()?;
+    let package: Value = serde_json::from_slice(&package).ok()?;
+    package["version"].as_str()?.split('.').next()?.parse().ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use std::io::Read;
+
+    use super::*;
+    use crate::temporary_dir::TemporaryDir;
+
+    struct Trickle<'a>(&'a [u8]);
+
+    impl Read for Trickle<'_> {
+        fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+            let length = self.0.len().min(buffer.len()).min(1);
+            buffer[..length].copy_from_slice(&self.0[..length]);
+            self.0 = &self.0[length..];
+            Ok(length)
+        }
+    }
+
+    fn write(dir: &Path, name: &str, contents: &str) {
+        let path = dir.join(name);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, contents).unwrap();
+    }
+
+    fn install(dir: &Path, version: &str) {
+        let package = format!(r#"{{"version":"{version}"}}"#);
+        write(dir, "node_modules/typescript/package.json", &package);
+        write(dir, "node_modules/typescript/bin/tsc", "");
+    }
+
+    fn all(mut output: impl BufRead) -> Vec<String> {
+        std::iter::from_fn(|| read_message(&mut output)).collect()
+    }
+
+    #[test]
+    fn separates_messages_that_arrive_together_or_byte_by_byte() {
+        let texts = [r#"{"a":"canción 🎉"}"#, "{}", r#"{"b":"línea\r\n\r\nfin"}"#];
+        let bytes: Vec<u8> = texts.iter().flat_map(|text| frame(text)).collect();
+
+        assert_eq!(all(bytes.as_slice()), texts);
+        assert_eq!(all(BufReader::with_capacity(1, Trickle(&bytes))), texts);
+        assert!(frame(texts[0]).starts_with(b"Content-Length: 21\r\n\r\n"));
+    }
+
+    #[test]
+    fn stops_reading_at_a_broken_or_unfinished_message() {
+        assert!(all(b"Content-Length: 5\r\n\r\n{}".as_slice()).is_empty());
+        assert!(all(b"Content-Type: x\r\n\r\n{}".as_slice()).is_empty());
+        let with_type = b"Content-Type: x\r\ncontent-length: 2\r\n\r\n{}".as_slice();
+        assert_eq!(all(with_type), ["{}"]);
+    }
+
+    #[test]
+    fn asks_node_to_save_memory_and_keeps_the_options_of_the_person() {
+        assert_eq!(node_options(None), "--max-semi-space-size=1");
+        assert_eq!(
+            node_options(Some("--trace-warnings".into())),
+            "--max-semi-space-size=1 --trace-warnings"
+        );
+    }
+
+    #[cfg(unix)]
+    fn shell(script: &str) -> Command {
+        let mut command = Command::new("sh");
+        command.args(["-c", script]);
+        command
+    }
+
+    #[cfg(unix)]
+    fn started(
+        servers: &LanguageServers,
+        command: Command,
+    ) -> (u32, Receiver<ServerEvent>) {
+        let (emit, events) = channel();
+        let id = servers
+            .start(servers.generation(), command, move |event| {
+                let _ = emit.send(event);
+            })
+            .unwrap()
+            .unwrap();
+        (id, events)
+    }
+
+    #[cfg(unix)]
+    fn next(events: &Receiver<ServerEvent>) -> ServerEvent {
+        events.recv_timeout(Duration::from_secs(5)).unwrap()
+    }
+
+    #[cfg(unix)]
+    fn message(text: &str) -> ServerEvent {
+        ServerEvent::Message {
+            message: text.into(),
+        }
+    }
+
+    #[cfg(unix)]
+    fn is_running(pid: &str) -> bool {
+        fs::read_to_string(format!("/proc/{pid}/stat"))
+            .is_ok_and(|stat| !stat.rsplit(')').next().unwrap().trim().starts_with('Z'))
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn passes_messages_both_ways_and_closes() {
+        let servers = LanguageServers::default();
+        let (id, events) = started(&servers, shell("cat"));
+
+        servers.send(id, r#"{"x":"ñ 🎉"}"#).unwrap();
+        assert_eq!(next(&events), message(r#"{"x":"ñ 🎉"}"#));
+        servers.stop(id).unwrap().join().unwrap();
+
+        assert_eq!(next(&events), message(SHUTDOWN));
+        assert_eq!(next(&events), message(EXIT));
+        assert_eq!(next(&events), ServerEvent::Closed);
+        assert!(servers.send(id, "{}").is_err());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn says_when_a_server_dies() {
+        let servers = LanguageServers::default();
+        let script = r"printf 'Content-Length: 2\r\n\r\n{}'; echo mal >&2; exit 1";
+        let (id, events) = started(&servers, shell(script));
+
+        assert_eq!(next(&events), message("{}"));
+        assert_eq!(next(&events), ServerEvent::Closed);
+        servers.stop(id).unwrap().join().unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn kills_a_server_that_does_not_close_with_its_children() {
+        let dir = TemporaryDir::new();
+        let pids = dir.0.join("pids");
+        let servers = LanguageServers::default();
+        let script = format!(
+            "sleep 30 & echo $$ $! > '{}'; printf 'Content-Length: 2\\r\\n\\r\\n{{}}'; while :; do sleep 1; done",
+            pids.display()
+        );
+        let (_, events) = started(&servers, shell(&script));
+        assert_eq!(next(&events), message("{}"));
+        let pids = fs::read_to_string(pids).unwrap();
+
+        servers.close_all();
+
+        assert_eq!(next(&events), ServerEvent::Closed);
+        let deadline = Instant::now() + Duration::from_secs(2);
+        while pids.split_whitespace().any(is_running) && Instant::now() < deadline {
+            thread::sleep(WAIT_STEP);
+        }
+        assert_eq!(pids.split_whitespace().filter(|pid| is_running(pid)).count(), 0);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn does_not_start_a_server_asked_for_before_closing_all() {
+        let servers = LanguageServers::default();
+        let generation = servers.generation();
+        servers.stop_all();
+
+        let id = servers.start(generation, shell("cat"), |_| ()).unwrap();
+
+        assert_eq!(id, None);
+    }
+
+    #[test]
+    fn starts_only_for_a_project_that_allowed_it() {
+        let dir = TemporaryDir::new();
+        let project = |path: &str| is_allowed(&dir.0, Path::new(path));
+        assert!(!project("/code"));
+
+        write(
+            &dir.0,
+            "data.json",
+            r#"{"projects":[{"path":"/code","checkErrors":true},{"path":"/off","checkErrors":false},{"path":"/unset"}]}"#,
+        );
+
+        assert!(project("/code"));
+        assert!(project("/code/"));
+        assert!(!project("/off"));
+        assert!(!project("/unset"));
+        assert!(!project("/other"));
+    }
+
+    #[test]
+    fn finds_the_typescript_of_a_file_without_leaving_the_project() {
+        let dir = TemporaryDir::new();
+        let project = dir.0.join("app");
+        install(&dir.0, "6.0.3");
+        install(&project.join("web"), "7.1.2");
+        let found = |file: &str| installation_for(&project, &project.join(file));
+
+        assert_eq!(found("web/src/a.ts"), project.join("web").to_str().map(str::to_owned));
+        assert_eq!(found("a.ts"), None);
+        assert_eq!(found("web/../../a.ts"), None);
+    }
+
+    #[test]
+    fn runs_the_server_that_goes_with_the_version_of_the_project() {
+        let dir = TemporaryDir::new();
+        let [old, new] = ["old", "new"].map(|name| dir.0.join(name));
+        install(&old, "6.0.3");
+        install(&new, "7.1.2");
+        write(&dir.0, "cli.mjs", "");
+        let bundled = dir.0.join("cli.mjs");
+
+        let native = launch(&dir.0, &new, &bundled).unwrap();
+        assert_eq!(native.args[0], new.join("node_modules/typescript/bin/tsc"));
+        assert_eq!(native.args[1], PathBuf::from("--lsp"));
+        assert_eq!(native.options["userPreferences"]["disableAutomaticTypeAcquisition"], true);
+
+        let layered = launch(&dir.0, &old, &bundled).unwrap();
+        assert_eq!(layered.args[0], bundled);
+        assert_eq!(layered.options["disableAutomaticTypingAcquisition"], true);
+        assert_eq!(
+            layered.options["tsserver"]["path"],
+            json!(old.join("node_modules/typescript/lib"))
+        );
+
+        assert!(launch(&old, &new, &bundled).is_err());
+        assert!(launch(&dir.0, &old, &dir.0.join("missing.mjs")).is_err());
+    }
+}

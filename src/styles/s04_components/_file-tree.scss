@@ -10,6 +10,7 @@
   --file-tree-color-secondary: var(--nt-sys-color-text-secondary);
   --file-tree-color-modified: var(--nt-sys-color-warning);
   --file-tree-color-new: var(--nt-sys-color-accent);
+  --file-tree-color-errors: var(--nt-sys-color-danger);
 
   flex: 1;
   min-block-size: 0;
@@ -77,6 +78,10 @@
     &--new {
       --file-tree-privateState-change-color: var(--file-tree-color-new);
     }
+
+    &--errors {
+      --file-tree-privateState-change-color: var(--file-tree-color-errors);
+    }
   }
 
   &__row--cut {
@@ -136,10 +141,19 @@
     color: var(--file-tree-privateState-change-color, inherit);
   }
 
+  &__errors,
   &__change {
     margin-inline-start: auto;
     font-size: var(--nt-sys-font-size-2);
     font-weight: var(--nt-sys-font-weight-semibold);
+  }
+
+  &__errors {
+    color: var(--file-tree-color-errors);
+  }
+
+  &__errors ~ &__change {
+    margin-inline-start: 0;
   }
 
   &:focus:not(&--dragging) &__row--cursor {

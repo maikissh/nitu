@@ -73,6 +73,18 @@
               </label>
             }
           </div>
+          <label class="l-flex l-flex--align-items-center l-flex--justify-content-space-between">
+            <span>Buscar errores</span>
+            <input
+              #errors
+              type="checkbox"
+              role="switch"
+              class="c-switch"
+              [attr.aria-label]="'Buscar errores en ' + project.name"
+              [checked]="project.checkErrors"
+              (change)="chooseErrorCheck(project.path, errors.checked)"
+            />
+          </label>
         </div>
       }
     </div>

@@ -13,11 +13,11 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { EditorView } from '@codemirror/view';
+import { EditorView, closeHoverTooltips } from '@codemirror/view';
 
 import { DataStore } from '../../../../data/data-store';
 import { fontSizeKey } from '../../../../data/settings/font-sizes';
-import { formatAgentMessage } from '../../../../data/terminals/agent-message';
+import { formatAgentMessage, formatErrorMessage } from '../../../../data/terminals/agent-message';
 import { visibleTabs } from '../../../../data/projects/zones';
 import { isSamePath } from '../../../../data/values/paths/file-paths';
 import { ContextMenu, MenuItem } from '../../../../shared/context-menu/context-menu';
@@ -25,6 +25,7 @@ import { Icon } from '../../../../shared/icon/icon';
 import { shortcutFor, systemFor } from '../../../../shared/shortcuts/shortcuts';
 import { AgentSending } from '../../../terminals/logic/agent-sending';
 import { EditorDocument, EditorDocuments } from '../../logic/editor-documents';
+import { EditorProblem, SEND_PROBLEM_EVENT, problemLines } from '../../logic/editor-problems';
 import { EditorReveal, RevealTarget, revealOffset } from '../../logic/editor-reveal';
 import { selectedPassage } from '../../logic/selected-passage';
 import { formatEditorProblem } from './code-editor-problem';
@@ -46,6 +47,7 @@ const MENU_ITEMS: readonly MenuItem[] = [
     '[style.--code-editor-font-size]': 'fontSize()',
     '(keydown)': 'onKeydown($event)',
     '(contextmenu)': 'openMenu($event)',
+    [`(${SEND_PROBLEM_EVENT})`]: 'sendProblem($event)',
   },
 })
 export class CodeEditor {
@@ -111,6 +113,23 @@ export class CodeEditor {
     if (!event.repeat && this.view?.dom.isConnected) {
       this.send(this.view);
     }
+  }
+
+  protected sendProblem(event: Event): void {
+    const view = this.view;
+    if (!view?.dom.isConnected) {
+      return;
+    }
+    const { from, to, code, message } = (event as CustomEvent<EditorProblem>).detail;
+    const { doc } = view.state;
+    const project = this.project();
+    const error = { ...problemLines(doc, from, to), code, message };
+    view.focus();
+    view.dispatch({ effects: closeHoverTooltips });
+    void this.sending.send(
+      project,
+      formatErrorMessage(project, this.path(), error, doc.toString()),
+    );
   }
 
   protected openMenu(event: MouseEvent): void {

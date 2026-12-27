@@ -17,7 +17,7 @@ import { Router } from '@angular/router';
 import { AgentUsage } from '../../../terminals/components/agent-usage/agent-usage';
 import { DataStore } from '../../../../data/data-store';
 import { PanelSide } from '../../../../data/models';
-import { formatChangeCount } from '../../../../data/files/git-changes';
+import { formatBadgeCount } from '../../../../data/values/text/badge-counts';
 import { MAX_PANEL_WIDTH, MIN_PANEL_WIDTH } from '../../../../data/projects/panel-widths';
 import { belongsToTerminal, shortcutFor, systemFor } from '../../../../shared/shortcuts/shortcuts';
 import { Button } from '../../../../shared/button/button';
@@ -32,14 +32,24 @@ import { FileMoving } from '../../../files/logic/file-moving';
 import { TabClosing } from '../../../editor/logic/tab-closing';
 import { AgentSending } from '../../../terminals/logic/agent-sending';
 import { SettingsDialog, SettingsSection } from '../../../settings/components/settings-dialog/settings-dialog';
+import { ErrorsList } from '../../../errors/components/errors-list/errors-list';
+import { ProjectErrors } from '../../../errors/logic/project-errors';
+import { PanelView, PanelViewName } from '../../logic/panel-view';
 import { ProjectList } from '../../components/project-list/project-list';
 import { ZoneGrid } from '../../components/zone-grid/zone-grid';
+
+const PANEL_TITLES: Record<PanelViewName, string> = {
+  files: 'Archivos',
+  changes: 'Cambios',
+  errors: 'Errores',
+};
 
 @Component({
   imports: [AgentUsage, 
     Button,
     ChangesList,
     EditorQuestions,
+    ErrorsList,
     FileSearch,
     FileTree,
     Icon,
@@ -58,8 +68,12 @@ import { ZoneGrid } from '../../components/zone-grid/zone-grid';
 export class Workspace {
   private readonly store = inject(DataStore);
 
-  protected readonly changes = inject(ProjectChanges);
-  protected readonly changeCount = computed(() => formatChangeCount(this.changes.count()));
+  private readonly changes = inject(ProjectChanges);
+  private readonly errors = inject(ProjectErrors);
+  protected readonly panel = inject(PanelView);
+  protected readonly changeCount = computed(() => formatBadgeCount(this.changes.count()));
+  protected readonly errorCount = computed(() => formatBadgeCount(this.errors.count()));
+  protected readonly panelTitle = computed(() => PANEL_TITLES[this.panel.view()]);
   protected readonly sending = inject(AgentSending);
   protected readonly sendingNotice = this.sending.notice;
   protected readonly moving = inject(FileMoving);
@@ -79,6 +93,7 @@ export class Workspace {
   private readonly injector = inject(Injector);
   private readonly tree = viewChild(FileTree);
   private readonly changesList = viewChild(ChangesList);
+  private readonly errorsList = viewChild(ErrorsList);
   private readonly closing = inject(TabClosing);
   private readonly system = systemFor(navigator.userAgent);
   constructor() {
@@ -93,24 +108,27 @@ export class Workspace {
         void router.navigateByUrl('/');
       }
     });
-    const onShortcut = (event: KeyboardEvent) => void this.onChangesShortcut(event);
+    const onShortcut = (event: KeyboardEvent) => void this.onPanelShortcut(event);
     window.addEventListener('keydown', onShortcut, { capture: true });
     inject(DestroyRef).onDestroy(() =>
       window.removeEventListener('keydown', onShortcut, { capture: true }),
     );
   }
 
-  protected toggleChanges(): void {
-    this.changes.showList(!this.changes.listOpen());
-  }
-
   protected async refreshPanel(): Promise<void> {
-    await (this.changes.listOpen() ? this.changes.refresh() : this.tree()?.refresh());
+    const refreshers: Record<PanelViewName, () => Promise<void> | undefined> = {
+      files: () => this.tree()?.refresh(),
+      changes: () => this.changes.refresh(),
+      errors: () => this.errors.refresh(),
+    };
+    await refreshers[this.panel.view()]();
   }
 
-  private async onChangesShortcut(event: KeyboardEvent): Promise<void> {
+  private async onPanelShortcut(event: KeyboardEvent): Promise<void> {
+    const id = shortcutFor(event, this.system)?.id;
+    const view = id === 'show-changes' ? 'changes' : id === 'show-errors' ? 'errors' : null;
     if (
-      shortcutFor(event, this.system)?.id !== 'show-changes' ||
+      view === null ||
       belongsToTerminal(event, this.system) ||
       document.querySelector('dialog[open]')
     ) {
@@ -119,11 +137,11 @@ export class Workspace {
     event.preventDefault();
     event.stopPropagation();
     this.search().clear();
-    this.changes.showList(true);
+    this.panel.show(view);
     if (this.hidden().files) {
       await this.toggle('files');
     }
-    afterNextRender(() => this.changesList()?.focus(), { injector: this.injector });
+    afterNextRender(() => this.focusPanel(), { injector: this.injector });
   }
 
   protected openSettings(section: SettingsSection, project: string | null = null): void {
@@ -147,8 +165,13 @@ export class Workspace {
   }
 
   protected async undoMove(): Promise<void> {
-    (this.changes.listOpen() ? this.changesList() : this.tree())?.focus();
+    this.focusPanel();
     await this.moving.undo();
+  }
+
+  private focusPanel(): void {
+    const views = { files: this.tree(), changes: this.changesList(), errors: this.errorsList() };
+    views[this.panel.view()]?.focus();
   }
 
   protected async toggle(side: PanelSide): Promise<void> {

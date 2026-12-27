@@ -25,11 +25,13 @@ import {
 } from '../../../../data/files/file-actions';
 import { createEntry } from '../../../../data/files/new-entry';
 import { changeFor } from '../../../../data/files/git-changes';
+import { errorCountAt, hasErrorsInside } from '../../../../data/files/type-errors';
 import { isAtOrInside, movedPath } from '../../../../data/projects/moved-paths';
 import { listFolder } from '../../../../data/projects/project-folders';
 import { fileName, isPathInside, isSamePath, parentFolder, stemLength } from '../../../../data/values/paths/file-paths';
 import { ProjectChanges } from '../../../changes/logic/project-changes';
 import { FileMoving } from '../../logic/file-moving';
+import { ProjectErrors } from '../../../errors/logic/project-errors';
 import { ContextMenu, MenuItem } from '../../../../shared/context-menu/context-menu';
 import { Icon } from '../../../../shared/icon/icon';
 import { treeIcon } from './file-tree-icons';
@@ -74,6 +76,7 @@ export class FileTree {
   private readonly store = inject(DataStore);
   private readonly editorReveal = inject(EditorReveal);
   private readonly changes = inject(ProjectChanges);
+  private readonly errors = inject(ProjectErrors);
   private readonly tree = viewChild.required<ElementRef<HTMLElement>>('tree');
   private readonly root = signal<string | null>(null);
   private readonly expanded = signal<ReadonlySet<string>>(new Set());
@@ -163,8 +166,12 @@ export class FileTree {
       this.cursorIndex(),
     ).map((index) => {
       const row = rows[index];
-      const change = row.kind === 'message' || row.kind === 'draft' ? null : changeFor(this.changes.changes(), row.id);
-      return { index, row, change };
+      const entry = row.kind === 'message' || row.kind === 'draft' ? null : row;
+      const change = entry && changeFor(this.changes.changes(), entry.id);
+      const errorCount = entry?.kind === 'file' ? errorCountAt(this.errors.marks(), entry.id) : 0;
+      const failing =
+        errorCount > 0 || (entry?.kind === 'folder' && hasErrorsInside(this.errors.marks(), entry.id));
+      return { index, row, change, errorCount, failing };
     });
   });
   protected readonly label = computed(() => {

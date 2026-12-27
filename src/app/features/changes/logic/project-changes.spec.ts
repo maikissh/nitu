@@ -4,6 +4,7 @@ import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
 
 import { DataStore } from '../../../data/data-store';
 import { EditorDocuments } from '../../editor/logic/editor-documents';
+import { PanelView } from '../../projects/logic/panel-view';
 import { ProjectChanges } from './project-changes';
 
 const calls: { command: string; path: string; answer: (value: unknown) => void }[] = [];
@@ -46,7 +47,7 @@ describe('ProjectChanges', () => {
     await answer(0, [{ path: '/code/docs', kind: 'new' }]);
     expect(changes.count()).toBe(1);
 
-    changes.showList(true);
+    TestBed.inject(PanelView).show('changes');
     TestBed.tick();
     expect(calls.map((call) => call.command).slice(1)).toEqual(['git_changes', 'git_change_list']);
     await answer(1, [{ path: '/code/docs', kind: 'new' }]);
