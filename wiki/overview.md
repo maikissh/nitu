@@ -22,13 +22,16 @@ La app está en la raíz del repositorio (`src/` y `src-tauri/`). Cómo arrancar
   ([archivos](features/files/index.md)).
 - Cambia el árbol por la [lista de archivos modificados](features/changes/index.md) desde el último commit, con
   sus líneas, y enseña el [diff](features/changes/index.md#diff) de cada uno en una pestaña.
+- Con permiso, busca los [errores de TypeScript](features/errors/index.md) del proyecto: los lista, marca en rojo
+  sus archivos, carpetas y pestañas, y los subraya en los archivos abiertos mientras se escribe.
 - Abre archivos en pestañas y los edita y guarda ([editor](features/editor/index.md)). Se ponen al día solos
   cuando [cambian en el disco](features/editor/index.md#cuando-cambia-en-el-disco), y avisan si hay algo sin
   guardar.
 - Abre shells, Claude y OpenCode en pestañas junto a los archivos, y retoma sus conversaciones
   ([terminales](features/terminals/index.md)).
 - Divide el centro hasta en cuatro [zonas](features/projects/index.md#zonas), cada una con sus pestañas.
-- Manda lo marcado en el editor o en el diff [al agente](features/terminals/index.md#enviar-al-agente), sin enviar el mensaje.
+- Manda lo marcado en el editor o en el diff, o un error de TypeScript,
+  [al agente](features/terminals/index.md#enviar-al-agente), sin enviar el mensaje.
 - Enseña qué agente trabaja, pregunta o ha terminado, y avisa con sonido y notificación
   ([estado y avisos](features/terminals/index.md#estado-y-avisos)).
 - Busca en el proyecto archivos por nombre y texto ([búsquedas](features/search/index.md)).
@@ -58,7 +61,7 @@ quitar la de diario, en [linux.md](../docs/linux.md).
 
 - El título de la ventana y [«Acerca de»](features/settings/index.md) dicen cuál es.
 - `npm run install:local` (`scripts/install-local.mjs`) compila la de diario y la copia fuera del repositorio,
-  con su icono y su `nitu.desktop`. En Windows todavía no está hecho: avisa sin tocar nada.
+  con su icono, su `nitu.desktop` y `typescript-language-server`. En Windows todavía no está hecho: avisa sin tocar nada.
 - El binario `nitu-dev` se define en `Cargo.toml` porque `tauri dev` ignora `mainBinaryName`.
 
 ### Una sola instancia
@@ -90,6 +93,7 @@ Los textos sin guardar van aparte, en `drafts/` ([editor](features/editor/index.
 | Sonidos, volumen y notificaciones | `alerts` |
 | Proyectos y cuál está activo | `projects`, `activeProject` |
 | De cada proyecto, su color e icono | `color`, `icon` |
+| De cada proyecto, si se buscan sus errores | `checkErrors` |
 | De cada proyecto, sus pestañas (archivos, diff, terminales y agentes), la activa, las zonas y los agentes usados | `tabs`, `activeTab`, `zones`, `recentAgents` |
 
 Las reglas de los proyectos, las pestañas y los anchos, en [proyectos](features/projects/index.md#datos).

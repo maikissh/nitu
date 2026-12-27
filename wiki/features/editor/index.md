@@ -1,5 +1,5 @@
 ---
-description: "Editor: pestañas por proyecto y zona, colores del código, menú del clic derecho, guardado, conflictos, cambios en el disco y textos sin guardar."
+description: "Editor: pestañas por proyecto y zona, colores del código, errores subrayados, menú del clic derecho, guardado, conflictos, cambios en el disco y textos sin guardar."
 ---
 
 # Editor
@@ -37,6 +37,8 @@ barra de pestañas la comparte con las [terminales](../terminals/index.md) y el 
   demás, sin preguntar, y `Ctrl + S` no hace nada en ella. Sigue a su archivo si se mueve o se renombra; si se
   elimina, se queda.
 - Las de agente llevan su logo y su [estado](../terminals/index.md#estado-y-avisos).
+- La de un archivo con [errores](../errors/index.md) de TypeScript lleva el nombre en rojo, en cualquier zona, y los
+  lectores de pantalla oyen «con errores». La de diff, no.
 - Si no caben, la barra se desplaza (también con la rueda) y la activa queda a la vista.
 - Al cerrar la activa pasa a la siguiente, o a la anterior si era la última.
 - Cerrar una con cambios pregunta: «Cancelar», «No guardar» o «Guardar». Si guardar falla o hay conflicto, no
@@ -62,7 +64,7 @@ CodeMirror 6, con números de línea, deshacer, línea activa y pares de llaves.
 
 - El tamaño de letra, el ajuste de línea y la tabulación [se pueden cambiar](#opciones).
 - Sin autocompletado ni cierre automático de llaves.
-- `Tab` indenta. `Ctrl + M` alterna entre indentar y mover el foco.
+- `Tab` indenta, salvo [tras `F8`](#errores-subrayados). `Ctrl + M` alterna entre indentar y mover el foco.
 - `Ctrl + F` abre la búsqueda estándar de CodeMirror, en español. `Shift + F3` busca hacia atrás;
   `Ctrl + Shift + G` no, porque [muestra los cambios](../changes/index.md#abrir-la-lista).
 - Al cambiar de pestaña se conservan el deshacer, el cursor y la posición (en memoria).
@@ -83,6 +85,23 @@ cursor ni lo que no está guardado.
 - **Ajuste de línea** (encendido): las líneas que no caben siguen debajo. Apagado, hay desplazamiento lateral.
 - **Tabulación**: con «Predeterminada», el tabulador se ve a 4 y `Tab` mete 2 espacios. Con 2, 4 u 8, ese número
   es el ancho del tabulador y los espacios que mete `Tab`.
+
+### Errores subrayados
+
+Los [errores de TypeScript y JavaScript](../errors/index.md#servidor-de-lenguaje) del archivo, si su proyecto tiene la
+búsqueda encendida. Solo en el editor de código: ni en el diff ni en la vista previa de las búsquedas.
+
+- Van con un subrayado rojo ondulado. Uno sin ancho (al final de una línea o en una línea vacía) se marca con un
+  triángulo.
+- Al pasar el ratón sale un cuadro con el mensaje y su código (`TS2322`).
+- `F8` marca el siguiente error, lo trae a la vista y abre su cuadro.
+- El cuadro lleva «Enviar al agente», uno por cada error que enseñe, que
+  [envía ese error](../errors/index.md#enviar-al-agente), cierra el cuadro y deja el foco en el editor. `Ctrl + L`
+  sigue mandando lo marcado.
+- Con el teclado: tras `F8`, `Tab` pasa al botón en vez de indentar. En el botón, `Tab` pasa al siguiente o vuelve al
+  editor (`Shift + Tab`, al anterior), y `Esc` vuelve.
+- No entran en el deshacer ni marcan el archivo como sin guardar, y se mueven con el texto hasta la respuesta
+  siguiente. Están puestos aunque la pestaña no se vea.
 
 ### Menú del clic derecho
 

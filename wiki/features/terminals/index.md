@@ -1,5 +1,5 @@
 ---
-description: "Terminales y agentes: shells, menú «+», Claude y OpenCode, estado y avisos, retomar, enviar líneas al agente, letra y tamaño, teclado, cierre, recuperación y decisiones."
+description: "Terminales y agentes: shells, menú «+», Claude y OpenCode, estado y avisos, retomar, enviar líneas y errores al agente, letra y tamaño, teclado, cierre, recuperación y decisiones."
 ---
 
 # Terminales
@@ -147,7 +147,8 @@ su notificación.
 ## Enviar al agente
 
 `Ctrl + L`, o clic derecho y «Enviar al agente», en el [editor de código](../editor/index.md#menú-del-clic-derecho) y
-en el [diff](../changes/index.md#diff).
+en el [diff](../changes/index.md#diff). Un error de TypeScript se envía
+[desde la lista o desde su cuadro](../errors/index.md#enviar-al-agente).
 
 - Desde el editor pega la ruta desde la carpeta del proyecto con sus líneas (`src/app/login.ts:12-20`, o `:12`) y debajo el
   texto en un bloque de código. Sin selección, la línea del cursor. Se quitan los caracteres de control salvo
@@ -156,6 +157,9 @@ en el [diff](../changes/index.md#diff).
   `-` o un espacio. Los números son los del archivo de ahora. Si solo hay líneas quitadas, son los de antes:
   `src/app/login.ts (diff, líneas borradas 12-14)`, o `(diff, línea borrada 12)`. Lo plegado que quede dentro de lo
   marcado va como una línea `…`.
+- Un error pega `src/app/login.ts:12`, debajo `Error TS2322: ` con el mensaje entero y sus líneas de detalle, y debajo
+  la línea de código en un bloque. Si ocupa varias líneas, `:12-20` y van todas. Si no se puede leer el archivo o ya no
+  llega a esas líneas, va sin bloque. También el mensaje va sin caracteres de control.
 - Es un pegado normal (`xterm.paste`): nunca manda el mensaje.
 - Va al último agente cuya terminal ha tenido el foco (`recentAgents`) y, si ninguno, a la última pestaña de
   agente. Su pestaña pasa a verse, con el foco.

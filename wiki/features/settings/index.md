@@ -19,14 +19,15 @@ desde el [menú «+»](../terminals/index.md#menú-), en «Agentes».
 | Terminales | Letra y tamaño de letra: [terminales](#terminales) | |
 | Agentes | Claude y OpenCode: [sus ajustes](#agentes) | ChatGPT, Copilot y GLM |
 | Notificaciones | Sonidos, volumen, probarlos y la notificación del sistema según el caso: [notificaciones](#notificaciones) | |
-| Proyectos | El nombre, el color y el icono de cada proyecto: [proyectos](#proyectos) | Tablero de issues |
+| Proyectos | El nombre, el color y el icono de cada proyecto, y si se buscan sus errores: [proyectos](#proyectos) | Tablero de issues |
 | Atajos | La lista de [atajos](../../design-system.md#componentes-y-piezas-de-shared), con las teclas del sistema. Solo se ven | Cambiar los atajos |
 | Acerca de | Nombre de la app, «Nitu» o «Nitu Dev» ([las dos apps](../../overview.md#las-dos-apps)), lema, versión, licencia MIT y «Creado por Daniel (@ilymaiki)», con el nombre enlazado a su GitHub | Buscar actualizaciones |
 
 - Se cierra con «Aceptar», con la X de arriba a la derecha o con `Esc`, no al pulsar fuera, y el foco vuelve a quien
   la abrió.
   Al abrirla, el foco está en el apartado elegido.
-- Con la ventana abierta no actúan los atajos de las pestañas, los proyectos, los cambios ni las búsquedas.
+- Con la ventana abierta no actúan los atajos de las pestañas, los proyectos, los cambios, los errores ni las
+  búsquedas.
 - El enlace de «Acerca de» va subrayado, se alcanza con `Tab` y se abre en el navegador predeterminado. Que se abra,
   sin probar en la app.
 - Cada opción es una fila, con el nombre a la izquierda y el control a la derecha, agrupadas en tarjetas. Las de
@@ -150,17 +151,18 @@ Desactivado al empezar. Deja sin movimiento la interfaz, como la preferencia del
 ## Proyectos
 
 Una tarjeta con todos los proyectos abiertos, en el orden de la lista, encima de «Tablero de issues». De cada uno:
-su icono con su color, el nombre, la ruta, y para elegir: el nombre que se enseña, el color y el icono. El nombre no
-cambia la carpeta; vacío, se usa el de la carpeta. Desde «Ajustes del proyecto» se abre con el foco en su nombre.
+su icono con su color, el nombre, la ruta, y para elegir: el nombre que se enseña, el color, el icono y «Buscar
+errores». El nombre no cambia la carpeta; vacío, se usa el de la carpeta. Desde «Ajustes del proyecto» se abre con el foco en su nombre.
 
 | Opción | Valores | Al empezar |
 | --- | --- | --- |
 | Color | «Sin color», «Verde», «Azul», «Cian», «Magenta», «Ámbar» o «Naranja» | «Sin color» |
 | Icono | «Código», «Carpeta», «Terminal», «Llaves», «Rama de git», «Globo», «Servidor», «Base de datos», «Paquete», «Libro», «Cohete» o «Estrella» | «Código» |
 
-- Son radios, con el nombre de cada valor al pasar el ratón y para lectores de pantalla. El elegido lleva borde, y
+- El color y el icono son radios, con el nombre de cada valor al pasar el ratón y para lectores de pantalla. El elegido lleva borde, y
   «Sin color» es un círculo discontinuo.
 - Dónde se ven y cómo se guardan, en [proyectos](../projects/index.md#color-e-icono).
+- «Buscar errores» es un interruptor, apagado mientras no se ha dado el [permiso](../errors/index.md#permiso).
 
 ## Versión
 

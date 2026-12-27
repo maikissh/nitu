@@ -17,8 +17,9 @@ el [diff](#diff) de cada archivo, en una pestaña del centro. No tiene ruta prop
 
 ## Abrir la lista
 
-- En el título del panel, junto a «Actualizar», un botón con icono alterna entre el árbol y los cambios. El título
-  pasa de «Archivos» a «Cambios».
+- El bloque derecho tiene tres vistas: el árbol, los cambios y los [errores](../errors/index.md).
+- En el título del panel, un botón con icono alterna entre el árbol y los cambios. El título pasa de «Archivos» a
+  «Cambios».
 - `Ctrl + Shift + G` («Mostrar los cambios») solo los muestra, no vuelve al árbol. Enseña el bloque derecho si está
   escondido, pone el foco en la lista y vacía el buscador de archivos. No actúa con un diálogo abierto ni con el foco
   en una terminal. En el editor de código sustituye al «buscar anterior» de CodeMirror

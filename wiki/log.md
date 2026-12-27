@@ -1,5 +1,22 @@
 # Registro
 
+## [2026-12-27] update | errores con menos memoria
+- `tsc` conserva su archivo incremental, Node limpia más a menudo y el servidor espera a la primera comprobación.
+- Medidas nuevas en errores, con un proyecto de 1.492 archivos.
+
+## [2026-12-27] update | errors: enviar un error al agente
+- `errors`: envío desde la lista y desde el cuadro, límites, pruebas y dos decisiones. `editor`: el botón y su teclado.
+- `terminals`: formato del error. `overview.md` e `index.md`: descripciones.
+
+## [2026-12-27] update | errors: errores en el editor
+- `errors`: servidor de lenguaje, ciclo de vida, memoria y una decisión. `editor`: subrayado, cuadro y `F8`.
+- El límite de los archivos fuera de todo `tsconfig.json` ya no es el de la fase 1.
+- `overview.md`, `design-system.md` y `schema/arch/stack.md` (`@codemirror/lint` y `typescript-language-server`).
+
+## [2026-12-27] update | errors: errores de TypeScript del proyecto
+- Creada `features/errors/index.md`: permiso, `tsc`, cuándo se comprueba, lista, límites y cuatro decisiones. `files` y `editor`: el rojo. `changes` y `projects`: tres vistas en el bloque derecho. `settings` y `projects`: «Buscar errores» y `checkErrors`.
+- `overview.md`: qué hace hoy y datos. `design-system.md`: `errors-list`, `circle-alert`, `g--text-align-center` y los modificadores `--errors`. `index.md`: página nueva.
+
 ## [2026-12-27] update | fase 3 cerrada
 - Probada por la persona en Linux. `changes`, `editor` y `overview.md`: al día con lo probado.
 

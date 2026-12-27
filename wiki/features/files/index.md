@@ -5,7 +5,7 @@ description: "Archivos: árbol del proyecto activo, mover archivos y carpetas, l
 # Archivos
 
 El bloque derecho del [espacio de trabajo](../projects/index.md#espacio-de-trabajo): el árbol del proyecto
-activo, que se cambia por la [lista de cambios](../changes/index.md). Código en
+activo, que se cambia por la [lista de cambios](../changes/index.md) o la de [errores](../errors/index.md). Código en
 `src/app/features/files/components/file-tree/` y, en Rust,
 `src-tauri/src/folders.rs`, `repository.rs` y `file_actions.rs`; mover, además, en `features/files/logic/file-moving.ts`
 y `data/projects/moved-paths.ts`. No tiene ruta propia.
@@ -32,8 +32,9 @@ orden que [Buscar archivo](../search/index.md). Al escribir, los resultados sust
 `↓`, `Intro` o un clic abren el archivo y `Esc` vacía el campo. `Ctrl + F` lo enfoca, y muestra el panel si está
 escondido, salvo con el foco en el editor (busca en el archivo) o en una terminal (es del programa).
 
-En el título, «Actualizar» vuelve a leer las carpetas desplegadas y los cambios sin commit (con la
-[lista de cambios](../changes/index.md) a la vista, solo los cambios). A su lado va el botón que la abre.
+En el título, «Actualizar» vuelve a leer las carpetas desplegadas y los cambios sin commit. Con la
+[lista de cambios](../changes/index.md) a la vista relee solo los cambios, y con la de [errores](../errors/index.md),
+vuelve a comprobarlos. A su lado van los botones que las abren.
 
 Cada fila lleva su icono: carpeta, abierta o cerrada, o archivo según su extensión (`file-tree-icons.ts`). La
 flecha solo sale en las carpetas con algo dentro.
@@ -127,6 +128,15 @@ Límites:
 - Los datos son los mismos que usa la [lista de cambios](../changes/index.md#cuándo-se-relee), que dice cuándo se
   releen. Hace falta `git` instalado; sin él, o fuera de un repositorio, el árbol no marca nada.
 - Las carpetas desplegadas se releen cada 2 s y al volver a la ventana, solo con el árbol a la vista.
+
+## Errores en el árbol
+
+Con los [errores](../errors/index.md) de TypeScript del proyecto:
+
+- Un archivo con errores sale en rojo con su número de errores. También si git lo ignora.
+- Sus carpetas salen en rojo, sin número, también plegadas.
+- El rojo gana al ámbar y al verde. La **M** o la **U** se quedan, también en rojo.
+- Los lectores de pantalla oyen «con errores».
 
 ## Lo que git ignora
 

@@ -32,12 +32,12 @@ En el inicio es el botón «Abrir carpeta»; en el panel de proyectos, el icono 
 
 Tres bloques, sin barra de arriba, poco separados entre sí. Los dos laterales empiezan igual: un campo de búsqueda
 con el botón de esconder y, debajo, su título. Cada lateral tiene dentro su botón para esconderlo; el de proyectos, junto a
-«Buscar», y el de archivos, junto a su título (con «Cambios» y «Actualizar»). Escondido, deja una franja con el botón para volver a
+«Buscar», y el de archivos, junto a su título (con «Cambios», «Errores» y «Actualizar»). Escondido, deja una franja con el botón para volver a
 mostrarlo (la de proyectos, también con [Ajustes](../settings/index.md)).
 
 | Izquierda | Centro | Derecha |
 | --- | --- | --- |
-| El panel de proyectos | De una a cuatro [zonas](#zonas): en cada una, su barra de pestañas y, debajo, el [editor](../editor/index.md), un [diff](../changes/index.md#diff), una [terminal o un agente](../terminals/index.md) o, sin pestañas, la lista de atajos | [Árbol de archivos](../files/index.md) o [lista de cambios](../changes/index.md) |
+| El panel de proyectos | De una a cuatro [zonas](#zonas): en cada una, su barra de pestañas y, debajo, el [editor](../editor/index.md), un [diff](../changes/index.md#diff), una [terminal o un agente](../terminals/index.md) o, sin pestañas, la lista de atajos | [Árbol de archivos](../files/index.md), [lista de cambios](../changes/index.md) o [de errores](../errors/index.md) |
 
 - Los laterales empiezan al 22 % y van del 12 % al 40 %, sin bajar de 176 px.
 - Se ajustan arrastrando el borde o, con el foco en él, con las flechas e `Inicio` / `Fin`. El ancho se
@@ -122,6 +122,7 @@ pasan por `DataStore`.
 | `projects[].collapsed` | Si la tarjeta de la rama está plegada |
 | `projects[].color` | La clave del [color](#color-e-icono): `green`, `blue`, `cyan`, `magenta`, `amber` u `orange`. Sin color, no está |
 | `projects[].icon` | La clave del icono, el nombre del de `shared/icon`. Con el de código, no está |
+| `projects[].checkErrors` | Si se buscan sus [errores](../errors/index.md#permiso): `true` o `false`. Sin elegir, no está |
 | `projects[].tabs` | Las pestañas, en orden: la ruta de un archivo, una [terminal, con o sin agente](../terminals/index.md#datos), o la de [diff](../changes/index.md#diff), `{ "kind": "diff", "path" }`, con `previousPath` si es un renombrado |
 | `projects[].activeTab` | La clave de la pestaña activa de la zona activa, o `null` sin pestañas: la ruta de un archivo, el `id` de una terminal o `diff` (`data/projects/tab-kinds.ts`). Las `zones` usan las mismas |
 | `projects[].zones` | Solo con dos o más [zonas](#zonas): un árbol de divisiones `{ direction, size, first, second }` cuyas hojas son `{ id, tabs, active }` |
@@ -133,7 +134,7 @@ pasan por `DataStore`.
 - Las rutas se comparan normalizadas; las de Windows, sin distinguir mayúsculas.
 - Al [mover o renombrar](../files/index.md#lo-que-sigue-a-la-ruta-nueva) pasan a la ruta nueva, de una vez, las de
   `tabs` (también la de diff), `activeTab`, `zones` y `expanded` de ese proyecto, y las de `formattedFiles` y `newFiles`.
-- Un color o un icono desconocido se descarta sin perder el proyecto.
+- Un color, un icono o un `checkErrors` desconocido se descarta sin perder el proyecto.
 - Al cargar se descarta lo que no vale, sin apartar el archivo: anchos fuera de rango, proyectos mal
   formados o repetidos, archivos o diffs fuera de su proyecto, un segundo diff y terminales mal formadas. Si la pestaña activa no vale, se
   toma la primera.
