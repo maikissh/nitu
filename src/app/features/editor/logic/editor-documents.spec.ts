@@ -242,19 +242,33 @@ describe('EditorDocuments', () => {
     openSearchPanel(editor);
 
     const panel = editor.dom.querySelector('.cm-search')!;
-    const texts = [...panel.querySelectorAll('button, label')].map((item) => item.textContent);
-    expect(texts).toEqual([
-      'siguiente',
-      'anterior',
-      'todas',
-      'distinguir mayúsculas',
-      'expresión regular',
-      'palabra completa',
-      'sustituir',
-      'sustituir todo',
-      '×',
+    const labels = [...panel.querySelectorAll('button')].map((item) => item.getAttribute('aria-label'));
+    expect(labels).toEqual([
+      'Mostrar sustituir',
+      'Distinguir mayúsculas',
+      'Palabra completa',
+      'Expresión regular',
+      'Anterior',
+      'Siguiente',
+      'Cerrar',
+      'Sustituir',
+      'Sustituir todo',
     ]);
     expect(panel.querySelector('input')!.getAttribute('aria-label')).toBe('Buscar');
+    expect(panel.querySelector<HTMLElement>('.cm-search__row--replace')!.hidden).toBe(true);
+  });
+
+  it('closes the search panel with Ctrl + F when it is open', async () => {
+    await start();
+    const editor = view(await open());
+    const press = () =>
+      editor.contentDOM.dispatchEvent(new KeyboardEvent('keydown', { key: 'f', ctrlKey: true, bubbles: true }));
+
+    press();
+    expect(editor.dom.querySelector('.cm-search')).not.toBeNull();
+
+    press();
+    expect(editor.dom.querySelector('.cm-search')).toBeNull();
   });
 
   describe('opening a file that is not there', () => {

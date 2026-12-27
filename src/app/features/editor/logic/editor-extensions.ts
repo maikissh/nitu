@@ -15,6 +15,7 @@ import { classHighlighter } from '@lezer/highlight';
 import { EditorSettings } from '../../../data/models';
 import { revealBeforeTyping } from './cursor-visibility';
 import { EDITOR_PHRASES } from './editor-phrases';
+import { editorSearchPanel, toggleSearchPanel } from './editor-search-panel';
 import { problemMarks } from './editor-problems';
 import { releaseSelectionOnBlur } from './selection-release';
 
@@ -74,7 +75,7 @@ const BASE_EXTENSIONS: Extension = [
   history(),
   bracketMatching(),
   syntaxHighlighting(classHighlighter),
-  search(),
+  search({ createPanel: editorSearchPanel }),
   problemMarks,
-  keymap.of([...searchKeymap, ...historyKeymap, ...defaultKeymap, indentWithTab]),
+  keymap.of([{ key: 'Mod-f', run: toggleSearchPanel, scope: 'editor search-panel' }, ...searchKeymap, ...historyKeymap, ...defaultKeymap, indentWithTab]),
 ];

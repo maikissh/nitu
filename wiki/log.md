@@ -1,5 +1,8 @@
 # Registro
 
+## [2026-12-27] update | búsqueda propia en el editor
+- Sustituye al panel de CodeMirror: opciones dentro del campo, flechas y sustituir plegado. Sin el botón «todas».
+
 ## [2026-12-27] update | más aire en errores, issues y las ventanas de agentes y nueva issue
 - Estados vacíos con `c-empty`, filas de issues más altas y detalle en tarjeta, opciones como tarjetas y la ventana
   sin botón de cerrar ya no enseña el borde de foco.

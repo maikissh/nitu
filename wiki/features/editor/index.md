@@ -65,7 +65,9 @@ CodeMirror 6, con números de línea, deshacer, línea activa y pares de llaves.
 - El tamaño de letra, el ajuste de línea y la tabulación [se pueden cambiar](#opciones).
 - Sin autocompletado ni cierre automático de llaves.
 - `Tab` indenta, salvo [tras `F8`](#errores-subrayados). `Ctrl + M` alterna entre indentar y mover el foco.
-- `Ctrl + F` abre la búsqueda estándar de CodeMirror, en español. `Shift + F3` busca hacia atrás;
+- `Ctrl + F` abre la búsqueda, o la cierra si ya está abierta. Sale abajo (`editor-search-panel.ts`): el campo con distinguir mayúsculas, palabra completa
+  y expresión regular dentro, anterior, siguiente y cerrar. Sustituir sale con la flecha de la izquierda.
+- `Intro` va al siguiente y `Shift + Intro` al anterior. `Shift + F3` busca hacia atrás;
   `Ctrl + Shift + G` no, porque [muestra los cambios](../changes/index.md#abrir-la-lista).
 - Al cambiar de pestaña se conservan el deshacer, el cursor y la posición (en memoria).
 - Lo que llega [del disco](#cuando-cambia-en-el-disco) no vacía el deshacer ni entra en él.
