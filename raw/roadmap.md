@@ -130,6 +130,11 @@ Usa `gh`, la herramienta oficial de GitHub, con la sesión de cada persona.
 
 ### 6. Errores en Angular
 
+- [ ] Errores de las plantillas: en el editor y en la lista del proyecto, y enviarlos al agente.
+- [ ] Errores de HTML: etiquetas sin cerrar o mal anidadas y atributos repetidos.
+- [ ] Errores de SCSS que no compila.
+- [ ] Errores de CSS mal escrito (propiedades o valores que no existen), como avisos.
+
 ### 7. Errores en Java y Spring Boot
 
 ### 8. Windows
