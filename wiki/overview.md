@@ -61,7 +61,7 @@ quitar la de diario, en [linux.md](../docs/linux.md).
 | Configuración de Tauri, en `src-tauri/` | `tauri.conf.json` y encima `tauri.daily.conf.json` | `tauri.conf.json`, la de por defecto |
 | Ejecutable | `nitu`, en `~/.local/share/nitu-app/` | `nitu-dev`, en `src-tauri/target/` |
 | Cómo se abre | Desde el menú de aplicaciones | `npm run tauri dev` |
-| Identificador, que da nombre a su carpeta de datos | `io.github.ilymaiki.nitu` | `io.github.ilymaiki.nitu.dev` |
+| Identificador, que da nombre a su carpeta de datos | `io.github.maikissh.nitu` | `io.github.maikissh.nitu.dev` |
 
 - El título de la ventana y [«Acerca de»](features/settings/index.md) dicen cuál es.
 - `npm run install:local` (`scripts/install-local.mjs`) compila la de diario y la copia fuera del repositorio,

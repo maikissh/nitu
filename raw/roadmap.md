@@ -156,7 +156,7 @@ Fase aparte. Sin cuenta de pago de Apple: todo en GitHub.
 - [ ] Instaladores para Windows y Linux.
 - [ ] Actualizaciones desde las releases de GitHub: aviso «Actualización nueva», actualizar con un clic y «Buscar actualizaciones» en Ajustes. Necesita que el repositorio sea público.
 - [ ] README corto y licencia MIT.
-- [ ] "Creado por Daniel (@ilymaiki)" en el README y en la pantalla "Acerca de".
+- [ ] "Creado por Daniel (@maikissh)" en el README y en la pantalla "Acerca de".
 
 ## Fuera
 

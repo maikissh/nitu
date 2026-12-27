@@ -2,7 +2,7 @@
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "Nitu Dev",
   "version": "../package.json",
-  "identifier": "io.github.ilymaiki.nitu.dev",
+  "identifier": "io.github.maikissh.nitu.dev",
   "build": {
     "frontendDist": "../dist/nitu/browser",
     "devUrl": "http://localhost:1420",

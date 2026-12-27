@@ -1,6 +1,6 @@
 # Git
 
-Repositorio en GitHub, **privado** por ahora, en la cuenta `ilymaiki` (nombre por decidir: `nitu` o `nitu-ide`). Trabaja una sola persona, desde varios ordenadores.
+Repositorio en GitHub, **privado** por ahora, en la cuenta `maikissh` (nombre por decidir: `nitu` o `nitu-ide`). Trabaja una sola persona, desde varios ordenadores.
 
 ## Ramas
 
@@ -40,7 +40,7 @@ carpeta. Al cambiar de ordenador hay que activarlos otra vez. Requiere Node y la
 
 `update` y `commit` llevan el prefijo `flow-` porque Git ignora un alias con el nombre de un comando suyo.
 
-Las issues se crean en el Project **nitu** de `ilymaiki` (columnas Todo, In Progress y Done). No son
+Las issues se crean en el Project **nitu** de `maikissh` (columnas Todo, In Progress y Done). No son
 obligatorias para commitear: `flow-commit` funciona sin issue. Si hay conflicto al traer `origin/develop`, el
 comando se para antes de subir nada: se resuelven los ficheros y se repite el mismo comando.
 

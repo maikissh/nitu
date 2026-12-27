@@ -109,7 +109,7 @@ pkg-config --modversion webkit2gtk-4.1
 El repositorio es privado: necesitas una cuenta de GitHub con acceso y una clave SSH.
 
 ```sh
-git clone -b develop git@github.com:ilymaiki/nitu.git
+git clone -b develop git@github.com:maikissh/nitu.git
 cd nitu
 ```
 
@@ -154,7 +154,7 @@ Se pueden tener abiertas a la vez, y no comparten datos. Abrir otra vez la misma
 | --- | --- | --- |
 | Para qué | El día a día | Probar cambios |
 | Dónde está | `~/.local/share/nitu-app/nitu`, en el menú de aplicaciones como «Nitu» | El repositorio (`npm run tauri dev`) |
-| Sus datos | `~/.local/share/io.github.ilymaiki.nitu` | `~/.local/share/io.github.ilymaiki.nitu.dev` |
+| Sus datos | `~/.local/share/io.github.maikissh.nitu` | `~/.local/share/io.github.maikissh.nitu.dev` |
 
 ### Instalar y actualizar Nitu
 
@@ -175,7 +175,7 @@ rm ~/.local/share/icons/hicolor/scalable/apps/nitu.svg
 rm ~/.local/share/icons/hicolor/256x256/apps/nitu.png
 ```
 
-Los datos se conservan. Para borrarlos también (proyectos, ajustes y textos sin guardar), elimina `~/.local/share/io.github.ilymaiki.nitu`.
+Los datos se conservan. Para borrarlos también (proyectos, ajustes y textos sin guardar), elimina `~/.local/share/io.github.maikissh.nitu`.
 
 ## Problemas frecuentes
 

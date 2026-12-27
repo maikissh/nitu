@@ -1,5 +1,8 @@
 # Registro
 
+## [2026-12-27] update | usuario de GitHub
+- El usuario de GitHub pasa a ser `maikissh`: enlaces, «Acerca de» e identificadores `io.github.maikissh.nitu` y `.dev`, que cambian el nombre de la carpeta de datos.
+
 ## [2026-12-27] update | búsqueda propia en el editor
 - Sustituye al panel de CodeMirror: opciones dentro del campo, flechas y sustituir plegado. Sin el botón «todas».
 

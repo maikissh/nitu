@@ -21,7 +21,7 @@ desde el [menú «+»](../terminals/index.md#menú-), en «Agentes».
 | Notificaciones | Sonidos, volumen, probarlos y la notificación del sistema según el caso: [notificaciones](#notificaciones) | |
 | Proyectos | El nombre, el color y el icono de cada proyecto, su tablero de issues y si se buscan sus errores: [proyectos](#proyectos) | |
 | Atajos | La lista de [atajos](../../design-system.md#componentes-y-piezas-de-shared), con las teclas del sistema. Solo se ven | Cambiar los atajos |
-| Acerca de | Nombre de la app, «Nitu» o «Nitu Dev» ([las dos apps](../../overview.md#las-dos-apps)), lema, versión, licencia MIT y «Creado por Daniel (@ilymaiki)», con el nombre enlazado a su GitHub | Buscar actualizaciones |
+| Acerca de | Nombre de la app, «Nitu» o «Nitu Dev» ([las dos apps](../../overview.md#las-dos-apps)), lema, versión, licencia MIT y «Creado por Daniel (@maikissh)», con el nombre enlazado a su GitHub | Buscar actualizaciones |
 
 - Se cierra con «Aceptar», con la X de arriba a la derecha o con `Esc`, no al pulsar fuera, y el foco vuelve a quien
   la abrió.

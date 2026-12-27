@@ -89,11 +89,11 @@ El repositorio es privado: necesitas entrar con una cuenta de GitHub que tenga a
 
 ```powershell
 cd $HOME
-git clone -b develop https://github.com/ilymaiki/nitu.git
+git clone -b develop https://github.com/maikissh/nitu.git
 cd nitu
 ```
 
-Si ya usas una clave SSH con GitHub: `git clone -b develop git@github.com:ilymaiki/nitu.git`.
+Si ya usas una clave SSH con GitHub: `git clone -b develop git@github.com:maikissh/nitu.git`.
 
 ## 4. Arrancar, probar y compilar
 

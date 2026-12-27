@@ -135,7 +135,7 @@ export class SettingsDialog {
     );
   }
 
-  protected readonly authorUrl = 'https://github.com/ilymaiki';
+  protected readonly authorUrl = 'https://github.com/maikissh';
 
   protected openAuthor(event: Event): void {
     event.preventDefault();
