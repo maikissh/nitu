@@ -38,6 +38,7 @@ import { errorFileContent } from './errors-list-content';
 import { errorsListKeyAction } from './errors-list-keys';
 import { ErrorRow, ErrorsListRow, buildErrorRows } from './errors-list-rows';
 
+const NO_ERRORS = 'No hay errores de TypeScript';
 const INSTALL_HINT = 'ejecuta «npm install»';
 const MENU_ITEMS: readonly MenuItem[] = [{ id: 'send', label: 'Enviar al agente', icon: 'bot' }];
 
@@ -110,8 +111,9 @@ export class ErrorsList {
     if (this.errors.checking()) {
       return 'Comprobando…';
     }
-    return current?.failure ? null : 'No hay errores de TypeScript';
+    return current?.failure ? null : NO_ERRORS;
   });
+  protected readonly clean = computed(() => this.message() === NO_ERRORS);
   private readonly chosen = linkedSignal<string | null, string | null>({
     source: this.root,
     computation: () => null,

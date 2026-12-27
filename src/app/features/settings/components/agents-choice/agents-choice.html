@@ -1,16 +1,16 @@
 @if (ready()) {
   <dialog ntDialog heading="¿Qué agentes usas?" (closed)="dismiss()">
-    <div class="l-flex l-flex--column l-flex--gap-3">
+    <div class="l-flex l-flex--column l-flex--gap-6">
       @if (saveFailed()) {
         <div class="c-notice" role="alert">
           <span class="c-notice__icon"><nt-icon name="triangle-alert" /></span>
           <p class="c-notice__text">No se ha podido guardar el ajuste.</p>
         </div>
       }
-      <p class="g--color-text-secondary">Los elegidos salen en el menú «+». Se puede cambiar en Ajustes, en «Agentes».</p>
-      <div class="l-flex l-flex--column" role="group" aria-label="Agentes">
+      <p class="g--color-text-secondary">Podrás cambiarlo después.</p>
+      <div class="l-flex l-flex--column l-flex--gap-2" role="group" aria-label="Agentes">
         @for (agent of agents(); track agent.id) {
-          <label class="c-choice">
+          <label class="c-choice c-choice--card">
             <input
               #check
               type="checkbox"
@@ -20,11 +20,11 @@
             />
             <nt-icon [name]="agent.icon" />
             <span>{{ agent.name }}</span>
-            <span class="c-choice__state">{{ agent.state }}</span>
+            <span class="c-choice__state c-tag">{{ agent.state }}</span>
           </label>
         }
       </div>
     </div>
-    <button ntButton ntDialogActions type="button" (click)="accept()">Continuar</button>
+    <button ntButton ntDialogActions variant="primary" type="button" (click)="accept()">Continuar</button>
   </dialog>
 }

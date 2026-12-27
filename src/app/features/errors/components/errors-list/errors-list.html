@@ -1,13 +1,16 @@
-@if (enabled() !== true) {
-  <div class="l-flex l-flex--column l-flex--align-items-center l-flex--gap-2 g--text-align-center">
-    @if (enabled() === false) {
-      <p>La búsqueda de errores está apagada en este proyecto.</p>
-      <button ntButton type="button" (click)="check()">Volver a encenderla</button>
-    } @else {
-      <p>Buscar errores en este proyecto</p>
-      <p class="g--color-text-secondary">Se ejecuta el TypeScript que hay en esta carpeta.</p>
-      <button ntButton variant="primary" type="button" (click)="check()">Buscar errores</button>
-    }
+@if (enabled() === false) {
+  <div class="c-empty">
+    <span class="c-empty__icon"><nt-icon name="circle-alert" /></span>
+    <p class="c-empty__title">Búsqueda apagada</p>
+    <p class="c-empty__text">La búsqueda de errores está apagada en este proyecto.</p>
+    <button ntButton type="button" (click)="check()">Volver a encenderla</button>
+  </div>
+} @else if (enabled() !== true) {
+  <div class="c-empty">
+    <span class="c-empty__icon"><nt-icon name="search" /></span>
+    <p class="c-empty__title">Buscar errores en este proyecto</p>
+    <p class="c-empty__text">Se ejecuta el TypeScript que hay en esta carpeta.</p>
+    <button ntButton variant="primary" type="button" (click)="check()">Buscar errores</button>
   </div>
 }
 @if (saveFailed()) {
@@ -32,7 +35,10 @@
   <p class="g--color-text-secondary" role="status">{{ text }}</p>
 }
 @if (message(); as text) {
-  <p class="g--color-text-secondary" role="status">{{ text }}</p>
+  <div class="c-empty" [class.c-empty--done]="clean()" role="status">
+    <span class="c-empty__icon"><nt-icon [name]="clean() ? 'check' : 'circle-alert'" /></span>
+    <p class="c-empty__title">{{ text }}</p>
+  </div>
 }
 <div
   #list

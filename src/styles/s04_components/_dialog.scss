@@ -38,6 +38,10 @@
   box-shadow: var(--nt-sys-shadow-5);
   color: var(--nt-sys-color-text);
 
+  &:focus-visible {
+    outline: none;
+  }
+
   &[open] {
     display: flex;
     flex-direction: column;

@@ -15,6 +15,17 @@
     }
   }
 
+  &--card {
+    gap: var(--nt-sys-space-3);
+    padding: var(--nt-sys-space-3) var(--nt-sys-space-4);
+    border: var(--nt-sys-border-width-1) solid var(--nt-sys-color-border);
+    border-radius: var(--nt-sys-radius-5);
+    background: var(--nt-sys-color-background);
+    &:hover {
+      background: var(--nt-sys-color-surface-raised);
+    }
+  }
+
   &__state {
     margin-inline-start: auto;
     color: var(--nt-sys-color-text-secondary);
