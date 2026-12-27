@@ -130,19 +130,19 @@ Usa `gh`, la herramienta oficial de GitHub, con la sesión de cada persona.
 
 ### 6. Errores en Angular
 
-- [ ] Lenguajes que se instalan desde Nitu, ninguno incluido: apartado «Lenguajes» en Ajustes (TypeScript, JavaScript, HTML, CSS, SCSS y Java) y frameworks (Angular y Spring Boot).
-- [ ] La primera vez, preguntar «¿Con qué programas?». A quien ya usa Nitu, una vez.
-- [ ] Permiso por proyecto para todos los lenguajes, con «Dejar de preguntar».
-- [ ] Errores de las plantillas: en el editor y en la lista del proyecto, y enviarlos al agente.
-- [ ] Errores de HTML: etiquetas sin cerrar o mal anidadas y atributos repetidos.
-- [ ] Errores de SCSS que no compila.
-- [ ] Errores de CSS mal escrito (propiedades o valores que no existen), como avisos.
+- [x] Lenguajes que se instalan desde Nitu, ninguno incluido: apartado «Lenguajes» en Ajustes (TypeScript, JavaScript, HTML, CSS, SCSS y Java) y frameworks (Angular y Spring Boot).
+- [x] La primera vez, preguntar «¿Con qué programas?». A quien ya usa Nitu, una vez.
+- [x] Los errores salen solos; «Preguntar por proyecto» se puede activar en Ajustes y cada proyecto se puede apagar.
+- [x] Errores de las plantillas: en el editor y en la lista del proyecto, y enviarlos al agente.
+- [x] Errores de HTML: etiquetas sin cerrar o mal anidadas y atributos repetidos.
+- [x] Errores de SCSS que no compila.
+- [x] Errores de CSS mal escrito (propiedades o valores que no existen), como avisos.
 
 ### 7. Errores en Java y Spring Boot
 
-- [ ] Errores de compilar de todo el proyecto: en el editor y en la lista, y enviarlos al agente.
-- [ ] También en proyectos Spring Boot y con Lombok.
-- [ ] Sin Java 25, decirlo y explicar cómo instalarlo. Nitu no lo descarga.
+- [x] Errores de compilar de todo el proyecto: en el editor y en la lista, y enviarlos al agente.
+- [x] También en proyectos Spring Boot y con Lombok.
+- [x] Sin Java 25, decirlo y explicar cómo instalarlo. Nitu no lo descarga.
 
 ### 8. Windows
 
