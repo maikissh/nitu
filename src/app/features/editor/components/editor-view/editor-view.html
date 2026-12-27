@@ -1,7 +1,7 @@
 @if (current(); as file) {
-  <div class="editor-view__header">
-    <span class="editor-view__path">
-      <span class="editor-view__path-text g--truncate" [title]="file.path">{{ file.path }}</span>
+  <div class="c-view-header">
+    <span class="c-view-header__path">
+      <span class="c-view-header__path-text g--truncate" [title]="file.path">{{ file.path }}</span>
       <button
         ntButton
         variant="icon"
@@ -52,6 +52,16 @@
     }
   </div>
 }
+<div role="status">
+  @if (changedOnDisk()) {
+    <div class="c-notice c-notice--strip">
+      <span class="c-notice__icon"><nt-icon name="triangle-alert" /></span>
+      <p class="c-notice__text">Este archivo ha cambiado en el disco</p>
+      <button ntButton type="button" (click)="loadFromDisk(current()!)">Cargar el del disco</button>
+      <button ntButton type="button" (click)="keepMine(current()!)">Seguir con el mío</button>
+    </div>
+  }
+</div>
 @if (!rendered()) {
   <nt-code-editor [project]="project()" [path]="path()" />
 } @else if (renderedDocument(); as document) {

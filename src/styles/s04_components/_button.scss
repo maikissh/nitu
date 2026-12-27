@@ -13,6 +13,7 @@
   --button-privateState-color: var(--button-color);
   --button-privateState-padding: var(--nt-sys-space-2) var(--nt-sys-space-4);
 
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -44,6 +45,21 @@
       --button-privateState-background: var(--button-background-hover);
       --button-privateState-border-color: var(--button-border-color);
     }
+  }
+
+  &__badge {
+    position: absolute;
+    inset-block-start: calc(-1 * var(--nt-sys-space-1));
+    inset-inline-end: calc(-1 * var(--nt-sys-space-1));
+    min-inline-size: var(--nt-sys-space-4);
+    padding-inline: var(--nt-sys-space-1);
+    border-radius: var(--nt-sys-radius-full);
+    background: var(--button-background-primary);
+    color: var(--button-color-primary);
+    font-size: var(--nt-sys-font-size-1);
+    line-height: var(--nt-sys-space-4);
+    text-align: center;
+    pointer-events: none;
   }
 
   &--primary {

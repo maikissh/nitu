@@ -43,6 +43,10 @@ export class DocumentSaving {
     );
   }
 
+  takeDisk(project: string, path: string): Promise<boolean> {
+    return this.run({ project, path }, 'cargar', () => this.documents.loadFromDisk(project, path));
+  }
+
   cancel(): void {
     this.conflictState.set(null);
   }

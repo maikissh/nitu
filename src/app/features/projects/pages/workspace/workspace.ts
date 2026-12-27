@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   Injector,
   afterNextRender,
   computed,
@@ -16,11 +17,14 @@ import { Router } from '@angular/router';
 import { AgentUsage } from '../../../terminals/components/agent-usage/agent-usage';
 import { DataStore } from '../../../../data/data-store';
 import { PanelSide } from '../../../../data/models';
+import { formatChangeCount } from '../../../../data/files/git-changes';
 import { MAX_PANEL_WIDTH, MIN_PANEL_WIDTH } from '../../../../data/projects/panel-widths';
-import { shortcutFor, systemFor } from '../../../../shared/shortcuts/shortcuts';
+import { belongsToTerminal, shortcutFor, systemFor } from '../../../../shared/shortcuts/shortcuts';
 import { Button } from '../../../../shared/button/button';
 import { Icon } from '../../../../shared/icon/icon';
 import { ResizeHandle } from '../../../../shared/resize-handle/resize-handle';
+import { ChangesList } from '../../../changes/components/changes-list/changes-list';
+import { ProjectChanges } from '../../../changes/logic/project-changes';
 import { EditorQuestions } from '../../../editor/components/editor-questions/editor-questions';
 import { FileSearch } from '../../../files/components/file-search/file-search';
 import { FileTree } from '../../../files/components/file-tree/file-tree';
@@ -34,6 +38,7 @@ import { ZoneGrid } from '../../components/zone-grid/zone-grid';
 @Component({
   imports: [AgentUsage, 
     Button,
+    ChangesList,
     EditorQuestions,
     FileSearch,
     FileTree,
@@ -53,6 +58,8 @@ import { ZoneGrid } from '../../components/zone-grid/zone-grid';
 export class Workspace {
   private readonly store = inject(DataStore);
 
+  protected readonly changes = inject(ProjectChanges);
+  protected readonly changeCount = computed(() => formatChangeCount(this.changes.count()));
   protected readonly sending = inject(AgentSending);
   protected readonly sendingNotice = this.sending.notice;
   protected readonly moving = inject(FileMoving);
@@ -71,6 +78,7 @@ export class Workspace {
   private readonly search = viewChild.required(FileSearch);
   private readonly injector = inject(Injector);
   private readonly tree = viewChild(FileTree);
+  private readonly changesList = viewChild(ChangesList);
   private readonly closing = inject(TabClosing);
   private readonly system = systemFor(navigator.userAgent);
   constructor() {
@@ -85,6 +93,37 @@ export class Workspace {
         void router.navigateByUrl('/');
       }
     });
+    const onShortcut = (event: KeyboardEvent) => void this.onChangesShortcut(event);
+    window.addEventListener('keydown', onShortcut, { capture: true });
+    inject(DestroyRef).onDestroy(() =>
+      window.removeEventListener('keydown', onShortcut, { capture: true }),
+    );
+  }
+
+  protected toggleChanges(): void {
+    this.changes.showList(!this.changes.listOpen());
+  }
+
+  protected async refreshPanel(): Promise<void> {
+    await (this.changes.listOpen() ? this.changes.refresh() : this.tree()?.refresh());
+  }
+
+  private async onChangesShortcut(event: KeyboardEvent): Promise<void> {
+    if (
+      shortcutFor(event, this.system)?.id !== 'show-changes' ||
+      belongsToTerminal(event, this.system) ||
+      document.querySelector('dialog[open]')
+    ) {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    this.search().clear();
+    this.changes.showList(true);
+    if (this.hidden().files) {
+      await this.toggle('files');
+    }
+    afterNextRender(() => this.changesList()?.focus(), { injector: this.injector });
   }
 
   protected openSettings(section: SettingsSection, project: string | null = null): void {
@@ -108,7 +147,7 @@ export class Workspace {
   }
 
   protected async undoMove(): Promise<void> {
-    this.tree()?.focus();
+    (this.changes.listOpen() ? this.changesList() : this.tree())?.focus();
     await this.moving.undo();
   }
 

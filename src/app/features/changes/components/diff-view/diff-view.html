@@ -1,0 +1,24 @@
+<div class="c-view-header">
+  <span class="c-view-header__path">
+    <span class="c-view-header__path-text g--truncate" [title]="path()">{{ path() }}</span>
+  </span>
+  @if (counts(); as lines) {
+    <span class="g--color-text-secondary" aria-hidden="true">+{{ lines.added }} −{{ lines.removed }}</span>
+    <span class="g--sr-only">{{ lines.added }} líneas añadidas, {{ lines.removed }} quitadas</span>
+  }
+  @if (canOpen()) {
+    <button ntButton type="button" (click)="openFile()">Abrir archivo</button>
+  }
+</div>
+@if (message(); as text) {
+  <p class="g--color-text-secondary" role="status">{{ text }}</p>
+}
+@if (menu(); as at) {
+  <nt-context-menu
+    [x]="at.x"
+    [y]="at.y"
+    [items]="menuItems"
+    (chosen)="chooseInMenu($event)"
+    (closed)="menu.set(null)"
+  />
+}

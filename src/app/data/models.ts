@@ -48,7 +48,13 @@ export interface AlertSettings {
 
 export type StoredAlertSettings = Partial<AlertSettings> & { notification?: boolean };
 
-export type Tab = string | TerminalTab;
+export interface DiffTab {
+  kind: 'diff';
+  path: string;
+  previousPath?: string;
+}
+
+export type Tab = string | TerminalTab | DiffTab;
 
 export type SplitDirection = 'right' | 'down';
 
@@ -149,11 +155,38 @@ export interface GitChange {
   kind: GitChangeKind;
 }
 
+export interface LineCount {
+  added: number;
+  removed: number;
+}
+
+export interface ListedChange extends GitChange {
+  previousPath: string | null;
+  lines: LineCount | null;
+}
+
+export type ChangeList =
+  | { status: 'ok'; changes: ListedChange[] }
+  | { status: 'no-repository' }
+  | { status: 'no-git' };
+
+export type FileDiff = { deleted: boolean } & (
+  | { status: 'diff'; text: string }
+  | { status: 'unchanged' }
+  | { status: 'not-text' }
+  | { status: 'too-large' }
+);
+
 export type UnreadableReason = 'notText' | 'notUtf8' | 'tooLarge' | 'missing' | 'denied';
 
 export type FileContents =
   | { kind: 'text'; text: string; fingerprint: string }
   | { kind: 'unreadable'; reason: UnreadableReason };
+
+export type FileStamp =
+  | { kind: 'found'; modified: string; size: number }
+  | { kind: 'missing' }
+  | { kind: 'unknown' };
 
 export type SaveResult = { kind: 'saved'; fingerprint: string } | { kind: 'conflict' };
 

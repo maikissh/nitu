@@ -27,6 +27,14 @@
           [panelId]="zone.panelId"
           [labelledBy]="zone.labelledBy"
         />
+      } @else if (zone.diff; as diff) {
+        <nt-diff-view
+          [project]="zone.project"
+          [path]="diff.path"
+          [previousPath]="diff.previousPath ?? null"
+          [panelId]="zone.panelId"
+          [labelledBy]="zone.labelledBy"
+        />
       } @else if (zone.file; as file) {
         <nt-editor-view
           [project]="zone.project"

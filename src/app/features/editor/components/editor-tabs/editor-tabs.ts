@@ -115,7 +115,10 @@ export class EditorTabs {
       id: editorTabId(zone.id, index),
       status: this.states.statusOf(key),
       active: key === zone.active,
-      unsaved: !items.get(key)!.terminal && this.store.hasDraft(project.path, key),
+      unsaved:
+        !items.get(key)!.terminal &&
+        !items.get(key)!.diff &&
+        this.store.hasDraft(project.path, key),
     }));
   });
   protected readonly receiving = computed(() => this.drag.dragged()?.drop?.zone === this.zone());

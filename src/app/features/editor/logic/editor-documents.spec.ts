@@ -7,7 +7,7 @@ import { clearMocks, mockIPC, mockWindows } from '@tauri-apps/api/mocks';
 
 import { DataStore } from '../../../data/data-store';
 import { fileTabs } from '../../../data/projects/tabs';
-import { Draft, FileContents } from '../../../data/models';
+import { Draft, FileContents, FileStamp } from '../../../data/models';
 import { EditorDocument, EditorDocuments } from './editor-documents';
 
 describe('EditorDocuments', () => {
@@ -21,6 +21,7 @@ describe('EditorDocuments', () => {
   let beforeWriting: (() => void) | null;
   let views: EditorView[];
   let read: string[];
+  let stamps: Map<string, FileStamp>;
 
   beforeEach(async () => {
     files = new Map([['/p/a.ts', { kind: 'text', text: '\uFEFFuno\r\ndos', fingerprint: 'h1' }]]);
@@ -31,6 +32,7 @@ describe('EditorDocuments', () => {
     beforeWriting = null;
     views = [];
     read = [];
+    stamps = new Map();
     mockWindows('main');
     mockIPC(
       async (command, args) => {
@@ -43,6 +45,9 @@ describe('EditorDocuments', () => {
         if (command === 'read_text_file') {
           read.push((args as { path: string }).path);
           return files.get((args as { path: string }).path) ?? missing();
+        }
+        if (command === 'stat_files') {
+          return (args as { paths: string[] }).paths.map((path) => stampOf(path));
         }
         if (command === 'save_text_file' || command === 'overwrite_text_file') {
           const { path, text, expected } = args as {
@@ -84,6 +89,12 @@ describe('EditorDocuments', () => {
 
   function missing(): FileContents {
     return { kind: 'unreadable', reason: 'missing' };
+  }
+
+  function stampOf(path: string): FileStamp {
+    const file = files.get(path);
+    const modified = file?.kind === 'text' ? file.fingerprint : 'other';
+    return stamps.get(path) ?? (file ? { kind: 'found', modified, size: 1 } : { kind: 'missing' });
   }
 
   function type(editor: EditorView, insert: string): void {
@@ -393,7 +404,18 @@ describe('EditorDocuments', () => {
       expect(editor.state.doc.toString()).toBe('otro');
       expect(document.fingerprint).toBe('h2');
       expect(store.hasDraft('/p', '/p/a.ts')).toBe(false);
-      expect(undo(editor)).toBe(false);
+      undo(editor);
+      expect(editor.state.doc.toString()).toBe('otro');
+    });
+
+    it('does not let undo eat part of a line that came from the disk', async () => {
+      const { editor } = await edit();
+      files.set('/p/a.ts', disk('uno\ndos tuyo', 'h2'));
+
+      await documents.loadFromDisk('/p', '/p/a.ts');
+      undo(editor);
+
+      expect(editor.state.doc.toString()).toBe('uno\ndos tuyo');
     });
 
     it('keeps the own text when the disk cannot be shown', async () => {
@@ -491,6 +513,165 @@ describe('EditorDocuments', () => {
     expect(store.hasDraft('/p', '/p/a.ts')).toBe(true);
     expect(store.hasDraft('/p', '/p/b.ts')).toBe(true);
     expect(undo(editor)).toBe(true);
+  });
+
+  describe('check', () => {
+    async function shown(): Promise<{ document: EditorDocument; editor: EditorView }> {
+      await start();
+      const document = await open();
+      const editor = view(document);
+      document.view = editor;
+      read.length = 0;
+      return { document, editor };
+    }
+
+    it('does not read a file that is the same', async () => {
+      const { document } = await shown();
+
+      await documents.check();
+
+      expect(read).toEqual([]);
+      expect(document.revision()).toBe(0);
+    });
+
+    it('brings in a change and undoes only the own edit', async () => {
+      files.set('/p/a.ts', disk('uno\ndos\ntres', 'h1'));
+      const { document, editor } = await shown();
+      editor.dispatch({ changes: { from: 0, insert: 'mío ' } });
+      await documents.save('/p', '/p/a.ts');
+      editor.dispatch({ selection: { anchor: 9 } });
+      files.set('/p/a.ts', disk('mío uno\ndos\nTRES', 'h2'));
+
+      await documents.check();
+
+      expect(editor.state.doc.toString()).toBe('mío uno\ndos\nTRES');
+      expect(editor.state.selection.main.head).toBe(9);
+      expect(document.state).toBe(editor.state);
+      expect(store.hasDraft('/p', '/p/a.ts')).toBe(false);
+      undo(editor);
+      expect(editor.state.doc.toString()).toBe('uno\ndos\nTRES');
+    });
+
+    it('keeps the cursor between two changes', async () => {
+      files.set('/p/a.ts', disk('uno\ndos\ntres', 'h1'));
+      const { editor } = await shown();
+      editor.dispatch({ selection: { anchor: 5 } });
+      files.set('/p/a.ts', disk('cero\nuno\ndos\nTRES', 'h2'));
+
+      await documents.check();
+
+      expect(editor.state.selection.main.head).toBe(10);
+    });
+
+    it('takes a very different file and keeps a file that is not shown up to date', async () => {
+      await start();
+      const document = await open();
+      const long = Array.from({ length: 1500 }, (_, line) => `línea ${line}`).join('\n');
+      files.set('/p/a.ts', disk(long, 'h2'));
+
+      await documents.check();
+
+      expect(document.state!.doc.toString()).toBe(long);
+      expect(store.hasDraft('/p', '/p/a.ts')).toBe(false);
+    });
+
+    it('closes the tab only when the file is missing twice in a row', async () => {
+      await shown();
+      files.delete('/p/a.ts');
+
+      await documents.check();
+      expect(tabs()).toEqual(['/p/a.ts']);
+      await documents.check();
+      expect(tabs()).toEqual([]);
+    });
+
+    it('reads again a file deleted and created again', async () => {
+      const { editor } = await shown();
+      files.delete('/p/a.ts');
+      await documents.check();
+      files.set('/p/a.ts', disk('nuevo', 'h2'));
+
+      await documents.check();
+      files.delete('/p/a.ts');
+      await documents.check();
+
+      expect(editor.state.doc.toString()).toBe('nuevo');
+      expect(tabs()).toEqual(['/p/a.ts']);
+    });
+
+    it('never takes a file it cannot look at for a deleted one', async () => {
+      await shown();
+      stamps.set('/p/a.ts', { kind: 'unknown' });
+
+      await documents.check();
+      await documents.check();
+
+      expect(tabs()).toEqual(['/p/a.ts']);
+    });
+
+    it('warns without touching a file with changes, until kept or back as it was', async () => {
+      const { document, editor } = await shown();
+      type(editor, ' mío');
+      files.set('/p/a.ts', disk('otro', 'h2'));
+
+      await documents.check();
+      expect(editor.state.doc.toString()).toBe('uno\ndos mío');
+      expect(document.changedOnDisk()).toBe(true);
+
+      documents.keepMine(document);
+      await documents.check();
+      expect(document.changedOnDisk()).toBe(false);
+      expect(await documents.save('/p', '/p/a.ts')).toEqual({ kind: 'conflict' });
+
+      files.set('/p/a.ts', disk('más', 'h3'));
+      await documents.check();
+      expect(document.changedOnDisk()).toBe(true);
+
+      files.set('/p/a.ts', disk('uno\r\ndos', 'h1'));
+      await documents.check();
+      expect(document.changedOnDisk()).toBe(false);
+    });
+
+    it('does not warn when only the date changes', async () => {
+      const { document, editor } = await shown();
+      type(editor, ' mío');
+      stamps.set('/p/a.ts', { kind: 'found', modified: 'later', size: 1 });
+
+      await documents.check();
+
+      expect(document.changedOnDisk()).toBe(false);
+    });
+
+    it('brings in the disk when the own changes are undone', async () => {
+      const { editor } = await shown();
+      type(editor, ' mío');
+      files.set('/p/a.ts', disk('otro', 'h2'));
+      await documents.check();
+
+      undo(editor);
+      await documents.check();
+
+      expect(editor.state.doc.toString()).toBe('otro');
+    });
+
+    it('warns on reopening a text whose file changed meanwhile', async () => {
+      drafts = [{ project: '/p', path: '/p/a.ts', fingerprint: 'old', text: 'mío' }];
+      await start();
+
+      expect((await open()).changedOnDisk()).toBe(true);
+    });
+
+    it('does not take a save of its own as a change', async () => {
+      const { document, editor } = await shown();
+      type(editor, ' mío');
+      await documents.save('/p', '/p/a.ts');
+
+      await documents.check();
+
+      expect(document.revision()).toBe(0);
+      expect(document.changedOnDisk()).toBe(false);
+      expect(undo(editor)).toBe(true);
+    });
   });
 
   describe('relocate', () => {

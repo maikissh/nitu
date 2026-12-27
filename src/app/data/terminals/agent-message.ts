@@ -1,3 +1,4 @@
+import { DiffLine, DiffLineType } from '../files/diff-text';
 import { normalizePath } from '../values/paths/file-paths';
 
 export interface Passage {
@@ -8,21 +9,53 @@ export interface Passage {
 
 const CONTROL_CHARACTERS = /[\x00-\x08\x0b-\x1f\x7f-\x9f]/g;
 const MIN_FENCE = 3;
+const FOLDED_MARK = '…';
+const SIGNS: Record<DiffLineType, string> = { same: ' ', added: '+', removed: '-' };
 
 export function formatAgentMessage(
   project: string,
   path: string,
   { firstLine, lastLine, text }: Passage,
 ): string {
-  const lines = firstLine === lastLine ? `${firstLine}` : `${firstLine}-${lastLine}`;
-  const relative = normalizePath(path)
+  const lines = formatRange(firstLine, lastLine);
+  return `${relativePath(project, path)}:${lines}\n${formatBlock('', text)}`;
+}
+
+export function formatDiffMessage(
+  project: string,
+  path: string,
+  lines: readonly (DiffLine | null)[],
+): string {
+  const relative = relativePath(project, path);
+  const now = lines.flatMap((line) => line?.now ?? []);
+  const before = lines.flatMap((line) => line?.before ?? []);
+  const header = now.length
+    ? `${relative}:${formatRange(now[0], now.at(-1)!)} (diff)`
+    : before.length > 1
+      ? `${relative} (diff, líneas borradas ${formatRange(before[0], before.at(-1)!)})`
+      : `${relative} (diff, línea borrada ${before[0]})`;
+  const body = lines
+    .map((line) => (line ? `${SIGNS[line.type]}${line.text}` : FOLDED_MARK))
+    .join('\n');
+  return `${header}\n${formatBlock('diff', body)}`;
+}
+
+function formatRange(first: number, last: number): string {
+  return first === last ? `${first}` : `${first}-${last}`;
+}
+
+function relativePath(project: string, path: string): string {
+  return normalizePath(path)
     .slice(normalizePath(project).length)
     .replaceAll('\\', '/')
     .replace(/^\/+/, '')
     .replace(/[\t\n]/g, ' ')
     .replace(CONTROL_CHARACTERS, '');
+}
+
+function formatBlock(language: string, text: string): string {
   const clean = text.replace(/\r\n?/g, '\n').replace(CONTROL_CHARACTERS, '');
   const longest = Math.max(0, ...(clean.match(/`+/g) ?? []).map((run) => run.length));
   const fence = '`'.repeat(Math.max(MIN_FENCE, longest + 1));
-  return `${relative}:${lines}\n${fence}\n${clean}\n${fence}\n`;
+  return `${fence}${language}\n${clean}\n${fence}\n`;
 }

@@ -16,7 +16,15 @@ import {
   setExpandedFolders,
   setProjectCollapsed,
 } from '../projects/projects';
-import { activateTab, openTab, openTerminalTab, tabKey, useAgentTab } from '../projects/tabs';
+import {
+  activateTab,
+  diffTab,
+  openDiffTab,
+  openTab,
+  openTerminalTab,
+  tabKey,
+  useAgentTab,
+} from '../projects/tabs';
 import { parseZones } from '../projects/zones';
 import {
   isProjectColor,
@@ -261,6 +269,9 @@ function parseTab(data: AppData, project: string, tab: unknown): AppData | null 
   if (typeof tab === 'string') {
     return openTab(data, project, tab);
   }
+  if (isRecord(tab) && tab['kind'] === 'diff') {
+    return parseDiffTab(data, project, tab);
+  }
   if (!isRecord(tab) || tab['kind'] !== 'terminal') {
     return null;
   }
@@ -275,6 +286,18 @@ function parseTab(data: AppData, project: string, tab: unknown): AppData | null 
         typeof label === 'string' ? label : undefined,
       )
     : null;
+}
+
+function parseDiffTab(
+  data: AppData,
+  project: string,
+  { path, previousPath }: Record<string, unknown>,
+): AppData | null {
+  const found = findProject(data.projects, project);
+  if (typeof path !== 'string' || !found || diffTab(found)) {
+    return null;
+  }
+  return openDiffTab(data, project, path, typeof previousPath === 'string' ? previousPath : null);
 }
 
 function parseActiveProject(stored: unknown, projects: Project[]): string | null {

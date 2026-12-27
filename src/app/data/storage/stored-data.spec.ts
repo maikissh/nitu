@@ -354,3 +354,44 @@ describe('parseStoredData with project colors and icons', () => {
     expect(read({ color: 'nope', icon: 'book' })).toMatchObject({ icon: 'book' });
   });
 });
+
+describe('parseStoredData with a diff tab', () => {
+  const stored = (tabs: unknown[], activeTab: string) => ({
+    version: 1,
+    theme: 'dark',
+    panelWidths: { projects: 22, files: 22 },
+    projects: [{ path: '/code/a', tabs, activeTab }],
+    activeProject: '/code/a',
+  });
+  const diff = { kind: 'diff', path: '/code/a/new', previousPath: '/code/a/old' };
+
+  it('reads it back, also in its zone', () => {
+    const data = stored(['/code/a/1', diff], 'diff');
+    const zoned = {
+      ...data,
+      projects: [
+        {
+          ...data.projects[0],
+          zones: {
+            direction: 'right',
+            size: 50,
+            first: { id: 'main', tabs: ['/code/a/1'], active: '/code/a/1' },
+            second: { id: 'side', tabs: ['diff'], active: 'diff' },
+          },
+        },
+      ],
+    };
+
+    expect(parseStoredData(data)).toEqual(data);
+    expect(parseStoredData(zoned)).toEqual(zoned);
+    expect(isEveryTabRead(data, parseStoredData(data)!)).toBe(true);
+  });
+
+  it('keeps only one and drops the ones outside the project', () => {
+    const tabs = (...saved: unknown[]) =>
+      parseStoredData(stored(saved, 'diff'))!.projects[0].tabs;
+
+    expect(tabs(diff, { kind: 'diff', path: '/code/a/other' })).toEqual([diff]);
+    expect(tabs({ kind: 'diff', path: '/elsewhere' }, { kind: 'diff' })).toEqual([]);
+  });
+});

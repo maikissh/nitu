@@ -7,13 +7,18 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { EditorSelection, EditorState, Extension, StateEffect, Text } from '@codemirror/state';
+import { EditorState, Extension, StateEffect, Text, Transaction } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 
 import { DataStore } from '../../../data/data-store';
 import { TextFormat, formatTextContents, parseTextContents } from '../../../data/files/text-contents';
-import { overwriteTextFile, readTextFile, saveTextFile } from '../../../data/files/text-files';
-import { FileContents, SaveResult, UnreadableReason } from '../../../data/models';
+import {
+  overwriteTextFile,
+  readTextFile,
+  saveTextFile,
+  statFiles,
+} from '../../../data/files/text-files';
+import { FileContents, FileStamp, SaveResult, UnreadableReason } from '../../../data/models';
 import { isAtOrInside, movedPath } from '../../../data/projects/moved-paths';
 import { folderExists } from '../../../data/projects/project-folders';
 import { hasTab } from '../../../data/projects/tabs';
@@ -21,7 +26,7 @@ import { fileName, isSamePath } from '../../../data/values/paths/file-paths';
 import { EditorBehaviour, editorBehaviourEffects, editorExtensions } from './editor-extensions';
 import { loadLanguage } from './editor-languages';
 import { EditorViews } from './editor-views';
-import { findTextChange } from './text-change';
+import { findLineChanges, findTextChange, trimChange } from './text-change';
 import { formatUnreadableReason } from './unreadable-reasons';
 
 export type DocumentStatus = 'loading' | 'ready' | 'failed' | UnreadableReason;
@@ -34,6 +39,7 @@ export type DiskOutcome =
 interface DiskFile {
   file: FileContents | null;
   language: Extension;
+  stamp: string | null;
 }
 
 type Send = (path: string, text: string, fingerprint: string) => Promise<SaveResult>;
@@ -46,11 +52,18 @@ interface Move {
 
 const DONE: DiskOutcome = { kind: 'done' };
 
+const CHANGED_CONTENTS: readonly UnreadableReason[] = ['notText', 'notUtf8', 'tooLarge'];
+
 export interface EditorDocument {
   readonly project: string;
   readonly path: string;
   readonly status: WritableSignal<DocumentStatus>;
   readonly revision: WritableSignal<number>;
+  readonly changedOnDisk: WritableSignal<boolean>;
+  stamp: string | null;
+  missed: boolean;
+  newerOnDisk: string | null;
+  dismissed: string | null;
   state: EditorState | null;
   scroll: StateEffect<unknown> | null;
   format: TextFormat;
@@ -75,6 +88,7 @@ export class EditorDocuments {
     tabSize: this.store.tabSize(),
   }));
   private queue: Promise<unknown> = Promise.resolve();
+  private checking: Promise<void> | null = null;
 
   constructor() {
     effect(() => {
@@ -118,6 +132,11 @@ export class EditorDocuments {
       path,
       status: signal<DocumentStatus>('loading'),
       revision: signal(0),
+      changedOnDisk: signal(false),
+      stamp: null,
+      missed: false,
+      newerOnDisk: null,
+      dismissed: null,
       state: null,
       scroll: null,
       format: { bom: false, lineBreak: '\n' },
@@ -197,11 +216,12 @@ export class EditorDocuments {
     return this.enqueue(async (): Promise<DiskOutcome> => {
       const document = this.open(project, path);
       await document.loading;
-      const { file, language } = await readDisk(path);
+      const { file, language, stamp } = await readDisk(path);
       if (file?.kind !== 'text') {
         return { kind: 'failed', reason: formatUnreadableReason(file?.reason ?? 'failed') };
       }
       this.replace(document, file, language);
+      document.stamp = stamp;
       await this.store.discardDraft(project, path);
       return DONE;
     });
@@ -215,6 +235,95 @@ export class EditorDocuments {
         }
       }
     });
+  }
+
+  check(): Promise<void> {
+    this.checking ??= this.enqueue(() => this.checkActiveProject()).finally(() => {
+      this.checking = null;
+    });
+    return this.checking;
+  }
+
+  keepMine(document: EditorDocument): void {
+    document.dismissed = document.newerOnDisk;
+    document.changedOnDisk.set(false);
+  }
+
+  private async checkActiveProject(): Promise<void> {
+    const project = this.store.activeProject()?.path;
+    if (!project) {
+      return;
+    }
+    const loaded = [...this.documents.values()].filter(
+      (document) => isSamePath(document.project, project) && document.status() !== 'loading',
+    );
+    if (loaded.length === 0 || !(await isFolderThere(project))) {
+      return;
+    }
+    const stamps = await statFiles(loaded.map((document) => document.path));
+    for (const [index, document] of loaded.entries()) {
+      await this.checkDocument(document, stamps[index]);
+    }
+  }
+
+  private async checkDocument(document: EditorDocument, stamp: FileStamp): Promise<void> {
+    const { project, path } = document;
+    if (stamp.kind === 'missing') {
+      await this.noteMissing(document);
+      return;
+    }
+    document.missed = false;
+    if (stamp.kind === 'unknown') {
+      return;
+    }
+    const outdated = document.newerOnDisk !== null && !this.store.hasDraft(project, path);
+    if (formatStamp(stamp) === document.stamp && !outdated) {
+      return;
+    }
+    const disk = await readDisk(path);
+    if (isMissing(disk.file)) {
+      await this.noteMissing(document);
+    } else if (this.store.hasDraft(project, path)) {
+      this.noteNewer(document, disk);
+    } else if (hasTab(this.store.projects(), project, path)) {
+      this.apply(document, disk);
+    }
+  }
+
+  private async noteMissing(document: EditorDocument): Promise<void> {
+    document.stamp = null;
+    this.forgetNewer(document);
+    if (this.store.hasDraft(document.project, document.path)) {
+      document.missed = false;
+    } else if (!document.missed) {
+      document.missed = true;
+    } else if (hasTab(this.store.projects(), document.project, document.path)) {
+      await this.closeIfDeleted(document);
+    }
+  }
+
+  private noteNewer(document: EditorDocument, { file, stamp }: DiskFile): void {
+    const version =
+      file?.kind === 'text'
+        ? file.fingerprint
+        : file && CHANGED_CONTENTS.includes(file.reason)
+          ? `${file.reason} ${stamp}`
+          : null;
+    if (version === null) {
+      return;
+    }
+    document.stamp = stamp;
+    document.newerOnDisk = version === document.fingerprint ? null : version;
+    if (document.dismissed !== version) {
+      document.dismissed = null;
+    }
+    document.changedOnDisk.set(document.newerOnDisk !== null && document.dismissed === null);
+  }
+
+  private forgetNewer(document: EditorDocument): void {
+    document.newerOnDisk = null;
+    document.dismissed = null;
+    document.changedOnDisk.set(false);
   }
 
   private async reread(document: EditorDocument): Promise<void> {
@@ -320,6 +429,8 @@ export class EditorDocuments {
     }
     document.fingerprint = result.fingerprint;
     document.saved = doc;
+    document.stamp = null;
+    this.forgetNewer(document);
     this.writeCount.update((count) => count + 1);
     if (hasTab(this.store.projects(), project, path)) {
       this.keepUnsaved(document, document.state.doc);
@@ -336,15 +447,17 @@ export class EditorDocuments {
       await copy.loading;
       const language = await loadLanguage(copy.path).catch((): Extension => []);
       if (!this.store.hasDraft(copy.project, copy.path)) {
-        this.apply(copy, { file, language });
+        this.apply(copy, { file, language, stamp: null });
       }
     }
   }
 
-  private apply(document: EditorDocument, { file, language }: DiskFile): void {
+  private apply(document: EditorDocument, { file, language, stamp }: DiskFile): void {
     if (!file) {
       return;
     }
+    document.stamp = stamp;
+    this.forgetNewer(document);
     if (file.kind === 'unreadable') {
       document.state = null;
       document.scroll = null;
@@ -365,34 +478,49 @@ export class EditorDocuments {
     language: Extension,
   ): void {
     const { content, format } = parseTextContents(file.text);
-    const { state, view } = document;
-    let selection: EditorSelection | undefined;
-    let scroll: StateEffect<unknown> | null = null;
-    if (state) {
-      const changes = state.changes(findTextChange(state.doc.toString(), content));
-      selection = state.selection.map(changes);
-      scroll = (view?.scrollSnapshot() ?? document.scroll)?.map(changes) ?? null;
-    }
     document.format = format;
     document.fingerprint = file.fingerprint;
     document.saved = toText(content);
-    document.scroll = scroll;
-    document.state = this.createState(document, document.saved, language, selection);
-    if (view) {
-      view.setState(document.state);
-      if (scroll) {
-        view.dispatch({ effects: scroll });
-      }
+    this.forgetNewer(document);
+    if (document.state) {
+      this.applyFromDisk(document, content);
+    } else {
+      document.state = this.createState(document, document.saved, language);
+      document.view?.setState(document.state);
     }
     document.revision.update((revision) => revision + 1);
     document.status.set('ready');
   }
 
+  private applyFromDisk(document: EditorDocument, content: string): void {
+    const { view } = document;
+    const state = document.state!;
+    const before = state.doc.toString();
+    const lines = findLineChanges(before, content);
+    const changes = state.changes(lines);
+    const selection = state.selection.map(
+      state.changes(lines.map((change) => trimChange(before, change))),
+    );
+    const scroll = (view?.scrollSnapshot() ?? document.scroll)?.map(changes) ?? null;
+    const spec = { changes, selection, annotations: Transaction.addToHistory.of(false) };
+    document.scroll = scroll;
+    if (view) {
+      view.dispatch(spec);
+      if (scroll) {
+        view.dispatch({ effects: scroll });
+      }
+    } else {
+      document.state = state.update(spec).state;
+    }
+  }
+
   private async load(document: EditorDocument): Promise<void> {
     const { project, path } = document;
     const draft = this.store.draftFor(project, path);
-    const { file, language } = await readDisk(path);
+    const read = await readDisk(path);
+    const { file, language, stamp } = read;
     const disk = file?.kind === 'text' ? file : null;
+    document.stamp = file ? stamp : null;
 
     if (draft) {
       const unsaved = parseTextContents(draft.text);
@@ -401,6 +529,7 @@ export class EditorDocuments {
       document.fingerprint = draft.fingerprint;
       document.saved = original && toText(original.content);
       document.state = this.createState(document, toText(unsaved.content), language);
+      this.noteNewer(document, read);
     } else if (disk) {
       const { content, format } = parseTextContents(disk.text);
       document.format = format;
@@ -427,13 +556,8 @@ export class EditorDocuments {
     }
   }
 
-  private createState(
-    document: EditorDocument,
-    doc: Text,
-    language: Extension,
-    selection?: EditorSelection,
-  ): EditorState {
-    return EditorState.create({ doc, selection, extensions: this.extensions(document, language) });
+  private createState(document: EditorDocument, doc: Text, language: Extension): EditorState {
+    return EditorState.create({ doc, extensions: this.extensions(document, language) });
   }
 
   private extensions(document: EditorDocument, language: Extension): Extension {
@@ -484,11 +608,18 @@ function documentKey(project: string, path: string): string {
 }
 
 async function readDisk(path: string): Promise<DiskFile> {
+  const stamp = await statFiles([path])
+    .then(([found]) => (found.kind === 'found' ? formatStamp(found) : null))
+    .catch(() => null);
   const [file, language] = await Promise.all([
     readTextFile(path).catch((): FileContents | null => null),
     loadLanguage(path).catch((): Extension => []),
   ]);
-  return { file, language };
+  return { file, language, stamp };
+}
+
+function formatStamp({ modified, size }: { modified: string; size: number }): string {
+  return `${modified} ${size}`;
 }
 
 function isFolderThere(project: string): Promise<boolean> {

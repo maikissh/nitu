@@ -32,6 +32,7 @@ export type IconName =
   | 'trash'
   | 'file'
   | 'file-plus'
+  | 'file-diff'
   | 'file-code'
   | 'file-braces'
   | 'file-text'

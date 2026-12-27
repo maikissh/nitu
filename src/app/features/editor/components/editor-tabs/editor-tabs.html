@@ -53,6 +53,9 @@
               <span class="editor-tabs__folder g--truncate"><span class="g--sr-only">, en </span>{{ tab.folder }}</span>
             }
           </span>
+          @if (tab.diff) {
+            <span class="g--sr-only">, cambios</span>
+          }
           @if (tab.status; as status) {
             <nt-agent-status-mark [status]="status" />
           }

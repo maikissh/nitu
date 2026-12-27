@@ -12,6 +12,7 @@ import {
 import { DataStore } from '../../../../data/data-store';
 import { Button } from '../../../../shared/button/button';
 import { Icon } from '../../../../shared/icon/icon';
+import { DocumentSaving } from '../../logic/document-saving';
 import { EditorDocument, EditorDocuments } from '../../logic/editor-documents';
 import { EditorReveal } from '../../logic/editor-reveal';
 import { EditorViews } from '../../logic/editor-views';
@@ -38,6 +39,7 @@ export class EditorView {
   private readonly store = inject(DataStore);
   private readonly documents = inject(EditorDocuments);
   private readonly views = inject(EditorViews);
+  private readonly saving = inject(DocumentSaving);
   private readonly reveal = inject(EditorReveal);
 
   readonly project = input.required<string>();
@@ -52,6 +54,9 @@ export class EditorView {
     const document = this.current();
     return !!document && this.store.hasDraft(document.project, document.path);
   });
+  protected readonly changedOnDisk = computed(
+    () => this.unsaved() && !!this.current()?.changedOnDisk(),
+  );
   protected readonly kind = computed(() => {
     const document = this.current();
     return document && viewKindOf(document.path);
@@ -100,6 +105,16 @@ export class EditorView {
   protected reload(): void {
     void this.documents.refresh();
     this.reloads.update((count) => count + 1);
+  }
+
+  protected loadFromDisk({ project, path, view }: EditorDocument): void {
+    view?.focus();
+    void this.saving.takeDisk(project, path);
+  }
+
+  protected keepMine(document: EditorDocument): void {
+    this.documents.keepMine(document);
+    document.view?.focus();
   }
 
   protected show(rendered: boolean): void {

@@ -2,6 +2,7 @@ use std::fs::{self, File};
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::Serialize;
 
@@ -36,6 +37,19 @@ pub enum SaveResult {
     Conflict,
 }
 
+#[derive(Debug, PartialEq, Serialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum FileStamp {
+    Found { modified: String, size: u64 },
+    Missing,
+    Unknown,
+}
+
+#[tauri::command(async)]
+pub fn stat_files(paths: Vec<PathBuf>) -> Vec<FileStamp> {
+    paths.iter().map(|path| stamp(path)).collect()
+}
+
 #[tauri::command(async)]
 pub fn read_text_file(path: PathBuf) -> Result<FileContents, String> {
     read(&path).map_err(|error| format!("No se ha podido leer el archivo: {error}"))
@@ -49,6 +63,26 @@ pub fn save_text_file(path: PathBuf, text: String, expected: String) -> Result<S
 #[tauri::command(async)]
 pub fn overwrite_text_file(path: PathBuf, text: String) -> Result<SaveResult, String> {
     overwrite(&path, &text).map_err(|error| describe(&error))
+}
+
+fn stamp(path: &Path) -> FileStamp {
+    match fs::metadata(path).and_then(|metadata| Ok((metadata.modified()?, metadata.len()))) {
+        Ok((modified, size)) => FileStamp::Found {
+            modified: nanoseconds(modified),
+            size,
+        },
+        Err(error) => match error.kind() {
+            io::ErrorKind::NotFound | io::ErrorKind::NotADirectory => FileStamp::Missing,
+            _ => FileStamp::Unknown,
+        },
+    }
+}
+
+fn nanoseconds(time: SystemTime) -> String {
+    match time.duration_since(UNIX_EPOCH) {
+        Ok(after) => after.as_nanos().to_string(),
+        Err(before) => format!("-{}", before.duration().as_nanos()),
+    }
 }
 
 fn read(path: &Path) -> io::Result<FileContents> {
@@ -208,6 +242,70 @@ mod tests {
         SaveResult::Saved {
             fingerprint: fingerprint(text.as_bytes()),
         }
+    }
+
+    #[test]
+    fn gives_the_same_stamp_until_the_file_changes() {
+        let dir = TemporaryDir::new();
+        let path = file(&dir, b"one");
+        let first = stamp(&path);
+        assert!(matches!(first, FileStamp::Found { size: 3, .. }));
+        assert_eq!(stamp(&path), first);
+
+        let later = SystemTime::now() + std::time::Duration::from_secs(5);
+        File::options()
+            .write(true)
+            .open(&path)
+            .unwrap()
+            .set_modified(later)
+            .unwrap();
+        assert_ne!(stamp(&path), first);
+
+        fs::write(&path, "longer").unwrap();
+        assert!(matches!(stamp(&path), FileStamp::Found { size: 6, .. }));
+    }
+
+    #[test]
+    fn says_which_of_the_files_are_missing() {
+        let dir = TemporaryDir::new();
+        let path = file(&dir, b"");
+
+        let found = stat_files(vec![path.clone(), dir.0.join("gone"), path.join("inside")]);
+
+        assert!(matches!(found[0], FileStamp::Found { .. }));
+        assert_eq!(found[1..], [FileStamp::Missing, FileStamp::Missing]);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn does_not_take_a_denied_file_for_a_deleted_one() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let dir = TemporaryDir::new();
+        let path = file(&dir, b"old");
+        fs::set_permissions(&dir.0, fs::Permissions::from_mode(0o000)).unwrap();
+
+        let found = stamp(&path);
+        fs::set_permissions(&dir.0, fs::Permissions::from_mode(0o700)).unwrap();
+
+        assert_eq!(found, FileStamp::Unknown);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn looks_at_the_target_of_a_link() {
+        use std::os::unix::fs::symlink;
+
+        let dir = TemporaryDir::new();
+        let target = file(&dir, b"old");
+        let link = dir.0.join("link");
+        symlink(&target, &link).unwrap();
+        assert_eq!(stamp(&link), stamp(&target));
+
+        fs::write(&target, "newer").unwrap();
+        assert!(matches!(stamp(&link), FileStamp::Found { size: 5, .. }));
+        fs::remove_file(&target).unwrap();
+        assert_eq!(stamp(&link), FileStamp::Missing);
     }
 
     #[test]

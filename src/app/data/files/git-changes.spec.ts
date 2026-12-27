@@ -1,4 +1,4 @@
-import { changeFor } from './git-changes';
+import { changeFor, countChanges, formatChangeCount } from './git-changes';
 
 describe('changeFor', () => {
   const changes = [
@@ -35,5 +35,31 @@ describe('changeFor', () => {
     expect(changeFor(mixed, '/code/src')).toBe('modified');
     expect(changeFor(mixed, '/code/plan')).toBe('new');
     expect(changeFor([mixed[2]], '/code/plan')).toBeNull();
+  });
+});
+
+describe('countChanges', () => {
+  it('counts each path inside the project once', () => {
+    const changes = [
+      { path: '/code/app/a.ts', kind: 'deleted' as const },
+      { path: '/code/app/a.ts', kind: 'new' as const },
+      { path: '/code/app/docs', kind: 'new' as const },
+      { path: '/code/outside.ts', kind: 'modified' as const },
+    ];
+
+    expect(countChanges(changes, '/code/app')).toBe(2);
+    expect(countChanges([], '/code/app')).toBe(0);
+  });
+
+  it('counts a new folder that holds the whole project', () => {
+    expect(countChanges([{ path: 'C:\\Code', kind: 'new' }], 'c:\\code\\app')).toBe(1);
+  });
+});
+
+describe('formatChangeCount', () => {
+  it('writes nothing without changes and stops at 99', () => {
+    expect(formatChangeCount(0)).toBe('');
+    expect(formatChangeCount(99)).toBe('99');
+    expect(formatChangeCount(100)).toBe('99+');
   });
 });

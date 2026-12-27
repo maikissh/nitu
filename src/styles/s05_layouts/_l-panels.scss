@@ -80,13 +80,14 @@
     grid-template-rows: minmax(0, 1fr);
     inline-size: max(var(--l-panels-side-min-size), var(--l-panels-content-size));
     min-block-size: 0;
-    transition:
-      visibility var(--nt-sys-duration-3),
-      opacity var(--nt-sys-duration-3) var(--nt-sys-easing-standard);
+    transition: opacity var(--nt-sys-duration-3) var(--nt-sys-easing-standard);
 
     &--hidden {
       visibility: hidden;
       opacity: var(--nt-sys-opacity-0);
+      transition:
+        visibility var(--nt-sys-duration-3),
+        opacity var(--nt-sys-duration-3) var(--nt-sys-easing-standard);
     }
   }
 }

@@ -99,6 +99,27 @@
     border-radius: var(--nt-sys-radius-3);
   }
 
+  &__fold {
+    display: grid;
+    grid-template-rows: 1fr;
+    opacity: var(--nt-sys-opacity-10);
+    transition:
+      grid-template-rows var(--nt-sys-duration-2) var(--nt-sys-easing-standard),
+      opacity var(--nt-sys-duration-2) var(--nt-sys-easing-standard),
+      visibility var(--nt-sys-duration-2);
+
+    &--closed {
+      grid-template-rows: 0fr;
+      opacity: var(--nt-sys-opacity-0);
+      visibility: hidden;
+    }
+  }
+
+  &__fold-content {
+    min-block-size: 0;
+    overflow: hidden;
+  }
+
   &__card {
     display: flex;
     align-items: center;
@@ -112,6 +133,10 @@
     color: var(--project-list-privateState-color);
     text-align: start;
     transition: background-color var(--nt-sys-duration-1) var(--nt-sys-easing-standard);
+
+    &:focus-visible {
+      @include u.inset-outline;
+    }
   }
 
   &__mark {

@@ -7,12 +7,15 @@ import {
   activeFile,
   activeTerminal,
   agentToSendTo,
+  activeDiff,
   closeTab,
+  diffTab,
   endAgentTab,
   fileTabs,
   findTerminal,
   hasTab,
   moveTabToZone,
+  openDiffTab,
   openTab,
   openTabBehind,
   openTerminalTab,
@@ -24,6 +27,7 @@ import {
   updateAgentTab,
   useAgentTab,
 } from './tabs';
+import { movePaths } from './moved-paths';
 import { zonesOf } from './zones';
 
 function appData(tabs: string[] = [], activeTab: string | null = tabs[0] ?? null): AppData {
@@ -285,5 +289,59 @@ describe('openTabBehind', () => {
     const data = openTabBehind(appData(), '/code/a', '/code/a/y.ts');
 
     expect(tabsOf(data)).toEqual({ tabs: ['/code/a/y.ts'], activeTab: '/code/a/y.ts' });
+  });
+});
+
+describe('openDiffTab', () => {
+  const opened = (data: AppData, name: string) => openDiffTab(data, '/code/a', `/code/a/${name}`)!;
+
+  it('adds one tab, shows it and reuses it for another file', () => {
+    const first = opened(frozen(appData(three)), '1');
+    const second = opened(frozen(first), '2');
+
+    expect(second.projects[0].tabs).toEqual([...three, { kind: 'diff', path: '/code/a/2' }]);
+    expect(second.projects[0].activeTab).toBe('diff');
+    expect(activeDiff(second.projects[0])?.path).toBe('/code/a/2');
+    expect(activeFile(second.projects[0])).toBeNull();
+    expect(fileTabs(second.projects[0])).toEqual(three);
+    expect(hasTab(second.projects, '/code/a', '/code/a/2')).toBe(true);
+  });
+
+  it('keeps the previous name and rejects what is outside the project', () => {
+    const data = openDiffTab(appData(), '/code/a', '/code/a/new', '/code/a/old')!;
+
+    expect(diffTab(data.projects[0])).toEqual({
+      kind: 'diff',
+      path: '/code/a/new',
+      previousPath: '/code/a/old',
+    });
+    expect(openDiffTab(appData(), '/code/a', '/code/b/x')).toBeNull();
+    expect(openDiffTab(appData(), '/code/none', '/code/none/x')).toBeNull();
+  });
+
+  it('stays in its zone when it is moved to another and reused', () => {
+    const data = opened(appData(three), '1');
+    const split = splitWithTab(data, '/code/a', 'main', 'right', 'side', 'diff')!;
+    const back = activateTab(split, '/code/a', '/code/a/1')!;
+    const reused = opened(back, '2');
+
+    expect(zonesOf(reused.projects[0]).map((zone) => zone.tabs)).toEqual([three, ['diff']]);
+    expect(reused.projects[0].activeTab).toBe('diff');
+  });
+
+  it('follows its file when it is moved and closes like any tab', () => {
+    const data = opened(appData(three), '1');
+    const moved = movePaths(data, '/code/a', '/code/a/1', '/code/a/x/1')!;
+
+    expect(diffTab(moved.projects[0])?.path).toBe('/code/a/x/1');
+    expect(closeTab(moved, '/code/a', 'diff')!.projects[0].tabs).toEqual([
+      '/code/a/x/1',
+      '/code/a/2',
+      '/code/a/3',
+    ]);
+  });
+
+  it('does not take its key for a terminal', () => {
+    expect(openTerminalTab(appData(), '/code/a', 'diff', '/code/a')).toBeNull();
   });
 });

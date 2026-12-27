@@ -230,7 +230,9 @@
                 <button ntUpcomingSetting name="Buscar actualizaciones"></button>
               </div>
             </div>
-            <p class="g--color-text-secondary">Creado por Nitu</p>
+            <p class="g--color-text-secondary">
+              Creado por <a [href]="authorUrl" (click)="openAuthor($event)">Daniel (@ilymaiki)</a>
+            </p>
           }
         }
       </div>

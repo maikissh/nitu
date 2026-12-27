@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   Injector,
   afterNextRender,
@@ -16,16 +17,21 @@ import { DataStore } from '../../../../data/data-store';
 import { folderExists, gitBranch } from '../../../../data/projects/project-folders';
 import { projectName } from '../../../../data/projects/project-name';
 import { dropIndex } from '../../../../data/projects/drop-index';
+import { isDiffTab, isTerminalTab, tabKey } from '../../../../data/projects/tab-kinds';
 import { Button } from '../../../../shared/button/button';
 import { ContextMenu } from '../../../../shared/context-menu/context-menu';
 import { Dialog } from '../../../../shared/dialog/dialog';
 import { DRAG_THRESHOLD } from '../../../../shared/drag/drag-threshold';
 import { Icon } from '../../../../shared/icon/icon';
+import { shortcutFor, systemFor } from '../../../../shared/shortcuts/shortcuts';
 import { OpenFolderButton } from '../open-folder-button/open-folder-button';
 import { buildProjectRows, filterProjectRows } from './project-list-rows';
 
 import { AgentStatusMark } from '../../../terminals/components/agent-status-mark/agent-status-mark';
 import { AgentStates } from '../../../terminals/logic/agent-states';
+import { TerminalSessions } from '../../../terminals/logic/terminal-sessions';
+import { DiffViews } from '../../../changes/logic/diff-views';
+import { EditorReveal } from '../../../editor/logic/editor-reveal';
 
 @Component({
   selector: 'nt-project-list',
@@ -44,6 +50,10 @@ export class ProjectList {
   private refreshCount = 0;
   private press: { path: string; y: number } | null = null;
   private dragged = false;
+  private readonly system = systemFor(navigator.userAgent);
+  private readonly sessions = inject(TerminalSessions);
+  private readonly diffs = inject(DiffViews);
+  private readonly reveal = inject(EditorReveal);
 
   private readonly watched = computed(() =>
     JSON.stringify(this.store.projects().map((project) => project.path)),
@@ -89,6 +99,11 @@ export class ProjectList {
       this.watched();
       untracked(() => void this.refresh());
     });
+    const onShortcut = (event: KeyboardEvent) => void this.onProjectShortcut(event);
+    window.addEventListener('keydown', onShortcut, { capture: true });
+    inject(DestroyRef).onDestroy(() =>
+      window.removeEventListener('keydown', onShortcut, { capture: true }),
+    );
   }
 
   protected async refresh(): Promise<void> {
@@ -107,6 +122,35 @@ export class ProjectList {
     this.branches.set(
       new Map(results.flatMap(({ path, branch }) => (branch ? [[path, branch]] : []))),
     );
+  }
+
+  private async onProjectShortcut(event: KeyboardEvent): Promise<void> {
+    const press = shortcutFor(event, this.system);
+    if (press?.id !== 'go-to-project' || press.number === null) {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    const project = this.store.projects()[press.number - 1];
+    if (project && !event.repeat && !document.querySelector('dialog[open]')) {
+      await this.choose(project.path);
+      this.focusActiveTab();
+    }
+  }
+
+  private focusActiveTab(): void {
+    const project = this.store.activeProject();
+    const tab = project?.tabs.find((open) => tabKey(open) === project.activeTab);
+    if (!project || !tab) {
+      return;
+    }
+    if (isTerminalTab(tab)) {
+      this.sessions.focus(tab.id);
+    } else if (isDiffTab(tab)) {
+      this.diffs.requestFocus(project.path, tab.path);
+    } else {
+      this.reveal.request({ project: project.path, path: tab, position: null });
+    }
   }
 
   protected openMenu(event: MouseEvent, path: string): void {

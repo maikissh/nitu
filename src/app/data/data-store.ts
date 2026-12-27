@@ -41,6 +41,7 @@ import {
   hasTab,
   isAgentTab,
   moveTabToZone,
+  openDiffTab,
   openTab,
   openTabBehind,
   openTerminalTab,
@@ -213,6 +214,10 @@ export class DataStore {
 
   openTab(project: string, path: string): Promise<boolean> {
     return this.commit((data) => openTab(data, project, path));
+  }
+
+  openDiffTab(project: string, path: string, previousPath: string | null): Promise<boolean> {
+    return this.commit((data) => openDiffTab(data, project, path, previousPath));
   }
 
   openTabBehind(project: string, path: string): Promise<boolean> {

@@ -9,6 +9,7 @@ import {
   computed,
   effect,
   inject,
+  input,
   linkedSignal,
   signal,
   untracked,
@@ -17,18 +18,17 @@ import {
 
 import { DataStore } from '../../../../data/data-store';
 import { activeFile, fileTabs } from '../../../../data/projects/tabs';
-import { GitChange } from '../../../../data/models';
 import {
   duplicateEntry,
   openContainingFolder,
   trashEntry,
 } from '../../../../data/files/file-actions';
 import { createEntry } from '../../../../data/files/new-entry';
-import { changeFor, readGitChanges } from '../../../../data/files/git-changes';
+import { changeFor } from '../../../../data/files/git-changes';
 import { isAtOrInside, movedPath } from '../../../../data/projects/moved-paths';
 import { listFolder } from '../../../../data/projects/project-folders';
 import { fileName, isPathInside, isSamePath, parentFolder, stemLength } from '../../../../data/values/paths/file-paths';
-import { EditorDocuments } from '../../../editor/logic/editor-documents';
+import { ProjectChanges } from '../../../changes/logic/project-changes';
 import { FileMoving } from '../../logic/file-moving';
 import { ContextMenu, MenuItem } from '../../../../shared/context-menu/context-menu';
 import { Icon } from '../../../../shared/icon/icon';
@@ -63,20 +63,17 @@ const OPEN_ITEM: MenuItem = { id: 'open', label: 'Abrir', icon: 'file', separate
 const CUT_ITEM: MenuItem = { id: 'cut', label: 'Cortar', icon: 'cut', separated: true };
 const PASTE_ITEM: MenuItem = { id: 'paste', label: 'Pegar', icon: 'paste' };
 
-const AUTO_REFRESH_MS = 2000;
-
 @Component({
   selector: 'nt-file-tree',
   imports: [ContextMenu, Icon],
   templateUrl: './file-tree.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'l-flex l-flex--column l-flex--fill', '(window:focus)': 'refresh()' },
+  host: { class: 'l-flex l-flex--column l-flex--fill', '(window:focus)': 'reread()' },
 })
 export class FileTree {
   private readonly store = inject(DataStore);
-  private readonly documents = inject(EditorDocuments);
   private readonly editorReveal = inject(EditorReveal);
-  private readonly changes = signal<GitChange[]>([]);
+  private readonly changes = inject(ProjectChanges);
   private readonly tree = viewChild.required<ElementRef<HTMLElement>>('tree');
   private readonly root = signal<string | null>(null);
   private readonly expanded = signal<ReadonlySet<string>>(new Set());
@@ -98,6 +95,8 @@ export class FileTree {
   private readonly cuts = signal<ReadonlyMap<string, Entry>>(new Map());
   private followed: object | null = this.moving.relocated();
   private shownIds: string[] = [];
+
+  readonly shownInPanel = input(true);
 
   protected readonly menu = signal<{ x: number; y: number; folder: string; entry: Entry | null } | null>(null);
   protected readonly menuItems = computed(() => {
@@ -164,7 +163,7 @@ export class FileTree {
       this.cursorIndex(),
     ).map((index) => {
       const row = rows[index];
-      const change = row.kind === 'message' || row.kind === 'draft' ? null : changeFor(this.changes(), row.id);
+      const change = row.kind === 'message' || row.kind === 'draft' ? null : changeFor(this.changes.changes(), row.id);
       return { index, row, change };
     });
   });
@@ -174,9 +173,13 @@ export class FileTree {
   });
 
   constructor() {
-    const timer = setInterval(() => void this.refreshWhileInUse(), AUTO_REFRESH_MS);
+    const unfollow = this.changes.follow({
+      isBusy: () =>
+        !!(this.draft() || this.renaming() || this.menu() || this.drag.current() || this.moving.moving()),
+      refresh: () => void this.rereadWhileInUse(),
+    });
     inject(DestroyRef).onDestroy(() => {
-      clearInterval(timer);
+      unfollow();
       this.drag.cancel();
     });
     effect(() => {
@@ -187,7 +190,8 @@ export class FileTree {
     const target = computed(() => this.store.activeProject()?.path);
     effect(() => {
       target();
-      untracked(() => void this.refresh());
+      this.shownInPanel();
+      untracked(() => void this.reread());
     });
     effect(() => {
       const field = this.draftField()?.nativeElement;
@@ -198,10 +202,6 @@ export class FileTree {
           field.setSelectionRange(0, renamed.isFolder ? renamed.name.length : stemLength(renamed.name));
         }
       }
-    });
-    effect(() => {
-      this.documents.writes();
-      untracked(() => void this.readChanges());
     });
     effect(() => {
       const root = this.root();
@@ -505,40 +505,30 @@ export class FileTree {
   }
 
   async refresh(): Promise<void> {
+    await Promise.all([this.changes.refresh(), this.reread()]);
+  }
+
+  protected async reread(): Promise<void> {
     const root = this.store.activeProject()?.path ?? null;
     if (root !== this.root()) {
       this.showRoot(root);
     }
-    if (root === null) {
+    if (root === null || !this.shownInPanel()) {
       return;
     }
-    const changes = this.readChanges();
     const open = this.rows().filter((row) => row.expanded);
-    await Promise.all([changes, ...[root, ...open.map((row) => row.id)].map((path) => this.listings.load(path))]);
+    await Promise.all([root, ...open.map((row) => row.id)].map((path) => this.listings.load(path)));
   }
 
-  private async refreshWhileInUse(): Promise<void> {
-    const busy = this.draft() || this.renaming() || this.menu() || this.drag.current() || this.moving.moving();
-    if (this.refreshing || !document.hasFocus() || busy) {
+  private async rereadWhileInUse(): Promise<void> {
+    if (this.refreshing) {
       return;
     }
     this.refreshing = true;
     try {
-      await this.refresh();
+      await this.reread();
     } finally {
       this.refreshing = false;
-    }
-  }
-
-  private async readChanges(): Promise<void> {
-    const root = this.root();
-    if (root === null) {
-      this.changes.set([]);
-      return;
-    }
-    const changes = await readGitChanges(root).catch(() => []);
-    if (root === this.root()) {
-      this.changes.set(changes);
     }
   }
 

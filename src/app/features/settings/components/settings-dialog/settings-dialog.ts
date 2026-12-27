@@ -19,6 +19,7 @@ import { readAppVersion } from '../../../../data/settings/app-version';
 import { TAB_SIZES } from '../../../../data/settings/editor-settings';
 import { FONT_SIZES, fontSizeKey } from '../../../../data/settings/font-sizes';
 import { readMonospaceFonts } from '../../../../data/settings/installed-fonts';
+import { openWebLink } from '../../../../data/terminals/web-links';
 import { Button } from '../../../../shared/button/button';
 import { Dialog } from '../../../../shared/dialog/dialog';
 import { Icon, IconName } from '../../../../shared/icon/icon';
@@ -128,6 +129,13 @@ export class SettingsDialog {
       (version) => this.version.set(version),
       () => this.version.set('No disponible'),
     );
+  }
+
+  protected readonly authorUrl = 'https://github.com/ilymaiki';
+
+  protected openAuthor(event: Event): void {
+    event.preventDefault();
+    void openWebLink(this.authorUrl).catch(() => undefined);
   }
 
   protected chooseWheelZoom(enabled: boolean): void {

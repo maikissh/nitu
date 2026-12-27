@@ -63,6 +63,10 @@ export class FileSearch {
     this.field().nativeElement.focus();
   }
 
+  clear(): void {
+    this.write('');
+  }
+
   protected close(): void {
     this.write('');
     this.field().nativeElement.blur();

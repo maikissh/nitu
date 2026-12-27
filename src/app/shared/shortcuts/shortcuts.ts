@@ -1,6 +1,6 @@
 export type System = 'linux' | 'windows';
 
-export type ShortcutId = 'find-file' | 'filter-files' | 'find-text' | 'save' | 'new-terminal' | 'close-tab' | 'go-to-tab' | 'send-to-agent' | 'zoom-in' | 'zoom-out' | 'zoom-reset';
+export type ShortcutId = 'find-file' | 'filter-files' | 'show-changes' | 'find-text' | 'save' | 'new-terminal' | 'close-tab' | 'go-to-tab' | 'go-to-project' | 'send-to-agent' | 'zoom-in' | 'zoom-out' | 'zoom-reset';
 
 export interface Shortcut {
   id: ShortcutId;
@@ -13,6 +13,7 @@ const KEPT_IN_TERMINAL: readonly ShortcutId[] = [
   'new-terminal',
   'close-tab',
   'go-to-tab',
+  'go-to-project',
   'find-text',
   'zoom-in',
   'zoom-out',
@@ -27,6 +28,7 @@ function sameKeys(...keys: string[]): Record<System, readonly string[]> {
 export const SHORTCUTS: readonly Shortcut[] = [
   { id: 'find-file', label: 'Buscar archivo', keys: sameKeys('Ctrl', 'P') },
   { id: 'filter-files', label: 'Filtrar el árbol', keys: sameKeys('Ctrl', 'F') },
+  { id: 'show-changes', label: 'Mostrar los cambios', keys: sameKeys('Ctrl', 'Shift', 'G') },
   { id: 'save', label: 'Guardar', keys: sameKeys('Ctrl', 'S') },
   { id: 'new-terminal', label: 'Nueva terminal', keys: sameKeys('Ctrl', 'T') },
   { id: 'close-tab', label: 'Cerrar pestaña', keys: sameKeys('Ctrl', 'W') },
@@ -38,6 +40,11 @@ export const SHORTCUTS: readonly Shortcut[] = [
     id: 'go-to-tab',
     label: 'Ir a la pestaña 1, 2, 3…',
     keys: { linux: ['Alt', NUMBER_KEY], windows: ['Ctrl', NUMBER_KEY] },
+  },
+  {
+    id: 'go-to-project',
+    label: 'Ir al proyecto 1, 2, 3…',
+    keys: { linux: ['Ctrl', NUMBER_KEY], windows: ['Alt', NUMBER_KEY] },
   },
   { id: 'find-text', label: 'Buscar texto', keys: sameKeys('Ctrl', 'Shift', 'F') },
 ];

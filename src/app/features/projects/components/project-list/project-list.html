@@ -101,32 +101,34 @@
             <nt-agent-status-mark [status]="status" />
           }
         </button>
-        @if (!project.collapsed) {
-          <button
-            class="project-list__card"
-            type="button"
-            [attr.aria-current]="project.selected ? 'true' : null"
-            (click)="choose(project.path)"
-          >
-            <span class="g--sr-only">{{ project.name }}, </span>
-            @if (project.missing) {
-              <span class="g--truncate">No se encuentra</span>
-            } @else {
-              <span class="g--truncate">
+        <div class="project-list__fold" [class.project-list__fold--closed]="project.collapsed">
+          <div class="project-list__fold-content">
+            <button
+              class="project-list__card"
+              type="button"
+              [attr.aria-current]="project.selected ? 'true' : null"
+              (click)="choose(project.path)"
+            >
+              <span class="g--sr-only">{{ project.name }}, </span>
+              @if (project.missing) {
+                <span class="g--truncate">No se encuentra</span>
+              } @else {
+                <span class="g--truncate">
+                  @if (project.branch) {
+                    <span class="g--sr-only">rama </span>
+                  }
+                  {{ project.branch ?? project.folder }}
+                </span>
                 @if (project.branch) {
-                  <span class="g--sr-only">rama </span>
+                  <span class="project-list__mark"><nt-icon name="house" small /></span>
                 }
-                {{ project.branch ?? project.folder }}
-              </span>
-              @if (project.branch) {
-                <span class="project-list__mark"><nt-icon name="house" small /></span>
               }
-            }
-            @if (states.statusIn(project.path); as status) {
-              <nt-agent-status-mark [status]="status" />
-            }
-          </button>
-        }
+              @if (states.statusIn(project.path); as status) {
+                <nt-agent-status-mark [status]="status" />
+              }
+            </button>
+          </div>
+        </div>
         <button
           class="project-list__remove"
           type="button"

@@ -1,6 +1,7 @@
 import {
   AgentTab,
   AppData,
+  DiffTab,
   Project,
   SplitDirection,
   Tab,
@@ -10,6 +11,7 @@ import {
 } from '../models';
 import { isAbsolutePath, isPathInside, isSamePath, normalizePath } from '../values/paths/file-paths';
 import { findProject, replaceProject } from './projects';
+import { DIFF_TAB_KEY, isDiffTab, isTerminalTab, tabKey } from './tab-kinds';
 import {
   activeZone,
   dropTab,
@@ -21,16 +23,10 @@ import {
   zonesOf,
 } from './zones';
 
-export function isTerminalTab(tab: Tab): tab is TerminalTab {
-  return typeof tab !== 'string';
-}
+export { DIFF_TAB_KEY, isDiffTab, isTerminalTab, tabKey };
 
 export function isAgentTab(tab: Tab): tab is AgentTab {
   return isTerminalTab(tab) && !!tab.agent && !!tab.conversation;
-}
-
-export function tabKey(tab: Tab): string {
-  return isTerminalTab(tab) ? tab.id : tab;
 }
 
 export function fileTabs(project: Project): string[] {
@@ -40,6 +36,15 @@ export function fileTabs(project: Project): string[] {
 export function activeFile(project: Project): string | null {
   const active = activeTabOf(project);
   return typeof active === 'string' ? active : null;
+}
+
+export function diffTab(project: Project): DiffTab | null {
+  return project.tabs.find(isDiffTab) ?? null;
+}
+
+export function activeDiff(project: Project): DiffTab | null {
+  const active = activeTabOf(project);
+  return active !== null && isDiffTab(active) ? active : null;
 }
 
 export function activeTerminal(project: Project): TerminalTab | null {
@@ -83,6 +88,32 @@ export function openTab(data: AppData, projectPath: string, path: string): AppDa
   return replaceProject(data, project, placeTab(added, tab, activeZone(project).id));
 }
 
+export function openDiffTab(
+  data: AppData,
+  projectPath: string,
+  path: string,
+  previousPath: string | null = null,
+): AppData | null {
+  const project = findProject(data.projects, projectPath);
+  if (!project || !isPathInside(path, project.path)) {
+    return null;
+  }
+  const tab: DiffTab = {
+    kind: 'diff',
+    path: normalizePath(path),
+    ...(previousPath !== null && isPathInside(previousPath, project.path)
+      ? { previousPath: normalizePath(previousPath) }
+      : {}),
+  };
+  const open = diffTab(project);
+  if (!open) {
+    const added = { ...project, tabs: [...project.tabs, tab] };
+    return replaceProject(data, project, placeTab(added, DIFF_TAB_KEY, activeZone(project).id));
+  }
+  const tabs = project.tabs.map((other) => (other === open ? tab : other));
+  return replaceProject(data, project, showTab({ ...project, tabs }, DIFF_TAB_KEY));
+}
+
 export function openTerminalTab(
   data: AppData,
   projectPath: string,
@@ -92,7 +123,7 @@ export function openTerminalTab(
   label?: string,
 ): AppData | null {
   const project = findProject(data.projects, projectPath);
-  if (!project || !id || isAbsolutePath(id) || findTab(project, id) !== null || !isAbsolutePath(cwd)) {
+  if (!project || !isFreeTerminalId(project, id) || !isAbsolutePath(cwd)) {
     return null;
   }
   const added = {
@@ -114,7 +145,7 @@ export function splitWithTerminal(
   id: string,
 ): AppData | null {
   const project = findProject(data.projects, projectPath);
-  if (!project || !id || isAbsolutePath(id) || findTab(project, id) !== null) {
+  if (!project || !isFreeTerminalId(project, id)) {
     return null;
   }
   const terminal: TerminalTab = { kind: 'terminal', id, cwd: project.path };
@@ -273,8 +304,12 @@ function activeTabOf(project: Project): Tab | null {
 }
 
 export function findTab(project: Project, key: string): Tab | null {
-  const terminal = project.tabs.find((tab) => isTerminalTab(tab) && tab.id === key);
-  return terminal ?? findFile(project, key);
+  const other = project.tabs.find((tab) => typeof tab !== 'string' && tabKey(tab) === key);
+  return other ?? findFile(project, key);
+}
+
+function isFreeTerminalId(project: Project, id: string): boolean {
+  return !!id && id !== DIFF_TAB_KEY && !isAbsolutePath(id) && findTab(project, id) === null;
 }
 
 function findFile(project: Project, path: string): string | null {

@@ -20,6 +20,7 @@ describe('formatShortcut', () => {
     expect(SHORTCUTS.map((shortcut) => formatShortcut(shortcut, 'linux'))).toEqual([
       'Ctrl + P',
       'Ctrl + F',
+      'Ctrl + Shift + G',
       'Ctrl + S',
       'Ctrl + T',
       'Ctrl + W',
@@ -28,11 +29,13 @@ describe('formatShortcut', () => {
       'Ctrl + -',
       'Ctrl + 0',
       'Alt + número',
+      'Ctrl + número',
       'Ctrl + Shift + F',
     ]);
     expect(SHORTCUTS.map((shortcut) => formatShortcut(shortcut, 'windows'))).toEqual([
       'Ctrl + P',
       'Ctrl + F',
+      'Ctrl + Shift + G',
       'Ctrl + S',
       'Ctrl + T',
       'Ctrl + W',
@@ -41,6 +44,7 @@ describe('formatShortcut', () => {
       'Ctrl + -',
       'Ctrl + 0',
       'Ctrl + número',
+      'Alt + número',
       'Ctrl + Shift + F',
     ]);
   });
@@ -78,6 +82,15 @@ describe('shortcutFor', () => {
     });
   });
 
+  it('goes to a project with the other modifier, also from a terminal', () => {
+    expect(shortcutFor(press('2', 'Digit2', ['ctrl']), 'linux')).toEqual({
+      id: 'go-to-project',
+      number: 2,
+    });
+    expect(shortcutFor(press('2', 'Digit2', ['alt']), 'windows')?.id).toBe('go-to-project');
+    expect(isKeptInTerminal(press('2', 'Digit2', ['ctrl']), 'linux')).toBe(true);
+  });
+
   it('tells apart shortcuts that differ only in shift', () => {
     expect(shortcutFor(press('F', 'KeyF', ['ctrl', 'shift']), 'linux')?.id).toBe('find-text');
     expect(shortcutFor(press('f', 'KeyF', ['ctrl']), 'linux')?.id).toBe('filter-files');
@@ -95,7 +108,7 @@ describe('shortcutFor', () => {
     expect(shortcutFor(press('w', 'KeyW', ['ctrl', 'shift']), 'linux')).toBeNull();
     expect(shortcutFor(press('1', 'Digit1', ['ctrl', 'alt']), 'windows')).toBeNull();
     expect(shortcutFor(press('0', 'Digit0', ['alt']), 'linux')).toBeNull();
-    expect(shortcutFor(press('1', 'Digit1', ['ctrl']), 'linux')).toBeNull();
+    expect(shortcutFor(press('1', 'Digit1', ['ctrl', 'shift']), 'linux')).toBeNull();
     expect(shortcutFor(press('w', 'KeyW', ['ctrl', 'meta']), 'linux')).toBeNull();
     expect(shortcutFor(press('w', 'KeyW'), 'linux')).toBeNull();
   });
@@ -127,10 +140,18 @@ describe('isKeptInTerminal', () => {
       key('f', ['ctrl']),
       key('c', ['ctrl']),
       key('r', ['ctrl']),
-      key('1', ['ctrl'], 'Digit1'),
     ]) {
       expect(isKeptInTerminal(press, 'linux')).toBe(false);
     }
+  });
+});
+
+describe('isKeptInTerminal', () => {
+  it('leaves showing the changes to the program in the terminal', () => {
+    const press = { key: 'G', code: 'KeyG', ctrlKey: true, altKey: false, shiftKey: true, metaKey: false };
+
+    expect(shortcutFor(press, 'linux')?.id).toBe('show-changes');
+    expect(isKeptInTerminal(press, 'linux')).toBe(false);
   });
 });
 

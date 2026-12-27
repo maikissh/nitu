@@ -9,7 +9,7 @@ import {
 
 import { DataStore } from '../../../../data/data-store';
 import { ZoneNode } from '../../../../data/models';
-import { findTerminal } from '../../../../data/projects/tabs';
+import { diffTab, DIFF_TAB_KEY, findTerminal } from '../../../../data/projects/tabs';
 import {
   MAIN_ZONE,
   MAX_ZONE_SIZE,
@@ -22,6 +22,7 @@ import {
 } from '../../../../data/projects/zones';
 import { ResizeHandle } from '../../../../shared/resize-handle/resize-handle';
 import { ShortcutList } from '../../../../shared/shortcut-list/shortcut-list';
+import { DiffView } from '../../../changes/components/diff-view/diff-view';
 import { EditorTabs } from '../../../editor/components/editor-tabs/editor-tabs';
 import { EditorView } from '../../../editor/components/editor-view/editor-view';
 import { editorPanelId, editorTabId } from '../../../editor/logic/editor-panel-ids';
@@ -32,7 +33,7 @@ const EMPTY_ZONE: ZoneNode = { id: MAIN_ZONE, tabs: [], active: null };
 
 @Component({
   selector: 'nt-zone-grid',
-  imports: [EditorTabs, EditorView, ResizeHandle, ShortcutList, TerminalView],
+  imports: [DiffView, EditorTabs, EditorView, ResizeHandle, ShortcutList, TerminalView],
   templateUrl: './zone-grid.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'zone-grid' },
@@ -75,6 +76,7 @@ export class ZoneGrid {
           ? findTerminal(this.store.projects(), project.path, zone.active)
           : null;
       const drop = this.drag.dragged()?.drop;
+      const diff = project && zone.active === DIFF_TAB_KEY ? diffTab(project) : null;
       return {
         id: zone.id,
         drop: drop?.zone === zone.id ? (drop.split ?? null) : null,
@@ -84,7 +86,8 @@ export class ZoneGrid {
         height,
         project: project?.path ?? '',
         terminal: terminal?.id ?? null,
-        file: terminal ? null : zone.active,
+        diff,
+        file: terminal || diff ? null : zone.active,
         active: areas.length > 1 && zone.id === active,
         label: areas.length > 1 ? `Zona ${index + 1}` : 'Editor',
         panelId: editorPanelId(zone.id),

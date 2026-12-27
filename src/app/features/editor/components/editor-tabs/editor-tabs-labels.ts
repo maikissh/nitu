@@ -1,5 +1,10 @@
 import { Tab, TerminalTab } from '../../../../data/models';
-import { isAgentTab, isTerminalTab } from '../../../../data/projects/tabs';
+import {
+  DIFF_TAB_KEY,
+  isAgentTab,
+  isDiffTab,
+  isTerminalTab,
+} from '../../../../data/projects/tabs';
 import { findAgent } from '../../../../data/terminals/agents';
 import { fileName, normalizePath } from '../../../../data/values/paths/file-paths';
 import { IconName } from '../../../../shared/icon/icon';
@@ -39,6 +44,7 @@ export interface TabItem {
   folder: string | null;
   title: string;
   terminal: boolean;
+  diff: boolean;
   icon: IconName;
 }
 
@@ -46,9 +52,20 @@ export function tabItems(tabs: readonly Tab[], shell: string): TabItem[] {
   const files = tabLabels(tabs.filter((tab) => typeof tab === 'string'));
   const terminals = tabs.filter(isTerminalTab);
   return tabs.map((tab) => {
-    if (!isTerminalTab(tab)) {
+    if (typeof tab === 'string') {
       const { path, name, folder } = files.find((file) => file.path === tab)!;
-      return { key: path, name, folder, title: path, terminal: false, icon: 'file' };
+      return { key: path, name, folder, title: path, terminal: false, diff: false, icon: 'file' };
+    }
+    if (isDiffTab(tab)) {
+      return {
+        key: DIFF_TAB_KEY,
+        name: fileName(tab.path),
+        folder: null,
+        title: `Cambios: ${tab.path}`,
+        terminal: false,
+        diff: true,
+        icon: 'file-diff',
+      };
     }
     const agent = isAgentTab(tab) ? findAgent(tab.agent) : null;
     const baseOf = (other: TerminalTab) =>
@@ -57,6 +74,7 @@ export function tabItems(tabs: readonly Tab[], shell: string): TabItem[] {
     const same = terminals.filter((other) => baseOf(other) === base);
     const name = same.length > 1 ? `${base} ${same.indexOf(tab) + 1}` : base;
     const title = agent && tab.title ? `${tab.title}\n${tab.cwd}` : tab.cwd;
-    return { key: tab.id, name, folder: null, title, terminal: true, icon: agent?.icon ?? 'terminal' };
+    const icon = agent?.icon ?? 'terminal';
+    return { key: tab.id, name, folder: null, title, terminal: true, diff: false, icon };
   });
 }

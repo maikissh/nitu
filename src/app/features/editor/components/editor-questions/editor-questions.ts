@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject } from '@angular/core';
 
 import { fileName } from '../../../../data/values/paths/file-paths';
 import { Button } from '../../../../shared/button/button';
@@ -6,6 +6,8 @@ import { Dialog } from '../../../../shared/dialog/dialog';
 import { DocumentSaving } from '../../logic/document-saving';
 import { EditorDocuments } from '../../logic/editor-documents';
 import { TabClosing } from '../../logic/tab-closing';
+
+const CHECK_MS = 2000;
 
 @Component({
   selector: 'nt-editor-questions',
@@ -27,6 +29,15 @@ export class EditorQuestions {
     const file = this.saving.conflict();
     return file && fileName(file.path);
   });
+
+  constructor() {
+    const timer = setInterval(() => {
+      if (document.hasFocus()) {
+        void this.documents.check().catch(() => undefined);
+      }
+    }, CHECK_MS);
+    inject(DestroyRef).onDestroy(() => clearInterval(timer));
+  }
 
   protected refresh(): Promise<void> {
     return this.documents.refresh();

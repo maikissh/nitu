@@ -58,3 +58,14 @@ describe('tabItems', () => {
     expect(items.map((item) => item.name)).toEqual(['zsh 1', 'Claude 1', 'zsh 2', 'Claude 2']);
   });
 });
+
+describe('tabItems with a diff tab', () => {
+  it('names it after its file, with the icon of changes and its own key', () => {
+    const items = tabItems(['/p/a.ts', { kind: 'diff', path: '/p/a.ts' }], 'zsh');
+
+    expect(items.map(({ key, name, folder, icon, title, diff }) => [key, name, folder, icon, title, diff])).toEqual([
+      ['/p/a.ts', 'a.ts', null, 'file', '/p/a.ts', false],
+      ['diff', 'a.ts', null, 'file-diff', 'Cambios: /p/a.ts', true],
+    ]);
+  });
+});

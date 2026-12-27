@@ -1,4 +1,5 @@
-import { Project, SplitDirection, Tab, Zone, ZoneNode, ZoneSplit } from '../models';
+import { Project, SplitDirection, Zone, ZoneNode, ZoneSplit } from '../models';
+import { tabKey } from './tab-kinds';
 
 export const MAIN_ZONE = 'main';
 export const MAX_ZONES = 4;
@@ -30,7 +31,7 @@ export function isZoneSplit(node: ZoneNode): node is ZoneSplit {
 export function zonesOf(project: Project): Zone[] {
   return project.zones
     ? leaves(project.zones)
-    : [{ id: MAIN_ZONE, tabs: project.tabs.map(keyOf), active: project.activeTab }];
+    : [{ id: MAIN_ZONE, tabs: project.tabs.map(tabKey), active: project.activeTab }];
 }
 
 export function zoneOf(project: Project, key: string): Zone | null {
@@ -72,7 +73,7 @@ export function dropTab(project: Project, key: string): Project {
   if (!zone) {
     return project;
   }
-  const tabs = project.tabs.filter((tab) => keyOf(tab) !== key);
+  const tabs = project.tabs.filter((tab) => tabKey(tab) !== key);
   const left = withoutTab(zone, key);
   if (!project.zones) {
     return { ...project, tabs, activeTab: left.active };
@@ -131,7 +132,7 @@ export function moveTab(
   const at = Math.min(Math.max(index, 0), others.length);
   const tabs = [...others.slice(0, at), key, ...others.slice(at)];
   if (!project.zones) {
-    const byKey = new Map(project.tabs.map((tab) => [keyOf(tab), tab]));
+    const byKey = new Map(project.tabs.map((tab) => [tabKey(tab), tab]));
     return { ...project, tabs: tabs.map((each) => byKey.get(each)!), activeTab: key };
   }
   const taken = source === target ? project.zones : takeTab(project.zones, source, key);
@@ -176,7 +177,7 @@ export function zoneLayout(root: ZoneNode): { zones: ZoneArea[]; borders: ZoneBo
 }
 
 export function parseZones(stored: unknown, project: Project): Project {
-  const keys = project.tabs.map(keyOf);
+  const keys = project.tabs.map(tabKey);
   const free = new Set(keys);
   const ids = new Set<string>();
   const found: Zone[] = [];
@@ -220,10 +221,6 @@ export function parseZones(stored: unknown, project: Project): Project {
   }
   found[0].tabs.push(...keys.filter((key) => free.has(key)));
   return { ...project, zones: root };
-}
-
-function keyOf(tab: Tab): string {
-  return typeof tab === 'string' ? tab : tab.id;
 }
 
 function leaves(node: ZoneNode): Zone[] {
@@ -278,7 +275,7 @@ function withZones(project: Project, root: ZoneNode): Project {
     return { ...project, zones: root };
   }
   const { zones: _, ...single } = project;
-  const byKey = new Map(project.tabs.map((tab) => [keyOf(tab), tab]));
+  const byKey = new Map(project.tabs.map((tab) => [tabKey(tab), tab]));
   return { ...single, tabs: root.tabs.map((key) => byKey.get(key)!), activeTab: root.active };
 }
 

@@ -30,6 +30,14 @@ export function editorExtensions(behaviour: EditorBehaviour): Extension {
   ];
 }
 
+export function viewerExtensions(behaviour: EditorBehaviour): Extension {
+  return [
+    VIEWER_EXTENSIONS,
+    lineWrapping.of(wrappingFor(behaviour)),
+    indentation.of(indentationFor(behaviour)),
+  ];
+}
+
 export function editorBehaviourEffects(behaviour: EditorBehaviour): StateEffect<unknown>[] {
   return [
     lineWrapping.reconfigure(wrappingFor(behaviour)),
@@ -47,18 +55,24 @@ function indentationFor({ tabSize }: EditorBehaviour): Extension {
     : [EditorState.tabSize.of(tabSize), indentUnit.of(' '.repeat(tabSize))];
 }
 
-const BASE_EXTENSIONS: Extension = [
+const SHARED_EXTENSIONS: Extension = [
   revealBeforeTyping,
   releaseSelectionOnBlur,
   EditorState.phrases.of(EDITOR_PHRASES),
-  lineNumbers(),
   highlightActiveLineGutter(),
   highlightSpecialChars(),
+  highlightActiveLine(),
+  EditorView.contentAttributes.of({ autocorrect: 'off', autocapitalize: 'off' }),
+];
+
+const VIEWER_EXTENSIONS: Extension = [SHARED_EXTENSIONS, keymap.of(defaultKeymap)];
+
+const BASE_EXTENSIONS: Extension = [
+  SHARED_EXTENSIONS,
+  lineNumbers(),
   history(),
   bracketMatching(),
   syntaxHighlighting(classHighlighter),
-  highlightActiveLine(),
   search(),
   keymap.of([...searchKeymap, ...historyKeymap, ...defaultKeymap, indentWithTab]),
-  EditorView.contentAttributes.of({ autocorrect: 'off', autocapitalize: 'off' }),
 ];

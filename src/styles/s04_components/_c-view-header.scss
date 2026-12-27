@@ -1,0 +1,32 @@
+.c-view-header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--nt-sys-space-2);
+  min-block-size: var(--nt-sys-size-8);
+  border-block-end: var(--nt-sys-border-width-1) solid var(--nt-sys-color-border);
+  font-size: var(--nt-sys-font-size-2);
+  padding-block-end: var(--nt-sys-space-1);
+
+  &__path {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: var(--nt-sys-space-1);
+    min-inline-size: 0;
+    color: var(--nt-sys-color-text-secondary);
+    font-family: var(--nt-sys-font-family-numeric);
+
+    > button {
+      flex: none;
+      inline-size: var(--nt-sys-size-5);
+      block-size: var(--nt-sys-size-5);
+      padding: var(--nt-sys-space-0);
+    }
+  }
+
+  &__path-text {
+    min-inline-size: 0;
+    user-select: text;
+  }
+}

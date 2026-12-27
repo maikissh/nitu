@@ -1,7 +1,7 @@
 import { AppData, Project, ZoneNode, ZoneSplit } from '../models';
 import { isPathInside, isSamePath, normalizePath } from '../values/paths/file-paths';
 import { findProject, replaceProject } from './projects';
-import { fileTabs } from './tabs';
+import { fileTabs, isDiffTab } from './tabs';
 import { dropTab, isZoneSplit } from './zones';
 
 export function isAtOrInside(path: string, entry: string): boolean {
@@ -38,7 +38,12 @@ export function movePaths(
   const cleared = fileTabs(project).filter(isLeftover).reduce(dropTab, project);
   const next: Project = {
     ...cleared,
-    tabs: cleared.tabs.map((tab) => (typeof tab === 'string' ? moved(tab) : tab)),
+    tabs: cleared.tabs.map((tab) => {
+      if (typeof tab === 'string') {
+        return moved(tab);
+      }
+      return isDiffTab(tab) ? { ...tab, path: moved(tab.path) } : tab;
+    }),
     activeTab: cleared.activeTab === null ? null : moved(cleared.activeTab),
     ...(cleared.zones ? { zones: moveZones(cleared.zones, moved) as ZoneSplit } : {}),
     ...(cleared.expanded ? { expanded: [...new Set(cleared.expanded.map(moved))] } : {}),

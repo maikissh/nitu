@@ -1,0 +1,40 @@
+@if (message(); as text) {
+  <p class="g--color-text-secondary" role="status">{{ text }}</p>
+}
+<div
+  #list
+  class="changes-list"
+  role="listbox"
+  aria-label="Archivos con cambios"
+  [attr.tabindex]="rows().length ? 0 : -1"
+  [attr.aria-activedescendant]="rows().length ? 'changes-list-row-' + cursorIndex() : null"
+  (keydown)="onKeydown($event)"
+  (scroll)="onScroll()"
+>
+  <div class="changes-list__content" role="presentation" [style.--changes-list-count]="rows().length">
+    @for (item of shown(); track item.row.path) {
+      <div
+        class="changes-list__row"
+        role="option"
+        [id]="'changes-list-row-' + item.index"
+        [class.changes-list__row--selected]="item.index === cursorIndex()"
+        [class.changes-list__row--modified]="item.row.kind === 'modified'"
+        [class.changes-list__row--new]="item.row.kind === 'new'"
+        [class.changes-list__row--deleted]="item.row.kind === 'deleted'"
+        [style.--changes-list-index]="item.index"
+        [title]="item.row.title"
+        [attr.aria-selected]="item.index === cursorIndex()"
+        [attr.aria-posinset]="item.index + 1"
+        [attr.aria-setsize]="rows().length"
+        (click)="onClick(item.index)"
+      >
+        <nt-icon [name]="iconOf(item.row.name)" small />
+        <span class="changes-list__name g--truncate">{{ item.row.name }}</span>
+        <span class="changes-list__folder g--truncate">{{ item.row.folder }}</span>
+        <span class="changes-list__lines" aria-hidden="true">{{ item.row.lines }}</span>
+        <span class="changes-list__change" aria-hidden="true">{{ item.row.letter }}</span>
+        <span class="g--sr-only">, {{ item.row.description }}</span>
+      </div>
+    }
+  </div>
+</div>

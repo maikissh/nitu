@@ -1,0 +1,59 @@
+.cm-editor {
+  .cm-diff-added {
+    --diff-line-color: var(--nt-sys-color-diff-added);
+  }
+
+  .cm-diff-removed {
+    --diff-line-color: var(--nt-sys-color-diff-removed);
+  }
+
+  .cm-diff-gutter-added {
+    --diff-line-color: var(--nt-sys-color-diff-added);
+  }
+
+  .cm-diff-gutter-removed {
+    --diff-line-color: var(--nt-sys-color-diff-removed);
+  }
+
+  .cm-line.cm-diff-added,
+  .cm-line.cm-diff-removed,
+  .cm-gutterElement.cm-diff-gutter-added,
+  .cm-gutterElement.cm-diff-gutter-removed {
+    color: var(--nt-sys-color-text);
+    background: color-mix(in srgb, var(--diff-line-color) var(--nt-sys-tint-2), var(--nt-sys-color-surface));
+  }
+
+  .cm-line.cm-diff-added,
+  .cm-line.cm-diff-removed {
+    .tok-comment,
+    .tok-meta,
+    .tok-punctuation {
+      color: var(--nt-sys-color-syntax-comment-raised);
+    }
+  }
+
+  .cm-line.cm-diff-added.cm-activeLine,
+  .cm-line.cm-diff-removed.cm-activeLine {
+    box-shadow: inset 0 0 0 var(--nt-sys-border-width-1) var(--nt-sys-color-text-secondary);
+  }
+
+  .cm-diff-column .cm-gutterElement {
+    padding-inline: var(--nt-sys-space-2) var(--nt-sys-space-0);
+    text-align: end;
+  }
+
+  .cm-diff-column-sign .cm-gutterElement {
+    padding-inline: var(--nt-sys-space-2) var(--nt-sys-space-1);
+  }
+
+  .cm-line.cm-diff-fold {
+    color: var(--nt-sys-color-text-secondary);
+    font-family: var(--nt-sys-font-family-body);
+    cursor: pointer;
+    border-block: var(--nt-sys-border-width-1) solid var(--nt-sys-color-border);
+
+    &.cm-activeLine {
+      color: var(--nt-sys-color-text);
+    }
+  }
+}
