@@ -171,6 +171,7 @@ Fase aparte, después de la 8. Sin cuenta de pago de Apple: todo en GitHub.
 
 - Si la carpeta no es un repo de git, ofrecer convertirla en uno.
 - Ver solo los errores nuevos que ha metido un agente.
+- Lista de lenguajes en Ajustes para descargar la comprobación de errores de los que se quieran usar; el que no se descarga no se usa. «Buscar errores» sigue pudiéndose apagar en cada proyecto.
 - Worktrees: el botón «+» del panel de proyectos abre su ventana, todavía vacía.
 - Ver un agente como chat además de en la terminal, como en Orca: cambiar de vista sin perder la conversación, con permisos, modelo, `@` y `/`. Se integra agente por agente, y es bastante más trabajo que la terminal.
 - Cambiar los atajos.
