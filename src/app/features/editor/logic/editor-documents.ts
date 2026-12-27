@@ -83,6 +83,7 @@ export interface EditorDocument {
   dismissed: string | null;
   state: EditorState | null;
   scroll: StateEffect<unknown> | null;
+  formattedScroll: number;
   format: TextFormat;
   fingerprint: string;
   saved: Text | null;
@@ -220,6 +221,7 @@ export class EditorDocuments {
       dismissed: null,
       state: null,
       scroll: null,
+      formattedScroll: 0,
       format: { bom: false, lineBreak: '\n' },
       fingerprint: '',
       saved: null,

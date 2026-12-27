@@ -56,6 +56,7 @@ export class MarkdownEditor {
   private readonly documents = inject(EditorDocuments);
   private readonly page = viewChild.required<ElementRef<HTMLElement>>('page');
   private view: MarkdownDocument | null = null;
+  private shown: EditorDocument | null = null;
   private build = 0;
 
   readonly document = input.required<EditorDocument>();
@@ -85,10 +86,16 @@ export class MarkdownEditor {
     }
   }
 
+  protected keepScroll(): void {
+    if (this.shown) {
+      this.shown.formattedScroll = this.page().nativeElement.scrollTop;
+    }
+  }
+
   private async render(document: EditorDocument): Promise<void> {
     const build = ++this.build;
     const page = this.page().nativeElement;
-    const top = page.scrollTop;
+    this.shown = null;
     await this.view?.destroy();
     this.view = null;
     if (build !== this.build || !document.state) {
@@ -114,7 +121,8 @@ export class MarkdownEditor {
       }
       this.view = view;
       this.failed.set(false);
-      page.scrollTop = top;
+      page.scrollTop = document.formattedScroll;
+      this.shown = document;
     } catch {
       this.failed.set(true);
     }
