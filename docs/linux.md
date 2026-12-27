@@ -166,6 +166,8 @@ npm run install:local
 
 Compila lo que haya en la carpeta en ese momento y lo copia a `~/.local/share/nitu-app/`, con su icono y su acceso en `~/.local/share/applications/nitu.desktop`. Después no depende del repositorio. Si la compilación falla, la instalada se queda como estaba. Se puede hacer con Nitu abierta: el cambio se ve al cerrarla y volver a abrirla. La ✕ solo la esconde en la bandeja: para cerrarla, «Cerrar Nitu» en el icono junto al reloj.
 
+Para ver errores, instala los lenguajes en Ajustes → «Lenguajes». Se descargan con `npm` y, el de Java, con `curl`, `tar` y `sha256sum`, así que hace falta internet. Los errores de Java necesitan además Java 25 o posterior en `JAVA_HOME` o en el PATH. Sus datos de trabajo quedan en `~/.cache/`, en la carpeta de la app.
+
 ### Quitar Nitu
 
 ```sh
@@ -175,7 +177,7 @@ rm ~/.local/share/icons/hicolor/scalable/apps/nitu.svg
 rm ~/.local/share/icons/hicolor/256x256/apps/nitu.png
 ```
 
-Los datos se conservan. Para borrarlos también (proyectos, ajustes y textos sin guardar), elimina `~/.local/share/io.github.maikissh.nitu`.
+Los datos se conservan. Para borrarlos también (proyectos, ajustes, textos sin guardar y lenguajes instalados), elimina `~/.local/share/io.github.maikissh.nitu`.
 
 ## Problemas frecuentes
 

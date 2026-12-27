@@ -28,7 +28,13 @@ Las tecnologías de Nitu y su estado. Es el único sitio donde se detallan: el r
 | CodeMirror 6: `@codemirror/state`, `view`, `language` | 6.7.6, 6.44.5, 6.13.1 | Módulos base del editor | Decidido |
 | `@codemirror/commands`, `search` | 6.11.2, 6.7.3 | Teclas del editor y buscar en el archivo | Decidido |
 | `@codemirror/lint` | 6.9.8 | Errores subrayados en el editor, con su cuadro | Decidido |
-| `typescript-language-server` | 6.1.0 | Servidor de lenguaje para TypeScript 6 y anteriores, incluido en la app | Decidido |
+| `typescript-language-server` | 6.1.0 | Servidor de lenguaje para TypeScript 6 y anteriores. No va en la app: se instala desde Ajustes (`src-tauri/packages/typescript/`) | Decidido |
+| `@angular/language-server` | 22.3.4 | Errores de las plantillas de Angular en lo abierto. No va en la app: se instala desde Ajustes (`src-tauri/packages/angular/`), con `@angular/language-service` 22.3.4 y TypeScript 6.0.3 | Decidido |
+| `@angular/compiler` | 22.3.4 | Revisar el HTML. Se instala desde Ajustes (`src-tauri/packages/html/`); la app usa además el suyo | Decidido |
+| `css-tree` | 3.2.1 | Errores y avisos de CSS, también del que sale de SCSS. Se instala desde Ajustes (`src-tauri/packages/css/` y `scss/`) | Decidido |
+| `sass` | 1.109.0 | Compilar SCSS si el proyecto no trae el suyo. Se instala desde Ajustes (`src-tauri/packages/scss/`). No la 2.x, que convierte en error cosas antes válidas | Decidido |
+| Eclipse JDT Language Server (`jdtls`) | 1.64.0 | Errores de Java, del proyecto y de lo abierto. Se instala desde Ajustes, con SHA-256 fijado. Pide Java 25 o posterior en el equipo | Decidido |
+| Lombok | 1.18.48 | Que `jdtls` entienda el código que genera. Va en el mismo paquete que `jdtls` | Decidido |
 | `@milkdown/kit` | 7.27.0 | Leer y editar Markdown con formato | Decidido |
 | `@lezer/highlight` | 1.2.5 | Colores del código | Decidido |
 | `@codemirror/lang-javascript`, `lang-html`, `lang-angular` | 6.2.5, 6.4.12, 0.1.4 | TypeScript, JavaScript y HTML con Angular | Decidido |

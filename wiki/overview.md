@@ -22,7 +22,9 @@ La app está en la raíz del repositorio (`src/` y `src-tauri/`). Cómo arrancar
   ([archivos](features/files/index.md)).
 - Cambia el árbol por la [lista de archivos modificados](features/changes/index.md) desde el último commit, con
   sus líneas, y enseña el [diff](features/changes/index.md#diff) de cada uno en una pestaña.
-- Con permiso, busca los [errores de TypeScript](features/errors/index.md) del proyecto: los lista, marca en rojo
+- Con permiso, busca los [errores](features/errors/index.md) de TypeScript, JavaScript, Angular, HTML, CSS, SCSS y Java del
+  proyecto, y avisa de lo mal escrito en CSS, si se han
+  [instalado esos lenguajes](features/errors/index.md#lenguajes-instalados): los lista, marca en rojo o en azul
   sus archivos, carpetas y pestañas, y los subraya en los archivos abiertos mientras se escribe.
 - Con `gh`, enseña en el bloque derecho las [issues](features/issues/index.md) de GitHub del proyecto que están en su
   tablero. Desde ahí se [crean](features/issues/index.md#crear), se
@@ -34,13 +36,13 @@ La app está en la raíz del repositorio (`src/` y `src-tauri/`). Cómo arrancar
 - Abre shells, Claude y OpenCode en pestañas junto a los archivos, y retoma sus conversaciones
   ([terminales](features/terminals/index.md)).
 - Divide el centro hasta en cuatro [zonas](features/projects/index.md#zonas), cada una con sus pestañas.
-- Manda lo marcado en el editor o en el diff, o un error de TypeScript,
+- Manda lo marcado en el editor o en el diff, o un error,
   [al agente](features/terminals/index.md#enviar-al-agente), sin enviar el mensaje.
 - Enseña qué agente trabaja, pregunta o ha terminado, y avisa con sonido y notificación
   ([estado y avisos](features/terminals/index.md#estado-y-avisos)).
 - Busca en el proyecto archivos por nombre y texto ([búsquedas](features/search/index.md)).
 - En [Ajustes](features/settings/index.md) se elige el tema, se reducen las animaciones, se ajustan el editor, las
-  terminales, los agentes, las notificaciones y, de cada proyecto, su color, icono y tablero de issues, y se ven los atajos y la versión.
+  terminales, los agentes, los [lenguajes](features/settings/index.md#lenguajes), las notificaciones y, de cada proyecto, su color, icono y tablero de issues, y se ven los atajos y la versión.
 - Al reabrirla vuelven los proyectos, las pestañas (las terminales, sin su texto) y los textos sin guardar
   ([cómo](features/editor/index.md#al-cerrar-y-reabrir)).
 - El menú del clic derecho del sistema solo sale donde se copia o se pega (campos de texto, terminales y texto
@@ -65,7 +67,7 @@ quitar la de diario, en [linux.md](../docs/linux.md).
 
 - El título de la ventana y [«Acerca de»](features/settings/index.md) dicen cuál es.
 - `npm run install:local` (`scripts/install-local.mjs`) compila la de diario y la copia fuera del repositorio,
-  con su icono, su `nitu.desktop` y `typescript-language-server`. En Windows todavía no está hecho: avisa sin tocar nada.
+  con su icono y su `nitu.desktop`. En Windows todavía no está hecho: avisa sin tocar nada.
 - El binario `nitu-dev` se define en `Cargo.toml` porque `tauri dev` ignora `mainBinaryName`.
 
 ### Una sola instancia
@@ -82,7 +84,9 @@ la ventana que ya había (`src-tauri/src/window_front.rs`).
 Se guardan en `data.json`, en la carpeta de datos de cada app, con el nombre de su
 [identificador](#las-dos-apps) (en Linux, normalmente `~/.local/share/<identificador>/`). Ahí va también lo
 de la vista web. `data.json` no se crea hasta el primer cambio.
-Los textos sin guardar van aparte, en `drafts/` ([editor](features/editor/index.md#textos-sin-guardar)).
+Los textos sin guardar van aparte, en `drafts/` ([editor](features/editor/index.md#textos-sin-guardar)), y los
+paquetes de los lenguajes, en `packages/` ([errores](features/errors/index.md#lenguajes-instalados)). Los datos de
+trabajo de Java van en la carpeta de caché de la app ([Java](features/errors/index.md#java-y-spring-boot)).
 
 | Qué guarda | Campos |
 | --- | --- |
@@ -94,6 +98,8 @@ Los textos sin guardar van aparte, en `drafts/` ([editor](features/editor/index.
 | Terminales | `terminal`: `font` y `fontSize` |
 | Ancho de los bloques laterales y cuáles están escondidos | `panelWidths`, `hiddenPanels` |
 | Ajustes de los agentes | `agents`, `agentsChosen` |
+| Lenguajes elegidos y si ya se ha preguntado por ellos | `languages`, `languagesChosen` |
+| Si se pide permiso en cada proyecto para buscar errores | `askErrorCheck` |
 | Sonidos, volumen y notificaciones | `alerts` |
 | Proyectos y cuál está activo | `projects`, `activeProject` |
 | De cada proyecto, su color e icono | `color`, `icon` |

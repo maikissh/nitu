@@ -130,12 +130,19 @@ Usa `gh`, la herramienta oficial de GitHub, con la sesión de cada persona.
 
 ### 6. Errores en Angular
 
+- [ ] Lenguajes que se instalan desde Nitu, ninguno incluido: apartado «Lenguajes» en Ajustes (TypeScript, JavaScript, HTML, CSS, SCSS y Java) y frameworks (Angular y Spring Boot).
+- [ ] La primera vez, preguntar «¿Con qué programas?». A quien ya usa Nitu, una vez.
+- [ ] Permiso por proyecto para todos los lenguajes, con «Dejar de preguntar».
 - [ ] Errores de las plantillas: en el editor y en la lista del proyecto, y enviarlos al agente.
 - [ ] Errores de HTML: etiquetas sin cerrar o mal anidadas y atributos repetidos.
 - [ ] Errores de SCSS que no compila.
 - [ ] Errores de CSS mal escrito (propiedades o valores que no existen), como avisos.
 
 ### 7. Errores en Java y Spring Boot
+
+- [ ] Errores de compilar de todo el proyecto: en el editor y en la lista, y enviarlos al agente.
+- [ ] También en proyectos Spring Boot y con Lombok.
+- [ ] Sin Java 25, decirlo y explicar cómo instalarlo. Nitu no lo descarga.
 
 ### 8. Windows
 
@@ -179,7 +186,7 @@ Fase aparte. Sin cuenta de pago de Apple: todo en GitHub.
 - Más agentes además de Claude y OpenCode: ChatGPT, Copilot, GLM y los que vengan, también con los avisos y retomar la conversación. Que no parezca que Nitu solo sirve para dos.
 - Si la carpeta no es un repo de git, ofrecer convertirla en uno.
 - Ver solo los errores nuevos que ha metido un agente.
-- Lista de lenguajes en Ajustes para descargar la comprobación de errores de los que se quieran usar; el que no se descarga no se usa. «Buscar errores» sigue pudiéndose apagar en cada proyecto.
+- Elegir el idioma de la app, con inglés por defecto, también en la bienvenida.
 - Worktrees: el botón «+» del panel de proyectos abre su ventana, todavía vacía.
 - Ver un agente como chat además de en la terminal, como en Orca: cambiar de vista sin perder la conversación, con permisos, modelo, `@` y `/`. Se integra agente por agente, y es bastante más trabajo que la terminal.
 - Cambiar los atajos.

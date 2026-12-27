@@ -1,5 +1,5 @@
 ---
-description: "Ajustes: ventana con el tema, las animaciones, el editor, las terminales, los agentes, las notificaciones, los proyectos, los atajos, los datos de la app y lo que llegará."
+description: "Ajustes: ventana con el tema, las animaciones, el editor, las terminales, los agentes, los lenguajes, las notificaciones, los proyectos, los atajos, los datos de la app y lo que llegará."
 ---
 
 # Ajustes
@@ -14,10 +14,11 @@ desde el [menú «+»](../terminals/index.md#menú-), en «Agentes».
 
 | Apartado | Qué funciona | [«Próximamente»](#próximamente) |
 | --- | --- | --- |
-| Apariencia | El [tema](#tema), el [zoom](#zoom) y [reducir animaciones](#reducir-animaciones) | |
+| Apariencia | El [tema](#tema), el [zoom](#zoom) y [reducir animaciones](#reducir-animaciones) | Idioma |
 | Editor | Tamaño de letra, ajuste de línea y tabulación: [editor](#editor) | |
 | Terminales | Letra y tamaño de letra: [terminales](#terminales) | |
 | Agentes | Claude y OpenCode: [sus ajustes](#agentes) | ChatGPT, Copilot y GLM |
+| Lenguajes | Instalar y quitar [lenguajes](#lenguajes), y «Preguntar por proyecto» | |
 | Notificaciones | Sonidos, volumen, probarlos y la notificación del sistema según el caso: [notificaciones](#notificaciones) | |
 | Proyectos | El nombre, el color y el icono de cada proyecto, su tablero de issues y si se buscan sus errores: [proyectos](#proyectos) | |
 | Atajos | La lista de [atajos](../../design-system.md#componentes-y-piezas-de-shared), con las teclas del sistema. Solo se ven | Cambiar los atajos |
@@ -33,7 +34,7 @@ desde el [menú «+»](../terminals/index.md#menú-), en «Agentes».
 - Cada opción es una fila, con el nombre a la izquierda y el control a la derecha, agrupadas en tarjetas. Las de
   sí o no son interruptores.
 - Los cambios quedan pendientes hasta pulsar «Aplicar» o «Aceptar», abajo a la derecha; entonces se aplican
-  también en lo que ya está abierto. «Aplicar» deja la ventana abierta y solo está activo si hay algo pendiente.
+  también en lo que ya está abierto. La excepción es [«Lenguajes»](#lenguajes). «Aplicar» deja la ventana abierta y solo está activo si hay algo pendiente.
   Volver al valor guardado lo quita de pendientes (`logic/settings-draft.ts`).
 - Con cambios pendientes, la X y `Esc` preguntan «¿Quieres salir sin guardar?»: «Seguir editando» o «Salir sin
   guardar».
@@ -58,12 +59,45 @@ Una tarjeta por cada uno de los que funcionan ([agentes](../terminals/index.md#a
 
 Se guardan en `agents` de `data.json` ([datos](../terminals/index.md#datos)).
 
+## Lenguajes
+
+Qué se instala para [ver errores](../errors/index.md#lenguajes-instalados). Ninguno viene instalado. Código en
+`language-settings-list/`; la lista, en `data/settings/languages.ts`; instalar y quitar, en
+`logic/language-installs.ts`.
+
+- Hoy se pueden instalar TypeScript y JavaScript, que comparten paquete, HTML, CSS, SCSS, Java y los frameworks
+  Angular, que necesita TypeScript, y Spring Boot, que necesita Java y comparte su paquete. Solo sale lo que ya funciona, bajo los títulos «Lenguajes» y «Frameworks».
+- Cada fila: icono, nombre, estado («Comprobando…», «Sin instalar», «Instalando…» o «Instalado») y sus botones:
+  «Instalar», «Desinstalar», «Cancelar» mientras instala y, además, «Actualizar» si Nitu trae otra versión. La
+  instalada sigue funcionando hasta actualizarla, y no se descarga nada sin pedirlo.
+- Si algo falla, el motivo sale en la fila y el botón para repetirlo pasa a «Reintentar».
+- Todo va al momento: aquí no sale «Aplicar», y lo pendiente de otros apartados se conserva. La instalación sigue
+  aunque se cierre Ajustes.
+- «Preguntar por proyecto» (encendido al empezar) decide el [permiso](../errors/index.md#permiso) de los proyectos
+  sin elegir.
+- Arriba se avisa: «Nitu ocupa más con cada lenguaje que instalas.».
+- Si un framework necesita un lenguaje sin instalar, o se quita uno que otro necesita, se pregunta abajo en
+  `language-question/` antes de hacer las dos cosas.
+- Lo elegido es `languages` de `data.json`, y `askErrorCheck`, el interruptor ([datos](../../overview.md#datos)). Un
+  lenguaje cuenta como instalado si está elegido y su paquete está en el disco.
+
 ## Primera apertura
 
-Sin haber elegido, sale «¿Qué agentes usas?» (`agents-choice/`), con Claude y OpenCode, si están instalados y los
+Son dos ventanas, una detrás de otra.
+
+**Agentes.** Sin haber elegido, sale «¿Qué agentes usas?» (`agents-choice/`), con Claude y OpenCode, si están instalados y los
 instalados ya marcados. «Continuar» guarda la elección; cerrar con `Esc`, los instalados. Si no se puede guardar,
 lo dice, y al cerrarla no vuelve hasta reabrir la app. No sale con un `data.json` que no se ha podido leer, ni si
 ya hay algún agente escondido.
+
+**Programas.** Después sale «¿Con qué programas?» (`languages-choice/`), con los lenguajes de
+[«Lenguajes»](#lenguajes) sin marcar. A quien ya usaba Nitu le sale solo esta, una vez.
+Las tarjetas van en tres columnas, en una ventana ancha. De entrada se ven Java, JavaScript y TypeScript; «Ver todos», abajo a la izquierda, despliega el resto, en «Lenguajes» y «Frameworks», con una entrada suave, y «Ver menos» lo recoge.
+
+- «Continuar» instala lo marcado en segundo plano; si algo falla, lo dice un aviso flotante que no bloquea.
+- «Saltar» y `Esc` no instalan nada. Las dos formas guardan `languagesChosen`.
+- Si no se puede guardar, lo dice, y al cerrarla no vuelve hasta reabrir la app. No sale con un `data.json` que no
+  se ha podido leer.
 
 ## Notificaciones
 
@@ -165,7 +199,8 @@ issues y «Buscar errores». El nombre no cambia la carpeta; vacío, se usa el d
 - «Tablero de issues» dice cuál es o «Sin tablero». «Elegir» o «Cambiar» abre su
   [ventana](../issues/index.md#tablero) y «Quitar» lo quita, sin borrar nada en GitHub. Los dos cambios esperan a
   «Aplicar» o «Aceptar»; crear o enlazar un tablero se hace en GitHub al momento, y la ventana lo avisa.
-- «Buscar errores» es un interruptor, apagado mientras no se ha dado el [permiso](../errors/index.md#permiso).
+- «Buscar errores» es un interruptor: sin haber elegido, está apagado, o encendido si «Preguntar por proyecto» está
+  apagado ([permiso](../errors/index.md#permiso)).
 
 ## Versión
 
@@ -175,8 +210,12 @@ leer, sale «No disponible».
 ## Decisiones
 
 - **2026-12-26** · En Ajustes nada se aplica hasta «Aplicar» o «Aceptar», y no se sale con cambios pendientes sin
-  preguntar.
+  preguntar. Salvo en «Lenguajes».
   *Por qué:* lo pide la persona: se elige con calma y se decide cuándo cambia la app.
+- **2026-12-27** · Ningún lenguaje viene instalado: cada persona elige los suyos.
+  *Por qué:* solo sirven para ver errores, y así Nitu ocupa lo que cada uno usa.
+- **2026-12-27** · El apartado «Lenguajes» no espera a «Aplicar».
+  *Por qué:* instalar lleva su tiempo, y se ve el progreso y si falla.
 - **2026-12-26** · El zoom va del 50 % al 250 %.
   *Por qué:* fuera de ahí la interfaz deja de ser usable.
 - **2026-12-26** · Lo que aún no funciona sale en su apartado, desactivado y con «Próximamente», y solo si está

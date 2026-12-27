@@ -41,7 +41,8 @@ Tokens `--nt-sys-color-<función>`. Definidas en `_variables.scss`.
 | `accent` | Detalle verde, foco y acción principal | `green` 5 | `green` 3 |
 | `on-accent` | Texto sobre `accent` | `black` | `white` |
 | `warning` | Lo modificado sin commit | `amber` 7 | `amber` 3 |
-| `danger` | Errores, avisos y lo borrado en la lista de cambios | `red` 7 | `red` 5 |
+| `danger` | Errores, fallos de la app y lo borrado en la lista de cambios | `red` 7 | `red` 5 |
+| `info` | Los [avisos](features/errors/index.md#html-css-y-scss) de CSS: editor, lista, árbol y pestaña | `blue` 7 | `blue` 4 |
 | `diff-added` | Fondo de las líneas añadidas del diff, mezclado con `surface` | `green` 5 | `green` 4 |
 | `diff-removed` | Fondo de las líneas quitadas del diff, mezclado con `surface` | `red` 7 | `red` 5 |
 | `agent-claude` | El logo de Claude, con la gama `orange` | `orange` 5 | `orange` 5 |
@@ -106,7 +107,7 @@ En el tema claro, `text-secondary` sobre `surface-raised` da 4,47:1 y no llega a
 | `c-zoom-badge` | Aviso translúcido con el porcentaje del zoom (`__label`, `__value`) | |
 | `c-field` | Campo de texto a todo el ancho | |
 | `c-key` | Una tecla o combinación | |
-| `c-notice` | Aviso | `__icon`, `__text`, `--floating` (flota sobre la pantalla), `--strip` (franja baja dentro de una vista; en poco ancho salta de línea), `--done` (icono en `accent`, para lo que ha salido bien) |
+| `c-notice` | Aviso | `__icon`, `__text`, `--floating` (flota sobre la pantalla), `--strip` (franja baja dentro de una vista; en poco ancho salta de línea), `--done` (icono en `accent`, para lo que ha salido bien), `--neutral` (borde normal e icono en apoyo, para lo que solo informa) |
 | `c-panel` | Tarjeta de un bloque del espacio de trabajo | `__header`, `__body`, `__title`, `--column`, `--active` (borde con detalle `accent`) |
 | `c-range` | Barra: `input` `range` nativo con su valor al lado | `__control`, `__value` |
 | `c-search-field` | Campo de búsqueda con lupa | `__icon`, `__input` |
@@ -137,15 +138,16 @@ Tokens propios: `--detail-row-padding-block` y `--detail-row-padding-block-separ
 | `file-preview` | `__page` | |
 | `image-view` | `__canvas`, `__canvas--zoomed`, `__canvas--last`, `__picture` | |
 | `changes-list` | `__content`, `__row` (`--selected`, `--modified`, `--new`, `--deleted`), `__name`, `__folder`, `__lines`, `__change` | `--changes-list-background-hover`, `--changes-list-background-selected`, `--changes-list-color`, `--changes-list-color-secondary`, `--changes-list-color-modified`, `--changes-list-color-new`, `--changes-list-color-deleted`, `--changes-list-marker-color-selected`, `--changes-list-row-size` |
-| `errors-list` | `__content`, `__row` (`--error`, `--selected`), `__name`, `__secondary`, `__message`, `__count`, `__line` | `--errors-list-background-hover`, `--errors-list-background-selected`, `--errors-list-color`, `--errors-list-color-errors`, `--errors-list-color-secondary`, `--errors-list-marker-color-selected`, `--errors-list-row-size` |
+| `errors-list` | `__content`, `__row` (`--error`, `--selected`), `__name` (`--warnings`), `__severity` (`--warning`), `__secondary`, `__message`, `__count` (`--warnings`), `__line` | `--errors-list-background-hover`, `--errors-list-background-selected`, `--errors-list-color`, `--errors-list-color-errors`, `--errors-list-color-secondary`, `--errors-list-color-warnings`, `--errors-list-marker-color-selected`, `--errors-list-row-size` |
+| `language-question` | `__text`. Pregunta con dos botones, pegada abajo de lo que se desplaza | `--language-question-background`, `--language-question-border-color` |
 | `issues-list` | `__item` (`--selected`), `__row` (`--issue`), `__group`, `__title`, `__secondary`, `__column`, `__detail`, `__body` | `--issues-list-background-hover`, `--issues-list-background-selected`, `--issues-list-color`, `--issues-list-color-secondary`, `--issues-list-marker-color-selected`, `--issues-list-row-size` |
 | `issue-board-dialog` | `__boards`, `__field`, `__column` | |
 | `issue-form` | `__field`, `__kinds`, `__body` | |
 | `context-menu` | `__item` (`--separated`, `--danger`). Con `disabled` se atenúa | `--context-menu-item-background-hover` |
 | `dialog` | `__header` (título y X), `__title`, `__content`, `__actions`, `--flush` (sin margen interior, con la cabecera encima del contenido), `--large` (alto fijo; el contenido no se desplaza, lo hace lo de dentro), `--medium` (864 × 640 px, igual por dentro), `--full` (casi toda la ventana, igual por dentro) | `--dialog-inline-size`, `--dialog-inline-size-large`, `--dialog-margin-full`, `--dialog-block-size-large` |
-| `editor-tabs` | `--background` (zona no activa), `--drop` (donde va a caer una pestaña); `__bar` (sin línea debajo: solo se ve, en verde, con `--drop`), `__list`, `__item` (`--active`, `--unsaved`, `--errors`, `--dragged`, `--drop-before`, `--drop-after`), `__tab`, `__label`, `__folder`, `__mark`, `__close`. En una zona estrecha la lista pasa a su propia línea | `--editor-tabs-background-active`, `--editor-tabs-background-hover`, `--editor-tabs-close-background-hover`, `--editor-tabs-color`, `--editor-tabs-color-active`, `--editor-tabs-color-errors`, `--editor-tabs-color-hover`, `--editor-tabs-marker-color-active` |
+| `editor-tabs` | `--background` (zona no activa), `--drop` (donde va a caer una pestaña); `__bar` (sin línea debajo: solo se ve, en verde, con `--drop`), `__list`, `__item` (`--active`, `--unsaved`, `--errors`, `--warnings`, `--dragged`, `--drop-before`, `--drop-after`), `__tab`, `__label`, `__folder`, `__mark`, `__close`. En una zona estrecha la lista pasa a su propia línea | `--editor-tabs-background-active`, `--editor-tabs-background-hover`, `--editor-tabs-close-background-hover`, `--editor-tabs-color`, `--editor-tabs-color-active`, `--editor-tabs-color-errors`, `--editor-tabs-color-hover`, `--editor-tabs-color-warnings`, `--editor-tabs-marker-color-active` |
 | `file-search` | `__results`, `__row` (`--selected`), `__folder` | `--file-search-background-selected`, `--file-search-marker-color-selected` |
-| `file-tree` | `--drop` (se va a soltar en la raíz), `--dragging`; `__content`, `__row` (`--cursor`, `--selected`, `--ignored`, `--message`, `--modified`, `--new`, `--errors`, `--cut`, `--drop`, `--drop-inside`), `__marker`, `__field`, `__errors`, `__change`, `__ghost` (rótulo que sigue al puntero) | `--file-tree-background-hover`, `--file-tree-background-selected`, `--file-tree-color`, `--file-tree-color-errors`, `--file-tree-color-modified`, `--file-tree-color-new`, `--file-tree-color-secondary`, `--file-tree-indent`, `--file-tree-marker-color-selected`, `--file-tree-row-size`, `--file-tree-ghost-x`, `--file-tree-ghost-y` |
+| `file-tree` | `--drop` (se va a soltar en la raíz), `--dragging`; `__content`, `__row` (`--cursor`, `--selected`, `--ignored`, `--message`, `--modified`, `--new`, `--errors`, `--warnings`, `--cut`, `--drop`, `--drop-inside`), `__marker`, `__field`, `__errors`, `__change`, `__ghost` (rótulo que sigue al puntero) | `--file-tree-background-hover`, `--file-tree-background-selected`, `--file-tree-color`, `--file-tree-color-errors`, `--file-tree-color-modified`, `--file-tree-color-new`, `--file-tree-color-secondary`, `--file-tree-color-warnings`, `--file-tree-indent`, `--file-tree-marker-color-selected`, `--file-tree-row-size`, `--file-tree-ghost-x`, `--file-tree-ghost-y` |
 | `icon` | `__drawing`, `--small`, `--claude` | |
 | `agent-usage` | `__summary`, `__percent`, `__detail`, `__title`, `__window`, `__meter`, `__reset`, `__modes`, `__mode--active` | `--agent-usage-meter-color`, `--agent-usage-track-color` |
 | `new-tab-menu` | `__list`, `__group` (`--icons`), `__option` (`--selected`, `--end`), `__label` | `--new-tab-menu-option-background-selected`, `--new-tab-menu-x`, `--new-tab-menu-y` |
@@ -187,7 +189,7 @@ En WebKitGTK, al moverse con las flechas entre radios escondidos, `:focus-visibl
 `classHighlighter`) solo con tokens: letra `numeric`, funciones `syntax-*` y selección con `text`. Al cambiar
 de tema cambian solos. El tamaño de letra llega en `--code-editor-font-size`, con uno de los tokens `font-size-*`.
 También los [errores subrayados](features/editor/index.md#errores-subrayados) y su cuadro, de `@codemirror/lint`
-(`.cm-lintRange-error`, `.cm-lintPoint-error`, `.cm-tooltip` y `.cm-diagnostic*`), con `danger`.
+(`.cm-lintRange-*`, `.cm-lintPoint-*`, `.cm-tooltip` y `.cm-diagnostic*`), con `danger` los errores e `info` los avisos.
 
 `s02_vendor/_code-diff.scss` añade lo del [diff](features/changes/index.md#diff): las líneas `.cm-diff-added` y
 `.cm-diff-removed`, sus columnas de números y signo (`.cm-diff-column`, `.cm-diff-gutter-*`) y la fila plegada
@@ -212,6 +214,7 @@ colores y la letra `numeric`, que va detrás de la [elegida](features/terminals/
 | --- | --- |
 | `g--inline-size-16` | Ancho `size-16` |
 | `g--color-text-secondary` | Texto de apoyo |
+| `g--color-danger` | Texto de un fallo |
 | `g--text-align-center` | Texto centrado |
 | `g--truncate` | Una línea, cortada con puntos suspensivos |
 | `g--sr-only` | Solo para lectores de pantalla |
@@ -223,7 +226,7 @@ colores y la letra `numeric`, que va detrás de la [elegida](features/terminals/
 | `button` | `<button ntButton variant="primary">`. Sin `variant`, el normal |
 | `context-menu` | `<nt-context-menu [x] [y] [items] (chosen) (closed)>`. Cada `MenuItem` lleva icono y puede ir `separated`, `danger` o `disabled` (las flechas lo saltan) |
 | `dialog` | `<dialog ntDialog heading="…" (closed)="…">`; los botones llevan `ntDialogActions`. Con `closeable`, una X arriba a la derecha que emite `closed` (Ajustes y Worktrees). Modal: se abre al crearse, se cierra con `Esc` y devuelve el foco |
-| `icon` | `<nt-icon name="…">`: `arrow-right`, `bell`, `book`, `bot`, `braces`, `check`, `chevron-down`, `chevron-right`, `circle-alert`, `circle-check`, `circle-dot`, `claude`, `code`, `columns`, `copy`, `cut`, `database`, `duplicate`, `external-link`, `eye`, `file`, `file-braces`, `file-code`, `file-diff`, `file-plus`, `file-text`, `folder`, `folder-open`, `folder-plus`, `git-branch`, `globe`, `house`, `info`, `keyboard`, `list`, `list-checks`, `list-ordered`, `loader`, `markdown`, `message-question`, `opencode`, `package`, `palette`, `panel-left`, `panel-right`, `paste`, `pencil`, `play`, `plus`, `quote`, `refresh`, `rocket`, `rows`, `search`, `server`, `settings`, `star`, `terminal`, `trash`, `triangle-alert` o `x`. Es decorativo (`aria-hidden`). Su tamaño se cambia con `--icon-size` |
+| `icon` | `<nt-icon name="…">`: `arrow-right`, `bell`, `book`, `bot`, `braces`, `check`, `chevron-down`, `chevron-right`, `circle-alert`, `circle-check`, `circle-dot`, `claude`, `code`, `columns`, `copy`, `cut`, `database`, `duplicate`, `external-link`, `eye`, `file`, `file-braces`, `file-code`, `file-diff`, `file-plus`, `file-text`, `folder`, `folder-open`, `folder-plus`, `git-branch`, `globe`, `house`, `info`, `keyboard`, `lang-angular`, `lang-css`, `lang-html`, `lang-java`, `lang-javascript`, `lang-scss`, `lang-spring-boot`, `lang-typescript`, `list`, `list-checks`, `list-ordered`, `loader`, `markdown`, `message-question`, `opencode`, `package`, `palette`, `panel-left`, `panel-right`, `paste`, `pencil`, `play`, `plus`, `quote`, `refresh`, `rocket`, `rows`, `search`, `server`, `settings`, `star`, `terminal`, `trash`, `triangle-alert` o `x`. Es decorativo (`aria-hidden`). Su tamaño se cambia con `--icon-size` |
 | `drag` | `DRAG_THRESHOLD`: los píxeles a partir de los que pulsar y mover es arrastrar, iguales en el árbol y en las pestañas |
 | `list-window` | Listas virtualizadas: `visibleIndexes` (qué filas pintar), `scrollTopShowing` (dejar una a la vista) y `anchoredScrollTop` (conservar la posición si cambian las filas) |
 | `resize-handle` | `<div ntResizeHandle label="…" [size] [min] [max]>`, en %. `reversed` si ajusta el bloque de su derecha; `stacked` si los separa en horizontal, y `[span]` la parte del padre que reparte. `(sizeChange)` mientras cambia y `(resized)` al soltar |
@@ -234,7 +237,14 @@ colores y la letra `numeric`, que va detrás de la [elegida](features/terminals/
 
 Los iconos son SVG de [Lucide](https://lucide.dev) copiados en `shared/icon/`, con su licencia al lado. Solo
 los que se usan, sin el paquete. `claude` y `opencode` no son de Lucide: son los logos de cada agente, con su origen en
-`shared/icon/LICENSE`.
+`shared/icon/LICENSE`. De los `lang-*`, los de TypeScript, JavaScript, HTML, CSS y Angular son sus logos; `lang-scss`,
+`lang-java` y `lang-spring-boot` son de Lucide, porque sus logos están reservados o no admiten uso comercial.
 
 Los avisos de datos o textos sin guardar que no se han podido cargar o conservar los pinta el marco
 (`app.html`, con el texto de `app-load-problem.ts`).
+
+- `c-loading`: línea de espera con un círculo que gira.
+- `errors-card`: tarjetas del panel de errores (permiso y lenguajes que faltan).
+- `dialog--wide`: ventana ancha de alto ajustado a su contenido.
+- `languages-choice`: lenguajes en tres columnas.
+- El cuadro de un error: mensaje, y debajo su código y «Enviar al agente».

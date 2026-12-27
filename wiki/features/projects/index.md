@@ -123,7 +123,7 @@ pasan por `DataStore`.
 | `projects[].collapsed` | Si la tarjeta de la rama está plegada |
 | `projects[].color` | La clave del [color](#color-e-icono): `green`, `blue`, `cyan`, `magenta`, `amber` u `orange`. Sin color, no está |
 | `projects[].icon` | La clave del icono, el nombre del de `shared/icon`. Con el de código, no está |
-| `projects[].checkErrors` | Si se buscan sus [errores](../errors/index.md#permiso): `true` o `false`. Sin elegir, no está |
+| `projects[].checkErrors` | Si se buscan sus [errores](../errors/index.md#permiso): `true` o `false`. Sin elegir, no está ([qué cuenta entonces](../errors/index.md#permiso)) |
 | `projects[].issueBoard` | Su [tablero de issues](../issues/index.md#datos). Sin elegir, no está |
 | `projects[].tabs` | Las pestañas, en orden: la ruta de un archivo, una [terminal, con o sin agente](../terminals/index.md#datos), o la de [diff](../changes/index.md#diff), `{ "kind": "diff", "path" }`, con `previousPath` si es un renombrado |
 | `projects[].activeTab` | La clave de la pestaña activa de la zona activa, o `null` sin pestañas: la ruta de un archivo, el `id` de una terminal o `diff` (`data/projects/tab-kinds.ts`). Las `zones` usan las mismas |

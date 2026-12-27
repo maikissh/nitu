@@ -147,7 +147,7 @@ su notificación.
 ## Enviar al agente
 
 `Ctrl + L`, o clic derecho y «Enviar al agente», en el [editor de código](../editor/index.md#menú-del-clic-derecho) y
-en el [diff](../changes/index.md#diff). Un error de TypeScript se envía
+en el [diff](../changes/index.md#diff). Un error se envía
 [desde la lista o desde su cuadro](../errors/index.md#enviar-al-agente).
 
 - Desde el editor pega la ruta desde la carpeta del proyecto con sus líneas (`src/app/login.ts:12-20`, o `:12`) y debajo el
@@ -158,7 +158,7 @@ en el [diff](../changes/index.md#diff). Un error de TypeScript se envía
   `src/app/login.ts (diff, líneas borradas 12-14)`, o `(diff, línea borrada 12)`. Lo plegado que quede dentro de lo
   marcado va como una línea `…`.
 - Un error pega `src/app/login.ts:12`, debajo `Error TS2322: ` con el mensaje entero y sus líneas de detalle, y debajo
-  la línea de código en un bloque. Si ocupa varias líneas, `:12-20` y van todas. Si no se puede leer el archivo o ya no
+  la línea de código en un bloque. Un aviso dice «Aviso» en vez de «Error», y sin código queda `Aviso: ` o `Error: `. Si ocupa varias líneas, `:12-20` y van todas. Si no se puede leer el archivo o ya no
   llega a esas líneas, va sin bloque. También el mensaje va sin caracteres de control.
 - Es un pegado normal (`xterm.paste`): nunca manda el mensaje.
 - Va al último agente cuya terminal ha tenido el foco (`recentAgents`) y, si ninguno, a la última pestaña de

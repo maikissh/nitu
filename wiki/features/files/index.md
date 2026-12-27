@@ -131,12 +131,13 @@ Límites:
 
 ## Errores en el árbol
 
-Con los [errores](../errors/index.md) de TypeScript del proyecto:
+Con los [errores](../errors/index.md) del proyecto:
 
 - Un archivo con errores sale en rojo con su número de errores. También si git lo ignora.
 - Sus carpetas salen en rojo, sin número, también plegadas.
-- El rojo gana al ámbar y al verde. La **M** o la **U** se quedan, también en rojo.
-- Los lectores de pantalla oyen «con errores».
+- Con solo [avisos](../errors/index.md#html-css-y-scss), el archivo y sus carpetas salen en azul, sin número.
+- El rojo gana al azul, y los dos al ámbar y al verde. La **M** o la **U** se quedan.
+- Los lectores de pantalla oyen «con errores» o «con avisos».
 
 ## Lo que git ignora
 

@@ -37,8 +37,8 @@ barra de pestañas la comparte con las [terminales](../terminals/index.md) y el 
   demás, sin preguntar, y `Ctrl + S` no hace nada en ella. Sigue a su archivo si se mueve o se renombra; si se
   elimina, se queda.
 - Las de agente llevan su logo y su [estado](../terminals/index.md#estado-y-avisos).
-- La de un archivo con [errores](../errors/index.md) de TypeScript lleva el nombre en rojo, en cualquier zona, y los
-  lectores de pantalla oyen «con errores». La de diff, no.
+- La de un archivo con [errores](../errors/index.md) lleva el nombre en rojo, en cualquier zona, y los
+  lectores de pantalla oyen «con errores». Con solo avisos, va en azul y oyen «con avisos». La de diff, no.
 - Si no caben, la barra se desplaza (también con la rueda) y la activa queda a la vista.
 - Al cerrar la activa pasa a la siguiente, o a la anterior si era la última.
 - Cerrar una con cambios pregunta: «Cancelar», «No guardar» o «Guardar». Si guardar falla o hay conflicto, no
@@ -90,13 +90,13 @@ cursor ni lo que no está guardado.
 
 ### Errores subrayados
 
-Los [errores de TypeScript y JavaScript](../errors/index.md#servidor-de-lenguaje) del archivo, si su proyecto tiene la
-búsqueda encendida. Solo en el editor de código: ni en el diff ni en la vista previa de las búsquedas.
+Los [errores y avisos](../errors/index.md#servidor-de-lenguaje) del archivo (TypeScript, JavaScript, Angular, HTML, CSS, SCSS y Java), si su proyecto tiene la
+búsqueda encendida y el [lenguaje está instalado](../errors/index.md#lenguajes-instalados). Solo en el editor de código: ni en el diff ni en la vista previa de las búsquedas.
 
-- Van con un subrayado rojo ondulado. Uno sin ancho (al final de una línea o en una línea vacía) se marca con un
+- Van con un subrayado ondulado, rojo los errores y azul los avisos. Uno sin ancho (al final de una línea o en una línea vacía) se marca con un
   triángulo.
-- Al pasar el ratón sale un cuadro con el mensaje y su código (`TS2322`).
-- `F8` marca el siguiente error, lo trae a la vista y abre su cuadro.
+- Al pasar el ratón sale un cuadro con el mensaje y su código si lo tiene (`TS2322` o `NG8002`).
+- `F8` marca el siguiente error o aviso, lo trae a la vista y abre su cuadro.
 - El cuadro lleva «Enviar al agente», uno por cada error que enseñe, que
   [envía ese error](../errors/index.md#enviar-al-agente), cierra el cuadro y deja el foco en el editor. `Ctrl + L`
   sigue mandando lo marcado.
@@ -131,6 +131,8 @@ clic. Comparte documento con el editor de código: guardar, conflictos y textos 
 - Solo se reescriben los bloques editados; el resto queda como estaba (`preserveSource`).
 - La cabecera entre `---` no se muestra y se conserva.
 - Las imágenes remotas no se cargan, las locales tampoco, y el código no lleva colores. Los enlaces no se abren.
+- Mientras la pestaña está abierta, al volver a ella se ve por donde se dejó (`formattedScroll`, en memoria); es una posición
+  aparte de la de la vista de código. Al cerrar la pestaña se empieza desde arriba.
 - Si el archivo cambia en el disco, la vista se vuelve a montar: el cursor y el deshacer no se conservan.
 - Al moverlo o renombrarlo se conservan el texto y la posición, pero no el deshacer ni el cursor.
 

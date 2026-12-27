@@ -1,5 +1,36 @@
 # Registro
 
+## [2026-12-27] update | instalar desde la lista de errores
+- «Instalar» ya no abre Ajustes: instala lo que falta.
+
+## [2026-12-27] update | errores sin preguntar
+- «Preguntar por proyecto» empieza apagado.
+
+## [2026-12-27] update | panel de errores en tarjetas
+- Permiso y lenguajes que faltan, cada uno en una tarjeta; la de lo que falta sale también con los errores a la vista.
+
+## [2026-12-27] update | retoques de las pantallas de lenguajes y errores
+- «¿Con qué programas?» con «Ver todos», botones del mismo ancho, textos más cortos, cuadro del error y espera de Java.
+
+## [2026-12-27] update | errores de Java y Spring Boot
+- `errors`: `jdtls` y Lombok, espejo del proyecto, ciclo de vida, requisitos, mensajes, límites, medidas, pruebas y decisiones. `settings` y `editor` al día.
+- `overview.md`, `index.md` y `schema/arch/stack.md`.
+
+## [2026-12-27] update | errores de HTML, CSS y SCSS
+- `errors`: revisión de HTML, CSS y SCSS, avisos en azul, tercer servidor, paquetes, mensajes, límites, medidas y decisiones. `editor`, `files`, `terminals` y `settings` al día.
+- `design-system.md` (color `info`), `overview.md`, `index.md` y `schema/arch/stack.md`.
+
+## [2026-12-27] update | errores de Angular
+- `errors`: plantillas en todo el proyecto y en lo abierto, segundo servidor, paquete `angular`, mensajes, límites, memoria y decisiones. `editor` y `settings` al día.
+- `overview.md`, `files`, `terminals`, `index.md` y `schema/arch/stack.md`.
+
+## [2026-12-27] update | lenguajes que se instalan
+- `errors`: paquetes, «Dejar de preguntar», oferta en la lista, fuentes y gravedad; `typescript-language-server` ya no va incluido. `settings`: «Lenguajes», «Idioma» y la ventana «¿Con qué programas?».
+- `overview.md`, `editor`, `projects`, `design-system.md`, `index.md`, `schema/arch/stack.md`, `docs/linux.md` y `raw/roadmap.md`.
+
+## [2026-12-27] update | posición en el Markdown con formato
+- `editor`: cada pestaña recuerda por dónde se iba en la vista con formato.
+
 ## [2026-12-27] update | usuario de GitHub
 - El usuario de GitHub pasa a ser `maikissh`: enlaces, «Acerca de» e identificadores `io.github.maikissh.nitu` y `.dev`, que cambian el nombre de la carpeta de datos.
 
