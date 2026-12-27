@@ -1,5 +1,8 @@
 # Registro de cambios de la wiki
 
+## [2026-12-27] update | usuario de GitHub
+- Los enlaces de la web apuntan a `maikissh`. El de X no cambia.
+
 ## [2026-12-27] update | publicación preparada
 - GitHub Action para publicar la web, apagada hasta crear la variable `PUBLICAR_WEB`.
 

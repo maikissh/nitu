@@ -8,19 +8,19 @@ const DISTROS = [
     id: 'arch',
     name: 'Arch',
     command:
-      'sudo pacman -Syu --needed \\\n    webkit2gtk-4.1 libayatana-appindicator base-devel curl \\\n    wget file openssl librsvg \\\n    git rustup nodejs-lts-krypton npm &&\nrustup default stable &&\ngit clone -b develop https://github.com/ilymaiki/nitu.git &&\ncd nitu &&\nnpm ci &&\nnpm run install:local',
+      'sudo pacman -Syu --needed \\\n    webkit2gtk-4.1 libayatana-appindicator base-devel curl \\\n    wget file openssl librsvg \\\n    git rustup nodejs-lts-krypton npm &&\nrustup default stable &&\ngit clone -b develop https://github.com/maikissh/nitu.git &&\ncd nitu &&\nnpm ci &&\nnpm run install:local',
   },
   {
     id: 'debian',
     name: 'Debian y Ubuntu',
     command:
-      'sudo apt update &&\nsudo apt install \\\n    libwebkit2gtk-4.1-dev build-essential curl wget \\\n    file libxdo-dev libssl-dev libayatana-appindicator3-dev \\\n    librsvg2-dev git &&\ncurl --proto \'=https\' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y &&\n. "$HOME/.cargo/env" &&\ncurl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.42.0/install.sh | bash &&\n. "$HOME/.nvm/nvm.sh" &&\nnvm install 24 &&\ngit clone -b develop https://github.com/ilymaiki/nitu.git &&\ncd nitu &&\nnpm ci &&\nnpm run install:local',
+      'sudo apt update &&\nsudo apt install \\\n    libwebkit2gtk-4.1-dev build-essential curl wget \\\n    file libxdo-dev libssl-dev libayatana-appindicator3-dev \\\n    librsvg2-dev git &&\ncurl --proto \'=https\' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y &&\n. "$HOME/.cargo/env" &&\ncurl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.42.0/install.sh | bash &&\n. "$HOME/.nvm/nvm.sh" &&\nnvm install 24 &&\ngit clone -b develop https://github.com/maikissh/nitu.git &&\ncd nitu &&\nnpm ci &&\nnpm run install:local',
   },
   {
     id: 'fedora',
     name: 'Fedora',
     command:
-      'sudo dnf install \\\n    webkit2gtk4.1-devel openssl-devel curl wget \\\n    file libappindicator-gtk3-devel librsvg2-devel libxdo-devel \\\n    git &&\nsudo dnf group install "c-development" &&\ncurl --proto \'=https\' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y &&\n. "$HOME/.cargo/env" &&\ncurl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.42.0/install.sh | bash &&\n. "$HOME/.nvm/nvm.sh" &&\nnvm install 24 &&\ngit clone -b develop https://github.com/ilymaiki/nitu.git &&\ncd nitu &&\nnpm ci &&\nnpm run install:local',
+      'sudo dnf install \\\n    webkit2gtk4.1-devel openssl-devel curl wget \\\n    file libappindicator-gtk3-devel librsvg2-devel libxdo-devel \\\n    git &&\nsudo dnf group install "c-development" &&\ncurl --proto \'=https\' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y &&\n. "$HOME/.cargo/env" &&\ncurl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.42.0/install.sh | bash &&\n. "$HOME/.nvm/nvm.sh" &&\nnvm install 24 &&\ngit clone -b develop https://github.com/maikissh/nitu.git &&\ncd nitu &&\nnpm ci &&\nnpm run install:local',
   },
 ];
 
