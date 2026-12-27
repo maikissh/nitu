@@ -66,8 +66,8 @@ Los cambios de un archivo frente al último commit, en una sola columna y de sol
   está borrado.
 - Las líneas quitadas van con fondo rojo y `−`; las añadidas, con fondo verde y `+`. Hay dos columnas de números,
   antes y ahora.
-- Lo que no cambia va plegado, con 3 líneas alrededor de cada cambio, en una fila «120 líneas sin cambios» que se
-  despliega con un clic o con `Intro`. Una sola línea no se pliega. No se vuelve a plegar.
+- Lo que no cambia va plegado, con 3 líneas alrededor de cada cambio, en una banda «120 líneas sin cambios», con `↕`
+  en el margen, que se despliega con un clic o con `Intro`. Una sola línea no se pliega. No se vuelve a plegar.
 - Colores del código, tamaño de letra, ajuste de línea y tabulación, los del
   [editor](../editor/index.md#opciones). Los colores se calculan sobre cada versión por separado.
 - Enseña lo que hay en el disco, no lo que está sin guardar en el editor.

@@ -103,12 +103,13 @@ function column(name: string, textOf: (line: DiffLine) => string, widest: (model
       const row = view.state.field(diffModel).rows[view.state.doc.lineAt(block.from).number - 1];
       const line = row?.line;
       if (!line) {
-        return null;
+        return row && new DiffMarker(name === 'sign' ? '↕' : '', 'cm-diff-gutter-fold');
       }
       return new DiffMarker(textOf(line), line.type === 'same' ? '' : `cm-diff-gutter-${line.type}`);
     },
     lineMarkerChange: (update) =>
       update.startState.field(diffModel) !== update.state.field(diffModel),
+    domEventHandlers: { click: (view, block) => unfoldAt(view, block.from) },
     initialSpacer: (view) => new DiffMarker(widest(view.state.field(diffModel)), ''),
     updateSpacer: (_spacer, update) => new DiffMarker(widest(update.state.field(diffModel)), ''),
   });

@@ -46,14 +46,28 @@
     padding-inline: var(--nt-sys-space-2) var(--nt-sys-space-1);
   }
 
-  .cm-line.cm-diff-fold {
+  .cm-line.cm-diff-fold,
+  .cm-gutterElement.cm-diff-gutter-fold {
+    padding-block: var(--nt-sys-space-1);
     color: var(--nt-sys-color-text-secondary);
-    font-family: var(--nt-sys-font-family-body);
+    background: var(--nt-sys-color-surface-raised);
     cursor: pointer;
-    border-block: var(--nt-sys-border-width-1) solid var(--nt-sys-color-border);
+  }
 
-    &.cm-activeLine {
+  .cm-line.cm-diff-fold {
+    font-family: var(--nt-sys-font-family-body);
+    font-size: var(--nt-sys-font-size-2);
+    border-start-end-radius: var(--nt-sys-radius-3);
+    border-end-end-radius: var(--nt-sys-radius-3);
+
+    &.cm-activeLine,
+    &:hover {
       color: var(--nt-sys-color-text);
     }
+  }
+
+  .cm-diff-column-before .cm-gutterElement.cm-diff-gutter-fold {
+    border-start-start-radius: var(--nt-sys-radius-3);
+    border-end-start-radius: var(--nt-sys-radius-3);
   }
 }
