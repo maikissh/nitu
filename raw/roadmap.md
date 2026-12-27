@@ -120,13 +120,13 @@ Los agentes se usan solo por su CLI: abrir Claude es abrir una terminal que ejec
 Solo crear, empezar y terminar. Nitu no hace commits, merges ni push al hacerlo.
 Usa `gh`, la herramienta oficial de GitHub, con la sesión de cada persona.
 
-- [ ] Avisar si falta `gh`, iniciar sesión o el permiso de tableros (`project`), y explicar cómo arreglarlo.
-- [ ] Elegir un tablero existente o crear uno desde Nitu, ya enlazado al repo y con sus columnas (por hacer, haciendo, hecho).
-- [ ] Crear issues desde Nitu (`feature` o `bug`), asignadas a quien las escribe, en "por hacer".
-- [ ] Empezar una issue: pasa a "haciendo" en el tablero y abre una pestaña con el agente y la issue ya escrita.
-- [ ] Terminar la issue: pasa a "hecho" y se cierra.
-- [ ] El tablero se elige por proyecto.
-- [ ] Las issues son opcionales: sin configurarlas, Nitu funciona igual.
+- [x] Avisar si falta `gh`, iniciar sesión o el permiso de tableros (`project`), y explicar cómo arreglarlo.
+- [x] Elegir un tablero existente o crear uno desde Nitu, ya enlazado al repo y con sus columnas (por hacer, haciendo, hecho).
+- [x] Crear issues desde Nitu (`feature` o `bug`), asignadas a quien las escribe, en "por hacer".
+- [x] Empezar una issue: pasa a "haciendo" en el tablero y abre una pestaña con el agente y la issue ya escrita.
+- [x] Terminar la issue: pasa a "hecho" y se cierra.
+- [x] El tablero se elige por proyecto.
+- [x] Las issues son opcionales: sin configurarlas, Nitu funciona igual.
 
 ### 6. Errores en Angular
 
@@ -171,6 +171,7 @@ Fase aparte. Sin cuenta de pago de Apple: todo en GitHub.
 
 ## Ideas para más adelante
 
+- Más agentes además de Claude y OpenCode: ChatGPT, Copilot, GLM y los que vengan, también con los avisos y retomar la conversación. Que no parezca que Nitu solo sirve para dos.
 - Si la carpeta no es un repo de git, ofrecer convertirla en uno.
 - Ver solo los errores nuevos que ha metido un agente.
 - Lista de lenguajes en Ajustes para descargar la comprobación de errores de los que se quieran usar; el que no se descarga no se usa. «Buscar errores» sigue pudiéndose apagar en cada proyecto.
