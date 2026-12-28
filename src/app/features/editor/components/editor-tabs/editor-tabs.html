@@ -13,64 +13,86 @@
 }
 
 <div class="editor-tabs__bar">
-  <div #list class="editor-tabs__list" role="tablist" aria-label="Pestañas" (wheel)="onWheel($event)">
+  <div #list class="editor-tabs__list" role="tablist" aria-label="Pestañas" [style.--editor-tabs-room.px]="room()" (wheel)="onWheel($event)">
     @for (tab of tabs(); track tab.key) {
       <div
         class="editor-tabs__item"
         role="presentation"
+        animate.enter="editor-tabs__item--enter"
         [class.editor-tabs__item--active]="tab.active"
         [class.editor-tabs__item--unsaved]="tab.unsaved"
         [class.editor-tabs__item--errors]="tab.failing"
         [class.editor-tabs__item--warnings]="tab.warned"
-        [class.editor-tabs__item--dragged]="draggedKey() === tab.key"
-        [class.editor-tabs__item--drop-before]="dropMark()?.key === tab.key && !dropMark()?.after"
-        [class.editor-tabs__item--drop-after]="dropMark()?.key === tab.key && dropMark()?.after"
+        [class.editor-tabs__item--dragged]="hiddenKey() === tab.key"
+        [class.editor-tabs__item--pinned]="tab.pinned"
+        [class.editor-tabs__item--renaming]="renaming() === tab.key"
+        [style.--editor-tabs-shift.px]="tab.shift"
         [attr.data-key]="tab.key"
         (mousedown)="$event.button === 1 && $event.preventDefault()"
         (auxclick)="onAuxClick($event, tab.key)"
       >
-        <button
-          ntButton
-          variant="tab"
-          class="editor-tabs__tab"
-          type="button"
-          role="tab"
-          aria-keyshortcuts="Delete"
-          [id]="tab.id"
-          [title]="tab.title"
-          [attr.aria-controls]="panelId()"
-          [attr.aria-selected]="tab.active"
-          [attr.tabindex]="tab.active ? 0 : -1"
-          (click)="onClick($event, tab.key)"
-          (contextmenu)="openTabMenu($event, tab.key)"
-          (pointerdown)="startPress($event, tab.key)"
-          (pointermove)="movePress($event)"
-          (pointerup)="endPress()"
-          (pointercancel)="cancelPress()"
-          (lostpointercapture)="cancelPress()"
-          (keydown)="onKeydown($event, $index)"
-        >
-          <nt-icon [name]="tab.icon" />
-          <span class="editor-tabs__label">
-            <span class="g--truncate">{{ tab.name }}</span>
-            @if (tab.folder !== null) {
-              <span class="editor-tabs__folder g--truncate"><span class="g--sr-only">, en </span>{{ tab.folder }}</span>
-            }
+        @if (renaming() === tab.key) {
+          <span class="editor-tabs__rename">
+            <nt-icon [name]="tab.icon" />
+            <input
+              class="editor-tabs__name"
+              type="text"
+              aria-label="Nombre de la pestaña"
+              autocomplete="off"
+              spellcheck="false"
+              [maxLength]="maxName"
+              [value]="tab.name"
+              (keydown)="onRenameKeydown($event, tab.key, tab.name)"
+              (blur)="finishRename(tab.key, $any($event.target).value, tab.name)"
+            />
           </span>
-          @if (tab.failing) {
-            <span class="g--sr-only">, con errores</span>
-          }
-          @if (tab.diff) {
-            <span class="g--sr-only">, cambios</span>
-          }
-          @if (tab.status; as status) {
-            <nt-agent-status-mark [status]="status" />
-          }
-          <span class="editor-tabs__mark" aria-hidden="true"></span>
-          @if (tab.unsaved) {
-            <span class="g--sr-only">, sin guardar</span>
-          }
-        </button>
+        } @else {
+          <button
+            ntButton
+            variant="tab"
+            class="editor-tabs__tab"
+            type="button"
+            role="tab"
+            aria-keyshortcuts="Delete"
+            [id]="tab.id"
+            [title]="tab.title"
+            [attr.aria-controls]="panelId()"
+            [attr.aria-selected]="tab.active"
+            [attr.tabindex]="tab.active ? 0 : -1"
+            (click)="onClick($event, tab.key)"
+            (contextmenu)="openTabMenu($event, tab.key)"
+            (pointerdown)="startPress($event, tab.key)"
+            (pointermove)="movePress($event)"
+            (pointerup)="endPress()"
+            (pointercancel)="cancelPress()"
+            (lostpointercapture)="cancelPress()"
+            (keydown)="onKeydown($event, $index)"
+          >
+            <nt-icon [name]="tab.icon" />
+            <span class="editor-tabs__label">
+              <span class="g--truncate">{{ tab.name }}</span>
+              @if (tab.folder !== null) {
+                <span class="editor-tabs__folder g--truncate"><span class="g--sr-only">, en </span>{{ tab.folder }}</span>
+              }
+            </span>
+            @if (tab.failing) {
+              <span class="g--sr-only">, con errores</span>
+            }
+            @if (tab.pinned) {
+              <span class="g--sr-only">, fijada</span>
+            }
+            @if (tab.diff) {
+              <span class="g--sr-only">, cambios</span>
+            }
+            @if (tab.status; as status) {
+              <nt-agent-status-mark [status]="status" />
+            }
+            <span class="editor-tabs__mark" aria-hidden="true"></span>
+            @if (tab.unsaved) {
+              <span class="g--sr-only">, sin guardar</span>
+            }
+          </button>
+        }
         <button
           ntButton
           variant="icon"
@@ -78,11 +100,11 @@
           type="button"
           tabindex="-1"
           aria-hidden="true"
-          title="Cerrar pestaña"
+          [title]="tab.pinned ? 'Desfijar' : 'Cerrar pestaña'"
           (mousedown)="$event.preventDefault()"
-          (click)="close(tab.key)"
+          (click)="tab.pinned ? unpin(tab.key) : close(tab.key)"
         >
-          <nt-icon name="x" />
+          <nt-icon [name]="tab.pinned ? 'pin' : 'x'" />
         </button>
       </div>
     }

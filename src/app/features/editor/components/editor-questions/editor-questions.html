@@ -15,3 +15,21 @@
     <button ntButton ntDialogActions variant="primary" type="button" (click)="saving.overwrite()">Sobrescribir</button>
   </dialog>
 }
+
+@if (closing.pinnedQuestion(); as tab) {
+  <dialog ntDialog heading="Cerrar pestaña fijada" (closed)="closing.cancel()">
+    <p>¿Cerrar {{ tab.name }}?</p>
+    <label ntDialogActions class="dialog__option">
+      <input
+        type="checkbox"
+        role="switch"
+        class="c-switch"
+        [checked]="stopAsking()"
+        (change)="stopAsking.set($any($event.target).checked)"
+      />
+      Dejar de preguntar
+    </label>
+    <button ntButton ntDialogActions type="button" autofocus (click)="closing.cancel()">Cancelar</button>
+    <button ntButton ntDialogActions variant="primary" type="button" (click)="closing.closePinned(stopAsking())">Cerrar</button>
+  </dialog>
+}

@@ -30,16 +30,11 @@
     --editor-tabs-border-color-active: transparent;
   }
 
-  &--drop &__bar {
-    border-block-end-color: var(--nt-sys-color-accent);
-  }
-
   &__bar {
     display: flex;
     align-items: center;
     gap: var(--nt-sys-space-1);
     padding-block-end: var(--nt-sys-space-2);
-    border-block-end: var(--nt-sys-border-width-1) solid transparent;
 
     > button {
       flex: none;
@@ -47,6 +42,7 @@
   }
 
   &__list {
+    position: relative;
     display: flex;
     align-items: center;
     min-block-size: var(--nt-sys-size-10);
@@ -79,7 +75,6 @@
     background: var(--editor-tabs-privateState-background);
     color: var(--editor-tabs-privateState-color);
     user-select: none;
-    animation: editor-tabs-enter var(--nt-sys-duration-3) var(--nt-sys-easing-out);
 
     @include u.control-radius;
     transition: background-color var(--nt-sys-duration-2) var(--nt-sys-easing-standard), color var(--nt-sys-duration-2) var(--nt-sys-easing-standard);
@@ -111,17 +106,57 @@
       --editor-tabs-privateState-mark-visibility: visible;
     }
 
+    &--pinned {
+      --editor-tabs-privateState-close-visibility: visible;
+    }
+
+    &--renaming {
+      --editor-tabs-privateState-background: var(--editor-tabs-background-active);
+      --editor-tabs-privateState-border-color: var(--nt-sys-color-border);
+      --editor-tabs-privateState-color: var(--editor-tabs-color-active);
+    }
+
+    &--enter {
+      animation: editor-tabs-enter var(--nt-sys-duration-3) var(--nt-sys-easing-out);
+    }
+
     &--dragged {
-      opacity: var(--nt-sys-opacity-5);
+      opacity: var(--nt-sys-opacity-0);
     }
+  }
 
-    &--drop-before {
-      box-shadow: inset var(--nt-sys-border-width-2) 0 0 var(--nt-sys-color-accent);
-    }
+  &--sorting &__list::after {
+    content: '';
+    flex: none;
+    inline-size: var(--editor-tabs-room, 0);
+    block-size: var(--nt-sys-size-1);
+    margin-inline-start: calc(-1 * var(--nt-sys-space-1));
+    transition: inline-size var(--nt-sys-duration-2) var(--nt-sys-easing-standard);
+  }
 
-    &--drop-after {
-      box-shadow: inset calc(-1 * var(--nt-sys-border-width-2)) 0 0 var(--nt-sys-color-accent);
-    }
+  &--sorting &__item {
+    transform: translateX(var(--editor-tabs-shift, 0));
+    transition: transform var(--nt-sys-duration-2) var(--nt-sys-easing-standard), background-color var(--nt-sys-duration-2) var(--nt-sys-easing-standard), color var(--nt-sys-duration-2) var(--nt-sys-easing-standard);
+  }
+
+  &--ghost {
+    position: fixed;
+    inset-block-start: var(--editor-tabs-ghost-y);
+    inset-inline-start: var(--editor-tabs-ghost-x);
+    z-index: var(--nt-sys-layer-10);
+    container-type: normal;
+    pointer-events: none;
+  }
+
+  &--ghost &__item {
+    --editor-tabs-privateState-background: var(--editor-tabs-background-hover);
+    --editor-tabs-privateState-color: var(--editor-tabs-color-active);
+
+    box-shadow: var(--nt-sys-shadow-3);
+  }
+
+  &--landing {
+    transition: inset var(--nt-sys-duration-2) var(--nt-sys-easing-standard);
   }
 
   &__tab {
@@ -139,6 +174,24 @@
     align-items: center;
     gap: var(--nt-sys-space-2);
     min-inline-size: 0;
+  }
+
+  &__rename {
+    --icon-size: var(--nt-sys-size-3);
+
+    display: flex;
+    align-items: center;
+    gap: var(--nt-sys-space-2);
+    padding: var(--nt-sys-space-1) var(--nt-sys-space-2);
+  }
+
+  &__name {
+    inline-size: var(--nt-sys-size-30);
+    min-inline-size: 0;
+
+    &:focus-visible {
+      outline: none;
+    }
   }
 
   &__folder {

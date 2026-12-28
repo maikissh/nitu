@@ -45,6 +45,7 @@ export interface TabItem {
   title: string;
   terminal: boolean;
   diff: boolean;
+  pinned: boolean;
   icon: IconName;
 }
 
@@ -58,7 +59,7 @@ export function tabItems(
   return tabs.map((tab) => {
     if (typeof tab === 'string') {
       const { path, name, folder } = files.find((file) => file.path === tab)!;
-      return { key: path, name, folder, title: path, terminal: false, diff: false, icon: 'file' };
+      return { key: path, name, folder, title: path, terminal: false, diff: false, pinned: false, icon: 'file' };
     }
     if (isDiffTab(tab)) {
       return {
@@ -68,6 +69,7 @@ export function tabItems(
         title: `Cambios: ${tab.path}`,
         terminal: false,
         diff: true,
+        pinned: false,
         icon: 'file-diff',
       };
     }
@@ -77,10 +79,11 @@ export function tabItems(
     const baseOf = (other: TerminalTab) =>
       agentOf(other)?.name ?? (isAgentTab(other) ? undefined : other.label) ?? shell;
     const base = baseOf(tab);
-    const same = terminals.filter((other) => baseOf(other) === base);
-    const name = same.length > 1 ? `${base} ${same.indexOf(tab) + 1}` : base;
+    const same = terminals.filter((other) => !other.name && baseOf(other) === base);
+    const automatic = same.length > 1 ? `${base} ${same.indexOf(tab) + 1}` : base;
+    const name = tab.name ?? automatic;
     const title = isAgentTab(tab) && tab.title ? `${tab.title}\n${tab.cwd}` : tab.cwd;
     const icon = agent?.icon ?? 'terminal';
-    return { key: tab.id, name, folder: null, title, terminal: true, diff: false, icon };
+    return { key: tab.id, name, folder: null, title, terminal: true, diff: false, pinned: !!tab.pinned, icon };
   });
 }

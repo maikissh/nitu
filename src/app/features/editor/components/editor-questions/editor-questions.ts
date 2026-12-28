@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  linkedSignal,
+} from '@angular/core';
 
 import { fileName } from '../../../../data/values/paths/file-paths';
 import { Button } from '../../../../shared/button/button';
@@ -24,6 +31,10 @@ export class EditorQuestions {
   protected readonly closingName = computed(() => {
     const file = this.closing.question();
     return file && fileName(file.path);
+  });
+  protected readonly stopAsking = linkedSignal({
+    source: () => this.closing.pinnedQuestion(),
+    computation: () => false,
   });
   protected readonly conflictName = computed(() => {
     const file = this.saving.conflict();

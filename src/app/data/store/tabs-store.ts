@@ -11,7 +11,10 @@ import {
   openDiffTab,
   openTab,
   openTabBehind,
+  renameTerminalTab,
   resizeZoneBorder,
+  setClosePinnedUnasked,
+  setTabPinned,
   setTerminalFolder,
   splitWithTab,
   splitWithTerminal,
@@ -20,6 +23,20 @@ import { ProjectsStore } from './projects-store';
 
 export abstract class TabsStore extends ProjectsStore {
   readonly codeFiles = computed(() => this.dataState().codeFiles ?? []);
+
+  readonly closePinnedUnasked = computed(() => this.dataState().closePinnedUnasked === true);
+
+  renameTab(project: string, id: string, name: string): Promise<boolean> {
+    return this.commit((data) => renameTerminalTab(data, project, id, name));
+  }
+
+  setTabPinned(project: string, id: string, pinned: boolean): Promise<boolean> {
+    return this.commit((data) => setTabPinned(data, project, id, pinned));
+  }
+
+  setClosePinnedUnasked(unasked: boolean): Promise<boolean> {
+    return this.commit((data) => setClosePinnedUnasked(data, unasked));
+  }
 
   openTab(project: string, path: string): Promise<boolean> {
     return this.commit((data) => openTab(data, project, path));

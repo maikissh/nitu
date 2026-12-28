@@ -52,6 +52,12 @@ describe('tabItems', () => {
     ]);
   });
 
+  it('puts the chosen name over the automatic one and out of the numbering', () => {
+    const items = tabItems([{ ...terminal('1'), name: 'server' }, terminal('2'), { ...claude('3'), name: 'review' }], 'zsh');
+
+    expect(items.map((item) => item.name)).toEqual(['server', 'zsh', 'review']);
+  });
+
   it('numbers only those of the same kind', () => {
     const items = tabItems([terminal('1'), claude('2'), terminal('3'), claude('4')], 'zsh');
 

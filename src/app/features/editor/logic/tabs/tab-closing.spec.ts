@@ -150,4 +150,21 @@ describe('TabClosing', () => {
     expect(saving.conflict()).toBeNull();
     expect(store.hasDraft('/p', '/p/a.ts')).toBe(true);
   });
+
+  it('asks before closing a pinned tab until told not to', async () => {
+    await store.openTerminal('/p', 't', '/p');
+    await store.setTabPinned('/p', 't', true);
+
+    const cancelled = closing.request('/p', 't', 'fish');
+    expect(closing.pinnedQuestion()?.name).toBe('fish');
+    closing.cancel();
+    expect(await cancelled).toBe(true);
+    expect(findTerminal(store.projects(), '/p', 't')).not.toBeNull();
+
+    const closed = closing.request('/p', 't', 'fish');
+    await closing.closePinned(true);
+    expect(await closed).toBe(true);
+    expect(findTerminal(store.projects(), '/p', 't')).toBeNull();
+    expect(store.closePinnedUnasked()).toBe(true);
+  });
 });

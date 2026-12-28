@@ -3,9 +3,17 @@ import { Injectable, inject, signal } from '@angular/core';
 import { DataStore } from '../../../../data/data-store';
 import { trashEntry } from '../../../../data/files/actions/file-actions';
 import { readTextFile } from '../../../../data/files/contents/text-files';
+import { findTerminal } from '../../../../data/projects/workspace/tabs';
 import { DocumentSaving, OpenFile } from '../documents/document-saving';
 
 interface Question extends OpenFile {
+  answer: (tabsSaved: boolean) => void;
+}
+
+interface PinnedQuestion {
+  project: string;
+  id: string;
+  name: string;
   answer: (tabsSaved: boolean) => void;
 }
 
@@ -15,12 +23,19 @@ export class TabClosing {
   private readonly saving = inject(DocumentSaving);
   private readonly questionState = signal<Question | null>(null);
 
+  private readonly pinnedState = signal<PinnedQuestion | null>(null);
   private readonly removedState = signal(0);
 
   readonly question = this.questionState.asReadonly();
+  readonly pinnedQuestion = this.pinnedState.asReadonly();
   readonly removedFiles = this.removedState.asReadonly();
 
-  request(project: string, path: string): Promise<boolean> {
+  request(project: string, path: string, name = ''): Promise<boolean> {
+    const pinned = findTerminal(this.store.projects(), project, path)?.pinned;
+    if (pinned && !this.store.closePinnedUnasked()) {
+      this.cancel();
+      return new Promise((answer) => this.pinnedState.set({ project, id: path, name, answer }));
+    }
     if (!this.store.hasDraft(project, path)) {
       return this.close(project, path);
     }
@@ -53,8 +68,19 @@ export class TabClosing {
     answer(closed);
   }
 
+  async closePinned(stopAsking: boolean): Promise<void> {
+    const question = this.takePinned();
+    if (!question) {
+      return;
+    }
+    const { project, id, answer } = question;
+    const remembered = !stopAsking || (await this.store.setClosePinnedUnasked(true));
+    answer((await this.close(project, id)) && remembered);
+  }
+
   cancel(): void {
     this.take()?.answer(true);
+    this.takePinned()?.answer(true);
   }
 
   private async close(project: string, path: string): Promise<boolean> {
@@ -79,6 +105,12 @@ export class TabClosing {
     } catch {
       return;
     }
+  }
+
+  private takePinned(): PinnedQuestion | null {
+    const question = this.pinnedState();
+    this.pinnedState.set(null);
+    return question;
   }
 
   private take(): Question | null {

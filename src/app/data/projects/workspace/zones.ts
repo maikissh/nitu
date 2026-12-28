@@ -1,5 +1,5 @@
-import { Project, SplitDirection, Zone, ZoneNode, ZoneSplit } from '../../models';
-import { tabKey } from './tab-kinds';
+import { Project, SplitDirection, Tab, TerminalTab, Zone, ZoneNode, ZoneSplit } from '../../models';
+import { isTerminalTab, tabKey } from './tab-kinds';
 
 export const MAIN_ZONE = 'main';
 export const MAX_ZONES = 4;
@@ -129,7 +129,7 @@ export function moveTab(
     return null;
   }
   const others = target.tabs.filter((other) => other !== key);
-  const at = Math.min(Math.max(index, 0), others.length);
+  const at = allowedIndex(project.tabs, others, key, index);
   const tabs = [...others.slice(0, at), key, ...others.slice(at)];
   if (!project.zones) {
     const byKey = new Map(project.tabs.map((tab) => [tabKey(tab), tab]));
@@ -138,6 +138,32 @@ export function moveTab(
   const taken = source === target ? project.zones : takeTab(project.zones, source, key);
   const root = mapZone(taken, zoneId, (zone) => ({ ...zone, tabs, active: key }));
   return withZones({ ...project, activeTab: key }, root);
+}
+
+export function allowedIndex(
+  tabs: readonly Tab[],
+  others: readonly string[],
+  key: string,
+  index: number,
+): number {
+  const pinned = new Set(tabs.filter((tab) => isTerminalTab(tab) && tab.pinned).map(tabKey));
+  const count = others.filter((other) => pinned.has(other)).length;
+  const [first, last] = pinned.has(key) ? [0, count] : [count, others.length];
+  return Math.min(Math.max(index, first), last);
+}
+
+export function pinTab(project: Project, key: string, pinned: boolean): Project | null {
+  const tab = project.tabs.find((each) => tabKey(each) === key);
+  const zone = zoneOf(project, key);
+  if (!tab || !isTerminalTab(tab) || !zone || !!tab.pinned === pinned) {
+    return null;
+  }
+  const { pinned: _, ...loose } = tab;
+  const changed: TerminalTab = pinned ? { ...loose, pinned } : loose;
+  const tabs = project.tabs.map((each) => (each === tab ? changed : each));
+  const moved = moveTab({ ...project, tabs }, key, zone.id, pinned ? zone.tabs.length : 0)!;
+  const zones = moved.zones && mapZone(moved.zones, zone.id, (found) => ({ ...found, active: zone.active }));
+  return { ...moved, ...(zones ? { zones: zones as ZoneSplit } : {}), activeTab: project.activeTab };
 }
 
 export function resizeZones(node: ZoneNode, path: string, size: number): ZoneNode {

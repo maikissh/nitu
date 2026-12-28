@@ -19,7 +19,10 @@ import {
   openTab,
   openTabBehind,
   openTerminalTab,
+  MAX_TAB_NAME,
+  renameTerminalTab,
   resizeZoneBorder,
+  setTabPinned,
   setTerminalFolder,
   splitWithTab,
   splitWithTerminal,
@@ -343,5 +346,84 @@ describe('openDiffTab', () => {
 
   it('does not take its key for a terminal', () => {
     expect(openTerminalTab(appData(), '/code/a', 'diff', '/code/a')).toBeNull();
+  });
+});
+
+describe('renameTerminalTab', () => {
+  const data = () => openTerminalTab(appData(), '/code/a', 't', '/code/a')!;
+  const name = (changed: AppData) => findTerminal(changed.projects, '/code/a', 't')!.name;
+
+  it('keeps the chosen name without spaces around and no longer than allowed', () => {
+    expect(name(renameTerminalTab(frozen(data()), '/code/a', 't', '  server  ')!)).toBe('server');
+    expect(name(renameTerminalTab(data(), '/code/a', 't', 'x'.repeat(99))!)).toHaveLength(MAX_TAB_NAME);
+  });
+
+  it('goes back to the automatic name when left empty', () => {
+    const named = renameTerminalTab(data(), '/code/a', 't', 'server')!;
+
+    expect(findTerminal(renameTerminalTab(named, '/code/a', 't', '  ')!.projects, '/code/a', 't')).toEqual({
+      kind: 'terminal',
+      id: 't',
+      cwd: '/code/a',
+    });
+  });
+
+  it('rejects what changes nothing or is not a terminal', () => {
+    expect(renameTerminalTab(data(), '/code/a', 't', '')).toBeNull();
+    expect(renameTerminalTab(data(), '/code/a', 'gone', 'server')).toBeNull();
+  });
+
+  it('stays when the agent of the tab ends', () => {
+    const agent = openTerminalTab(appData(), '/code/a', 't', '/code/a', { agent: 'claude', conversation: 'c' })!;
+    const kept = setTabPinned(renameTerminalTab(agent, '/code/a', 't', 'server')!, '/code/a', 't', true)!;
+
+    expect(findTerminal(endAgentTab(kept, '/code/a', 't')!.projects, '/code/a', 't')).toEqual({
+      kind: 'terminal',
+      id: 't',
+      cwd: '/code/a',
+      name: 'server',
+      pinned: true,
+    });
+  });
+});
+
+describe('setTabPinned', () => {
+  const data = () =>
+    ['t', 'u'].reduce(
+      (result, id) => openTerminalTab(result, '/code/a', id, '/code/a')!,
+      appData(['/code/a/1']),
+    );
+  const keys = (changed: AppData) => changed.projects[0].tabs.map(tabKey);
+
+  it('puts pinned tabs first, in the order they were pinned, without activating them', () => {
+    const one = setTabPinned(frozen(data()), '/code/a', 'u', true)!;
+    const two = setTabPinned(one, '/code/a', 't', true)!;
+
+    expect(keys(two)).toEqual(['u', 't', '/code/a/1']);
+    expect(two.projects[0].activeTab).toBe(data().projects[0].activeTab);
+    expect(keys(setTabPinned(two, '/code/a', 'u', false)!)).toEqual(['t', 'u', '/code/a/1']);
+  });
+
+  it('is first in its own zone and keeps the tab shown there', () => {
+    const split = splitWithTab(data(), '/code/a', 'main', 'right', 'side', 'u')!;
+    const shown = activateTab(activateTab(split, '/code/a', 't')!, '/code/a', 'u')!;
+    const pinned = setTabPinned(shown, '/code/a', 't', true)!;
+
+    expect(zonesOf(pinned.projects[0]).map(({ tabs, active }) => [tabs, active])).toEqual([
+      [['t', '/code/a/1'], 't'],
+      [['u'], 'u'],
+    ]);
+  });
+
+  it('keeps pinned and loose tabs apart when moved', () => {
+    const pinned = setTabPinned(data(), '/code/a', 'u', true)!;
+
+    expect(keys(moveTabToZone(pinned, '/code/a', 't', 'main', 0)!)).toEqual(['u', 't', '/code/a/1']);
+    expect(keys(moveTabToZone(pinned, '/code/a', 'u', 'main', 9)!)).toEqual(['u', '/code/a/1', 't']);
+  });
+
+  it('rejects what changes nothing or is not a terminal', () => {
+    expect(setTabPinned(data(), '/code/a', 't', false)).toBeNull();
+    expect(setTabPinned(data(), '/code/a', '/code/a/1', true)).toBeNull();
   });
 });

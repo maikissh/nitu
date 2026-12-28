@@ -18,8 +18,7 @@ import {
 import { DataStore } from '../../../../data/data-store';
 import { SplitDirection } from '../../../../data/models';
 import { errorCountAt, hasOnlyWarnings } from '../../../../data/files/language/type-errors';
-import { dropIndex } from '../../../../data/projects/workspace/drop-index';
-import { activeFile } from '../../../../data/projects/workspace/tabs';
+import { MAX_TAB_NAME, activeFile, isTerminalTab, tabKey } from '../../../../data/projects/workspace/tabs';
 import { MAX_ZONES, activeZone, zonesOf } from '../../../../data/projects/workspace/zones';
 import { ContextMenu, MenuItem } from '../../../../shared/context-menu/context-menu';
 import { Button } from '../../../../shared/button/button';
@@ -35,16 +34,11 @@ import { QuickCommands } from '../../../terminals/components/quick-commands/quic
 import { AgentStates } from '../../../terminals/logic/agent-states';
 import { TerminalSessions } from '../../../terminals/logic/terminal-sessions';
 import { TabClosing } from '../../logic/tabs/tab-closing';
-import { TabDrag, TabDrop, splitEdge } from '../../logic/tabs/tab-drag';
+import { TabDrag, tabShift, zoneGap } from '../../logic/tabs/tab-drag';
+import { allowedDrop, barDrop, bodyDrop } from '../../logic/tabs/tab-drop';
 import { tabKeyTarget } from './editor-tabs-keys';
 import { tabItems } from './editor-tabs-labels';
-
-const SPLIT_ITEMS: readonly MenuItem[] = [
-  { id: 'right', label: 'Dividir a la derecha', icon: 'columns' },
-  { id: 'down', label: 'Dividir abajo', icon: 'rows' },
-];
-
-const MOVE_ITEM: MenuItem = { id: 'next', label: 'Mover a la zona siguiente', icon: 'arrow-right' };
+import { tabMenuItems } from './editor-tabs-menu';
 
 interface ZoneMenu {
   x: number;
@@ -61,7 +55,7 @@ interface ZoneMenu {
   host: {
     class: 'editor-tabs',
     '[class.editor-tabs--background]': '!active()',
-    '[class.editor-tabs--drop]': 'receiving()',
+    '[class.editor-tabs--sorting]': 'sorting()',
     '[attr.data-zone-bar]': 'zone()',
     '[attr.data-active-zone]': "active() ? '' : null",
   },
@@ -89,6 +83,8 @@ export class EditorTabs {
     { direction: 'right', icon: 'columns', label: 'Nueva terminal a la derecha' },
     { direction: 'down', icon: 'rows', label: 'Nueva terminal debajo' },
   ] as const;
+  protected readonly maxName = MAX_TAB_NAME;
+  protected readonly renaming = signal<string | null>(null);
   protected readonly menu = signal<{ x: number; y: number } | null>(null);
   protected readonly zoneMenu = signal<ZoneMenu | null>(null);
   protected readonly hasProject = computed(() => this.store.activeProject() !== null);
@@ -104,7 +100,7 @@ export class EditorTabs {
     return !project || activeZone(project).id === this.zone();
   });
   protected readonly full = computed(() => this.zones().length >= MAX_ZONES);
-  protected readonly tabs = computed(() => {
+  private readonly listed = computed(() => {
     const project = this.store.activeProject();
     const zone = this.zones().find((each) => each.id === this.zone());
     if (!project || !zone) {
@@ -132,16 +128,28 @@ export class EditorTabs {
         hasOnlyWarnings(this.errors.marks(), key),
     }));
   });
-  protected readonly receiving = computed(() => this.drag.dragged()?.drop?.zone === this.zone());
-  protected readonly draggedKey = computed(() => this.drag.dragged()?.key ?? null);
-  protected readonly dropMark = computed(() => {
+  protected readonly sorting = computed(() => this.drag.dragged() !== null);
+  protected readonly hiddenKey = computed(
+    () => this.drag.dragged()?.key ?? this.drag.landing(),
+  );
+  protected readonly room = computed(() => {
     const dragged = this.drag.dragged();
-    if (!dragged?.drop || dragged.drop.split || dragged.drop.zone !== this.zone()) {
-      return null;
+    const receiving = dragged && dragged.from !== this.zone() && zoneGap(dragged, this.zone()) !== null;
+    return receiving ? dragged.room : 0;
+  });
+  protected readonly tabs = computed(() => {
+    const tabs = this.listed();
+    const dragged = this.drag.dragged();
+    if (!dragged) {
+      return tabs.map((tab) => ({ ...tab, shift: 0 }));
     }
-    const others = this.tabs().filter((tab) => tab.key !== dragged.key);
-    const next = others[dragged.drop.index];
-    return next ? { key: next.key, after: false } : { key: others.at(-1)?.key, after: true };
+    const gap = zoneGap(dragged, this.zone());
+    const left = dragged.from === this.zone() ? dragged.fromIndex : null;
+    let position = 0;
+    return tabs.map((tab) => ({
+      ...tab,
+      shift: tab.key === dragged.key ? 0 : tabShift(position++, gap, left) * dragged.room,
+    }));
   });
 
   constructor() {
@@ -193,59 +201,53 @@ export class EditorTabs {
       return;
     }
     this.dragged = true;
-    const bar = document
-      .elementFromPoint(event.clientX, event.clientY)
-      ?.closest<HTMLElement>('[data-zone-bar]');
-    if (!bar) {
-      this.drag.move(press.key, this.bodyDrop(press.key, event));
-      return;
+    if (!this.drag.dragged()) {
+      this.lift(event.currentTarget as HTMLElement, press);
     }
-    const middles = [...bar.querySelectorAll<HTMLElement>('.editor-tabs__item')]
-      .filter((item) => item.dataset['key'] !== press.key)
-      .map((item) => item.getBoundingClientRect())
-      .map((box) => box.left + box.width / 2);
-    this.drag.move(press.key, {
-      zone: bar.dataset['zoneBar']!,
-      index: dropIndex(middles, event.clientX),
-    });
+    const ghost = this.drag.follow(event.clientX, event.clientY);
+    const bar = document
+      .elementsFromPoint(event.clientX, event.clientY)
+      .find((each) => !each.closest('.editor-tabs__item--dragged'))
+      ?.closest<HTMLElement>('[data-zone-bar]');
+    const zones = this.zones();
+    const drop = bar
+      ? barDrop(bar, this.drag.dragged()!, ghost)
+      : bodyDrop(zones, press.key, event.clientX, event.clientY, this.full());
+    this.drag.move(drop && allowedDrop(this.store.activeProject()!, press.key, drop));
   }
 
   protected async endPress(): Promise<void> {
     const dragged = this.press && this.drag.dragged();
-    this.cancelPress();
-    const project = this.store.activeProject();
-    if (project && dragged?.drop) {
-      const { zone, index, split } = dragged.drop;
-      const saved = split
-        ? await this.store.splitWithTab(project.path, zone, split, crypto.randomUUID(), dragged.key)
-        : await this.store.moveTab(project.path, dragged.key, zone, index);
-      this.saveFailed.set(!saved);
+    this.press = null;
+    if (!dragged) {
+      return;
     }
+    const project = this.store.activeProject();
+    if (!project || !dragged.drop) {
+      await this.drag.back();
+      return;
+    }
+    const { zone, index, split } = dragged.drop;
+    const saved = split
+      ? await this.store.splitWithTab(project.path, zone, split, crypto.randomUUID(), dragged.key)
+      : await this.store.moveTab(project.path, dragged.key, zone, index);
+    this.saveFailed.set(!saved);
+    this.drag.settle(dragged);
   }
 
   protected cancelPress(): void {
     if (this.press) {
       this.press = null;
-      this.drag.end();
+      void this.drag.back();
     }
   }
 
-  private bodyDrop(key: string, event: PointerEvent): TabDrop | null {
-    const body = document
-      .elementFromPoint(event.clientX, event.clientY)
-      ?.closest<HTMLElement>('[data-zone-body]');
-    const zone = this.zones().find((each) => each.id === body?.dataset['zoneBody']);
-    if (!body || !zone) {
-      return null;
-    }
-    const source = this.zones().find((each) => each.tabs.includes(key));
-    const emptied = source?.tabs.length === 1;
-    const split = splitEdge(body.getBoundingClientRect(), event.clientX, event.clientY);
-    const index = zone.tabs.filter((tab) => tab !== key).length;
-    if (split && !(source === zone && emptied) && (emptied || !this.full())) {
-      return { zone: zone.id, index, split };
-    }
-    return source === zone ? null : { zone: zone.id, index };
+  private lift(tab: HTMLElement, press: { key: string; x: number; y: number }): void {
+    const item = tab.closest<HTMLElement>('.editor-tabs__item')!;
+    const gap = parseFloat(getComputedStyle(this.list().nativeElement).columnGap) || 0;
+    const fromIndex = this.listed().findIndex((each) => each.key === press.key);
+    const room = item.offsetWidth + gap;
+    this.drag.lift(item, { key: press.key, from: this.zone(), fromIndex, room }, press.x, press.y);
   }
 
   protected openTabMenu(event: Event, key: string): void {
@@ -253,10 +255,8 @@ export class EditorTabs {
     const tab = event.currentTarget as HTMLElement;
     const { left, bottom } = tab.getBoundingClientRect();
     const at = event instanceof MouseEvent && event.clientX ? event : null;
-    const items = [
-      ...(this.zones().length > 1 ? [MOVE_ITEM] : []),
-      ...(this.full() ? [] : SPLIT_ITEMS),
-    ];
+    const chosen = this.listed().find((each) => each.key === key);
+    const items = tabMenuItems(chosen, this.zones().length, this.full());
     this.zoneMenu.set({ x: at?.clientX ?? left, y: at?.clientY ?? bottom, key, items });
   }
 
@@ -266,6 +266,55 @@ export class EditorTabs {
     if (menu) {
       afterNextRender(() => void this.runZoneAction(action, menu.key), { injector: this.injector });
     }
+  }
+
+  protected onRenameKeydown(event: KeyboardEvent, key: string, current: string): void {
+    event.stopPropagation();
+    if (event.key !== 'Enter' && event.key !== 'Escape') {
+      return;
+    }
+    event.preventDefault();
+    if (event.key === 'Enter') {
+      void this.finishRename(key, (event.target as HTMLInputElement).value, current);
+    } else {
+      this.renaming.set(null);
+    }
+    this.focusTab(`[data-key="${CSS.escape(key)}"] [role="tab"]`);
+  }
+
+  protected async finishRename(key: string, value: string, current: string): Promise<void> {
+    const project = this.store.activeProject();
+    if (this.renaming() !== key) {
+      return;
+    }
+    this.renaming.set(null);
+    const tab = project?.tabs.find((each) => tabKey(each) === key);
+    if (!project || !tab || !isTerminalTab(tab)) {
+      return;
+    }
+    const chosen = value.trim();
+    if (chosen !== current && chosen !== (tab.name ?? '')) {
+      this.saveFailed.set(!(await this.store.renameTab(project.path, key, chosen)));
+    }
+  }
+
+  protected async unpin(key: string): Promise<void> {
+    await this.pin(key, false);
+  }
+
+  private async pin(key: string, pinned: boolean): Promise<void> {
+    const project = this.store.activeProject();
+    if (project) {
+      this.saveFailed.set(!(await this.store.setTabPinned(project.path, key, pinned)));
+    }
+  }
+
+  private startRename(key: string): void {
+    this.renaming.set(key);
+    afterNextRender(
+      () => this.list().nativeElement.querySelector<HTMLInputElement>('.editor-tabs__name')?.select(),
+      { injector: this.injector },
+    );
   }
 
   protected choose(key: string): Promise<void> {
@@ -307,7 +356,8 @@ export class EditorTabs {
   protected async close(path: string): Promise<void> {
     const project = this.store.activeProject();
     if (project) {
-      this.saveFailed.set(!(await this.closing.request(project.path, path)));
+      const name = this.listed().find((tab) => tab.key === path)?.name;
+      this.saveFailed.set(!(await this.closing.request(project.path, path, name)));
     }
   }
 
@@ -352,6 +402,15 @@ export class EditorTabs {
   private async runZoneAction(action: string, key: string): Promise<void> {
     const project = this.store.activeProject();
     if (!project) {
+      return;
+    }
+    if (action === 'rename') {
+      this.startRename(key);
+      return;
+    }
+    if (action === 'pin' || action === 'unpin') {
+      await this.pin(key, action === 'pin');
+      this.focusTab(`[data-key="${CSS.escape(key)}"] [role="tab"]`);
       return;
     }
     const zones = this.zones();

@@ -16,6 +16,7 @@ import {
   activeZone,
   dropTab,
   moveTab,
+  pinTab,
   placeTab,
   resizeZones,
   showTab,
@@ -25,8 +26,10 @@ import {
 
 export { DIFF_TAB_KEY, isDiffTab, isTerminalTab, tabKey };
 
+export const MAX_TAB_NAME = 60;
+
 export function isAgentTab(tab: Tab): tab is AgentTab {
-  return isTerminalTab(tab) && !!tab.agent && !!tab.conversation;
+  return isTerminalTab(tab) && !!tab.agent;
 }
 
 export function fileTabs(project: Project): string[] {
@@ -219,6 +222,39 @@ export function setTerminalFolder(
   return replaceProject(data, project, { ...project, tabs });
 }
 
+export function renameTerminalTab(
+  data: AppData,
+  projectPath: string,
+  id: string,
+  name: string,
+): AppData | null {
+  const project = findProject(data.projects, projectPath);
+  const tab = findTerminal(data.projects, projectPath, id);
+  const chosen = name.trim().slice(0, MAX_TAB_NAME).trim();
+  if (!project || !tab || (tab.name ?? '') === chosen) {
+    return null;
+  }
+  const { name: _, ...unnamed } = tab;
+  const renamed: TerminalTab = chosen ? { ...unnamed, name: chosen } : unnamed;
+  const tabs = project.tabs.map((other) => (other === tab ? renamed : other));
+  return replaceProject(data, project, { ...project, tabs });
+}
+
+export function setTabPinned(
+  data: AppData,
+  projectPath: string,
+  id: string,
+  pinned: boolean,
+): AppData | null {
+  const project = findProject(data.projects, projectPath);
+  const changed = project && pinTab(project, id, pinned);
+  return changed ? replaceProject(data, project!, changed) : null;
+}
+
+export function setClosePinnedUnasked(data: AppData, unasked: boolean): AppData {
+  return { ...data, closePinnedUnasked: unasked };
+}
+
 export function updateAgentTab(
   data: AppData,
   projectPath: string,
@@ -244,7 +280,14 @@ export function endAgentTab(data: AppData, projectPath: string, id: string): App
   if (!project || !tab || !isAgentTab(tab)) {
     return null;
   }
-  const shell: TerminalTab = { kind: 'terminal', id, cwd: tab.cwd };
+  const { name, pinned } = tab;
+  const shell: TerminalTab = {
+    kind: 'terminal',
+    id,
+    cwd: tab.cwd,
+    ...(name ? { name } : {}),
+    ...(pinned ? { pinned } : {}),
+  };
   const tabs = project.tabs.map((other) => (other === tab ? shell : other));
   return replaceProject(data, project, { ...project, tabs });
 }
