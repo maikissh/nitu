@@ -138,7 +138,7 @@ cargo test --manifest-path src-tauri/Cargo.toml
 cargo clippy --manifest-path src-tauri/Cargo.toml
 ```
 
-Compilar el ejecutable de Nitu Dev, sin instalador:
+Compilar el ejecutable de Nitu Beta, sin instalador:
 
 ```sh
 npm run tauri build -- --no-bundle
@@ -146,11 +146,11 @@ npm run tauri build -- --no-bundle
 
 Queda en `src-tauri/target/release/nitu-dev`.
 
-## 5. Las dos apps: Nitu y Nitu Dev
+## 5. Las dos apps: Nitu y Nitu Beta
 
 Se pueden tener abiertas a la vez, y no comparten datos. Abrir otra vez la misma trae su ventana al frente.
 
-| | Nitu | Nitu Dev |
+| | Nitu | Nitu Beta |
 | --- | --- | --- |
 | Para qué | El día a día | Probar cambios |
 | Dónde está | `~/.local/share/nitu-app/nitu`, en el menú de aplicaciones como «Nitu» | El repositorio (`npm run tauri dev`) |

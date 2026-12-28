@@ -122,7 +122,7 @@ cargo test --manifest-path src-tauri/Cargo.toml
 cargo clippy --manifest-path src-tauri/Cargo.toml
 ```
 
-Compilar el ejecutable de Nitu Dev, sin instalador:
+Compilar el ejecutable de Nitu Beta, sin instalador:
 
 ```powershell
 npm run tauri build -- --no-bundle
@@ -132,7 +132,7 @@ Queda en `src-tauri\target\release\nitu-dev.exe`.
 
 ## 5. La Nitu de diario
 
-En Windows todavía no se instala aparte: `npm run install:local` solo está hecho para Linux, y avisa sin tocar nada. Lo que arranca `npm run tauri dev` es Nitu Dev, con sus propios datos.
+En Windows todavía no se instala aparte: `npm run install:local` solo está hecho para Linux, y avisa sin tocar nada. Lo que arranca `npm run tauri dev` es Nitu Beta, con sus propios datos.
 
 ## Problemas frecuentes
 
