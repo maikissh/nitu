@@ -1,4 +1,5 @@
 import { createInitialData } from '../../storage/initial-data';
+import { AGENTS } from '../../terminals/agents/agents';
 import { chooseAgents, setAgentSettings } from './agent-settings';
 
 describe('setAgentSettings', () => {
@@ -15,15 +16,17 @@ describe('setAgentSettings', () => {
 });
 
 describe('chooseAgents', () => {
-  it('hides the working agents not chosen and keeps their arguments', () => {
+  it('hides the agents not chosen and keeps their arguments', () => {
     const data = setAgentSettings(createInitialData(), 'opencode', { args: '--x' });
     const chosen = chooseAgents(data, ['claude']);
 
     expect(chosen.agentsChosen).toBe(true);
-    expect(chosen.agents).toEqual({
+    expect(chosen.agents).toMatchObject({
       claude: { hidden: false },
+      codex: { hidden: true },
       opencode: { args: '--x', hidden: true },
     });
+    expect(Object.keys(chosen.agents!).sort()).toEqual(AGENTS.map(({ id }) => id).sort());
     expect(data.agentsChosen).toBeUndefined();
   });
 });

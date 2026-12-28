@@ -2,23 +2,28 @@ import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } f
 
 import { DataStore } from '../../../data/data-store';
 import { AgentId, AgentTab, QuickCommand, SplitDirection } from '../../../data/models';
+import { statFiles } from '../../../data/files/contents/text-files';
 import { findProject } from '../../../data/projects/list/projects';
 import { findTerminal, isAgentTab } from '../../../data/projects/workspace/tabs';
 import { parseAgentArguments } from '../../../data/terminals/agents/agent-arguments';
-import { AgentLaunch, agentRunning, findAgent } from '../../../data/terminals/agents/agents';
+import {
+  AgentLaunch,
+  agentPrograms,
+  agentRunning,
+  findAgent,
+} from '../../../data/terminals/agents/agents';
+import { isConversationId } from '../../../data/terminals/agents/conversation-ids';
 import { normalizeConversationTitle } from '../../../data/terminals/agents/conversation-titles';
 import {
-  ClaudeHook,
+  AgentHook,
   TerminalProcessState,
   openAgentProcess,
   openTerminalProcess,
   readShellName,
 } from '../../../data/terminals/session/terminal-processes';
 import {
-  activityAfterClaudeHook,
-  activityAfterClaudeReport,
+  activityAfterEscape,
   activityAfterInterrupt,
-  activityAfterOpenCodeReport,
 } from '../../../data/terminals/agents/agent-status';
 import { AgentStates } from './agent-states';
 import { AgentWatcher, TerminalSession } from './terminal-session';
@@ -89,10 +94,9 @@ export class TerminalSessions {
         session.focus();
         this.pendingFocus = null;
       }
-      const launch = isAgentTab(terminal) ? findAgent(terminal.agent)?.launch : undefined;
-      if (isAgentTab(terminal) && launch) {
+      if (isAgentTab(terminal)) {
         if (!session.running) {
-          void this.startAgent(session, terminal, launch);
+          void this.startAgent(session, terminal);
         }
       } else {
         void this.startShell(session, terminal.cwd);
@@ -133,14 +137,11 @@ export class TerminalSessions {
 
   async openAgent(project: string, agent: AgentId): Promise<string | null> {
     const launch = findAgent(agent)?.launch;
-    if (!launch) {
-      return null;
-    }
     const id = crypto.randomUUID();
     this.focus(id);
     const opened = await this.store.openAgent(project, id, project, {
       agent,
-      conversation: launch.newConversation(),
+      ...(launch?.newConversation ? { conversation: launch.newConversation() } : {}),
     });
     return opened ? id : null;
   }
@@ -232,37 +233,37 @@ export class TerminalSessions {
     await started;
   }
 
-  private async startAgent(
-    session: TerminalSession,
-    tab: AgentTab,
-    launch: AgentLaunch,
-  ): Promise<void> {
+  private async startAgent(session: TerminalSession, tab: AgentTab): Promise<void> {
     const { project, id } = session;
     const agent = findAgent(tab.agent)!;
+    const { launch } = agent;
     const leave = (message: string | null) => {
       session.leaveAgent(message);
       this.states.forget(id);
       void this.store.endAgent(project, id);
       void this.startShell(session, tab.cwd);
     };
-    const extra = parseAgentArguments(this.store.agentSettings()[tab.agent]?.args ?? '');
+    const extra = parseAgentArguments(
+      tab.agent,
+      this.store.agentSettings()[tab.agent]?.args ?? '',
+    );
     const failure = await session.start(
       tab.cwd,
       project,
       async (cwd, size, listeners) => {
         await this.disposing;
         this.states.forget(id);
-        const resume = !!tab.hasMessages;
-        const conversation = resume ? tab.conversation : launch.newConversation();
-        if (!resume) {
-          await this.store.updateAgent(project, id, { conversation });
-        }
+        const conversationArgs = launch ? await this.conversationArgs(project, tab, launch) : [];
         return openAgentProcess(
           {
-            program: agent.program,
-            args: [...('args' in extra ? extra.args : []), ...launch.args(conversation, resume)],
-            claudeHooks: !!launch.claudeHooks,
-            hook: (event) => this.onHook(project, id, tab.agent, launch, event),
+            programs: agentPrograms(agent),
+            args: [
+              ...(agent.args ?? []),
+              ...('args' in extra ? extra.args : []),
+              ...conversationArgs,
+            ],
+            agent: tab.agent,
+            hook: (event) => launch && this.onHook(project, id, tab.agent, launch, event),
           },
           cwd,
           size,
@@ -277,31 +278,66 @@ export class TerminalSessions {
     }
   }
 
+  private async conversationArgs(
+    project: string,
+    tab: AgentTab,
+    launch: AgentLaunch,
+  ): Promise<string[]> {
+    const saved = tab.hasMessages ? tab.conversation : undefined;
+    if (saved && !(launch.conversationFile && (await isMissing(saved)))) {
+      return launch.args(saved, true);
+    }
+    const conversation = launch.newConversation?.();
+    const forgotten = tab.hasMessages ? { hasMessages: false } : {};
+    await this.store.updateAgent(project, tab.id, { conversation, ...forgotten });
+    return conversation ? launch.args(conversation, false) : [];
+  }
+
   private watch(
     project: string,
     id: string,
     agent: AgentId,
-    launch: AgentLaunch,
+    launch: AgentLaunch | undefined,
   ): AgentWatcher {
+    if (!launch) {
+      return {
+        reportsStatus: false,
+        interrupted: () => undefined,
+        title: () => undefined,
+        status: () => undefined,
+        progress: () => undefined,
+      };
+    }
     const active = new Set<string>();
     return {
+      reportsStatus: !!launch.report,
       interrupted: () =>
         this.states.update(project, id, agent, (activity) =>
-          activityAfterInterrupt(activity, Date.now()),
+          launch.stopsOnEscape
+            ? activityAfterEscape(activity)
+            : activityAfterInterrupt(activity, Date.now()),
         ),
       title: (raw) => {
         const title = normalizeConversationTitle(raw);
-        if (launch.claudeHooks && title) {
+        if (launch.titleFromTerminal && title) {
           void this.store.updateAgent(project, id, { title });
         }
       },
+      progress: (state) =>
+        this.states.update(
+          project,
+          id,
+          agent,
+          (activity) => launch.progress?.(activity, state) ?? activity,
+        ),
       status: (status) => {
-        this.states.update(project, id, agent, (activity) =>
-          launch.claudeHooks
-            ? activityAfterClaudeReport(activity, status)
-            : activityAfterOpenCodeReport(activity, status, Date.now()),
+        this.states.update(
+          project,
+          id,
+          agent,
+          (activity) => launch.report?.(activity, status, Date.now()) ?? activity,
         );
-        if (launch.claudeHooks || !status.id) {
+        if (!launch.reportedConversation || !status.id) {
           return;
         }
         if (status.state !== 'working' && status.state !== 'blocked') {
@@ -309,7 +345,7 @@ export class TerminalSessions {
           return;
         }
         active.add(status.id);
-        if (active.size === 1 && status.id.startsWith('ses_')) {
+        if (active.size === 1 && launch.reportedConversation.test(status.id)) {
           const title = normalizeConversationTitle(status.title ?? '');
           void this.store.updateAgent(project, id, {
             conversation: status.id,
@@ -326,11 +362,16 @@ export class TerminalSessions {
     id: string,
     agent: AgentId,
     launch: AgentLaunch,
-    event: ClaudeHook,
+    event: AgentHook,
   ): void {
-    this.states.update(project, id, agent, (activity) => activityAfterClaudeHook(activity, event));
+    this.states.update(
+      project,
+      id,
+      agent,
+      (activity) => launch.hook?.(activity, event) ?? activity,
+    );
     if (event.name !== 'SessionEnd') {
-      if (event.sessionId) {
+      if (!event.subagent && isConversationId(event.sessionId)) {
         void this.store.updateAgent(project, id, {
           conversation: event.sessionId,
           hasMessages: true,
@@ -338,7 +379,7 @@ export class TerminalSessions {
       }
     } else if (event.reason === 'clear' || event.reason === 'resume') {
       void this.store.updateAgent(project, id, {
-        conversation: launch.newConversation(),
+        conversation: launch.newConversation?.(),
         hasMessages: false,
       });
     }
@@ -365,4 +406,9 @@ export class TerminalSessions {
       light?.removeEventListener('change', apply);
     });
   }
+}
+
+async function isMissing(path: string): Promise<boolean> {
+  const stamps = await statFiles([path]).catch(() => null);
+  return stamps?.[0]?.kind === 'missing';
 }

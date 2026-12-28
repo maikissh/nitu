@@ -2,11 +2,12 @@
   display: grid;
   flex: 1;
   grid-template-columns: minmax(0, var(--nt-sys-size-64));
-  align-content: center;
+  align-content: safe center;
   justify-content: center;
   gap: var(--nt-sys-space-3);
   min-block-size: 0;
   overflow: auto;
+  padding-block: var(--nt-sys-space-4);
 
   &__action {
     justify-content: flex-start;

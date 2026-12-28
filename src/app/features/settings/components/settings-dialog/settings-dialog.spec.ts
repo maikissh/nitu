@@ -4,7 +4,7 @@ import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
 
 import { DataStore } from '../../../../data/data-store';
 import { DEFAULT_ALERT_SETTINGS } from '../../../../data/settings/alerts/alert-settings';
-import { AlertSettings, EditorSettings, TerminalSettings, Theme } from '../../../../data/models';
+import { AlertSettings, EditorSettings, TerminalSettings, Theme, TrayIcon } from '../../../../data/models';
 import { LanguageInstalls } from '../../logic/language-installs';
 import { ThemeApplier } from '../../../../shared/theme/theme-applier';
 import { AgentAvailability } from '../../../terminals/logic/agent-availability';
@@ -17,6 +17,7 @@ vi.mock('@tauri-apps/api/app', () => ({
 
 describe('SettingsDialog', () => {
   beforeAll(() => {
+    HTMLElement.prototype.showPopover ??= () => undefined;
     HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
       this.open = true;
     };
@@ -35,6 +36,7 @@ describe('SettingsDialog', () => {
     {
       font = 'JetBrains Mono',
       installed = ['DejaVu Sans Mono', 'Hack', 'JetBrains Mono'] as string[] | null,
+      trayIcon = 'logo-white' as TrayIcon,
     } = {},
   ) {
     const terminal: Partial<TerminalSettings>[] = [];
@@ -50,6 +52,7 @@ describe('SettingsDialog', () => {
     const themes: Theme[] = [];
     const alerts: Partial<AlertSettings>[] = [];
     const motion: boolean[] = [];
+    const trayIcons: TrayIcon[] = [];
     const editor: Partial<EditorSettings>[] = [];
     const revealed: Element[] = [];
     TestBed.configureTestingModule({
@@ -65,7 +68,9 @@ describe('SettingsDialog', () => {
             projects: signal([]),
             askErrorCheck: signal(true),
             removeProjectUnasked: signal(false),
+            closePinnedUnasked: signal(false),
             reduceMotion: signal(false),
+            trayIcon: signal(trayIcon),
             editorFontSize: signal(14),
             lineWrapping: signal(true),
             tabSize: signal<number | null>(null),
@@ -75,6 +80,7 @@ describe('SettingsDialog', () => {
             setTerminalSettings: (changes: Partial<TerminalSettings>) =>
               afterRender(terminal.push(changes) > 0 && saves),
             setReduceMotion: (enabled: boolean) => afterRender(motion.push(enabled) > 0 && saves),
+            setTrayIcon: (icon: TrayIcon) => afterRender(trayIcons.push(icon) > 0 && saves),
             setEditorSettings: (changes: Partial<EditorSettings>) =>
               afterRender(editor.push(changes) > 0 && saves),
             setTheme: (theme: Theme) => afterRender(themes.push(theme) > 0 && saves),
@@ -110,10 +116,20 @@ describe('SettingsDialog', () => {
       await fixture.whenStable();
     }
 
-    const selects = () => [...element.querySelectorAll('select')];
-    async function pick(control: HTMLSelectElement, value: string): Promise<void> {
-      control.value = value;
-      control.dispatchEvent(new Event('change'));
+    const selects = () => [...element.querySelectorAll<HTMLButtonElement>('nt-select button')];
+    const values = () => selects().map((select) => select.textContent!.trim());
+    async function open(control: HTMLButtonElement): Promise<HTMLElement[]> {
+      control.click();
+      await fixture.whenStable();
+      return [...control.parentElement!.querySelectorAll<HTMLElement>('[role="option"]')];
+    }
+    async function options(control: HTMLButtonElement): Promise<string[]> {
+      const labels = (await open(control)).map((option) => option.textContent!.trim());
+      await open(control);
+      return labels;
+    }
+    async function pick(control: HTMLButtonElement, label: string): Promise<void> {
+      (await open(control)).find((option) => option.textContent!.trim() === label)!.click();
       await fixture.whenStable();
       await new Promise((resolve) => setTimeout(resolve, 40));
       await fixture.whenStable();
@@ -127,6 +143,7 @@ describe('SettingsDialog', () => {
       element,
       themes,
       motion,
+      trayIcons,
       editor,
       terminal,
       revealed,
@@ -134,6 +151,8 @@ describe('SettingsDialog', () => {
       radio,
       switches,
       selects,
+      values,
+      options,
     };
   }
 
@@ -224,67 +243,107 @@ describe('SettingsDialog', () => {
     const { pick, element, selects } = await render('editor');
     const sample = element.querySelector<HTMLElement>('.c-code-sample')!;
 
-    await pick(selects()[0], '20');
+    await pick(selects()[0], '20 px');
 
     expect(sample.textContent).toBe('export function hola(nombre) {\n  return `Hola, ${nombre}`;\n}');
     expect(sample.style.getPropertyValue('--code-sample-font-size')).toBe('var(--nt-sys-font-size-6)');
   });
 
   it('saves the editor settings', async () => {
-    const { action, choose, pick, editor, switches, selects } = await render('editor');
-    expect(selects().map((select) => select.value)).toEqual(['14', '']);
+    const { action, choose, pick, editor, switches, selects, values } = await render('editor');
+    expect(values()).toEqual(['14 px', 'Predeterminada']);
 
-    await pick(selects()[0], '18');
+    await pick(selects()[0], '18 px');
     await choose(switches()[0]);
     await pick(selects()[1], '8');
-    await pick(selects()[1], '');
+    await pick(selects()[1], 'Predeterminada');
 
-    expect(selects()[0].value).toBe('18');
+    expect(values()[0]).toBe('18 px');
     expect(switches()[0].checked).toBe(false);
     await choose(action('Aplicar'));
 
     expect(editor).toEqual([{ fontSize: 18 }, { lineWrapping: false }]);
   });
 
-  const options = (select: HTMLSelectElement) => [...select.options].map((option) => option.text);
-
   it('lists JetBrains Mono first and only once, then the installed fonts', async () => {
-    const { selects } = await render('terminals');
+    const { selects, values, options } = await render('terminals');
 
-    expect(options(selects()[0])).toEqual(['JetBrains Mono', 'DejaVu Sans Mono', 'Hack']);
-    expect(selects().map((select) => select.value)).toEqual(['JetBrains Mono', '14']);
+    expect(await options(selects()[0])).toEqual(['JetBrains Mono', 'DejaVu Sans Mono', 'Hack']);
+    expect(values()).toEqual(['JetBrains Mono', '14 px']);
   });
 
   it('keeps in the list a chosen font that is no longer installed', async () => {
-    const { selects } = await render('terminals', true, { font: 'Fira Code' });
+    const { selects, values, options } = await render('terminals', true, { font: 'Fira Code' });
 
-    expect(options(selects()[0])).toEqual([
+    expect(await options(selects()[0])).toEqual([
       'JetBrains Mono',
       'Fira Code (No instalada)',
       'DejaVu Sans Mono',
       'Hack',
     ]);
-    expect(selects()[0].value).toBe('Fira Code');
+    expect(values()[0]).toBe('Fira Code (No instalada)');
   });
 
   it('says that the fonts cannot be read and keeps the chosen one', async () => {
-    const { element, selects } = await render('terminals', true, { font: 'Hack', installed: null });
+    const { element, selects, values, options } = await render('terminals', true, { font: 'Hack', installed: null });
 
-    expect(options(selects()[0])).toEqual(['JetBrains Mono', 'Hack']);
-    expect(selects()[0].value).toBe('Hack');
+    expect(await options(selects()[0])).toEqual(['JetBrains Mono', 'Hack']);
+    expect(values()[0]).toBe('Hack');
     expect(element.textContent).toContain('No se han podido leer las letras instaladas.');
   });
 
   it('saves the terminal font and its size', async () => {
-    const { action, choose, pick, terminal, selects } = await render('terminals');
+    const { action, choose, pick, terminal, selects, values } = await render('terminals');
 
     await pick(selects()[0], 'Hack');
-    await pick(selects()[1], '20');
+    await pick(selects()[1], '20 px');
 
-    expect(selects().map((select) => select.value)).toEqual(['Hack', '20']);
+    expect(values()).toEqual(['Hack', '20 px']);
     await choose(action('Aplicar'));
 
     expect(terminal).toEqual([{ font: 'Hack' }, { fontSize: 20 }]);
+  });
+
+  const trayRadios = (element: HTMLElement) => [
+    ...element.querySelectorAll<HTMLInputElement>('input[name="tray-icon"]'),
+  ];
+
+  it('shows every tray icon before the language, with the saved one chosen', async () => {
+    const { element } = await render('appearance', true, { trayIcon: 'logo-white' });
+    const group = element.querySelector('[role="radiogroup"][aria-labelledby="tray-icon-name"]')!;
+    const radios = trayRadios(element);
+
+    expect(radios.map((radio) => [radio.getAttribute('aria-label'), radio.closest('label')!.title])).toEqual([
+      ['Normal', 'Normal'],
+      ['Blanco', 'Blanco'],
+      ['Negro', 'Negro'],
+    ]);
+    expect(group.textContent!.trim()).toBe('Icono de la bandeja');
+    expect([...group.querySelectorAll('img')].map((image) => image.getAttribute('src'))).toEqual([
+      'tray/normal.png',
+      'tray/logo-white.png',
+      'tray/logo-black.png',
+    ]);
+    expect(radios.map((radio) => radio.checked)).toEqual([false, true, false]);
+    expect(group.nextElementSibling).toBe(element.querySelector('button[ntUpcomingSetting]'));
+  });
+
+  it('saves the tray icon at once, without «Aplicar»', async () => {
+    const { action, choose, element, trayIcons } = await render('appearance');
+
+    await choose(trayRadios(element)[2]);
+
+    expect(trayIcons).toEqual(['logo-black']);
+    expect(action('Aplicar')).toBeUndefined();
+    expect(element.querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it('says that the tray icon cannot be saved', async () => {
+    const { choose, element } = await render('appearance', false);
+
+    await choose(trayRadios(element)[0]);
+
+    expect(element.textContent).toContain('No se ha podido guardar el ajuste.');
   });
 
   it('says that a notification setting cannot be saved', async () => {
@@ -297,7 +356,6 @@ describe('SettingsDialog', () => {
   });
 
   it.each<[SettingsSection, string[]]>([
-    ['agents', ['ChatGPT', 'Copilot', 'GLM']],
     ['shortcuts', ['Cambiar los atajos']],
     ['about', ['Buscar actualizaciones']],
   ])('disables what is still to come in %s', async (section, names) => {

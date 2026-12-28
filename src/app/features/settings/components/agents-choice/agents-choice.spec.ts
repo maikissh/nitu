@@ -1,4 +1,4 @@
-import { signal } from '@angular/core';
+import { WritableSignal, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { DataStore } from '../../../../data/data-store';
@@ -10,6 +10,8 @@ describe('AgentsChoice', () => {
   let saved: AgentId[][];
   let works: boolean;
   let finished: number;
+  let requested: number;
+  let installed: WritableSignal<Set<AgentId>>;
   let fixture: ComponentFixture<AgentsChoice>;
   let element: HTMLElement;
 
@@ -17,6 +19,8 @@ describe('AgentsChoice', () => {
     saved = [];
     works = true;
     finished = 0;
+    requested = 0;
+    installed = signal(new Set<AgentId>(['claude', 'opencode']));
     HTMLDialogElement.prototype.showModal = () => undefined;
     TestBed.configureTestingModule({
       providers: [
@@ -29,12 +33,13 @@ describe('AgentsChoice', () => {
         },
         {
           provide: AgentAvailability,
-          useValue: { installed: signal(new Set(['claude', 'opencode'])), refresh: () => Promise.resolve() },
+          useValue: { installed, refresh: () => Promise.resolve() },
         },
       ],
     });
     fixture = TestBed.createComponent(AgentsChoice);
     fixture.componentInstance.finished.subscribe(() => (finished += 1));
+    fixture.componentInstance.settingsRequested.subscribe(() => (requested += 1));
     element = fixture.nativeElement as HTMLElement;
     await fixture.whenStable();
   });
@@ -69,6 +74,28 @@ describe('AgentsChoice', () => {
 
     await cancel();
 
+    expect(finished).toBe(1);
+  });
+
+  it('offers only the way to Settings when no agent is installed', async () => {
+    installed.set(new Set());
+    await fixture.whenStable();
+
+    expect(boxes()).toEqual([]);
+    expect(element.textContent).toContain('No tienes ningún agente instalado.');
+    expect(element.textContent).not.toContain('Continuar');
+
+    [...element.querySelectorAll('button')].find((button) => button.textContent!.includes('Abrir Ajustes'))!.click();
+
+    expect(requested).toBe(1);
+  });
+
+  it('saves nothing when dismissed with no agent installed, so it asks again', async () => {
+    installed.set(new Set());
+
+    await cancel();
+
+    expect(saved).toEqual([]);
     expect(finished).toBe(1);
   });
 });

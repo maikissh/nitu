@@ -101,6 +101,16 @@ describe('DataStore', () => {
     expect((await reload()).theme()).toBe('light');
   });
 
+  it('keeps the chosen tray icon after reloading, the white N at first', async () => {
+    const store = await reload();
+    expect(store.trayIcon()).toBe('logo-white');
+
+    expect(await store.setTrayIcon('logo-black')).toBe(true);
+
+    expect(store.trayIcon()).toBe('logo-black');
+    expect((await reload()).trayIcon()).toBe('logo-black');
+  });
+
   it('saves in the order of the changes', async () => {
     const store = await reload();
     delays = [20, 0];

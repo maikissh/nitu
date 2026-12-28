@@ -6,7 +6,7 @@
   gap: var(--nt-sys-space-6);
   inline-size: 100%;
   min-block-size: var(--nt-sys-size-16);
-  padding: var(--nt-sys-space-3) var(--nt-sys-space-4);
+  padding: var(--nt-sys-space-4) var(--nt-sys-space-6);
   text-align: start;
 
   & + & {
@@ -30,6 +30,12 @@
     font-size: var(--nt-sys-font-size-2);
   }
 
+  &__command {
+    color: var(--nt-sys-color-text-secondary);
+    font-family: var(--nt-sys-font-family-numeric);
+    font-size: var(--nt-sys-font-size-2);
+  }
+
   &__control {
     display: flex;
     align-items: center;
@@ -48,6 +54,13 @@
   &__value {
     color: var(--nt-sys-color-text-secondary);
     font-variant-numeric: tabular-nums;
+    text-decoration: none;
+  }
+
+  &--stacked {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--nt-sys-space-3);
   }
 
   &--disabled {

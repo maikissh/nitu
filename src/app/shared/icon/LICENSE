@@ -44,15 +44,53 @@ SOFTWARE.
 
 ---
 
-Agent logos (not Lucide icons). Both are trademarks of their owners and are only used to identify each agent.
+Agent logos (not Lucide icons). All are trademarks of their owners and are only used to identify each agent;
+the licence of the file a logo comes from grants no rights over the trademark. One-colour logos use the theme
+text colour (claude keeps its brand colour); the rest are files in public/agents/. Taken on 28/12/2026.
 
 claude: Claude logo, trademark of Anthropic. Path taken from Simple Icons (icons/claude.svg, brand source
 https://claude.ai, colour #D97757), https://github.com/simple-icons/simple-icons, distributed by that project
 under CC0 1.0; see its DISCLAIMER.md about trademarks.
 
-opencode: OpenCode mark, from https://github.com/anomalyco/opencode (packages/identity/mark-light.svg), MIT
-License, Copyright (c) 2025 opencode. Changes: no background square, cropped view box, and theme text colour
-instead of the original greys.
+codex: Codex mark, trademark of OpenAI. From Codex-logos.zip (OAI_Codex_Lockup_Black.svg), downloaded from
+https://openai.com/brand. Changes: mark without the wordmark, theme text colour.
+
+opencode (also used for OpenCode 2): OpenCode mark, from https://github.com/anomalyco/opencode
+(packages/identity/mark-light.svg), MIT License, Copyright (c) 2025 opencode. Changes: no background square,
+cropped view box, and theme text colour instead of the original greys.
+
+copilot: GitHub Copilot mark, trademark of GitHub. From https://github.com/primer/octicons
+(icons/copilot-24.svg), MIT License, Copyright (c) 2026 GitHub Inc.
+
+cursor: Cursor cube, trademark of Anysphere. From cursor-brand-assets.zip (CUBE_2D_LIGHT.svg), downloaded
+from https://cursor.com/brand. Changes: theme text colour.
+
+pi: Pi symbol, trademark of Earendil. From the press kit linked at https://pi.dev
+(pi-logo-monochrome-on-light.svg). Changes: theme text colour. Brand guidelines included in the kit.
+
+grok: Grok mark, trademark of xAI. Path taken from Orca 1.4.324 (https://github.com/stablyai/orca, MIT License,
+Copyright (c) 2026 Lovecast Inc.), because the brand page of xAI could not be downloaded.
+
+qwen-code: Qwen Code mark, trademark of Alibaba. From https://github.com/QwenLM/qwen-code
+(packages/vscode-ide-companion/assets/sidebar-icon.svg), Apache License 2.0.
+
+dsh: DeepSeek whale, trademark of DeepSeek. From https://deepseek-harness.github.io/deepseek-harness/
+(favicon.svg), project https://github.com/deepseek-ai/deepseek-harness, MIT License, Copyright (c) 2026
+DeepSeek. Changes: theme text colour instead of the brand one.
+
+zcode: ZCode mark, trademark of Z.ai. From the header of https://zcode.z.ai/en. Changes: theme text colour.
+
+public/agents/antigravity.svg: Antigravity mark, trademark of Google. From https://antigravity.google/favicon.svg.
+Changes: no background circle, cropped view box.
+
+public/agents/kimi.svg: Kimi Code logo, trademark of Moonshot AI. From https://github.com/MoonshotAI/kimi-code
+(scripts/icon-tools/brand/Original Logo.svg), MIT License, Copyright (c) 2026 Moonshot AI. No changes.
+
+public/agents/gemini.png: Gemini mark, trademark of Google. PNG taken from Orca 1.4.324, because no official
+SVG was found.
+
+public/agents/muse.png: Meta mark, trademark of Meta. PNG taken from Orca 1.4.324, because no official SVG
+was found.
 
 ---
 

@@ -8,6 +8,10 @@ import { SettingsDraft } from '../../logic/settings-draft';
 import { AlertSettingsList } from './alert-settings-list';
 
 describe('AlertSettingsList', () => {
+  beforeAll(() => {
+    HTMLElement.prototype.showPopover ??= () => undefined;
+  });
+
   async function render(settings: Partial<AlertSettings> = {}, { saves = true } = {}) {
     const alerts = signal<AlertSettings>({ ...DEFAULT_ALERT_SETTINGS, ...settings });
     const changes: Partial<AlertSettings>[] = [];
@@ -37,7 +41,9 @@ describe('AlertSettingsList', () => {
     const names = () => [...element.querySelectorAll('.c-setting-row__name')].map((node) => node.textContent);
     const switches = () => [...element.querySelectorAll<HTMLInputElement>('input[role="switch"]')];
     const range = () => element.querySelector<HTMLInputElement>('input[type="range"]')!;
-    const selects = () => [...element.querySelectorAll('select')];
+    const selects = () => [...element.querySelectorAll<HTMLButtonElement>('nt-select button')];
+    const values = () => selects().map((select) => select.textContent!.trim());
+    const options = () => [...element.querySelectorAll<HTMLElement>('[role="option"]')];
     const tries = () => [...element.querySelectorAll<HTMLButtonElement>('button[title="Probar"]')];
     async function settle(): Promise<void> {
       await fixture.whenStable();
@@ -48,18 +54,26 @@ describe('AlertSettingsList', () => {
       control.click();
       await settle();
     }
-    async function pick(control: HTMLSelectElement | HTMLInputElement, value: string): Promise<void> {
+    async function open(control: HTMLButtonElement): Promise<string[]> {
+      await choose(control);
+      return options().map((option) => option.textContent!.trim());
+    }
+    async function select(control: HTMLButtonElement, label: string): Promise<void> {
+      await choose(control);
+      await choose(options().find((option) => option.textContent!.trim() === label)!);
+    }
+    async function pick(control: HTMLInputElement, value: string): Promise<void> {
       control.value = value;
       control.dispatchEvent(new Event('input'));
       control.dispatchEvent(new Event('change'));
       await settle();
     }
 
-    return { element, names, switches, range, selects, tries, choose, pick, changes, draft };
+    return { element, names, switches, range, selects, values, open, select, tries, choose, pick, changes, draft };
   }
 
   it('starts with every choice as always', async () => {
-    const { names, switches, range, selects, element } = await render();
+    const { names, switches, range, selects, values, open, element } = await render();
 
     expect(names()).toEqual([
       'Sonidos',
@@ -73,8 +87,8 @@ describe('AlertSettingsList', () => {
     expect(switches().map((control) => control.checked)).toEqual([true, false, true, true]);
     expect(range().value).toBe('50');
     expect(element.textContent).toContain('50 %');
-    expect(selects().map((select) => select.value)).toEqual(['classic', 'classic']);
-    expect([...selects()[0].options].map((option) => option.text)).toEqual([
+    expect(values()).toEqual(['Clásico', 'Clásico']);
+    expect(await open(selects()[0])).toEqual([
       'Clásico',
       'Campana',
       'Gota',
@@ -85,11 +99,11 @@ describe('AlertSettingsList', () => {
   });
 
   it('saves the volume, the sounds and each notification', async () => {
-    const { pick, choose, range, selects, switches, changes, draft, element } = await render();
+    const { pick, select, choose, range, selects, switches, changes, draft, element } = await render();
 
     await pick(range(), '80');
-    await pick(selects()[0], 'bell');
-    await pick(selects()[1], 'none');
+    await select(selects()[0], 'Campana');
+    await select(selects()[1], 'Ninguno');
     await choose(switches()[2]);
     await choose(switches()[3]);
     expect(changes).toEqual([]);
@@ -107,14 +121,14 @@ describe('AlertSettingsList', () => {
   });
 
   it('leaves a single list with the same sound for everything', async () => {
-    const { choose, switches, names, selects, changes, draft } = await render({ doneSound: 'drop' });
+    const { choose, switches, names, values, changes, draft } = await render({ doneSound: 'drop' });
 
     await choose(switches()[1]);
     await draft.apply();
 
     expect(changes).toEqual([{ sameSound: true }]);
     expect(names().slice(0, 4)).toEqual(['Sonidos', 'Volumen', 'El mismo sonido para todo', 'Sonido']);
-    expect(selects().map((select) => select.value)).toEqual(['drop']);
+    expect(values()).toEqual(['Gota']);
   });
 
   it('cannot try the sound that is none', async () => {

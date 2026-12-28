@@ -14,11 +14,16 @@
 @if (showIntro()) {
   <nt-welcome-intro (finished)="step.set('agents')" />
 }
-@if (askAgents()) {
+@if (settingUpAgents()) {
+  @defer (on immediate) {
+    <nt-settings-dialog initialSection="agents" (closed)="leaveAgents()" />
+  }
+} @else if (askAgents()) {
   <nt-agents-choice
     [canGoBack]="newcomer"
     (back)="step.set('intro')"
-    (finished)="newcomer ? step.set('languages') : agentsAsked.set(true)"
+    (settingsRequested)="settingUpAgents.set(true)"
+    (finished)="leaveAgents()"
   />
 }
 @if (askLanguages()) {

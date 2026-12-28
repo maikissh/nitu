@@ -35,6 +35,8 @@ const PROMPT_QUIET_MS = 300;
 const PROMPT_LATEST_MS = 5000;
 const PROMPT_CHECK_MS = 50;
 const PROGRAM_STATUS_OSC = 7501;
+const PROGRESS_OSC = 9;
+const PROGRESS_REPORT = /^4;(\d)(;|$)/;
 const ESCAPE = '\x1b';
 const CONTROL_C = '\x03';
 const LEAVE_ALTERNATE_SCREEN = '\x1b[?1047l';
@@ -42,7 +44,9 @@ const RESET_MODES =
   '\x1b[?1000l\x1b[?1002l\x1b[?1003l\x1b[?1006l\x1b[?1004l\x1b[?2004l\x1b[?1l\x1b>\x1b[?25h\x1b[0m\x1b7\x1b[?6l\x1b[r\x1b8\x1b[?7h\r\n';
 
 export interface AgentWatcher {
+  reportsStatus: boolean;
   status: (status: ProgramStatus) => void;
+  progress: (state: number) => void;
   title: (title: string) => void;
   interrupted: () => void;
 }
@@ -121,6 +125,7 @@ export class TerminalSession {
     );
     this.xterm.onTitleChange((title) => this.watcher?.title(title));
     this.xterm.parser.registerOscHandler(PROGRAM_STATUS_OSC, (data) => this.onStatus(data));
+    this.xterm.parser.registerOscHandler(PROGRESS_OSC, (data) => this.onProgress(data));
     this.xterm.onResize((size) => {
       if (this.process !== null) {
         void resizeTerminalProcess(this.process, size).catch(() => undefined);
@@ -206,6 +211,7 @@ export class TerminalSession {
     }
     this.starting = true;
     this.reportedAt = null;
+    this.outputAt = 0;
     this.watcher = watcher;
     this.failure.set(null);
     try {
@@ -357,13 +363,25 @@ export class TerminalSession {
     return true;
   }
 
+  private onProgress(data: string): boolean {
+    const state = PROGRESS_REPORT.exec(data)?.[1];
+    if (state !== undefined) {
+      this.watcher?.progress(Number(state));
+    }
+    return true;
+  }
+
   private hasSettled(): boolean {
+    const now = Date.now();
+    const quiet = this.outputAt > 0 && now - this.outputAt >= PASTE_QUIET_MS;
+    if (!this.watcher?.reportsStatus) {
+      return quiet;
+    }
     if (this.reportedAt === null) {
       return false;
     }
-    const now = Date.now();
     const since = now - this.reportedAt;
-    return since >= PASTE_LATEST_MS || (since >= PASTE_QUIET_MS && now - this.outputAt >= PASTE_QUIET_MS);
+    return since >= PASTE_LATEST_MS || (since >= PASTE_QUIET_MS && quiet);
   }
 
   private fit(): void {

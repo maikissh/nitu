@@ -39,9 +39,11 @@ describe('TerminalSession', () => {
       return command === 'folder_exists' ? true : null;
     });
     watcher = {
+      reportsStatus: true,
       status: (status) => statuses.push(status),
       title: () => undefined,
       interrupted: () => undefined,
+      progress: () => undefined,
     };
     session = new TerminalSession('/p', 't');
   });
@@ -112,6 +114,42 @@ describe('TerminalSession', () => {
       await vi.advanceTimersByTimeAsync(50);
 
       expect(session.paste('rm -rf x\n')).toBe(false);
+      expect(pasted).toEqual([]);
+    });
+  });
+
+  describe('paste without status', () => {
+    beforeEach(() => (watcher = { ...watcher, reportsStatus: false }));
+
+    it('pastes once the agent accepts pasted text and goes quiet', async () => {
+      await start();
+      await vi.advanceTimersByTimeAsync(2000);
+
+      expect(session.paste('hola')).toBe(false);
+
+      await print(BRACKETED_PASTE_ON);
+
+      expect(session.paste('hola')).toBe(false);
+
+      await vi.advanceTimersByTimeAsync(1000);
+
+      expect(session.paste('hola')).toBe(true);
+    });
+
+    it('never pastes without bracketed paste or while the agent keeps writing', async () => {
+      await start();
+      await print('listo');
+      await vi.advanceTimersByTimeAsync(6000);
+
+      expect(session.paste('hola')).toBe(false);
+
+      await print(BRACKETED_PASTE_ON);
+      for (let step = 0; step < 12; step++) {
+        await vi.advanceTimersByTimeAsync(500);
+        await print('.');
+      }
+
+      expect(session.paste('hola')).toBe(false);
       expect(pasted).toEqual([]);
     });
   });

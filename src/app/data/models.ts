@@ -1,7 +1,24 @@
 import { ClaudeUsage } from './terminals/agents/claude-usage';
 export type Theme = 'dark' | 'light' | 'system';
 
-export type AgentId = 'claude' | 'opencode' | 'codex' | 'copilot' | 'zcode';
+export type TrayIcon = 'normal' | 'logo-white' | 'logo-black';
+
+export type AgentId =
+  | 'claude'
+  | 'codex'
+  | 'opencode'
+  | 'copilot'
+  | 'cursor'
+  | 'gemini'
+  | 'pi'
+  | 'antigravity'
+  | 'grok'
+  | 'qwen-code'
+  | 'kimi'
+  | 'dsh'
+  | 'zcode'
+  | 'muse'
+  | 'opencode2';
 
 export type LanguageId =
   | 'typescript'
@@ -26,7 +43,7 @@ export interface PackageState {
 
 export interface TabAgent {
   agent: AgentId;
-  conversation: string;
+  conversation?: string;
   hasMessages?: boolean;
   title?: string;
 }
@@ -36,6 +53,8 @@ export interface TerminalTab extends Partial<TabAgent> {
   id: string;
   cwd: string;
   label?: string;
+  name?: string;
+  pinned?: boolean;
 }
 
 export type AgentTab = TerminalTab & TabAgent;
@@ -154,6 +173,7 @@ export interface AppData {
   zoom?: number;
   wheelZoom?: boolean;
   reduceMotion?: boolean;
+  trayIcon?: TrayIcon;
   editor?: Partial<EditorSettings>;
   terminal?: Partial<TerminalSettings>;
   panelWidths: PanelWidths;
@@ -164,6 +184,7 @@ export interface AppData {
   languagesChosen?: boolean;
   askErrorCheck?: boolean;
   removeProjectUnasked?: boolean;
+  closePinnedUnasked?: boolean;
   claudeUsage?: ClaudeUsage;
   usageRemaining?: boolean;
   newFiles?: string[];

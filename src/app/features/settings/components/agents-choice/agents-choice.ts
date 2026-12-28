@@ -11,7 +11,7 @@ import {
 
 import { DataStore } from '../../../../data/data-store';
 import { AgentId } from '../../../../data/models';
-import { WORKING_AGENTS } from '../../../../data/terminals/agents/agents';
+import { AGENTS } from '../../../../data/terminals/agents/agents';
 import { Button } from '../../../../shared/button/button';
 import { Dialog } from '../../../../shared/dialog/dialog';
 import { Icon } from '../../../../shared/icon/icon';
@@ -31,28 +31,26 @@ export class AgentsChoice {
   readonly canGoBack = input(false);
   readonly back = output<void>();
   readonly finished = output<void>();
+  readonly settingsRequested = output<void>();
 
   protected readonly saveFailed = signal(false);
   protected readonly ready = computed(() => this.availability.installed() !== null);
   private readonly installed = computed(() =>
-    WORKING_AGENTS.filter((agent) => this.availability.installed()?.has(agent.program)).map(
+    AGENTS.filter((agent) => this.availability.installed()?.has(agent.id)).map(
       (agent) => agent.id,
     ),
   );
+  protected readonly none = computed(() => this.installed().length === 0);
   private readonly chosen = linkedSignal(() =>
     this.installed().filter((id) => !this.store.agentSettings()[id]?.hidden),
   );
-  protected readonly agents = computed(() => {
-    const installed = this.installed();
-    const shown = installed.length
-      ? WORKING_AGENTS.filter(({ id }) => installed.includes(id))
-      : WORKING_AGENTS;
-    return shown.map(({ id, name, icon }) => ({ id, name, icon, checked: this.chosen().includes(id) }));
-  });
-  protected readonly note = computed(() =>
-    this.installed().length
-      ? 'Estos son los agentes que tienes instalados.'
-      : 'No tienes ningún agente instalado.',
+  protected readonly agents = computed(() =>
+    AGENTS.filter(({ id }) => this.installed().includes(id)).map(({ id, name, icon }) => ({
+      id,
+      name,
+      icon,
+      checked: this.chosen().includes(id),
+    })),
   );
 
   constructor() {
@@ -70,7 +68,7 @@ export class AgentsChoice {
   }
 
   protected async dismiss(): Promise<void> {
-    if (this.saveFailed()) {
+    if (this.saveFailed() || this.none()) {
       this.finished.emit();
     } else {
       await this.save(this.installed());

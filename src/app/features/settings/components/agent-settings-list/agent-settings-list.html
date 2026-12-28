@@ -1,59 +1,85 @@
-@for (agent of agents(); track agent.id) {
+@for (agent of installed(); track agent.id) {
   <section class="c-settings-group" [attr.aria-label]="agent.name">
     <div class="c-settings-group__card">
       <div class="c-setting-row">
+        <nt-icon [name]="agent.icon" />
         <span class="c-setting-row__text">
-          <span class="l-flex l-flex--align-items-center l-flex--gap-2">
-            <nt-icon [name]="agent.icon" />
-            <span class="c-setting-row__name">{{ agent.name }}</span>
-          </span>
+          <span class="c-setting-row__name">{{ agent.name }}</span>
+          <code class="c-setting-row__command">{{ agent.command }}</code>
         </span>
-        <span class="c-tag">{{ agent.state }}</span>
-      </div>
-      <label class="c-setting-row">
-        <span class="c-setting-row__text">
-          <span class="c-setting-row__name">Mostrar en el menú «+»</span>
-        </span>
+        @if (checking()) {
+          <span class="c-tag">Comprobando…</span>
+        }
         <input
           #shown
           type="checkbox"
           role="switch"
           class="c-switch"
+          [attr.aria-label]="'Activar ' + agent.name"
           [checked]="agent.shown"
           (change)="chooseShown(agent.id, shown.checked)"
         />
-      </label>
-      <div class="c-setting-row">
-        <span class="c-setting-row__text">
-          <label class="c-setting-row__name" [for]="'agent-args-' + agent.id">Argumentos extra</label>
-          <span class="c-setting-row__help" [id]="'agent-help-' + agent.id">Se aplican la próxima vez que se abra.</span>
-          @if (agent.error; as error) {
-            <span class="c-setting-row__help" role="alert" [id]="'agent-error-' + agent.id">{{ error }}</span>
-          }
-        </span>
-        <span class="c-setting-row__control c-setting-row__control--field">
-          <input
-            #args
-            class="c-field"
-            type="text"
-            autocomplete="off"
-            spellcheck="false"
-            [id]="'agent-args-' + agent.id"
-            [value]="agent.args"
-            [attr.aria-invalid]="agent.error !== null"
-            [attr.aria-describedby]="'agent-help-' + agent.id + (agent.error === null ? '' : ' agent-error-' + agent.id)"
-            (input)="chooseArgs(agent.id, args.value)"
-            (change)="showError(agent.id, args.value)"
-          />
-        </span>
       </div>
+      <details #advanced class="c-disclosure" [open]="agent.advanced" (toggle)="setAdvanced(agent.id, advanced.open)">
+        <summary class="c-disclosure__summary" (click)="keepErrorInView($event, agent.id)">
+          <span class="c-disclosure__arrow"><nt-icon name="chevron-down" small /></span>
+          Opciones avanzadas
+        </summary>
+        <div class="c-disclosure__content">
+          <div class="c-setting-row">
+            <span class="c-setting-row__text">
+              <label class="c-setting-row__name" [for]="'agent-args-' + agent.id">Argumentos extra</label>
+              <span class="c-setting-row__help" [id]="'agent-help-' + agent.id">Se aplican la próxima vez que se abra.</span>
+              @if (agent.error; as error) {
+                <span class="c-setting-row__help" role="alert" [id]="'agent-error-' + agent.id">{{ error }}</span>
+              }
+            </span>
+            <span class="c-setting-row__control c-setting-row__control--field">
+              <input
+                #args
+                class="c-field"
+                type="text"
+                autocomplete="off"
+                spellcheck="false"
+                [id]="'agent-args-' + agent.id"
+                [value]="agent.args"
+                [attr.aria-invalid]="agent.error !== null"
+                [attr.aria-describedby]="'agent-help-' + agent.id + (agent.error === null ? '' : ' agent-error-' + agent.id)"
+                (input)="chooseArgs(agent.id, args.value)"
+                (change)="showError(agent.id, args.value)"
+              />
+            </span>
+          </div>
+        </div>
+      </details>
     </div>
   </section>
 }
-<div class="c-settings-group">
-  <div class="c-settings-group__card">
-    @for (agent of upcoming; track agent.id) {
-      <button ntUpcomingSetting [name]="agent.name"></button>
-    }
-  </div>
-</div>
+@if (missing().length) {
+  <section class="c-settings-group" aria-label="No instalados">
+    <h4 class="c-settings-group__title">No instalados</h4>
+    <div class="c-settings-group__card">
+      @for (agent of missing(); track agent.id) {
+        <div class="c-setting-row">
+          <nt-icon [name]="agent.icon" />
+          <span class="c-setting-row__text">
+            <span class="c-setting-row__name">{{ agent.name }}</span>
+            <code class="c-setting-row__command">{{ agent.command }}</code>
+          </span>
+          <a
+            class="c-setting-row__value"
+            [href]="agent.web"
+            [attr.aria-label]="'Abrir la web de ' + agent.name"
+            (click)="openWebsite($event, agent.web)"
+          >Abrir web</a>
+        </div>
+      }
+    </div>
+  </section>
+}
+<p class="c-footnote">
+  Solo Claude y OpenCode están probados. Si otro agente falla, avísame:
+  <a class="c-footnote__link" [href]="issuesUrl" (click)="openWebsite($event, issuesUrl)">Issues de Nitu</a>
+  ·
+  <a class="c-footnote__link" [href]="contactUrl" (click)="openWebsite($event, contactUrl)">&#64;ilymaiki en X</a>
+</p>

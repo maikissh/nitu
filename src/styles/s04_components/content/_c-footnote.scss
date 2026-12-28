@@ -1,0 +1,14 @@
+.c-footnote {
+  padding: var(--nt-sys-space-2) var(--nt-sys-space-4);
+  color: var(--nt-sys-color-text-secondary);
+  font-size: var(--nt-sys-font-size-2);
+  line-height: var(--nt-sys-line-height-7);
+  text-align: center;
+
+  &__link {
+    color: var(--nt-sys-color-text);
+    font-weight: var(--nt-sys-font-weight-medium);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+}

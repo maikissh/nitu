@@ -13,10 +13,11 @@ import {
 } from '@angular/core';
 
 import { DataStore } from '../../../../data/data-store';
-import { IssueBoard, Theme } from '../../../../data/models';
+import { IssueBoard, Theme, TrayIcon } from '../../../../data/models';
 import { findProject } from '../../../../data/projects/list/projects';
 import { readAppName } from '../../../../data/settings/about/app-name';
 import { readAppVersion } from '../../../../data/settings/about/app-version';
+import { trayIconImage } from '../../../../data/settings/appearance/tray-icon';
 import { TAB_SIZES } from '../../../../data/settings/editor/editor-settings';
 import { FONT_SIZES, fontSizeKey } from '../../../../data/settings/appearance/font-sizes';
 import { readMonospaceFonts } from '../../../../data/settings/terminals/installed-fonts';
@@ -24,6 +25,7 @@ import { openWebLink } from '../../../../data/terminals/session/web-links';
 import { Button } from '../../../../shared/button/button';
 import { Dialog } from '../../../../shared/dialog/dialog';
 import { Icon, IconName } from '../../../../shared/icon/icon';
+import { Select } from '../../../../shared/select/select';
 import { ThemeApplier } from '../../../../shared/theme/theme-applier';
 import { IssueBoardDialog } from '../../../issues/components/issue-board-dialog/issue-board-dialog';
 import { AgentSettingsList } from '../agent-settings-list/agent-settings-list';
@@ -56,9 +58,15 @@ const THEME_OPTIONS: readonly { id: Theme; label: string }[] = [
   { id: 'system', label: 'Sistema' },
 ];
 
+const TRAY_ICON_OPTIONS: readonly { id: TrayIcon; label: string }[] = [
+  { id: 'normal', label: 'Normal' },
+  { id: 'logo-white', label: 'Blanco' },
+  { id: 'logo-black', label: 'Negro' },
+];
+
 @Component({
   selector: 'nt-settings-dialog',
-  imports: [AgentSettingsList, AlertSettingsList, Button, Dialog, Icon, IssueBoardDialog, LanguageSettingsList, ProjectSettingsList, ShortcutList, UpcomingSetting],
+  imports: [AgentSettingsList, AlertSettingsList, Button, Dialog, Icon, IssueBoardDialog, LanguageSettingsList, ProjectSettingsList, Select, ShortcutList, UpcomingSetting],
   templateUrl: './settings-dialog.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [SettingsDraft],
@@ -75,20 +83,34 @@ export class SettingsDialog {
 
   protected readonly sections = SECTIONS;
   protected readonly themeOptions = THEME_OPTIONS;
+  protected readonly trayIconOptions = computed(() =>
+    TRAY_ICON_OPTIONS.map((option) => ({
+      ...option,
+      image: trayIconImage(option.id, this.name()),
+    })),
+  );
   protected readonly section = linkedSignal(() => this.initialSection());
   protected readonly title = computed(() => SECTIONS.find(({ id }) => id === this.section())!.label);
   protected readonly theme = computed(() => this.store.theme());
   protected readonly themeByKeyboard = signal(false);
+  protected readonly trayByKeyboard = signal(false);
   protected readonly zoom = computed(() => Math.round(this.store.zoom() * 100));
   protected readonly wheelZoom = computed(() => this.store.wheelZoom());
   protected readonly reduceMotion = computed(() => this.store.reduceMotion());
-  protected readonly fontSizes = FONT_SIZES;
-  protected readonly tabSizes = TAB_SIZES;
+  protected readonly trayIcon = computed(() => this.store.trayIcon());
+  protected readonly fontSizeOptions = FONT_SIZES.map((size) => ({ value: `${size}`, label: `${size} px` }));
+  protected readonly tabSizeOptions = [
+    { value: '', label: 'Predeterminada' },
+    ...TAB_SIZES.map((size) => ({ value: `${size}`, label: `${size}` })),
+  ];
   protected readonly fontSize = computed(() =>
     this.draft.read('editor.fontSize', this.store.editorFontSize()),
   );
   protected readonly asksToRemove = computed(() =>
     this.draft.read('projects.asksToRemove', !this.store.removeProjectUnasked()),
+  );
+  protected readonly asksToClosePinned = computed(() =>
+    this.draft.read('terminal.asksToClosePinned', !this.store.closePinnedUnasked()),
   );
   protected readonly lineWrapping = computed(() =>
     this.draft.read('editor.lineWrapping', this.store.lineWrapping()),
@@ -155,8 +177,18 @@ export class SettingsDialog {
     );
   }
 
+  protected chooseAsksToClosePinned(asks: boolean): void {
+    this.draft.stage('terminal.asksToClosePinned', asks, !this.store.closePinnedUnasked(), () =>
+      this.store.setClosePinnedUnasked(!asks),
+    );
+  }
+
   protected async chooseReduceMotion(enabled: boolean): Promise<void> {
     this.saveFailed.set(!(await this.store.setReduceMotion(enabled)));
+  }
+
+  protected async chooseTrayIcon(icon: TrayIcon): Promise<void> {
+    this.saveFailed.set(!(await this.store.setTrayIcon(icon)));
   }
 
   protected chooseFontSize(value: string): void {

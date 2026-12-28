@@ -26,7 +26,7 @@ pub struct Window {
 #[tauri::command(async)]
 pub fn read_claude_usage(app: AppHandle) -> Option<Usage> {
     let data = app.path().app_data_dir().ok()?;
-    let path = file(&data.join(crate::claude_hooks::FOLDER));
+    let path = file(&data.join(crate::agent_hooks::FOLDER));
     let text = fs::read_to_string(&path).ok()?;
     let at = fs::metadata(&path).ok()?.modified().ok()?;
     let at = at.duration_since(UNIX_EPOCH).ok()?.as_millis();

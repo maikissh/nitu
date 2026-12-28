@@ -1,62 +1,294 @@
 import { AgentId, AgentSettings } from '../../models';
 import { fileName } from '../../values/paths/file-paths';
+import { AgentHook } from '../session/terminal-processes';
+import { ProgramStatus } from '../session/program-status';
+import {
+  AgentActivity,
+  activityAfterAntigravityHook,
+  activityAfterAntigravityProgress,
+  activityAfterClaudeHook,
+  activityAfterClaudeReport,
+  activityAfterCodexHook,
+  activityAfterCopilotHook,
+  activityAfterCursorHook,
+  activityAfterGeminiHook,
+  activityAfterGrokHook,
+  activityAfterMuseHook,
+  activityAfterOpenCodeReport,
+  activityAfterSharedHook,
+} from './agent-status';
 
 export interface AgentLaunch {
-  newConversation: () => string;
+  newConversation?: () => string;
   args: (conversation: string, resume: boolean) => string[];
-  claudeHooks?: boolean;
+  reserved: readonly string[];
+  hook?: (activity: AgentActivity, hook: AgentHook) => AgentActivity;
+  report?: (activity: AgentActivity, report: ProgramStatus, now: number) => AgentActivity;
+  progress?: (activity: AgentActivity, state: number) => AgentActivity;
+  reportedConversation?: RegExp;
+  titleFromTerminal?: boolean;
+  stopsOnEscape?: boolean;
+  conversationFile?: boolean;
 }
 
 export interface Agent {
   id: AgentId;
   name: string;
   program: string;
-  icon: 'claude' | 'opencode' | 'bot';
+  aliases?: readonly string[];
+  processNames?: readonly string[];
+  requires?: readonly string[];
+  args?: readonly string[];
+  web: string;
+  icon: Exclude<AgentId, 'opencode2'>;
   launch?: AgentLaunch;
 }
+
+const CONVERSATION_ARGS = ['--settings', '--session-id', '--resume', '--session', '-r', '-s'];
 
 export const AGENTS: readonly Agent[] = [
   {
     id: 'claude',
     name: 'Claude',
     program: 'claude',
+    web: 'https://code.claude.com/docs',
     icon: 'claude',
     launch: {
       newConversation: () => crypto.randomUUID(),
       args: (conversation, resume) => [resume ? '--resume' : '--session-id', conversation],
-      claudeHooks: true,
+      reserved: CONVERSATION_ARGS,
+      hook: activityAfterClaudeHook,
+      report: activityAfterClaudeReport,
+      titleFromTerminal: true,
+    },
+  },
+  {
+    id: 'codex',
+    name: 'Codex',
+    program: 'codex',
+    web: 'https://github.com/openai/codex',
+    icon: 'codex',
+    launch: {
+      args: (conversation) => ['resume', conversation],
+      reserved: ['resume'],
+      hook: activityAfterCodexHook,
     },
   },
   {
     id: 'opencode',
     name: 'OpenCode',
     program: 'opencode',
+    web: 'https://opencode.ai/docs/cli/',
     icon: 'opencode',
     launch: {
       newConversation: () => `ses_${crypto.randomUUID().replaceAll('-', '').slice(0, 28)}`,
       args: (conversation) => ['--session', conversation],
+      reserved: CONVERSATION_ARGS,
+      report: activityAfterOpenCodeReport,
+      reportedConversation: /^ses_/,
     },
   },
-  { id: 'codex', name: 'ChatGPT', program: 'codex', icon: 'bot' },
-  { id: 'copilot', name: 'Copilot', program: 'copilot', icon: 'bot' },
-  { id: 'zcode', name: 'GLM', program: 'zcode', icon: 'bot' },
+  {
+    id: 'copilot',
+    name: 'GitHub Copilot',
+    program: 'copilot',
+    web: 'https://docs.github.com/en/copilot/how-tos/set-up/install-copilot-cli',
+    icon: 'copilot',
+    launch: {
+      newConversation: () => crypto.randomUUID(),
+      args: (conversation, resume) => [
+        `${resume ? '--resume' : '--session-id'}=${conversation}`,
+      ],
+      reserved: ['--resume', '-r', '--session-id', '--new-session-id'],
+      hook: activityAfterCopilotHook,
+      stopsOnEscape: true,
+    },
+  },
+  {
+    id: 'cursor',
+    name: 'Cursor',
+    program: 'cursor-agent',
+    web: 'https://cursor.com/cli',
+    icon: 'cursor',
+    launch: {
+      args: (conversation) => ['--resume', conversation],
+      reserved: ['--resume', '--continue', 'resume', 'ls'],
+      hook: activityAfterCursorHook,
+    },
+  },
+  {
+    id: 'gemini',
+    name: 'Gemini',
+    program: 'gemini',
+    web: 'https://github.com/google-gemini/gemini-cli',
+    icon: 'gemini',
+    launch: {
+      args: (conversation) => ['--resume', conversation],
+      reserved: ['--resume', '-r', '--session-id'],
+      hook: activityAfterGeminiHook,
+      stopsOnEscape: true,
+    },
+  },
+  {
+    id: 'pi',
+    name: 'Pi',
+    program: 'pi',
+    web: 'https://pi.dev',
+    icon: 'pi',
+    launch: {
+      args: (conversation) => ['--session', conversation],
+      reserved: ['--session', '--resume', '-r', '--session-id'],
+      hook: activityAfterSharedHook,
+      conversationFile: true,
+    },
+  },
+  {
+    id: 'antigravity',
+    name: 'Antigravity',
+    program: 'agy',
+    web: 'https://antigravity.google/docs/getting-started?tab=cli',
+    icon: 'antigravity',
+    launch: {
+      args: (conversation) => ['--conversation', conversation],
+      reserved: ['--conversation', '--continue', '-c', '--resume', '-r'],
+      hook: activityAfterAntigravityHook,
+      progress: activityAfterAntigravityProgress,
+    },
+  },
+  {
+    id: 'grok',
+    name: 'Grok',
+    program: 'grok',
+    web: 'https://x.ai/cli',
+    icon: 'grok',
+    launch: {
+      args: (conversation) => ['--resume', conversation],
+      reserved: ['--resume', '-r', '--continue', '-c', '--session-id', '-s'],
+      hook: activityAfterGrokHook,
+    },
+  },
+  {
+    id: 'qwen-code',
+    name: 'Qwen Code',
+    program: 'qwen',
+    web: 'https://github.com/QwenLM/qwen-code',
+    icon: 'qwen-code',
+    launch: {
+      args: (conversation) => ['--resume', conversation],
+      reserved: ['--resume', '-r', '--session-id'],
+      hook: activityAfterSharedHook,
+      stopsOnEscape: true,
+    },
+  },
+  {
+    id: 'kimi',
+    name: 'Kimi',
+    program: 'kimi',
+    aliases: ['kimi-code'],
+    web: 'https://www.kimi.com/code/docs/en/kimi-code-cli/getting-started.html',
+    icon: 'kimi',
+    launch: {
+      args: (conversation) => ['--session', conversation],
+      reserved: ['--session', '-S', '--resume', '-r', '--continue', '-c'],
+      hook: activityAfterSharedHook,
+    },
+  },
+  {
+    id: 'dsh',
+    name: 'DeepSeek Harness',
+    program: 'dsh-tui',
+    aliases: ['dst'],
+    requires: ['dsh'],
+    processNames: ['dsh'],
+    args: ['.', '--backend=dsh'],
+    web: 'https://deepseek-harness.github.io/deepseek-harness/',
+    icon: 'dsh',
+    launch: {
+      args: (conversation) => ['--resume', conversation],
+      reserved: ['--resume', '--backend', '--continue', '-c', '--session-id'],
+      hook: activityAfterSharedHook,
+    },
+  },
+  {
+    id: 'zcode',
+    name: 'ZCode',
+    program: 'zcode',
+    processNames: ['zcode-cli'],
+    web: 'https://zcode.z.ai/en/docs',
+    icon: 'zcode',
+    launch: {
+      args: (conversation) => ['--resume', conversation],
+      reserved: ['--resume', '-r', '--continue', '-c'],
+      hook: activityAfterSharedHook,
+      stopsOnEscape: true,
+    },
+  },
+  {
+    id: 'muse',
+    name: 'Muse',
+    program: 'muse',
+    web: 'https://dev.meta.ai/docs/muse-code',
+    icon: 'muse',
+    launch: {
+      args: (conversation) => ['resume', conversation],
+      reserved: ['resume', '--last', '--session-id'],
+      hook: activityAfterMuseHook,
+      stopsOnEscape: true,
+    },
+  },
+  {
+    id: 'opencode2',
+    name: 'OpenCode 2',
+    program: 'opencode2',
+    args: ['--standalone'],
+    web: 'https://opencode.ai/v2/docs/',
+    icon: 'opencode',
+    launch: {
+      args: (conversation) => ['--session', conversation],
+      reserved: ['--session', '-s'],
+      hook: activityAfterSharedHook,
+    },
+  },
 ];
 
-export const WORKING_AGENTS: readonly Agent[] = AGENTS.filter((agent) => agent.launch);
+export function agentPrograms(agent: Agent): string[] {
+  return [agent.program, ...(agent.aliases ?? [])];
+}
+
+export function agentCommand(agent: Agent): string {
+  return [agent.program, ...(agent.args ?? [])].join(' ');
+}
+
+export function searchedPrograms(): string[] {
+  return AGENTS.flatMap((agent) => [...agentPrograms(agent), ...(agent.requires ?? [])]);
+}
+
+export function installedAgents(found: ReadonlySet<string>): Set<AgentId> {
+  const installed = AGENTS.filter(
+    (agent) =>
+      agentPrograms(agent).some((program) => found.has(program)) &&
+      (agent.requires ?? []).every((program) => found.has(program)),
+  );
+  return new Set(installed.map((agent) => agent.id));
+}
 
 export function offeredAgents(
   settings: Partial<Record<AgentId, AgentSettings>>,
-  installed: ReadonlySet<string> | null,
+  installed: ReadonlySet<AgentId> | null,
 ): Agent[] {
-  return WORKING_AGENTS.filter(
-    (agent) => !settings[agent.id]?.hidden && (installed === null || installed.has(agent.program)),
+  return AGENTS.filter(
+    (agent) => !settings[agent.id]?.hidden && (installed === null || installed.has(agent.id)),
   );
 }
 
 export function agentRunning(commandLine: string | null): Agent | null {
   const [first = '', second = ''] = commandLine?.split(' ') ?? [];
   const program = fileName(first) === 'node' ? fileName(second) : fileName(first);
-  return WORKING_AGENTS.find((agent) => agent.program === program) ?? null;
+  return (
+    AGENTS.find((agent) =>
+      [...agentPrograms(agent), ...(agent.processNames ?? [])].includes(program),
+    ) ?? null
+  );
 }
 
 export function findAgent(id: unknown): Agent | null {

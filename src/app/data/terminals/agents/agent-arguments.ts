@@ -1,9 +1,9 @@
-const RESERVED_LONG = ['--settings', '--session-id', '--resume', '--session'];
-const RESERVED_SHORT = ['-r', '-s'];
+import { AgentId } from '../../models';
+import { findAgent } from './agents';
 
 export type ParsedArguments = { args: string[] } | { error: string };
 
-export function parseAgentArguments(text: string): ParsedArguments {
+export function parseAgentArguments(agent: AgentId, text: string): ParsedArguments {
   const args: string[] = [];
   let current: string | null = null;
   let quote: string | null = null;
@@ -35,15 +35,24 @@ export function parseAgentArguments(text: string): ParsedArguments {
   if (current !== null) {
     args.push(current);
   }
-  const reserved = args.find(isReserved);
+  const forbidden = reservedArguments(agent);
+  const reserved = args.find((argument) => forbidden.some((name) => isSame(argument, name)));
   return reserved
-    ? { error: `«${reserved}» lo pone Nitu para abrir y retomar las conversaciones.` }
+    ? {
+        error: `«${reserved}» lo pone Nitu para abrir y retomar las conversaciones.`,
+      }
     : { args };
 }
 
-function isReserved(argument: string): boolean {
-  return (
-    RESERVED_LONG.includes(argument.split('=')[0]) ||
-    RESERVED_SHORT.some((short) => argument.startsWith(short))
-  );
+function reservedArguments(id: AgentId): string[] {
+  const agent = findAgent(id);
+  const fixed = agent?.args?.filter((argument) => argument.startsWith('-')) ?? [];
+  return [...(agent?.launch?.reserved ?? []), ...fixed];
+}
+
+function isSame(argument: string, reserved: string): boolean {
+  if (reserved.startsWith('--')) {
+    return argument.split('=')[0] === reserved;
+  }
+  return reserved.startsWith('-') ? argument.startsWith(reserved) : argument === reserved;
 }

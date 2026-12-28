@@ -94,6 +94,34 @@
                     (change)="chooseReduceMotion(motion.checked)"
                   />
                 </label>
+                <div class="c-setting-row c-setting-row--stacked" role="radiogroup" aria-labelledby="tray-icon-name">
+                  <span class="c-setting-row__name" id="tray-icon-name">Icono de la bandeja</span>
+                  <span
+                    class="c-tray-picker"
+                    [class.c-tray-picker--keyboard]="trayByKeyboard()"
+                    (keydown)="trayByKeyboard.set(true)"
+                    (pointerdown)="trayByKeyboard.set(false)"
+                  >
+                    @for (option of trayIconOptions(); track option.id) {
+                      <label
+                        class="c-tray-picker__option"
+                        [class.c-tray-picker__option--selected]="trayIcon() === option.id"
+                        [title]="option.label"
+                      >
+                        <input
+                          type="radio"
+                          class="g--sr-only"
+                          name="tray-icon"
+                          [attr.aria-label]="option.label"
+                          [value]="option.id"
+                          [checked]="trayIcon() === option.id"
+                          (change)="chooseTrayIcon(option.id)"
+                        />
+                        <img class="c-tray-picker__icon" alt="" [src]="option.image" />
+                      </label>
+                    }
+                  </span>
+                </div>
                 <button ntUpcomingSetting name="Idioma"></button>
               </div>
             </div>
@@ -105,14 +133,12 @@
                   <span class="c-setting-row__text">
                     <span class="c-setting-row__name">Tamaño de letra</span>
                   </span>
-                  <span class="c-select">
-                    <select #size class="c-select__control" (change)="chooseFontSize(size.value)">
-                      @for (option of fontSizes; track option) {
-                        <option [value]="option" [selected]="option === fontSize()">{{ option }} px</option>
-                      }
-                    </select>
-                    <span class="c-select__arrow"><nt-icon name="chevron-down" /></span>
-                  </span>
+                  <nt-select
+                    label="Tamaño de letra"
+                    [options]="fontSizeOptions"
+                    [value]="fontSize().toString()"
+                    (valueChange)="chooseFontSize($event)"
+                  />
                 </label>
                 <div ngPreserveWhitespaces class="c-code-sample" aria-hidden="true" [style.--code-sample-font-size]="sampleFontSize()"><span class="c-code-sample__keyword">export function</span> hola(nombre) {{ '{' }}
   <span class="c-code-sample__keyword">return</span> `Hola, $&#123;nombre&#125;`;
@@ -138,15 +164,12 @@
                   <span class="c-setting-row__text">
                     <span class="c-setting-row__name">Tabulación</span>
                   </span>
-                  <span class="c-select">
-                    <select #tab class="c-select__control" (change)="chooseTabSize(tab.value)">
-                      <option value="" [selected]="tabSize() === null">Predeterminada</option>
-                      @for (option of tabSizes; track option) {
-                        <option [value]="option" [selected]="option === tabSize()">{{ option }}</option>
-                      }
-                    </select>
-                    <span class="c-select__arrow"><nt-icon name="chevron-down" /></span>
-                  </span>
+                  <nt-select
+                    label="Tabulación"
+                    [options]="tabSizeOptions"
+                    [value]="tabSize()?.toString() ?? ''"
+                    (valueChange)="chooseTabSize($event)"
+                  />
                 </label>
               </div>
             </div>
@@ -156,32 +179,46 @@
               <div class="c-settings-group__card">
                 <label class="c-setting-row">
                   <span class="c-setting-row__text">
+                    <span class="c-setting-row__name">Preguntar antes de cerrar una pestaña fijada</span>
+                  </span>
+                  <input
+                    #pinned
+                    type="checkbox"
+                    role="switch"
+                    class="c-switch"
+                    [checked]="asksToClosePinned()"
+                    (change)="chooseAsksToClosePinned(pinned.checked)"
+                  />
+                </label>
+              </div>
+            </div>
+            <div class="c-settings-group">
+              <div class="c-settings-group__card">
+                <label class="c-setting-row">
+                  <span class="c-setting-row__text">
                     <span class="c-setting-row__name">Letra</span>
                     @if (fontsFailed()) {
                       <span class="c-setting-row__help" role="alert">No se han podido leer las letras instaladas.</span>
                     }
                   </span>
-                  <span class="c-select c-select--wide">
-                    <select #font class="c-select__control" (change)="chooseTerminalFont(font.value)">
-                      @for (option of fontOptions(); track option.font) {
-                        <option [value]="option.font" [selected]="option.font === terminalFont()">{{ option.label }}</option>
-                      }
-                    </select>
-                    <span class="c-select__arrow"><nt-icon name="chevron-down" /></span>
-                  </span>
+                  <nt-select
+                    label="Letra"
+                    wide
+                    [options]="fontOptions()"
+                    [value]="terminalFont()"
+                    (valueChange)="chooseTerminalFont($event)"
+                  />
                 </label>
                 <label class="c-setting-row">
                   <span class="c-setting-row__text">
                     <span class="c-setting-row__name">Tamaño de letra</span>
                   </span>
-                  <span class="c-select">
-                    <select #terminalSize class="c-select__control" (change)="chooseTerminalFontSize(terminalSize.value)">
-                      @for (option of fontSizes; track option) {
-                        <option [value]="option" [selected]="option === terminalFontSize()">{{ option }} px</option>
-                      }
-                    </select>
-                    <span class="c-select__arrow"><nt-icon name="chevron-down" /></span>
-                  </span>
+                  <nt-select
+                    label="Tamaño de letra"
+                    [options]="fontSizeOptions"
+                    [value]="terminalFontSize().toString()"
+                    (valueChange)="chooseTerminalFontSize($event)"
+                  />
                 </label>
                 <div ngPreserveWhitespaces class="c-code-sample" aria-hidden="true" [style.--code-sample-font-family]="terminalSampleFontFamily()" [style.--code-sample-font-size]="terminalSampleFontSize()"><span class="c-code-sample__keyword">nitu ❯</span> npm test
 ✔ 42 tests

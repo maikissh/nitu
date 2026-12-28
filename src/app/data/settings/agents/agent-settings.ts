@@ -1,5 +1,5 @@
 import { AgentId, AgentSettings, AppData } from '../../models';
-import { WORKING_AGENTS } from '../../terminals/agents/agents';
+import { AGENTS } from '../../terminals/agents/agents';
 
 export function setAgentSettings(
   data: AppData,
@@ -18,7 +18,7 @@ export function setAgentSettings(
 
 export function chooseAgents(data: AppData, shown: readonly AgentId[]): AppData {
   const agents = { ...data.agents };
-  for (const { id } of WORKING_AGENTS) {
+  for (const { id } of AGENTS) {
     agents[id] = { ...agents[id], hidden: !shown.includes(id) };
   }
   return { ...data, agents, agentsChosen: true };

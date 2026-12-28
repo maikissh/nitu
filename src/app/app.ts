@@ -12,11 +12,13 @@ import { RouterOutlet } from '@angular/router';
 
 import { DRAFT_FAILURE, formatLoadProblem } from './app-load-problem';
 import { DataStore } from './data/data-store';
+import { applyTrayIcon } from './data/settings/appearance/system-tray';
 import { applyZoom } from './data/settings/appearance/webview-zoom';
 import { ZoomChange } from './data/settings/appearance/zoom';
 import { LanguageId } from './data/models';
 import { AgentsChoice } from './features/settings/components/agents-choice/agents-choice';
 import { LanguagesChoice } from './features/settings/components/languages-choice/languages-choice';
+import { SettingsDialog } from './features/settings/components/settings-dialog/settings-dialog';
 import { WelcomeIntro } from './features/settings/components/welcome-intro/welcome-intro';
 import { ProjectQuestion } from './features/projects/components/project-question/project-question';
 import { LanguageInstalls } from './features/settings/logic/language-installs';
@@ -46,6 +48,7 @@ const ZOOM_SHORTCUTS: Partial<Record<ShortcutId, ZoomChange>> = {
     ProjectQuestion,
     RouterOutlet,
     SearchWindow,
+    SettingsDialog,
     WelcomeIntro,
   ],
   templateUrl: './app.html',
@@ -72,12 +75,15 @@ export class App {
   protected readonly step = signal<OnboardingStep>('intro');
   protected readonly showIntro = computed(() => this.newcomer && this.step() === 'intro');
   protected readonly agentsAsked = signal(false);
-  protected readonly askAgents = computed(() =>
-    this.newcomer
-      ? this.step() === 'agents'
-      : !this.agentsAsked() &&
-        !this.store.agentsChosen() &&
-        this.store.loadProblem()?.kind !== 'unreadable',
+  protected readonly settingUpAgents = signal(false);
+  protected readonly askAgents = computed(
+    () =>
+      this.settingUpAgents() ||
+      (this.newcomer
+        ? this.step() === 'agents'
+        : !this.agentsAsked() &&
+          !this.store.agentsChosen() &&
+          this.store.loadProblem()?.kind !== 'unreadable'),
   );
   protected readonly languagesAsked = signal(false);
   protected readonly askLanguages = computed(() =>
@@ -114,6 +120,7 @@ export class App {
       }
     });
     effect(() => void applyZoom(this.store.zoom()).catch(() => undefined));
+    effect(() => void applyTrayIcon(this.store.trayIcon()).catch(() => undefined));
     const onWheel = (event: WheelEvent) => {
       if (event.ctrlKey && this.store.wheelZoom() && event.deltaY !== 0) {
         event.preventDefault();
@@ -123,6 +130,15 @@ export class App {
     };
     window.addEventListener('wheel', onWheel, { capture: true, passive: false });
     inject(DestroyRef).onDestroy(() => window.removeEventListener('wheel', onWheel, { capture: true }));
+  }
+
+  protected leaveAgents(): void {
+    this.settingUpAgents.set(false);
+    if (this.newcomer) {
+      this.step.set('languages');
+    } else {
+      this.agentsAsked.set(true);
+    }
   }
 
   protected onContextMenu(event: Event): void {

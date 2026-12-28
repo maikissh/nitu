@@ -54,20 +54,13 @@
           <span class="c-setting-row__name">{{ row.label }}</span>
         </span>
         <span class="c-setting-row__control">
-          <span class="c-select">
-            <select
-              #choice
-              class="c-select__control"
-              [attr.aria-label]="row.label"
-              [disabled]="!alerts().sound"
-              (change)="chooseCaseSound(row.sound, choice.value)"
-            >
-              @for (option of sounds; track option.id) {
-                <option [value]="option.id" [selected]="option.id === alerts()[row.sound]">{{ option.name }}</option>
-              }
-            </select>
-            <span class="c-select__arrow"><nt-icon name="chevron-down" /></span>
-          </span>
+          <nt-select
+            [label]="row.label"
+            [options]="sounds"
+            [value]="alerts()[row.sound]"
+            [disabled]="!alerts().sound"
+            (valueChange)="chooseCaseSound(row.sound, $event)"
+          />
           <button
             ntButton
             variant="icon"

@@ -1,5 +1,7 @@
 import { Channel, invoke } from '@tauri-apps/api/core';
 
+import { AgentId } from '../../models';
+
 export interface TerminalSize {
   cols: number;
   rows: number;
@@ -16,20 +18,24 @@ export interface TerminalListeners {
   exited: () => void;
 }
 
-export interface ClaudeHook {
+export interface AgentHook {
   name: string;
   sessionId: string;
   tool: string | null;
   reason: string | null;
+  kind: string | null;
+  status: string | null;
   interrupted: boolean;
+  fatal: boolean;
   background: boolean;
+  subagent: boolean;
 }
 
 export interface AgentProcess {
-  program: string;
+  programs: string[];
   args: string[];
-  claudeHooks: boolean;
-  hook: (event: ClaudeHook) => void;
+  agent: AgentId;
+  hook: (event: AgentHook) => void;
 }
 
 export function openTerminalProcess(
@@ -41,23 +47,27 @@ export function openTerminalProcess(
 }
 
 export function openAgentProcess(
-  { program, args, claudeHooks, hook }: AgentProcess,
+  { programs, args, agent, hook }: AgentProcess,
   cwd: string,
   { cols, rows }: TerminalSize,
   listeners: TerminalListeners,
 ): Promise<number> {
-  const events = new Channel<ClaudeHook>();
+  const events = new Channel<AgentHook>();
   events.onmessage = hook;
   return invoke<number>('open_agent_terminal', {
-    program,
+    programs,
     args,
-    claudeHooks,
+    agent,
     cwd,
     cols,
     rows,
     output: outputChannel(listeners),
     events,
   });
+}
+
+export function removeAgentSetup(agent: AgentId): Promise<void> {
+  return invoke('remove_agent_setup', { agent });
 }
 
 export function findPrograms(programs: string[]): Promise<string[]> {

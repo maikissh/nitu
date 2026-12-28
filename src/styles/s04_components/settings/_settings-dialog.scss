@@ -2,7 +2,7 @@
 
 .settings-dialog {
   --settings-dialog-sections-inline-size: var(--nt-sys-size-56);
-  --settings-dialog-page-inline-size: var(--nt-sys-size-160);
+  --settings-dialog-page-inline-size: var(--nt-sys-size-216);
   --settings-dialog-background-hover: var(--nt-sys-color-surface-raised);
   --settings-dialog-background-selected: var(--nt-sys-color-surface-raised);
   --settings-dialog-color: var(--nt-sys-color-text-secondary);
@@ -58,7 +58,7 @@
   &__page {
     display: flex;
     flex-direction: column;
-    gap: var(--nt-sys-space-6);
+    gap: var(--nt-sys-space-8);
     max-inline-size: var(--settings-dialog-page-inline-size);
     margin-inline: auto;
   }

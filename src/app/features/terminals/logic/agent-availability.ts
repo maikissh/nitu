@@ -1,19 +1,19 @@
 import { Injectable, signal } from '@angular/core';
 
-import { WORKING_AGENTS } from '../../../data/terminals/agents/agents';
+import { AgentId } from '../../../data/models';
+import { installedAgents, searchedPrograms } from '../../../data/terminals/agents/agents';
 import { findPrograms } from '../../../data/terminals/session/terminal-processes';
 
 @Injectable({ providedIn: 'root' })
 export class AgentAvailability {
-  private readonly installedState = signal<ReadonlySet<string> | null>(null);
+  private readonly installedState = signal<ReadonlySet<AgentId> | null>(null);
 
   readonly installed = this.installedState.asReadonly();
 
   async refresh(): Promise<void> {
-    const programs = WORKING_AGENTS.map((agent) => agent.program);
-    const found = await findPrograms(programs).catch(() => null);
+    const found = await findPrograms(searchedPrograms()).catch(() => null);
     if (found) {
-      this.installedState.set(new Set(found));
+      this.installedState.set(installedAgents(new Set(found)));
     }
   }
 }

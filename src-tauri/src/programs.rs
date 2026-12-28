@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 pub fn find(program: &str, path: &str) -> Option<PathBuf> {
@@ -15,6 +16,10 @@ pub fn find(program: &str, path: &str) -> Option<PathBuf> {
         .find(|file| is_executable(file))
 }
 
+pub fn find_first(programs: &[String], path: &str) -> Option<PathBuf> {
+    programs.iter().find_map(|program| find(program, path))
+}
+
 #[cfg(unix)]
 fn is_executable(path: &Path) -> bool {
     use std::os::unix::fs::PermissionsExt;
@@ -27,6 +32,12 @@ fn is_executable(path: &Path) -> bool {
     path.is_file()
 }
 
+pub fn is_script(program: &Path) -> bool {
+    program
+        .extension()
+        .is_some_and(|extension| extension.eq_ignore_ascii_case("cmd"))
+}
+
 pub fn command_line(program: &Path, args: Vec<String>) -> (String, Vec<String>) {
     #[cfg(windows)]
     if let Some(line) = crate::windows::scripts::shell_command_line(program, &args) {
@@ -36,17 +47,26 @@ pub fn command_line(program: &Path, args: Vec<String>) -> (String, Vec<String>) 
 }
 
 pub fn user_path() -> String {
-    user_variable("PATH").unwrap_or_default()
+    user_variables(&["PATH"]).remove("PATH").unwrap_or_default()
 }
 
 pub fn user_variable(name: &str) -> Option<String> {
-    shell_variable(name)
-        .or_else(|| std::env::var(name).ok())
-        .filter(|value| !value.is_empty())
+    user_variables(&[name]).remove(name)
+}
+
+pub fn user_variables(names: &[&str]) -> HashMap<String, String> {
+    let mut shell = shell_variables(names);
+    names
+        .iter()
+        .filter_map(|name| {
+            let value = shell.remove(*name).or_else(|| std::env::var(name).ok())?;
+            (!value.is_empty()).then(|| ((*name).to_owned(), value))
+        })
+        .collect()
 }
 
 #[cfg(unix)]
-fn shell_variable(name: &str) -> Option<String> {
+fn shell_variables(names: &[&str]) -> HashMap<String, String> {
     use std::io::{BufRead, BufReader};
     use std::os::unix::process::CommandExt;
     use std::process::{Command, Stdio};
@@ -76,13 +96,17 @@ fn shell_variable(name: &str) -> Option<String> {
             Ok(())
         });
     }
-    let mut child = command.spawn().ok()?;
-    let output = child.stdout.take()?;
-    let (found, value) = channel();
-    let prefix = format!("{name}=");
+    let Ok(mut child) = command.spawn() else {
+        return HashMap::new();
+    };
+    let Some(output) = child.stdout.take() else {
+        return HashMap::new();
+    };
+    let (found, values) = channel();
+    let names: Vec<String> = names.iter().map(|name| (*name).to_owned()).collect();
     thread::spawn(move || {
         let mut inside = false;
-        let mut value = None;
+        let mut values = HashMap::new();
         for line in BufReader::new(output).split(b'\n').map_while(Result::ok) {
             let line = String::from_utf8_lossy(&line);
             if line.ends_with(MARK) {
@@ -90,21 +114,24 @@ fn shell_variable(name: &str) -> Option<String> {
                     break;
                 }
                 inside = true;
-            } else if inside && let Some(found) = line.strip_prefix(&prefix) {
-                value = Some(found.to_owned());
+            } else if inside
+                && let Some((name, value)) = line.split_once('=')
+                && names.iter().any(|wanted| wanted == name)
+            {
+                values.insert(name.to_owned(), value.to_owned());
             }
         }
-        let _ = found.send(value);
+        let _ = found.send(values);
     });
-    let value = value.recv_timeout(TIMEOUT).ok().flatten();
+    let values = values.recv_timeout(TIMEOUT).unwrap_or_default();
     unsafe { kill(-child.id().cast_signed(), SIGKILL) };
     let _ = child.wait();
-    value.filter(|value| !value.is_empty())
+    values
 }
 
 #[cfg(not(unix))]
-fn shell_variable(_name: &str) -> Option<String> {
-    None
+fn shell_variables(_names: &[&str]) -> HashMap<String, String> {
+    HashMap::new()
 }
 
 #[cfg(all(test, unix))]
@@ -134,6 +161,17 @@ mod tests {
         assert_eq!(find("claude", &path), Some(second.join("claude")));
         assert_eq!(find("opencode", &path), None);
         assert_eq!(find("codex", &path), None);
+    }
+
+    #[test]
+    fn takes_the_first_name_that_is_installed() {
+        let dir = TemporaryDir::new();
+        file(&dir.0.join("kimi-code"), 0o755);
+        let path = dir.0.display().to_string();
+        let names = ["kimi", "kimi-code"].map(str::to_owned);
+
+        assert_eq!(find_first(&names, &path), Some(dir.0.join("kimi-code")));
+        assert_eq!(find_first(&names[..1], &path), None);
     }
 
     #[test]

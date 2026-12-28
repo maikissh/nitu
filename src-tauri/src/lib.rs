@@ -1,6 +1,8 @@
+pub mod agent_hooks;
+pub mod agent_folder;
 mod changes;
-mod claude_hooks;
 mod claude_usage;
+pub mod codex_hooks;
 mod create;
 mod data_file;
 mod drafts;
@@ -8,10 +10,12 @@ mod file_actions;
 mod folders;
 mod fonts;
 mod github_cli;
+pub mod hook_messenger;
 mod issues;
 mod java_server;
 mod language_packages;
 mod language_server;
+pub mod launch_hooks;
 mod preview;
 mod programs;
 mod pty;
@@ -42,7 +46,7 @@ pub fn run() {
                 .build(),
         )
         .manage(pty::Terminals::default())
-        .manage(claude_hooks::Hooks::default())
+        .manage(agent_hooks::Hooks::default())
         .manage(type_errors::TypeChecks::default())
         .manage(github_cli::GithubCli::default())
         .manage(language_server::LanguageServers::default())
@@ -59,7 +63,7 @@ pub fn run() {
         .manage(window_size::LastWindowSize::default())
         .setup(|app| {
             if let Ok(data) = app.path().app_data_dir() {
-                claude_hooks::remove_leftovers(&data);
+                agent_hooks::remove_leftovers(&data);
                 language_packages::remove_leftovers(&data);
             }
             if let Some(window) = app.get_webview_window("main") {
@@ -114,6 +118,7 @@ pub fn run() {
             terminals::shell_name,
             terminals::open_agent_terminal,
             terminals::find_programs,
+            terminals::remove_agent_setup,
             claude_usage::read_claude_usage,
             type_errors::find_type_configs,
             type_errors::check_type_config,
@@ -131,6 +136,7 @@ pub fn run() {
             language_packages::cancel_language_install,
             language_packages::remove_language,
             tray::has_tray,
+            tray::set_tray_icon,
             issues::github_access,
             issues::github_boards,
             issues::github_board_issues,
@@ -146,7 +152,7 @@ pub fn run() {
         .run(|app, event| {
             if let RunEvent::Exit = event {
                 app.state::<pty::Terminals>().close_all();
-                app.state::<claude_hooks::Hooks>().clean_up();
+                app.state::<agent_hooks::Hooks>().clean_up();
                 app.state::<type_errors::TypeChecks>().close();
                 app.state::<language_server::LanguageServers>().close_all();
                 app.state::<language_packages::Installs>().close();

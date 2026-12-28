@@ -13,6 +13,7 @@ import { playAlertSound } from '../../../../data/terminals/alerts/agent-alerts';
 import { ALERT_SOUND_CHOICES } from '../../../../data/terminals/alerts/alert-sounds';
 import { Button } from '../../../../shared/button/button';
 import { Icon } from '../../../../shared/icon/icon';
+import { Select } from '../../../../shared/select/select';
 import { SettingsDraft } from '../../logic/settings-draft';
 
 const SOUND_NAMES: Record<AlertSoundChoice, string> = {
@@ -31,7 +32,7 @@ const CASES = [
 
 @Component({
   selector: 'nt-alert-settings-list',
-  imports: [Button, Icon],
+  imports: [Button, Icon, Select],
   templateUrl: './alert-settings-list.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'l-flex l-flex--column l-flex--gap-6' },
@@ -41,7 +42,7 @@ export class AlertSettingsList {
   private readonly draft = inject(SettingsDraft);
 
   protected readonly cases = CASES;
-  protected readonly sounds = ALERT_SOUND_CHOICES.map((id) => ({ id, name: SOUND_NAMES[id] }));
+  protected readonly sounds = ALERT_SOUND_CHOICES.map((id) => ({ value: id, label: SOUND_NAMES[id] }));
   protected readonly volumeStep = ALERT_VOLUME_STEP;
   protected readonly alerts = computed(() => {
     const stored = this.store.alerts();

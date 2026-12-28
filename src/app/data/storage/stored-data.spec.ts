@@ -117,11 +117,41 @@ describe('parseStoredData', () => {
 });
 
 describe('parseStoredData with the remove question', () => {
+  it('reads the name and the pin of a terminal and whether closing a pinned one asks', () => {
+    const tab = { kind: 'terminal', id: 't', cwd: '/p', name: 'server', pinned: true };
+    const stored = {
+      ...createInitialData(),
+      closePinnedUnasked: true,
+      projects: [{ path: '/p', tabs: [tab], activeTab: 't' }],
+    };
+
+    expect(parseStoredData(stored)?.projects[0].tabs).toEqual([tab]);
+    expect(parseStoredData(stored)?.closePinnedUnasked).toBe(true);
+  });
+
   it('brings back that it is no longer asked and drops what is not valid', () => {
     const data = createInitialData();
 
     expect(parseStoredData({ ...data, removeProjectUnasked: true })?.removeProjectUnasked).toBe(true);
     expect(parseStoredData({ ...data, removeProjectUnasked: 'yes' })).toEqual(data);
+  });
+});
+
+describe('parseStoredData with the tray icon', () => {
+  it.each(['normal', 'logo-black'])('brings back %s', (trayIcon) => {
+    const data = { ...createInitialData(), trayIcon };
+
+    expect(parseStoredData(data)).toEqual(data);
+  });
+
+  it('reads the black N saved before as the black logo', () => {
+    expect(parseStoredData({ ...createInitialData(), trayIcon: 'n-black' })).toHaveProperty('trayIcon', 'logo-black');
+  });
+
+  it('leaves out the initial icon and what is not valid', () => {
+    for (const trayIcon of ['logo-white', 'n-white', 'blue', '', null, 3]) {
+      expect(parseStoredData({ ...createInitialData(), trayIcon })).not.toHaveProperty('trayIcon');
+    }
   });
 });
 
@@ -284,6 +314,16 @@ describe('parseStoredData with terminals and agents', () => {
     const data = parseStoredData({ version: 1, projects: [{ path: '/a', tabs }] });
 
     expect(data?.projects[0].tabs).toEqual(['1', '2', '3'].map((id) => ({ ...shell, id })));
+  });
+
+  it('reads without a conversation an agent that cannot choose its id', () => {
+    const tabs = [
+      { ...shell, agent: 'codex' },
+      { ...shell, id: 'g', agent: 'gemini' },
+    ];
+    const data = parseStoredData({ version: 1, projects: [{ path: '/a', tabs }] });
+
+    expect(data?.projects[0].tabs).toEqual(tabs);
   });
 
   it('drops invalid settings of agents and alerts', () => {

@@ -8,6 +8,7 @@ import {
   EditorSettings,
   TerminalSettings,
   Theme,
+  TrayIcon,
 } from '../models';
 import { chooseAgents, setAgentSettings } from '../settings/agents/agent-settings';
 import {
@@ -21,7 +22,10 @@ import { editorSettings, setEditorSettings } from '../settings/editor/editor-set
 import { setTerminalSettings, terminalSettings } from '../settings/terminals/terminal-settings';
 import { setReduceMotion } from '../settings/appearance/motion';
 import { setTheme } from '../settings/appearance/theme';
+import { DEFAULT_TRAY_ICON, setTrayIcon } from '../settings/appearance/tray-icon';
 import { DEFAULT_ZOOM, ZoomChange, changeZoom, setWheelZoom } from '../settings/appearance/zoom';
+import { AGENTS } from '../terminals/agents/agents';
+import { removeAgentSetup } from '../terminals/session/terminal-processes';
 import { StoreBase } from './store-base';
 
 const NO_LANGUAGES: readonly LanguageId[] = [];
@@ -30,6 +34,7 @@ export abstract class SettingsStore extends StoreBase {
   readonly zoom = computed(() => this.dataState().zoom ?? DEFAULT_ZOOM);
   readonly wheelZoom = computed(() => this.dataState().wheelZoom ?? false);
   readonly reduceMotion = computed(() => this.dataState().reduceMotion ?? false);
+  readonly trayIcon = computed(() => this.dataState().trayIcon ?? DEFAULT_TRAY_ICON);
   readonly editorFontSize = computed(() => editorSettings(this.dataState()).fontSize);
   readonly lineWrapping = computed(() => editorSettings(this.dataState()).lineWrapping);
   readonly tabSize = computed(() => editorSettings(this.dataState()).tabSize);
@@ -63,6 +68,10 @@ export abstract class SettingsStore extends StoreBase {
     return this.commit((data) => setReduceMotion(data, reduceMotion));
   }
 
+  setTrayIcon(trayIcon: TrayIcon): Promise<boolean> {
+    return this.commit((data) => setTrayIcon(data, trayIcon));
+  }
+
   setEditorSettings(changes: Partial<EditorSettings>): Promise<boolean> {
     return this.commit((data) => setEditorSettings(data, changes));
   }
@@ -88,14 +97,22 @@ export abstract class SettingsStore extends StoreBase {
   }
 
   setAgentSettings(agent: AgentId, settings: AgentSettings): Promise<boolean> {
+    if (settings.hidden) {
+      dropAgentSetup(agent);
+    }
     return this.commit((data) => setAgentSettings(data, agent, settings));
   }
 
   chooseAgents(shown: readonly AgentId[]): Promise<boolean> {
+    AGENTS.filter(({ id }) => !shown.includes(id)).forEach(({ id }) => dropAgentSetup(id));
     return this.commit((data) => chooseAgents(data, shown));
   }
 
   setAlerts(changes: Partial<AlertSettings>): Promise<boolean> {
     return this.commit((data) => setAlertSettings(data, changes));
   }
+}
+
+function dropAgentSetup(agent: AgentId): void {
+  void removeAgentSetup(agent).catch(() => undefined);
 }

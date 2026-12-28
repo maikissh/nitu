@@ -13,6 +13,7 @@ use serde_json::{Value, json};
 use tauri::ipc::Channel;
 
 use crate::claude_usage;
+use crate::hook_messenger;
 
 const EVENTS: [&str; 11] = [
     "UserPromptSubmit",
@@ -54,9 +55,22 @@ pub struct HookEvent {
     session_id: String,
     tool: Option<String>,
     reason: Option<String>,
+    kind: Option<String>,
+    status: Option<String>,
     interrupted: bool,
+    fatal: bool,
     background: bool,
+    subagent: bool,
 }
+
+const CONVERSATION_FIELDS: [&str; 6] = [
+    "session_id",
+    "sessionId",
+    "sessionID",
+    "conversation_id",
+    "conversationId",
+    "session_file",
+];
 
 pub fn remove_leftovers(data: &Path) {
     let _ = fs::remove_dir_all(data.join(FOLDER));
@@ -70,10 +84,7 @@ impl Hooks {
         own_status_line: Option<Value>,
     ) -> io::Result<(PathBuf, u32)> {
         let mut server = self.server.lock().unwrap();
-        let server = match server.as_mut() {
-            Some(server) => server,
-            None => server.insert(Server::start(data, self.listeners.clone())?),
-        };
+        let server = self.started(&mut server, data)?;
         server.launches += 1;
         let launch = server.launches;
         let hook = json!({
@@ -97,10 +108,57 @@ impl Hooks {
         Ok((path, launch))
     }
 
+    pub fn listen(
+        &self,
+        data: &Path,
+        program: &Path,
+        events: Channel<HookEvent>,
+    ) -> io::Result<(Vec<(String, String)>, u32)> {
+        let mut server = self.server.lock().unwrap();
+        let server = self.started(&mut server, data)?;
+        server.launches += 1;
+        let launch = server.launches;
+        let env = vec![
+            (hook_messenger::PROGRAM.into(), program.display().to_string()),
+            (hook_messenger::ADDRESS.into(), format!("127.0.0.1:{}/hook/{launch}", server.port)),
+            (hook_messenger::AUTH.into(), server.key.clone()),
+        ];
+        self.listeners.lock().unwrap().insert(launch, events);
+        Ok((env, launch))
+    }
+
+    pub fn endpoint(&self, launch: u32) -> io::Result<(String, String)> {
+        let server = self.server.lock().unwrap();
+        let server = server.as_ref().ok_or_else(closed)?;
+        let url = format!("http://127.0.0.1:{}/hook/{launch}", server.port);
+        Ok((url, format!("Bearer {}", server.key)))
+    }
+
+    pub fn file(&self, launch: u32, name: &str, text: &str) -> io::Result<PathBuf> {
+        let server = self.server.lock().unwrap();
+        let server = server.as_ref().ok_or_else(closed)?;
+        let path = launch_folder(&server.folder, launch).join(name);
+        create_private_folder(path.parent().unwrap_or(&server.folder))?;
+        write_private(&path, text)?;
+        Ok(path)
+    }
+
+    fn started<'a>(
+        &self,
+        server: &'a mut Option<Server>,
+        data: &Path,
+    ) -> io::Result<&'a mut Server> {
+        Ok(match server {
+            Some(server) => server,
+            None => server.insert(Server::start(data, self.listeners.clone())?),
+        })
+    }
+
     pub fn forget(&self, launch: u32) {
         self.listeners.lock().unwrap().remove(&launch);
         if let Some(server) = self.server.lock().unwrap().as_ref() {
             let _ = fs::remove_file(settings_path(&server.folder, launch));
+            let _ = fs::remove_dir_all(launch_folder(&server.folder, launch));
         }
     }
 
@@ -143,6 +201,14 @@ impl Server {
 
 fn settings_path(folder: &Path, launch: u32) -> PathBuf {
     folder.join(format!("claude-{launch}.json"))
+}
+
+fn launch_folder(folder: &Path, launch: u32) -> PathBuf {
+    folder.join(format!("launch-{launch}"))
+}
+
+fn closed() -> io::Error {
+    io::Error::new(io::ErrorKind::NotConnected, "el servidor de avisos está cerrado")
 }
 
 fn random() -> u64 {
@@ -204,28 +270,53 @@ fn serve(stream: TcpStream, key: &str, notify: impl FnOnce(u32, HookEvent)) -> i
     }
     let mut body = vec![0; length];
     reader.read_exact(&mut body)?;
-    if let Ok(input) = serde_json::from_slice::<Value>(&body) {
-        let text = |field: &str| input[field].as_str().map(String::from);
-        notify(
-            launch,
-            HookEvent {
-                name: text("hook_event_name").unwrap_or_default(),
-                session_id: text("session_id").unwrap_or_default(),
-                tool: text("tool_name"),
-                reason: text("reason"),
-                interrupted: input["is_interrupt"].as_bool().unwrap_or(false),
-                background: has_running_subagent(&input),
-            },
-        );
+    if let Ok(input) = serde_json::from_slice::<Value>(&body)
+        && !closes_the_session(&input)
+    {
+        notify(launch, event_from(&input));
     }
     respond(&stream, "200 OK")
 }
 
+fn closes_the_session(input: &Value) -> bool {
+    input["hook_event_name"] == "Stop"
+        && (input["reason"] == "channel_closed" || input["reason"] == "shutdown")
+}
+
+fn event_from(input: &Value) -> HookEvent {
+    let text = |field: &str| input[field].as_str().map(String::from);
+    let first = |fields: &[&str]| fields.iter().find_map(|field| text(field));
+    HookEvent {
+        name: first(&["hook_event_name", "hookEventName"]).unwrap_or_default(),
+        session_id: first(&CONVERSATION_FIELDS).unwrap_or_default(),
+        tool: first(&["tool_name", "toolName"])
+            .or_else(|| input["toolCall"]["name"].as_str().map(String::from)),
+        reason: first(&["reason", "terminationReason"]),
+        kind: first(&["notification_type", "notificationType"]),
+        status: text("status"),
+        interrupted: input["is_interrupt"].as_bool().unwrap_or(false),
+        fatal: input["recoverable"] == false,
+        background: has_running_subagent(input),
+        subagent: is_from_subagent(input),
+    }
+}
+
+fn is_from_subagent(input: &Value) -> bool {
+    let filled = |field: &str| input[field].as_str().filter(|value| !value.is_empty());
+    let root = filled("rootConversationId");
+    filled("agent_id").is_some_and(|id| id != "main")
+        || filled("subagentType").is_some()
+        || (root.is_some() && root != filled("conversationId"))
+        || filled("turn_id").is_some_and(|turn| Some(turn) == filled("session_id"))
+}
+
 fn has_running_subagent(input: &Value) -> bool {
-    input["background_tasks"].as_array().is_some_and(|tasks| {
-        tasks
-            .iter()
-            .any(|task| task["type"] == "subagent" && task["status"] == "running")
+    ["background_tasks", "backgroundTasks"].iter().any(|field| {
+        input[*field].as_array().is_some_and(|tasks| {
+            tasks
+                .iter()
+                .any(|task| task["type"] == "subagent" && task["status"] == "running")
+        })
     })
 }
 
@@ -344,6 +435,82 @@ mod tests {
         assert_eq!(mode(&path), 0o600);
         assert_eq!(mode(path.parent().unwrap()), 0o700);
         hooks.clean_up();
+    }
+
+    #[test]
+    fn keeps_the_files_of_a_launch_until_it_ends() {
+        let dir = TemporaryDir::new();
+        let hooks = Hooks::default();
+        let (_, launch) = hooks.listen(&dir.0, &dir.0, listener().0).unwrap();
+        let path = hooks.file(launch, "plugin/hooks.json", "{}").unwrap();
+
+        assert_eq!(fs::read_to_string(&path).unwrap(), "{}");
+        hooks.forget(launch);
+        assert!(!path.exists());
+        hooks.clean_up();
+        assert!(hooks.file(launch, "a", "").is_err());
+    }
+
+    #[test]
+    fn keeps_of_a_notice_only_what_the_state_needs() {
+        let input = json!({
+            "hook_event_name": "PreToolUse",
+            "conversationId": "c1",
+            "agent_id": "sub",
+            "prompt": "secreto",
+            "tool_input": { "command": "secreto" },
+        });
+        let event = serde_json::to_string(&event_from(&input)).unwrap();
+
+        assert!(!event.contains("secreto"));
+        assert!(event.contains(r#""sessionId":"c1""#));
+        assert!(event.contains(r#""subagent":true"#));
+    }
+
+    #[test]
+    fn reads_the_names_each_agent_gives_its_fields() {
+        let antigravity = event_from(&json!({
+            "hookEventName": "PreToolUse",
+            "conversationId": "c1",
+            "rootConversationId": "c1",
+            "toolCall": { "name": "ask_question" },
+            "terminationReason": "ERROR",
+        }));
+        assert_eq!(antigravity.name, "PreToolUse");
+        assert_eq!(antigravity.tool.as_deref(), Some("ask_question"));
+        assert_eq!(antigravity.reason.as_deref(), Some("ERROR"));
+        assert!(!antigravity.subagent);
+
+        let grok = event_from(&json!({
+            "hook_event_name": "Notification",
+            "hookEventName": "notification",
+            "sessionId": "s1",
+            "toolName": "ask_user_question",
+            "notificationType": "permission_prompt",
+        }));
+        assert_eq!(grok.name, "Notification");
+        assert_eq!(grok.kind.as_deref(), Some("permission_prompt"));
+        assert_eq!(grok.tool.as_deref(), Some("ask_user_question"));
+
+        for (input, subagent) in [
+            (json!({ "agent_id": "main" }), false),
+            (json!({ "agent_id": "a1" }), true),
+            (json!({ "subagentType": "explore" }), true),
+            (json!({ "session_id": "s1", "turn_id": "s1" }), true),
+            (json!({ "session_id": "s1", "turn_id": "t1" }), false),
+            (json!({ "conversationId": "c2", "rootConversationId": "c1" }), true),
+        ] {
+            assert_eq!(event_from(&input).subagent, subagent, "{input}");
+        }
+    }
+
+    #[test]
+    fn leaves_out_the_end_of_turn_of_a_session_that_closes() {
+        for reason in ["channel_closed", "shutdown"] {
+            assert!(closes_the_session(&json!({ "hook_event_name": "Stop", "reason": reason })));
+        }
+        assert!(!closes_the_session(&json!({ "hook_event_name": "Stop" })));
+        assert!(!closes_the_session(&json!({ "hook_event_name": "SessionEnd", "reason": "shutdown" })));
     }
 
     #[test]

@@ -23,6 +23,8 @@ import {
   openDiffTab,
   openTab,
   openTerminalTab,
+  renameTerminalTab,
+  setTabPinned,
   tabKey,
   useAgentTab,
 } from '../projects/workspace/tabs';
@@ -39,9 +41,11 @@ import { isTabSize } from '../settings/editor/editor-settings';
 import { DEFAULT_FONT_SIZE, isFontSize } from '../settings/appearance/font-sizes';
 import { DEFAULT_TERMINAL_FONT, isFontName } from '../settings/terminals/terminal-settings';
 import { isTheme } from '../settings/appearance/theme';
+import { DEFAULT_TRAY_ICON, parseTrayIcon } from '../settings/appearance/tray-icon';
 import { isZoom } from '../settings/appearance/zoom';
 import { parseAgentArguments } from '../terminals/agents/agent-arguments';
 import { AGENTS, findAgent } from '../terminals/agents/agents';
+import { isConversationId } from '../terminals/agents/conversation-ids';
 import { isAlertSoundChoice } from '../terminals/alerts/alert-sounds';
 import { parseClaudeUsage } from '../terminals/agents/claude-usage';
 import { saveQuickCommand } from '../terminals/session/quick-commands';
@@ -66,6 +70,8 @@ export function parseStoredData(stored: unknown): AppData | null {
   const zoom = isZoom(stored['zoom']) ? { zoom: stored['zoom'] } : {};
   const wheel = stored['wheelZoom'] === true ? { wheelZoom: true } : {};
   const motion = stored['reduceMotion'] === true ? { reduceMotion: true } : {};
+  const trayIcon = parseTrayIcon(stored['trayIcon']);
+  const tray = trayIcon !== DEFAULT_TRAY_ICON ? { trayIcon } : {};
   const editor = parseEditorSettings(stored['editor']);
   const terminal = parseTerminalSettings(stored['terminal']);
   const agents = parseAgentSettings(stored['agents']);
@@ -75,6 +81,7 @@ export function parseStoredData(stored: unknown): AppData | null {
   const welcomed = stored['languagesChosen'] === true ? { languagesChosen: true } : {};
   const asking = stored['askErrorCheck'] === true ? { askErrorCheck: true } : {};
   const unasked = stored['removeProjectUnasked'] === true ? { removeProjectUnasked: true } : {};
+  const pinned = stored['closePinnedUnasked'] === true ? { closePinnedUnasked: true } : {};
   const reading = parseClaudeUsage(stored['claudeUsage']);
   const usage = reading ? { claudeUsage: reading } : {};
   const remaining = stored['usageRemaining'] === true ? { usageRemaining: true } : {};
@@ -82,7 +89,7 @@ export function parseStoredData(stored: unknown): AppData | null {
   const inCode = parseCodeFiles(stored['codeFiles']);
   const last = stored['lastQuickCommand'];
   const used = typeof last === 'string' ? { lastQuickCommand: last } : {};
-  const read = { ...data, ...panels, ...zoom, ...wheel, ...motion, ...editor, ...terminal, ...agents, ...chosen, ...languages, ...welcomed, ...asking, ...unasked, ...alerts, ...usage, ...remaining, ...fresh, ...inCode, ...used, activeProject: parseActiveProject(stored['activeProject'], data.projects) };
+  const read = { ...data, ...panels, ...zoom, ...wheel, ...motion, ...tray, ...editor, ...terminal, ...agents, ...chosen, ...languages, ...welcomed, ...asking, ...unasked, ...pinned, ...alerts, ...usage, ...remaining, ...fresh, ...inCode, ...used, activeProject: parseActiveProject(stored['activeProject'], data.projects) };
   return parseQuickCommands(read, stored['quickCommands']);
 }
 
@@ -146,7 +153,7 @@ function parseAgentSettings(stored: unknown): Pick<AppData, 'agents'> {
     const { hidden, args } = agent;
     const settings: AgentSettings = {
       ...(hidden === true ? { hidden } : {}),
-      ...(typeof args === 'string' && args && 'args' in parseAgentArguments(args) ? { args } : {}),
+      ...(typeof args === 'string' && args && 'args' in parseAgentArguments(id, args) ? { args } : {}),
     };
     return Object.keys(settings).length ? [[id, settings] as const] : [];
   });
@@ -253,12 +260,13 @@ function parseRecentAgents(data: AppData, project: string, stored: unknown): App
 function parseTabAgent(stored: Record<string, unknown>): TabAgent | null {
   const { agent, conversation, hasMessages, title } = stored;
   const known = findAgent(agent);
-  if (!known || typeof conversation !== 'string' || !/^[\w.+-]{1,64}$/.test(conversation)) {
+  const saved = isConversationId(conversation);
+  if (!known || (!saved && (conversation !== undefined || known.launch?.newConversation))) {
     return null;
   }
   return {
     agent: known.id,
-    conversation,
+    ...(saved ? { conversation } : {}),
     ...(hasMessages === true ? { hasMessages } : {}),
     ...(typeof title === 'string' && title ? { title } : {}),
   };
@@ -292,17 +300,23 @@ function parseTab(data: AppData, project: string, tab: unknown): AppData | null 
   if (!isRecord(tab) || tab['kind'] !== 'terminal') {
     return null;
   }
-  const { id, cwd, label } = tab;
-  return typeof id === 'string' && typeof cwd === 'string'
-    ? openTerminalTab(
-        data,
-        project,
-        id,
-        cwd,
-        parseTabAgent(tab) ?? undefined,
-        typeof label === 'string' ? label : undefined,
-      )
-    : null;
+  const { id, cwd, label, name, pinned } = tab;
+  if (typeof id !== 'string' || typeof cwd !== 'string') {
+    return null;
+  }
+  const opened = openTerminalTab(
+    data,
+    project,
+    id,
+    cwd,
+    parseTabAgent(tab) ?? undefined,
+    typeof label === 'string' ? label : undefined,
+  );
+  if (!opened) {
+    return null;
+  }
+  const named = typeof name === 'string' ? (renameTerminalTab(opened, project, id, name) ?? opened) : opened;
+  return pinned === true ? (setTabPinned(named, project, id, true) ?? named) : named;
 }
 
 function parseDiffTab(

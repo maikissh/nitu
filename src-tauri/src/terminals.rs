@@ -5,8 +5,11 @@ use serde::Serialize;
 use tauri::ipc::{Channel, InvokeBody, InvokeResponseBody, Request};
 use tauri::{AppHandle, Manager, State};
 
-use crate::claude_hooks::{HookEvent, Hooks};
+use crate::agent_folder;
+use crate::agent_hooks::{HookEvent, Hooks};
 use crate::claude_usage;
+use crate::hook_messenger;
+use crate::launch_hooks::{self, Opening, Places};
 use crate::programs;
 use crate::pty::{self, Launch, Output, Terminals};
 
@@ -42,35 +45,54 @@ pub fn open_agent_terminal(
     app: AppHandle,
     terminals: State<'_, Terminals>,
     hooks: State<'_, Hooks>,
-    program: String,
-    mut args: Vec<String>,
-    claude_hooks: bool,
+    programs: Vec<String>,
+    args: Vec<String>,
+    agent: String,
     cwd: String,
     cols: u16,
     rows: u16,
     output: Channel<InvokeResponseBody>,
     events: Channel<HookEvent>,
 ) -> Result<u32, String> {
-    let path = programs::user_path();
-    let found = programs::find(&program, &path)
-        .ok_or_else(|| format!("No se ha encontrado «{program}» en el PATH."))?;
-    let launch_number = if claude_hooks {
-        let data = app.path().app_data_dir().map_err(|error| error.to_string())?;
+    let mut names = launch_hooks::variables(&agent);
+    names.push("PATH");
+    let mut variables = programs::user_variables(&names);
+    let path = variables.remove("PATH").unwrap_or_default();
+    let found = programs::find_first(&programs, &path).ok_or_else(|| {
+        let names = programs.join("» ni «");
+        format!("No se ha encontrado «{names}» en el PATH.")
+    })?;
+    let failed = |error| format!("No se pudieron preparar los hooks: {error}");
+    let data = app.path().app_data_dir().map_err(|error| error.to_string())?;
+    let mut opening = Opening {
+        args,
+        env: vec![("PATH".into(), path)],
+    };
+    let launch_number = if agent == "claude" {
         let (settings, number) = hooks
             .prepare(&data, events, own_status_line(&app, &cwd))
-            .map_err(|error| format!("No se pudieron preparar los hooks: {error}"))?;
-        args.push("--settings".into());
-        args.push(settings.display().to_string());
+            .map_err(failed)?;
+        opening.args.push("--settings".into());
+        opening.args.push(settings.display().to_string());
         Some(number)
     } else {
-        None
+        let places = Places {
+            data,
+            home: app.path().home_dir().map_err(|error| error.to_string())?,
+            program: hook_messenger::program().map_err(failed)?,
+            variables,
+        };
+        let script = programs::is_script(&found);
+        launch_hooks::prepare(&hooks, &agent, script, &places, events, &mut opening)
+            .map_err(failed)?
     };
+    let Opening { args, env } = opening;
     let (program, args) = programs::command_line(&found, args);
     let launch = Launch {
         program: Some(program),
         args,
         cwd: PathBuf::from(cwd),
-        env: vec![("PATH".into(), path)],
+        env,
         cols,
         rows,
     };
@@ -90,6 +112,14 @@ pub fn open_agent_terminal(
 fn own_status_line(app: &AppHandle, cwd: &str) -> Option<Value> {
     let home = app.path().home_dir().ok()?;
     claude_usage::own_status_line(&home, Path::new(cwd))
+}
+
+#[tauri::command(async)]
+pub fn remove_agent_setup(app: AppHandle, agent: String) -> Result<(), String> {
+    let home = app.path().home_dir().map_err(|error| error.to_string())?;
+    let names: Vec<&str> = agent_folder::variable(&agent).into_iter().collect();
+    agent_folder::uninstall(&agent, &home, &programs::user_variables(&names))
+        .map_err(|error| format!("No se han podido quitar los avisos de «{agent}»: {error}"))
 }
 
 #[tauri::command(async)]

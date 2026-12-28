@@ -9,7 +9,7 @@ import { NewTabMenu } from './new-tab-menu';
 
 describe('NewTabMenu', () => {
   const settings = signal<Partial<Record<AgentId, AgentSettings>>>({});
-  const installed = signal<ReadonlySet<string> | null>(null);
+  const installed = signal<ReadonlySet<AgentId> | null>(null);
   let opened: string[];
   let works: boolean;
   let fixture: ComponentFixture<NewTabMenu>;
@@ -67,7 +67,7 @@ describe('NewTabMenu', () => {
 
     expect(labels(element)).toContain('OpenCode');
     expect(labels(element)).not.toContain('Claude');
-    expect(labels(element)).not.toContain('ChatGPT');
+    expect(labels(element)).not.toContain('Codex');
 
     settings.set({});
     installed.set(new Set(['claude']));

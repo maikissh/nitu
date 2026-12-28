@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, booleanAttribute, input } from '@angular/core';
 
+import { AgentId } from '../../data/models';
+
 export type IconName =
   | 'arrow-right'
   | 'bell'
@@ -9,8 +11,7 @@ export type IconName =
   | 'bot'
   | 'columns'
   | 'rows'
-  | 'claude'
-  | 'opencode'
+  | Exclude<AgentId, 'opencode2'>
   | 'check'
   | 'circle-alert'
   | 'circle-check'
@@ -46,6 +47,8 @@ export type IconName =
   | 'panel-right'
   | 'plus'
   | 'play'
+  | 'pin'
+  | 'pin-off'
   | 'refresh'
   | 'search'
   | 'settings'

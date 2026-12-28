@@ -7,30 +7,38 @@
           <p class="c-notice__text">No se ha podido guardar el ajuste.</p>
         </div>
       }
-      <div class="l-flex l-flex--column l-flex--gap-3" role="group" aria-label="Agentes">
-        @for (agent of agents(); track agent.id) {
-          <div class="c-onboarding-card">
-            <label class="c-choice c-choice--card c-choice--large">
-              <input
-                #check
-                type="checkbox"
-                class="c-choice__control"
-                [checked]="agent.checked"
-                (change)="toggle(agent.id, check.checked)"
-              />
-              <nt-icon [name]="agent.icon" />
-              <span>{{ agent.name }}</span>
-            </label>
-          </div>
-        }
-      </div>
-      <p class="g--color-text-secondary g--text-align-center g--font-size-2">
-        {{ note() }} Se podrán cambiar más adelante.
-      </p>
+      @if (none()) {
+        <p class="g--color-text-secondary g--text-align-center">No tienes ningún agente instalado.</p>
+      } @else {
+        <div class="l-flex l-flex--column l-flex--gap-3" role="group" aria-label="Agentes">
+          @for (agent of agents(); track agent.id) {
+            <div class="c-onboarding-card">
+              <label class="c-choice c-choice--card c-choice--large">
+                <input
+                  #check
+                  type="checkbox"
+                  class="c-choice__control"
+                  [checked]="agent.checked"
+                  (change)="toggle(agent.id, check.checked)"
+                />
+                <nt-icon [name]="agent.icon" />
+                <span>{{ agent.name }}</span>
+              </label>
+            </div>
+          }
+        </div>
+        <p class="g--color-text-secondary g--text-align-center g--font-size-2">
+          Estos son los agentes que tienes instalados. Se podrán cambiar más adelante.
+        </p>
+      }
     </div>
   @if (canGoBack()) {
     <button ntButton class="dialog__back" type="button" (click)="back.emit()">Atrás</button>
   }
-    <button ntButton ntDialogActions class="button--large button--wide" variant="primary" type="button" (click)="accept()">Continuar</button>
+    @if (none()) {
+      <button ntButton ntDialogActions class="button--large button--wide" variant="primary" type="button" (click)="settingsRequested.emit()">Abrir Ajustes</button>
+    } @else {
+      <button ntButton ntDialogActions class="button--large button--wide" variant="primary" type="button" (click)="accept()">Continuar</button>
+    }
   </dialog>
 }
