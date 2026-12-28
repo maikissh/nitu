@@ -663,7 +663,7 @@ mod tests {
         assert_eq!(layered.options["disableAutomaticTypingAcquisition"], true);
         assert_eq!(
             layered.options["tsserver"]["path"],
-            json!(old.join("node_modules/typescript/lib"))
+            json!(old.join("node_modules").join("typescript").join("lib"))
         );
 
         assert!(launch(&old, &new, &bundled).is_err());
