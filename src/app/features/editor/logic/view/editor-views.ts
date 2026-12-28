@@ -1,9 +1,9 @@
 import { Injectable, inject, signal } from '@angular/core';
 
-import { DataStore } from '../../../data/data-store';
-import { isFileFormatted } from '../../../data/files/formatted-files';
-import { movedPath } from '../../../data/projects/moved-paths';
-import { isSamePath } from '../../../data/values/paths/file-paths';
+import { DataStore } from '../../../../data/data-store';
+import { isFileInCode } from '../../../../data/files/contents/code-files';
+import { movedPath } from '../../../../data/projects/folders/moved-paths';
+import { isSamePath } from '../../../../data/values/paths/file-paths';
 import { viewKindOf } from './view-kind';
 
 @Injectable({ providedIn: 'root' })
@@ -15,7 +15,7 @@ export class EditorViews {
   isRendered(project: string, path: string): boolean {
     const key = viewKey(project, path);
     if (viewKindOf(path) === 'markdown') {
-      return isFileFormatted(this.store.formattedFiles(), path) && !this.inCode().has(key);
+      return !isFileInCode(this.store.codeFiles(), path) && !this.inCode().has(key);
     }
     return this.rendered().has(key);
   }
@@ -25,7 +25,7 @@ export class EditorViews {
     this.rendered.update((keys) => withKey(keys, key, rendered));
     this.inCode.update((keys) => withKey(keys, key, false));
     if (viewKindOf(path) === 'markdown') {
-      void this.store.setFileFormatted(path, rendered);
+      void this.store.setFileInCode(path, !rendered);
     }
   }
 

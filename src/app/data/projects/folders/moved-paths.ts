@@ -1,8 +1,8 @@
-import { AppData, Project, ZoneNode, ZoneSplit } from '../models';
-import { isPathInside, isSamePath, normalizePath } from '../values/paths/file-paths';
-import { findProject, replaceProject } from './projects';
-import { fileTabs, isDiffTab } from './tabs';
-import { dropTab, isZoneSplit } from './zones';
+import { AppData, Project, ZoneNode, ZoneSplit } from '../../models';
+import { isPathInside, isSamePath, normalizePath } from '../../values/paths/file-paths';
+import { findProject, replaceProject } from '../list/projects';
+import { fileTabs, isDiffTab } from '../workspace/tabs';
+import { dropTab, isZoneSplit } from '../workspace/zones';
 
 export function isAtOrInside(path: string, entry: string): boolean {
   return isSamePath(path, entry) || isPathInside(path, entry);
@@ -50,7 +50,7 @@ export function movePaths(
   };
   return {
     ...replaceProject(data, project, next),
-    ...(data.formattedFiles ? { formattedFiles: movedList(data.formattedFiles) } : {}),
+    ...(data.codeFiles ? { codeFiles: movedList(data.codeFiles) } : {}),
     ...(data.newFiles ? { newFiles: movedList(data.newFiles) } : {}),
   };
 }

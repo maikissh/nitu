@@ -1,5 +1,5 @@
 import { cleanIssueBoard, setIssueBoard } from '../issues/issue-board';
-import { setProjectName } from '../projects/project-name';
+import { setProjectName } from '../projects/list/project-name';
 import {
   AgentSettings,
   AppData,
@@ -9,14 +9,14 @@ import {
   StoredAlertSettings,
   TabAgent,
 } from '../models';
-import { DEFAULT_PANEL_WIDTH, isPanelWidth } from '../projects/panel-widths';
+import { DEFAULT_PANEL_WIDTH, isPanelWidth } from '../projects/workspace/panel-widths';
 import {
   addProject,
   findProject,
   replaceProject,
   setExpandedFolders,
   setProjectCollapsed,
-} from '../projects/projects';
+} from '../projects/list/projects';
 import {
   activateTab,
   diffTab,
@@ -25,26 +25,26 @@ import {
   openTerminalTab,
   tabKey,
   useAgentTab,
-} from '../projects/tabs';
-import { parseZones } from '../projects/zones';
-import { setErrorCheck } from '../projects/error-check';
-import { isLanguageId } from '../settings/languages';
+} from '../projects/workspace/tabs';
+import { parseZones } from '../projects/workspace/zones';
+import { setErrorCheck } from '../projects/list/error-check';
+import { isLanguageId } from '../settings/languages/languages';
 import {
   isProjectColor,
   isProjectIcon,
   setProjectAppearance,
-} from '../projects/project-appearance';
-import { isAlertVolume, DEFAULT_ALERT_SETTINGS } from '../settings/alert-settings';
-import { isTabSize } from '../settings/editor-settings';
-import { DEFAULT_FONT_SIZE, isFontSize } from '../settings/font-sizes';
-import { DEFAULT_TERMINAL_FONT, isFontName } from '../settings/terminal-settings';
-import { isTheme } from '../settings/theme';
-import { isZoom } from '../settings/zoom';
-import { parseAgentArguments } from '../terminals/agent-arguments';
-import { AGENTS, findAgent } from '../terminals/agents';
-import { isAlertSoundChoice } from '../terminals/alert-sounds';
-import { parseClaudeUsage } from '../terminals/claude-usage';
-import { saveQuickCommand } from '../terminals/quick-commands';
+} from '../projects/list/project-appearance';
+import { isAlertVolume, DEFAULT_ALERT_SETTINGS } from '../settings/alerts/alert-settings';
+import { isTabSize } from '../settings/editor/editor-settings';
+import { DEFAULT_FONT_SIZE, isFontSize } from '../settings/appearance/font-sizes';
+import { DEFAULT_TERMINAL_FONT, isFontName } from '../settings/terminals/terminal-settings';
+import { isTheme } from '../settings/appearance/theme';
+import { isZoom } from '../settings/appearance/zoom';
+import { parseAgentArguments } from '../terminals/agents/agent-arguments';
+import { AGENTS, findAgent } from '../terminals/agents/agents';
+import { isAlertSoundChoice } from '../terminals/alerts/alert-sounds';
+import { parseClaudeUsage } from '../terminals/agents/claude-usage';
+import { saveQuickCommand } from '../terminals/session/quick-commands';
 import { DATA_VERSION, createInitialData } from './initial-data';
 
 export function parseStoredData(stored: unknown): AppData | null {
@@ -79,10 +79,10 @@ export function parseStoredData(stored: unknown): AppData | null {
   const usage = reading ? { claudeUsage: reading } : {};
   const remaining = stored['usageRemaining'] === true ? { usageRemaining: true } : {};
   const fresh = parseNewFiles(stored['newFiles']);
-  const formatted = parseFormattedFiles(stored['formattedFiles']);
+  const inCode = parseCodeFiles(stored['codeFiles']);
   const last = stored['lastQuickCommand'];
   const used = typeof last === 'string' ? { lastQuickCommand: last } : {};
-  const read = { ...data, ...panels, ...zoom, ...wheel, ...motion, ...editor, ...terminal, ...agents, ...chosen, ...languages, ...welcomed, ...asking, ...unasked, ...alerts, ...usage, ...remaining, ...fresh, ...formatted, ...used, activeProject: parseActiveProject(stored['activeProject'], data.projects) };
+  const read = { ...data, ...panels, ...zoom, ...wheel, ...motion, ...editor, ...terminal, ...agents, ...chosen, ...languages, ...welcomed, ...asking, ...unasked, ...alerts, ...usage, ...remaining, ...fresh, ...inCode, ...used, activeProject: parseActiveProject(stored['activeProject'], data.projects) };
   return parseQuickCommands(read, stored['quickCommands']);
 }
 
@@ -108,9 +108,9 @@ function parseNewFiles(stored: unknown): Pick<AppData, 'newFiles'> {
   return paths.length ? { newFiles: paths } : {};
 }
 
-function parseFormattedFiles(stored: unknown): Pick<AppData, 'formattedFiles'> {
+function parseCodeFiles(stored: unknown): Pick<AppData, 'codeFiles'> {
   const paths = Array.isArray(stored) ? stored.filter((path) => typeof path === 'string') : [];
-  return paths.length ? { formattedFiles: paths } : {};
+  return paths.length ? { codeFiles: paths } : {};
 }
 
 function parseQuickCommands(data: AppData, stored: unknown): AppData {

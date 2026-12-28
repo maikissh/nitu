@@ -1,4 +1,4 @@
-import { ClaudeUsage } from './terminals/claude-usage';
+import { ClaudeUsage } from './terminals/agents/claude-usage';
 export type Theme = 'dark' | 'light' | 'system';
 
 export type AgentId = 'claude' | 'opencode' | 'codex' | 'copilot' | 'zcode';
@@ -167,7 +167,7 @@ export interface AppData {
   claudeUsage?: ClaudeUsage;
   usageRemaining?: boolean;
   newFiles?: string[];
-  formattedFiles?: string[];
+  codeFiles?: string[];
   quickCommands?: QuickCommand[];
   lastQuickCommand?: string;
   alerts?: StoredAlertSettings;

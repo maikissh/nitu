@@ -1,5 +1,5 @@
-import { AppData, Project } from '../models';
-import { createInitialData } from '../storage/initial-data';
+import { AppData, Project } from '../../models';
+import { createInitialData } from '../../storage/initial-data';
 import { movePaths, movedPath } from './moved-paths';
 
 function appData(project: Partial<Project> = {}, rest: Partial<AppData> = {}): AppData {
@@ -36,7 +36,7 @@ describe('movePaths', () => {
         expanded: ['/code/a/src', '/code/a/src/app', '/code/a/src/app/in', '/code/a/src/app-2'],
       },
       {
-        formattedFiles: ['/code/a/src/app/x.md', '/code/b/z.md'],
+        codeFiles: ['/code/a/src/app/x.md', '/code/b/z.md'],
         newFiles: ['/code/a/src/app/n.md'],
       },
     );
@@ -50,7 +50,7 @@ describe('movePaths', () => {
       activeTab: '/code/a/app/x.ts',
       expanded: ['/code/a/src', '/code/a/app', '/code/a/app/in', '/code/a/src/app-2'],
     });
-    expect(next.formattedFiles).toEqual(['/code/a/app/x.md', '/code/b/z.md']);
+    expect(next.codeFiles).toEqual(['/code/a/app/x.md', '/code/b/z.md']);
     expect(next.newFiles).toEqual(['/code/a/app/n.md']);
     expect(JSON.stringify(data)).toBe(before);
   });
