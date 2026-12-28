@@ -66,6 +66,14 @@ export function addProject(data: AppData, path: string): AppData | null {
 3. Los errores se devuelven y se muestran; no se ignoran.
 4. Las rutas se prueban en Linux y en Windows.
 
+## Receta: código propio de Windows
+
+1. Hay un solo código para los dos sistemas.
+2. Lo que Windows hace de otra forma va en `src-tauri/src/windows/`, un archivo por tema.
+3. El código común llama a la función sin saber en qué sistema está.
+4. Fuera de esa carpeta solo quedan diferencias de una palabra, como `java.exe` o `explorer`.
+5. Escribe su test y pruébalo en Linux y en Windows.
+
 ## Receta: un color nuevo
 
 1. Mira si ya hay una función que sirva (`danger`, `text-muted`…).
