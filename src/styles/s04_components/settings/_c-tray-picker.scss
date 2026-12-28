@@ -1,0 +1,55 @@
+@use 'sass:map';
+@use '../../s01_utilities' as u;
+
+.c-tray-picker {
+  --tray-picker-option-background: #{map.get(u.$palette, neutral, 4)};
+
+  display: flex;
+  gap: var(--nt-sys-space-5);
+  padding: var(--nt-sys-space-1);
+
+  &__option {
+    --tray-picker-privateState-ring: transparent;
+
+    position: relative;
+    display: grid;
+    place-items: center;
+    inline-size: var(--nt-sys-size-16);
+    block-size: var(--nt-sys-size-16);
+    border-radius: var(--nt-sys-radius-6);
+    background: var(--tray-picker-option-background);
+    box-shadow:
+      0 0 0 var(--nt-sys-border-width-2) var(--nt-sys-color-surface),
+      0 0 0 var(--nt-sys-border-width-4) var(--tray-picker-privateState-ring);
+    cursor: pointer;
+    transition:
+      translate var(--nt-sys-duration-2) var(--nt-sys-easing-standard),
+      scale var(--nt-sys-duration-2) var(--nt-sys-easing-standard),
+      box-shadow var(--nt-sys-duration-2) var(--nt-sys-easing-standard);
+
+    &:hover {
+      translate: 0 calc(-1 * var(--nt-sys-space-1));
+    }
+
+    &:active {
+      scale: var(--nt-sys-scale-5);
+    }
+
+    &:has(:focus-visible) {
+      @include u.focus-ring;
+    }
+
+    &--selected {
+      --tray-picker-privateState-ring: var(--nt-sys-color-text);
+    }
+  }
+
+  &--keyboard &__option:focus-within {
+    @include u.focus-ring;
+  }
+
+  &__icon {
+    inline-size: var(--nt-sys-size-10);
+    block-size: var(--nt-sys-size-10);
+  }
+}
