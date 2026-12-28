@@ -2,26 +2,28 @@ import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } f
 
 import { DataStore } from '../../../data/data-store';
 import { AgentId, AgentTab, QuickCommand, SplitDirection } from '../../../data/models';
-import { findProject } from '../../../data/projects/projects';
-import { findTerminal, isAgentTab } from '../../../data/projects/tabs';
-import { parseAgentArguments } from '../../../data/terminals/agent-arguments';
-import { AgentLaunch, findAgent } from '../../../data/terminals/agents';
-import { normalizeConversationTitle } from '../../../data/terminals/conversation-titles';
+import { findProject } from '../../../data/projects/list/projects';
+import { findTerminal, isAgentTab } from '../../../data/projects/workspace/tabs';
+import { parseAgentArguments } from '../../../data/terminals/agents/agent-arguments';
+import { AgentLaunch, agentRunning, findAgent } from '../../../data/terminals/agents/agents';
+import { normalizeConversationTitle } from '../../../data/terminals/agents/conversation-titles';
 import {
   ClaudeHook,
   TerminalProcessState,
   openAgentProcess,
   openTerminalProcess,
   readShellName,
-} from '../../../data/terminals/terminal-processes';
+} from '../../../data/terminals/session/terminal-processes';
 import {
   activityAfterClaudeHook,
   activityAfterClaudeReport,
   activityAfterInterrupt,
   activityAfterOpenCodeReport,
-} from '../../../data/terminals/agent-status';
+} from '../../../data/terminals/agents/agent-status';
 import { AgentStates } from './agent-states';
 import { AgentWatcher, TerminalSession } from './terminal-session';
+
+export const PROGRAM_CHECK_MS = 500;
 
 @Injectable({ providedIn: 'root' })
 export class TerminalSessions {
@@ -33,11 +35,14 @@ export class TerminalSessions {
     font: this.store.terminalFont(),
     fontSize: this.store.terminalFontSize(),
   }));
+  private readonly typedState = signal<ReadonlyMap<string, AgentId>>(new Map());
+  private readonly programChecks = new Map<string, ReturnType<typeof setTimeout>>();
   private readonly pendingCommands = new Map<string, QuickCommand>();
   private pendingFocus: string | null = null;
   private disposing: Promise<unknown> = Promise.resolve();
 
   readonly shell = this.shellState.asReadonly();
+  readonly typedAgents = this.typedState.asReadonly();
 
   constructor() {
     void readShellName()
@@ -50,6 +55,7 @@ export class TerminalSessions {
           if (!findTerminal(projects, session.project, id)) {
             this.sessions.delete(id);
             this.states.forget(id);
+            this.forgetProgram(id);
             this.disposing = Promise.all([this.disposing, session.dispose()]);
           }
         }
@@ -103,6 +109,7 @@ export class TerminalSessions {
       untracked(this.font),
     );
     session.element.addEventListener('focusin', () => void this.store.useAgent(project, id));
+    session.outputSeen = () => this.checkProgramSoon(session);
     this.sessions.set(id, session);
     return session;
   }
@@ -170,6 +177,43 @@ export class TerminalSessions {
     return session
       ? session.readState()
       : Promise.resolve({ busy: false, program: null, folder: null });
+  }
+
+  private checkProgramSoon(session: TerminalSession): void {
+    if (this.programChecks.has(session.id)) {
+      return;
+    }
+    const check = setTimeout(() => void this.checkProgram(session), PROGRAM_CHECK_MS);
+    this.programChecks.set(session.id, check);
+  }
+
+  private async checkProgram(session: TerminalSession): Promise<void> {
+    this.programChecks.delete(session.id);
+    const { program } = await session.readState();
+    if (this.sessions.get(session.id) === session) {
+      this.setTypedAgent(session.id, session.runsAgent ? null : (agentRunning(program)?.id ?? null));
+    }
+  }
+
+  private forgetProgram(id: string): void {
+    clearTimeout(this.programChecks.get(id));
+    this.programChecks.delete(id);
+    this.setTypedAgent(id, null);
+  }
+
+  private setTypedAgent(id: string, agent: AgentId | null): void {
+    if ((this.typedState().get(id) ?? null) === agent) {
+      return;
+    }
+    this.typedState.update((typed) => {
+      const next = new Map(typed);
+      if (agent) {
+        next.set(id, agent);
+      } else {
+        next.delete(id);
+      }
+      return next;
+    });
   }
 
   private async startShell(session: TerminalSession, folder: string): Promise<void> {

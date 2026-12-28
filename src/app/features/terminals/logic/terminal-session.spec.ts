@@ -1,8 +1,8 @@
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
 import { Terminal } from '@xterm/xterm';
 
-import { ProgramStatus } from '../../../data/terminals/program-status';
-import { TerminalListeners } from '../../../data/terminals/terminal-processes';
+import { ProgramStatus } from '../../../data/terminals/session/program-status';
+import { TerminalListeners } from '../../../data/terminals/session/terminal-processes';
 import { AgentWatcher, TerminalSession } from './terminal-session';
 
 const BRACKETED_PASTE_ON = '\x1b[?2004h';

@@ -1,4 +1,5 @@
-import { AgentId, AgentSettings } from '../models';
+import { AgentId, AgentSettings } from '../../models';
+import { fileName } from '../../values/paths/file-paths';
 
 export interface AgentLaunch {
   newConversation: () => string;
@@ -50,6 +51,12 @@ export function offeredAgents(
   return WORKING_AGENTS.filter(
     (agent) => !settings[agent.id]?.hidden && (installed === null || installed.has(agent.program)),
   );
+}
+
+export function agentRunning(commandLine: string | null): Agent | null {
+  const [first = '', second = ''] = commandLine?.split(' ') ?? [];
+  const program = fileName(first) === 'node' ? fileName(second) : fileName(first);
+  return WORKING_AGENTS.find((agent) => agent.program === program) ?? null;
 }
 
 export function findAgent(id: unknown): Agent | null {

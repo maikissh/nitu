@@ -17,25 +17,25 @@ import {
 
 import { DataStore } from '../../../../data/data-store';
 import { SplitDirection } from '../../../../data/models';
-import { errorCountAt, hasOnlyWarnings } from '../../../../data/files/type-errors';
-import { dropIndex } from '../../../../data/projects/drop-index';
-import { activeFile } from '../../../../data/projects/tabs';
-import { MAX_ZONES, activeZone, zonesOf } from '../../../../data/projects/zones';
+import { errorCountAt, hasOnlyWarnings } from '../../../../data/files/language/type-errors';
+import { dropIndex } from '../../../../data/projects/workspace/drop-index';
+import { activeFile } from '../../../../data/projects/workspace/tabs';
+import { MAX_ZONES, activeZone, zonesOf } from '../../../../data/projects/workspace/zones';
 import { ContextMenu, MenuItem } from '../../../../shared/context-menu/context-menu';
 import { Button } from '../../../../shared/button/button';
 import { DRAG_THRESHOLD } from '../../../../shared/drag/drag-threshold';
 import { Icon } from '../../../../shared/icon/icon';
 import { belongsToTerminal, shortcutFor, systemFor } from '../../../../shared/shortcuts/shortcuts';
-import { DocumentSaving } from '../../logic/document-saving';
-import { editorPanelId, editorTabId } from '../../logic/editor-panel-ids';
+import { DocumentSaving } from '../../logic/documents/document-saving';
+import { editorPanelId, editorTabId } from '../../logic/tabs/editor-panel-ids';
 import { ProjectErrors } from '../../../errors/logic/project-errors';
 import { NewTabMenu } from '../../../terminals/components/new-tab-menu/new-tab-menu';
 import { AgentStatusMark } from '../../../terminals/components/agent-status-mark/agent-status-mark';
 import { QuickCommands } from '../../../terminals/components/quick-commands/quick-commands';
 import { AgentStates } from '../../../terminals/logic/agent-states';
 import { TerminalSessions } from '../../../terminals/logic/terminal-sessions';
-import { TabClosing } from '../../logic/tab-closing';
-import { TabDrag, TabDrop, splitEdge } from '../../logic/tab-drag';
+import { TabClosing } from '../../logic/tabs/tab-closing';
+import { TabDrag, TabDrop, splitEdge } from '../../logic/tabs/tab-drag';
 import { tabKeyTarget } from './editor-tabs-keys';
 import { tabItems } from './editor-tabs-labels';
 
@@ -111,7 +111,7 @@ export class EditorTabs {
       return [];
     }
     const items = new Map(
-      tabItems(project.tabs, this.sessions.shell()).map((item) => [item.key, item]),
+      tabItems(project.tabs, this.sessions.shell(), this.sessions.typedAgents()).map((item) => [item.key, item]),
     );
     return zone.tabs.map((key, index) => ({
       ...items.get(key)!,

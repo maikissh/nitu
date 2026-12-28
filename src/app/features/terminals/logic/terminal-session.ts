@@ -6,7 +6,7 @@ import { WebglAddon } from '@xterm/addon-webgl';
 import { Terminal } from '@xterm/xterm';
 
 import { TerminalSettings } from '../../../data/models';
-import { folderExists } from '../../../data/projects/project-folders';
+import { folderExists } from '../../../data/projects/folders/project-folders';
 import {
   TerminalProcessState,
   acknowledgeTerminalOutput,
@@ -16,10 +16,10 @@ import {
   TerminalSize,
   resizeTerminalProcess,
   writeTerminalProcess,
-} from '../../../data/terminals/terminal-processes';
-import { DEFAULT_TERMINAL_SETTINGS } from '../../../data/settings/terminal-settings';
-import { ProgramStatus, parseProgramStatus } from '../../../data/terminals/program-status';
-import { isWebLink, openWebLink } from '../../../data/terminals/web-links';
+} from '../../../data/terminals/session/terminal-processes';
+import { DEFAULT_TERMINAL_SETTINGS } from '../../../data/settings/terminals/terminal-settings';
+import { ProgramStatus, parseProgramStatus } from '../../../data/terminals/session/program-status';
+import { isWebLink, openWebLink } from '../../../data/terminals/session/web-links';
 import { isKeptInTerminal, systemFor } from '../../../shared/shortcuts/shortcuts';
 import { bindClipboard } from './terminal-clipboard';
 import { bindComposition } from './terminal-composition';
@@ -57,6 +57,8 @@ export class TerminalSession {
   readonly element = document.createElement('div');
   readonly failure = signal<string | null>(null);
   readonly link = signal<string | null>(null);
+
+  outputSeen: () => void = () => undefined;
 
   private watcher: AgentWatcher | null = null;
   private ready: Promise<number> | null = null;
@@ -222,6 +224,7 @@ export class TerminalSession {
               return;
             }
             this.outputAt = Date.now();
+            this.outputSeen();
             this.xterm.write(bytes, () => {
               unacknowledged += bytes.length;
               if (unacknowledged >= ACK_EVERY) {

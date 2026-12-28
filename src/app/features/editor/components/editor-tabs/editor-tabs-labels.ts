@@ -1,11 +1,11 @@
-import { Tab, TerminalTab } from '../../../../data/models';
+import { AgentId, Tab, TerminalTab } from '../../../../data/models';
 import {
   DIFF_TAB_KEY,
   isAgentTab,
   isDiffTab,
   isTerminalTab,
-} from '../../../../data/projects/tabs';
-import { findAgent } from '../../../../data/terminals/agents';
+} from '../../../../data/projects/workspace/tabs';
+import { findAgent } from '../../../../data/terminals/agents/agents';
 import { fileName, normalizePath } from '../../../../data/values/paths/file-paths';
 import { IconName } from '../../../../shared/icon/icon';
 
@@ -48,7 +48,11 @@ export interface TabItem {
   icon: IconName;
 }
 
-export function tabItems(tabs: readonly Tab[], shell: string): TabItem[] {
+export function tabItems(
+  tabs: readonly Tab[],
+  shell: string,
+  typed: ReadonlyMap<string, AgentId> = new Map(),
+): TabItem[] {
   const files = tabLabels(tabs.filter((tab) => typeof tab === 'string'));
   const terminals = tabs.filter(isTerminalTab);
   return tabs.map((tab) => {
@@ -67,13 +71,15 @@ export function tabItems(tabs: readonly Tab[], shell: string): TabItem[] {
         icon: 'file-diff',
       };
     }
-    const agent = isAgentTab(tab) ? findAgent(tab.agent) : null;
+    const agentOf = (other: TerminalTab) =>
+      findAgent(isAgentTab(other) ? other.agent : typed.get(other.id));
+    const agent = agentOf(tab);
     const baseOf = (other: TerminalTab) =>
-      (isAgentTab(other) ? findAgent(other.agent)?.name : other.label) ?? shell;
+      agentOf(other)?.name ?? (isAgentTab(other) ? undefined : other.label) ?? shell;
     const base = baseOf(tab);
     const same = terminals.filter((other) => baseOf(other) === base);
     const name = same.length > 1 ? `${base} ${same.indexOf(tab) + 1}` : base;
-    const title = agent && tab.title ? `${tab.title}\n${tab.cwd}` : tab.cwd;
+    const title = isAgentTab(tab) && tab.title ? `${tab.title}\n${tab.cwd}` : tab.cwd;
     const icon = agent?.icon ?? 'terminal';
     return { key: tab.id, name, folder: null, title, terminal: true, diff: false, icon };
   });

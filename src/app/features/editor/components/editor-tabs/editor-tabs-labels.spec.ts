@@ -57,6 +57,15 @@ describe('tabItems', () => {
 
     expect(items.map((item) => item.name)).toEqual(['zsh 1', 'Claude 1', 'zsh 2', 'Claude 2']);
   });
+
+  it('names a shell after the agent typed in it', () => {
+    const items = tabItems([terminal('1'), claude('2')], 'fish', new Map([['1', 'claude']]));
+
+    expect(items.map(({ name, icon }) => [name, icon])).toEqual([
+      ['Claude 1', 'claude'],
+      ['Claude 2', 'claude'],
+    ]);
+  });
 });
 
 describe('tabItems with a diff tab', () => {

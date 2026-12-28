@@ -4,8 +4,8 @@ import { clearMocks, mockIPC, mockWindows } from '@tauri-apps/api/mocks';
 
 import { DataStore } from '../../../data/data-store';
 import { AgentId, TerminalTab } from '../../../data/models';
-import { findTerminal } from '../../../data/projects/tabs';
-import { ClaudeHook } from '../../../data/terminals/terminal-processes';
+import { findTerminal } from '../../../data/projects/workspace/tabs';
+import { ClaudeHook } from '../../../data/terminals/session/terminal-processes';
 import { AgentStates } from './agent-states';
 import { TerminalSession } from './terminal-session';
 import { TerminalSessions } from './terminal-sessions';
@@ -57,6 +57,9 @@ describe('TerminalSessions', () => {
         }
         if (command === 'close_terminal') {
           closed.push((args as { id: number }).id);
+        }
+        if (command === 'read_terminal_state') {
+          return { busy: false, program: null, folder: null };
         }
         return command === 'folder_exists' ? true : null;
       },
