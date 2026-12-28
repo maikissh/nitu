@@ -26,6 +26,21 @@
     }
   }
 
+  &--large {
+    white-space: nowrap;
+    padding: var(--nt-sys-space-5) var(--nt-sys-space-6);
+    border-radius: var(--nt-sys-radius-6);
+    background: var(--nt-sys-color-surface);
+    transition:
+      translate var(--nt-sys-duration-3) var(--nt-sys-easing-standard),
+      border-color var(--nt-sys-duration-3) var(--nt-sys-easing-standard);
+
+    &:hover {
+      border-color: var(--nt-sys-color-accent);
+      translate: 0 calc(-1 * var(--nt-sys-space-1));
+    }
+  }
+
   &__state {
     margin-inline-start: auto;
     color: var(--nt-sys-color-text-secondary);

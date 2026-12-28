@@ -21,7 +21,10 @@ export function alertFor(
   next: AgentStatus | null,
   seen: boolean,
 ): AlertKind | null {
-  return !seen && next !== previous && (next === 'asking' || next === 'done') ? next : null;
+  if (seen || next === previous || next === null || next === 'working') {
+    return null;
+  }
+  return next === 'asking' ? 'asking' : 'done';
 }
 
 export function isRepeatedAlert(last: SentAlert | null, next: SentAlert): boolean {

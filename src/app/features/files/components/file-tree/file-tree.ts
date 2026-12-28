@@ -62,13 +62,13 @@ const ENTRY_ITEMS: readonly MenuItem[] = [
   { id: 'copy-relative', label: 'Copiar ruta relativa', icon: 'copy' },
   { id: 'duplicate', label: 'Duplicar', icon: 'duplicate' },
   { id: 'reveal', label: 'Abrir carpeta contenedora', icon: 'external-link' },
-  { id: 'rename', label: 'Renombrar', icon: 'pencil', separated: true },
+  { id: 'rename', label: 'Renombrar', icon: 'pencil', shortcut: 'F2', separated: true },
   { id: 'delete', label: 'Eliminar', icon: 'trash', danger: true },
 ];
 
 const OPEN_ITEM: MenuItem = { id: 'open', label: 'Abrir', icon: 'file', separated: true };
-const CUT_ITEM: MenuItem = { id: 'cut', label: 'Cortar', icon: 'cut', separated: true };
-const PASTE_ITEM: MenuItem = { id: 'paste', label: 'Pegar', icon: 'paste' };
+const CUT_ITEM: MenuItem = { id: 'cut', label: 'Cortar', icon: 'cut', shortcut: 'Ctrl+X', separated: true };
+const PASTE_ITEM: MenuItem = { id: 'paste', label: 'Pegar', icon: 'paste', shortcut: 'Ctrl+V' };
 
 @Component({
   selector: 'nt-file-tree',

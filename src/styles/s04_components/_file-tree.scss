@@ -1,11 +1,11 @@
 @use '../s01_utilities' as u;
 
 .file-tree {
-  --file-tree-row-size: var(--nt-sys-size-7);
-  --file-tree-indent: var(--nt-sys-space-3);
+  --file-tree-row-size: var(--nt-sys-size-8);
+  --file-tree-indent: var(--nt-sys-space-4);
   --file-tree-background-hover: var(--nt-sys-color-surface-raised);
   --file-tree-background-selected: var(--nt-sys-color-surface-raised);
-  --file-tree-marker-color-selected: var(--nt-sys-color-accent);
+  --file-tree-border-color-selected: var(--nt-sys-color-border);
   --file-tree-color: var(--nt-sys-color-text);
   --file-tree-color-secondary: var(--nt-sys-color-text-secondary);
   --file-tree-color-modified: var(--nt-sys-color-warning);
@@ -35,18 +35,20 @@
 
   &__row {
     --file-tree-privateState-background: transparent;
-    --file-tree-privateState-marker-color: transparent;
+    --file-tree-privateState-border-color: transparent;
     --file-tree-privateState-color: var(--file-tree-color);
     --file-tree-privateState-cursor: pointer;
 
     @include u.virtual-row(var(--file-tree-index), var(--file-tree-row-size));
-    @include u.marked-row(var(--file-tree-privateState-marker-color), var(--file-tree-privateState-background));
 
-    gap: var(--nt-sys-space-1);
-    padding-inline: calc((var(--file-tree-level) - 1) * var(--file-tree-indent)) var(--nt-sys-space-2);
+    gap: var(--nt-sys-space-2);
+    border: var(--nt-sys-border-width-1) solid var(--file-tree-privateState-border-color);
+    border-radius: var(--nt-sys-radius-4);
+    background: var(--file-tree-privateState-background);
+    padding-inline: calc(var(--nt-sys-space-1) + (var(--file-tree-level) - 1) * var(--file-tree-indent)) var(--nt-sys-space-2);
     color: var(--file-tree-privateState-color);
     cursor: var(--file-tree-privateState-cursor);
-    transition: background-color var(--nt-sys-duration-1) var(--nt-sys-easing-standard);
+    transition: background-color var(--nt-sys-duration-2) var(--nt-sys-easing-standard);
 
     &--ignored,
     &--message {
@@ -66,7 +68,7 @@
 
     &--selected {
       --file-tree-privateState-background: var(--file-tree-background-selected);
-      --file-tree-privateState-marker-color: var(--file-tree-marker-color-selected);
+      --file-tree-privateState-border-color: var(--file-tree-border-color-selected);
       --file-tree-privateState-color: var(--file-tree-color);
 
       font-weight: var(--nt-sys-font-weight-semibold);
@@ -161,10 +163,18 @@
     margin-inline-start: 0;
   }
 
+  &:focus-visible {
+    outline: none;
+  }
+
   &:focus:not(&--dragging) &__row--cursor {
-    outline: var(--nt-sys-border-width-2) solid var(--nt-sys-color-accent);
+    outline: var(--nt-sys-border-width-1) solid var(--file-tree-color-secondary);
 
     @include u.inset-outline;
+  }
+
+  &__marker ~ .icon {
+    color: var(--file-tree-color-secondary);
   }
 
   &__marker {

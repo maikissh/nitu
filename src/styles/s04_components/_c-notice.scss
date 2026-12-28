@@ -31,7 +31,7 @@
     box-shadow: var(--nt-sys-shadow-4);
     font-size: var(--nt-sys-font-size-2);
     translate: -50% 0;
-    animation: floating-menu-enter var(--nt-sys-duration-2) var(--nt-sys-easing-standard);
+    animation: floating-menu-enter var(--nt-sys-duration-3) var(--nt-sys-easing-standard);
   }
 
   &--strip {

@@ -1,16 +1,19 @@
+@use '../s01_utilities' as u;
+
 .c-search-field {
   display: flex;
   align-items: center;
   gap: var(--nt-sys-space-2);
   min-inline-size: 0;
-  padding: var(--nt-sys-space-2) var(--nt-sys-space-3);
+  padding: var(--nt-sys-space-1) var(--nt-sys-space-3);
   border: var(--nt-sys-border-width-1) solid var(--nt-sys-color-border);
-  border-radius: var(--nt-sys-radius-4);
-  background: var(--nt-sys-color-background);
+  background: color-mix(in srgb, var(--nt-sys-color-surface-raised) var(--nt-sys-tint-10), transparent);
   color: var(--nt-sys-color-text-secondary);
 
+  @include u.control-radius;
+
   &:focus-within {
-    outline: var(--nt-sys-border-width-2) solid var(--nt-sys-color-accent);
+    border-color: var(--nt-sys-color-text-secondary);
   }
 
   &__icon {
@@ -19,6 +22,7 @@
   }
 
   &__input {
+    padding-block: var(--nt-sys-space-1);
     flex: 1;
     min-inline-size: 0;
     border: 0;

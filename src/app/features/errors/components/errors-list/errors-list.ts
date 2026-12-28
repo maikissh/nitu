@@ -55,7 +55,7 @@ const JAVA_CHECK_HELP =
 const NO_USED: ReadonlySet<LanguageId> = new Set();
 const INSTALL_HINT = 'ejecuta «npm install»';
 const WEB_LANGUAGES: readonly LanguageId[] = ['html', 'css', 'scss'];
-const MENU_ITEMS: readonly MenuItem[] = [{ id: 'send', label: 'Enviar al agente', icon: 'bot' }];
+const MENU_ITEMS: readonly MenuItem[] = [{ id: 'send', label: 'Enviar al agente', icon: 'bot', shortcut: 'Ctrl+L' }];
 
 interface RowMenu {
   x: number;

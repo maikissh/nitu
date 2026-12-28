@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, booleanAttribute, computed, input } from '@angular/core';
 
 @Component({
   selector: 'button[ntButton]',
@@ -7,10 +7,12 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
   host: { '[class]': 'classes()' },
 })
 export class Button {
-  readonly variant = input<'primary' | 'icon'>();
+  readonly variant = input<'primary' | 'icon' | 'row' | 'tab' | 'mode'>();
+  readonly selected = input(false, { transform: booleanAttribute });
 
   protected readonly classes = computed(() => {
     const variant = this.variant();
-    return variant ? `button button--${variant}` : 'button';
+    const classes = variant ? `button button--${variant}` : 'button';
+    return this.selected() ? `${classes} button--selected` : classes;
   });
 }

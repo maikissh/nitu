@@ -31,6 +31,7 @@ import {
   addProject,
   findProject,
   removeProject,
+  setRemoveProjectUnasked,
 } from './projects/projects';
 import { ProjectAppearance, setProjectAppearance } from './projects/project-appearance';
 import { setProjectName } from './projects/project-name';
@@ -126,6 +127,7 @@ export class DataStore {
   readonly languages = computed(() => this.dataState().languages ?? NO_LANGUAGES);
   readonly languagesChosen = computed(() => this.dataState().languagesChosen === true);
   readonly askErrorCheck = computed(() => this.dataState().askErrorCheck === true);
+  readonly removeProjectUnasked = computed(() => this.dataState().removeProjectUnasked === true);
   readonly claudeUsage = computed(() => this.dataState().claudeUsage);
   readonly usageRemaining = computed(() => this.dataState().usageRemaining ?? false);
   readonly alerts = computed(() => alertSettings(this.dataState()));
@@ -197,6 +199,10 @@ export class DataStore {
 
   addProject(path: string): Promise<boolean> {
     return this.commit((data) => addProject(data, path));
+  }
+
+  setRemoveProjectUnasked(unasked: boolean): Promise<boolean> {
+    return this.commit((data) => setRemoveProjectUnasked(data, unasked));
   }
 
   removeProject(path: string): Promise<boolean> {

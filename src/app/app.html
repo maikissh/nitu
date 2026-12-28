@@ -8,11 +8,31 @@
 }
 <router-outlet />
 <nt-search-window />
+@if (showIntro() || askAgents() || askLanguages() || askProject()) {
+  <div class="c-stage" aria-hidden="true"></div>
+}
+@if (showIntro()) {
+  <nt-welcome-intro (finished)="step.set('agents')" />
+}
 @if (askAgents()) {
-  <nt-agents-choice (finished)="agentsAsked.set(true)" />
+  <nt-agents-choice
+    [canGoBack]="newcomer"
+    (back)="step.set('intro')"
+    (finished)="newcomer ? step.set('languages') : agentsAsked.set(true)"
+  />
 }
 @if (askLanguages()) {
-  <nt-languages-choice (finished)="languagesAsked.set(true)" />
+  <nt-languages-choice
+    [canGoBack]="newcomer"
+    [deferred]="newcomer"
+    [selection]="pickedLanguages()"
+    (picked)="pickedLanguages.set($event)"
+    (back)="step.set('agents')"
+    (finished)="newcomer ? step.set('project') : languagesAsked.set(true)"
+  />
+}
+@if (askProject()) {
+  <nt-project-question (back)="step.set('languages')" (finished)="step.set('done')" />
 }
 @if (languages.backgroundFailure(); as message) {
   <div class="c-notice c-notice--floating" role="alert">

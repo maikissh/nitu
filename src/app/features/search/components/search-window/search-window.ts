@@ -14,7 +14,8 @@ import { Dialog } from '../../../../shared/dialog/dialog';
 import { Icon } from '../../../../shared/icon/icon';
 import { SHORTCUTS, belongsToTerminal, shortcutFor, systemFor } from '../../../../shared/shortcuts/shortcuts';
 import { EditorReveal, FilePosition } from '../../../editor/logic/editor-reveal';
-import { SearchMode, SearchPanel } from '../search-panel/search-panel';
+import { SearchRequests } from '../../logic/search-requests';
+import { SearchPanel } from '../search-panel/search-panel';
 
 @Component({
   selector: 'nt-search-window',
@@ -28,7 +29,7 @@ export class SearchWindow {
   private readonly system = systemFor(navigator.userAgent);
   private opening = false;
 
-  protected readonly mode = signal<SearchMode | null>(null);
+  protected readonly mode = inject(SearchRequests).mode;
   protected readonly root = computed(() => this.store.activeProject()?.path ?? null);
   protected readonly openFailed = signal(false);
   protected readonly heading = computed(() => {

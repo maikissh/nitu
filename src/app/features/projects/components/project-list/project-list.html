@@ -79,7 +79,12 @@
         [class.project-list__row--missing]="project.missing"
       >
         <button
+          ntButton
+          variant="row"
           class="project-list__title"
+          [class.project-list__title--asking]="project.collapsed && states.statusIn(project.path) === 'asking'"
+          [class.project-list__title--done]="project.collapsed && states.statusIn(project.path) === 'done'"
+          [class.project-list__title--failed]="project.collapsed && states.statusIn(project.path) === 'failed'"
           type="button"
           [title]="project.path"
           [attr.aria-expanded]="!project.collapsed"
@@ -104,7 +109,12 @@
         <div class="project-list__fold" [class.project-list__fold--closed]="project.collapsed">
           <div class="project-list__fold-content">
             <button
+              ntButton
+              variant="row"
               class="project-list__card"
+              [class.project-list__card--asking]="states.statusIn(project.path) === 'asking'"
+              [class.project-list__card--done]="states.statusIn(project.path) === 'done'"
+              [class.project-list__card--failed]="states.statusIn(project.path) === 'failed'"
               type="button"
               [attr.aria-current]="project.selected ? 'true' : null"
               (click)="choose(project.path)"
@@ -130,6 +140,8 @@
           </div>
         </div>
         <button
+          ntButton
+          variant="icon"
           class="project-list__remove"
           type="button"
           [attr.aria-label]="'Quitar ' + project.name"
@@ -147,7 +159,7 @@
 }
 
 @if (menu(); as at) {
-  <nt-context-menu [x]="at.x" [y]="at.y" [items]="menuItems" (chosen)="openProjectSettings()" (closed)="menu.set(null)" />
+  <nt-context-menu [x]="at.x" [y]="at.y" [items]="menuItems" (chosen)="chooseMenuItem($event)" (closed)="menu.set(null)" />
 }
 
 @if (worktreesOpen()) {
@@ -158,10 +170,26 @@
 
 @if (projectToRemoveName(); as name) {
   <dialog ntDialog heading="Quitar proyecto" (closed)="closeRemove()">
-    <p>{{ name }} tiene textos sin guardar. Si lo quitas, se pierden.</p>
+    @if (projectToRemove()?.drafts) {
+      <p>{{ name }} tiene textos sin guardar. Si lo quitas, se pierden.</p>
+    } @else {
+      <p>¿Quitar {{ name }} de Nitu? La carpeta no se borra.</p>
+    }
+    @if (!projectToRemove()?.drafts) {
+      <label ntDialogActions class="dialog__option">
+        <input
+          type="checkbox"
+          role="switch"
+          class="c-switch"
+          [checked]="stopAsking()"
+          (change)="stopAsking.set($any($event.target).checked)"
+        />
+        Dejar de preguntar
+      </label>
+    }
     <button ntButton ntDialogActions type="button" autofocus (click)="closeRemove()">Cancelar</button>
     <button ntButton ntDialogActions variant="primary" type="button" (click)="confirmRemove()">
-      Quitar y descartar
+      {{ projectToRemove()?.drafts ? 'Quitar y descartar' : 'Quitar' }}
     </button>
   </dialog>
 }

@@ -1,6 +1,6 @@
 import { ProgramStatus } from './program-status';
 
-export type AgentStatus = 'working' | 'asking' | 'done';
+export type AgentStatus = 'working' | 'asking' | 'done' | 'failed';
 
 export interface AgentActivity {
   status: AgentStatus | null;
@@ -19,7 +19,7 @@ export const NO_ACTIVITY: AgentActivity = { status: null, blocked: false, interr
 
 const QUESTION_TOOLS = ['AskUserQuestion', 'ExitPlanMode'];
 const INTERRUPT_WINDOW_MS = 5000;
-const URGENCY: readonly AgentStatus[] = ['asking', 'done', 'working'];
+const URGENCY: readonly AgentStatus[] = ['asking', 'failed', 'done', 'working'];
 
 export function activityAfterClaudeHook(
   activity: AgentActivity,
@@ -67,7 +67,9 @@ export function activityAfterOpenCodeReport(
       const interrupted =
         activity.interruptedAt !== null && now - activity.interruptedAt < INTERRUPT_WINDOW_MS;
       const finished = activity.status === 'working' && !interrupted;
-      const status = finished || activity.status === 'done' ? 'done' : null;
+      const failed = report.state === 'error' || activity.status === 'failed';
+      const ended = finished || isEndedStatus(activity.status);
+      const status = !ended ? null : failed ? 'failed' : 'done';
       return { ...activity, status, interruptedAt: null };
     }
     case 'clear':
@@ -81,6 +83,10 @@ export function activityAfterInterrupt(activity: AgentActivity, now: number): Ag
 
 export function isBusyStatus(status: AgentStatus | null): boolean {
   return status === 'working' || status === 'asking';
+}
+
+export function isEndedStatus(status: AgentStatus | null): boolean {
+  return status === 'done' || status === 'failed';
 }
 
 export function mostUrgentStatus(statuses: readonly (AgentStatus | null)[]): AgentStatus | null {
@@ -101,8 +107,9 @@ function claudeStatusFor(hook: ClaudeHookReport): AgentStatus | null | undefined
     case 'Elicitation':
       return 'asking';
     case 'Stop':
-    case 'StopFailure':
       return hook.background ? 'working' : 'done';
+    case 'StopFailure':
+      return hook.background ? 'working' : 'failed';
     case 'Interrupt':
     case 'SessionEnd':
       return null;

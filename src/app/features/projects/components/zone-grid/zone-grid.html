@@ -43,9 +43,7 @@
           [labelledBy]="zone.labelledBy"
         />
       } @else {
-        <div class="l-flex l-flex--column l-flex--fill l-flex--justify-content-center">
-          <nt-shortcut-list />
-        </div>
+        <nt-empty-zone />
       }
     </section>
     @if (zone.drop; as drop) {

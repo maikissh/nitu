@@ -1,28 +1,50 @@
 .languages-choice {
   &__extra {
-    animation: languages-choice-enter var(--nt-sys-duration-3) var(--nt-sys-easing-standard) backwards;
+    display: grid;
+    grid-template-rows: 1fr;
+    animation: languages-choice-unfold var(--nt-sys-duration-4) var(--nt-sys-easing-gentle) backwards;
+
+    &--joined {
+      margin-block-start: calc(var(--nt-sys-space-3) - var(--nt-sys-space-6));
+    }
+
+    &--leaving {
+      animation: languages-choice-fold var(--nt-sys-duration-4) var(--nt-sys-easing-gentle) forwards;
+    }
   }
 
-  &__extra + &__extra {
-    animation-delay: var(--nt-sys-duration-2);
+  &__clip {
+    min-block-size: 0;
+  }
+
+  &__extra > &__clip {
+    overflow: hidden;
+    margin-block-start: calc(-1 * var(--nt-sys-space-1));
+    padding-block-start: var(--nt-sys-space-1);
   }
 
   &__grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--nt-sys-space-2);
+    gap: var(--nt-sys-space-3);
   }
 
   &__more {
-    margin-inline-end: auto;
     padding-inline: var(--nt-sys-space-2);
     color: var(--nt-sys-color-text-secondary);
   }
 }
 
-@keyframes languages-choice-enter {
+@keyframes languages-choice-unfold {
   from {
+    grid-template-rows: 0fr;
     opacity: 0;
-    transform: translateY(calc(-1 * var(--nt-sys-space-3)));
+  }
+}
+
+@keyframes languages-choice-fold {
+  to {
+    grid-template-rows: 0fr;
+    opacity: 0;
   }
 }

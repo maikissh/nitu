@@ -1,8 +1,11 @@
 <div class="search-panel__modes" role="group" aria-label="Modo de búsqueda">
   @for (item of modes; track item.id) {
     <button
+      ntButton
+      variant="mode"
       class="search-panel__mode"
       type="button"
+      [selected]="mode() === item.id"
       [class.search-panel__mode--active]="mode() === item.id"
       [attr.aria-pressed]="mode() === item.id"
       (click)="chooseMode(item.id)"

@@ -34,7 +34,7 @@ describe('activityAfterClaudeHook', () => {
     expect(statusAfter(hook('PermissionRequest'))).toBe('asking');
     expect(statusAfter(hook('Elicitation'))).toBe('asking');
     expect(statusAfter(hook('Stop'))).toBe('done');
-    expect(statusAfter(hook('StopFailure'))).toBe('done');
+    expect(statusAfter(hook('StopFailure'))).toBe('failed');
     expect(statusAfter(hook('SessionEnd'))).toBeNull();
     expect(statusAfter(hook('Interrupt'))).toBeNull();
     expect(statusAfter(hook('PostToolUseFailure', { interrupted: true }))).toBeNull();
@@ -94,9 +94,12 @@ describe('activityAfterOpenCodeReport', () => {
     const asking = activityAfterOpenCodeReport(working, { state: 'blocked' }, 0);
 
     expect(asking.status).toBe('asking');
-    for (const state of ['idle', 'done', 'error'] as const) {
+    for (const state of ['idle', 'done'] as const) {
       expect(activityAfterOpenCodeReport(working, { state }, 0).status).toBe('done');
     }
+    const failed = activityAfterOpenCodeReport(working, { state: 'error' }, 0);
+    expect(failed.status).toBe('failed');
+    expect(activityAfterOpenCodeReport(failed, { state: 'idle' }, 0).status).toBe('failed');
     expect(activityAfterOpenCodeReport(activity('done'), { state: 'idle' }, 0).status).toBe('done');
     expect(activityAfterOpenCodeReport(NO_ACTIVITY, { state: 'idle' }, 0).status).toBeNull();
     expect(activityAfterOpenCodeReport(asking, { state: 'clear' }, 0)).toEqual(NO_ACTIVITY);

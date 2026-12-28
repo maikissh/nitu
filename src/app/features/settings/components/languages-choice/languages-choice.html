@@ -1,4 +1,4 @@
-<dialog ntDialog class="dialog--wide" heading="¿Con qué programas?" (closed)="dismiss()">
+<dialog ntDialog class="dialog--onboarding" heading="¿Con qué programas?" (closed)="dismiss()">
   <div class="l-flex l-flex--column l-flex--gap-6">
     @if (saveFailed()) {
       <div class="c-notice" role="alert">
@@ -6,39 +6,44 @@
         <p class="c-notice__text">No se ha podido guardar el ajuste.</p>
       </div>
     }
-    <div class="g--color-text-secondary">
-      <p>Sirve para ver los errores. Podrás cambiarlo después.</p>
-      <p>Nitu ocupa más con cada lenguaje que instalas.</p>
-    </div>
     @for (section of sections(); track section.id) {
       <div
-        class="l-flex l-flex--column l-flex--gap-2"
         role="group"
-        [class.languages-choice__extra]="section.titled"
+        [class.languages-choice__extra]="section.extra"
+        [class.languages-choice__extra--joined]="section.joined"
         [attr.aria-label]="section.name"
+        animate.leave="languages-choice__extra--leaving"
       >
-        @if (section.titled) {
-          <p class="g--color-text-secondary" aria-hidden="true">{{ section.name }}</p>
-        }
-        <div class="languages-choice__grid">
-          @for (language of section.languages; track language.id) {
-            <label class="c-choice c-choice--card">
-              <input
-                #check
-                type="checkbox"
-                class="c-choice__control"
-                [checked]="language.checked"
-                (change)="toggle(language.id, check)"
-              />
-              <nt-icon [name]="language.icon" />
-              <span>{{ language.name }}</span>
-            </label>
-          }
+        <div class="languages-choice__clip">
+          <div class="l-flex l-flex--column l-flex--gap-2">
+            @if (section.titled) {
+              <p class="g--color-text-secondary g--font-size-2" aria-hidden="true">{{ section.name }}</p>
+            }
+            <div class="languages-choice__grid">
+              @for (language of section.languages; track language.id) {
+                <div class="c-onboarding-card">
+                  <label class="c-choice c-choice--card c-choice--large">
+                    <input
+                      #check
+                      type="checkbox"
+                      class="c-choice__control"
+                      [checked]="language.checked"
+                      (change)="toggle(language.id, check)"
+                    />
+                    <nt-icon [name]="language.icon" />
+                    <span>{{ language.name }}</span>
+                  </label>
+                </div>
+              }
+            </div>
+          </div>
         </div>
       </div>
     }
+    <p class="g--color-text-secondary g--text-align-center g--font-size-2">Se podrán cambiar más adelante.</p>
     @if (question(); as asked) {
       <nt-language-question
+        animate.leave="language-question--leaving"
         [text]="asked.text"
         [action]="asked.action"
         (confirmed)="answer()"
@@ -46,11 +51,14 @@
       />
     }
   </div>
+  @if (canGoBack()) {
+    <button ntButton class="dialog__back" type="button" (click)="back.emit()">Atrás</button>
+  }
   @if (hasMore()) {
     <button
       ntButton
       ntDialogActions
-      class="languages-choice__more"
+      class="languages-choice__more button--large"
       variant="icon"
       type="button"
       [attr.aria-expanded]="expanded()"
@@ -59,6 +67,6 @@
       {{ expanded() ? 'Ver menos' : 'Ver todos' }}
     </button>
   }
-  <button ntButton ntDialogActions type="button" (click)="dismiss()">Saltar</button>
-  <button ntButton ntDialogActions variant="primary" type="button" (click)="accept()">Continuar</button>
+  <button ntButton ntDialogActions class="button--large" type="button" (click)="dismiss()">Saltar</button>
+  <button ntButton ntDialogActions class="button--large" variant="primary" type="button" (click)="accept()">Continuar</button>
 </dialog>

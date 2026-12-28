@@ -4,8 +4,8 @@ import { findProject, replaceProject } from './projects';
 export const PROJECT_COLORS: readonly ProjectColor[] = ['green', 'blue', 'cyan', 'magenta', 'amber', 'orange'];
 
 export const PROJECT_ICONS: readonly ProjectIcon[] = [
-  'code',
   'folder',
+  'code',
   'terminal',
   'braces',
   'git-branch',
@@ -18,7 +18,7 @@ export const PROJECT_ICONS: readonly ProjectIcon[] = [
   'star',
 ];
 
-export const DEFAULT_PROJECT_ICON: ProjectIcon = 'code';
+export const DEFAULT_PROJECT_ICON: ProjectIcon = 'folder';
 
 export interface ProjectAppearance {
   color: ProjectColor | null;

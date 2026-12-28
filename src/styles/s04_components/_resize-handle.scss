@@ -18,7 +18,7 @@
     inline-size: var(--nt-sys-border-width-2);
     border-radius: var(--nt-sys-radius-full);
     background: var(--resize-handle-privateState-line-color);
-    transition: background-color var(--nt-sys-duration-1) var(--nt-sys-easing-standard);
+    transition: background-color var(--nt-sys-duration-2) var(--nt-sys-easing-standard);
   }
 
   &::after {

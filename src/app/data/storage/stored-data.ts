@@ -74,6 +74,7 @@ export function parseStoredData(stored: unknown): AppData | null {
   const languages = parseLanguages(stored['languages']);
   const welcomed = stored['languagesChosen'] === true ? { languagesChosen: true } : {};
   const asking = stored['askErrorCheck'] === true ? { askErrorCheck: true } : {};
+  const unasked = stored['removeProjectUnasked'] === true ? { removeProjectUnasked: true } : {};
   const reading = parseClaudeUsage(stored['claudeUsage']);
   const usage = reading ? { claudeUsage: reading } : {};
   const remaining = stored['usageRemaining'] === true ? { usageRemaining: true } : {};
@@ -81,7 +82,7 @@ export function parseStoredData(stored: unknown): AppData | null {
   const formatted = parseFormattedFiles(stored['formattedFiles']);
   const last = stored['lastQuickCommand'];
   const used = typeof last === 'string' ? { lastQuickCommand: last } : {};
-  const read = { ...data, ...panels, ...zoom, ...wheel, ...motion, ...editor, ...terminal, ...agents, ...chosen, ...languages, ...welcomed, ...asking, ...alerts, ...usage, ...remaining, ...fresh, ...formatted, ...used, activeProject: parseActiveProject(stored['activeProject'], data.projects) };
+  const read = { ...data, ...panels, ...zoom, ...wheel, ...motion, ...editor, ...terminal, ...agents, ...chosen, ...languages, ...welcomed, ...asking, ...unasked, ...alerts, ...usage, ...remaining, ...fresh, ...formatted, ...used, activeProject: parseActiveProject(stored['activeProject'], data.projects) };
   return parseQuickCommands(read, stored['quickCommands']);
 }
 

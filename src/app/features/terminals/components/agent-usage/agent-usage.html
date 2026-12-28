@@ -1,5 +1,5 @@
 @if (shown()) {
-  <button class="agent-usage__summary" type="button" popovertarget="agent-usage-detail">
+  <button ntButton variant="row" class="agent-usage__summary" type="button" popovertarget="agent-usage-detail">
     <span>{{ remaining() ? 'Restante' : 'Usado' }}</span>
     <nt-icon name="claude" />
     <span class="g--sr-only">Claude, 5 horas:</span>
@@ -22,8 +22,8 @@
       <p class="g--color-text-secondary">{{ text }}</p>
     }
     <div class="agent-usage__modes" role="group" aria-label="Mostrar">
-      <button ntButton type="button" [attr.aria-pressed]="!remaining()" [class.agent-usage__mode--active]="!remaining()" (click)="show(false)">Usado</button>
-      <button ntButton type="button" [attr.aria-pressed]="remaining()" [class.agent-usage__mode--active]="remaining()" (click)="show(true)">Restante</button>
+      <button ntButton variant="mode" type="button" [attr.aria-pressed]="!remaining()" [selected]="!remaining()" (click)="show(false)">Usado</button>
+      <button ntButton variant="mode" type="button" [attr.aria-pressed]="remaining()" [selected]="remaining()" (click)="show(true)">Restante</button>
     </div>
   </div>
 }

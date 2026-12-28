@@ -20,6 +20,9 @@ export class OpenFolderButton {
 
   readonly compact = input(false, { transform: booleanAttribute });
 
+  readonly large = input(false, { transform: booleanAttribute });
+  readonly even = input(false, { transform: booleanAttribute });
+
   protected readonly folderToConfirm = signal<string | null>(null);
   protected readonly errorMessage = signal<string | null>(null);
 

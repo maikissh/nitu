@@ -1,6 +1,6 @@
 <div class="quick-commands__trigger">
   @if (main(); as command) {
-    <button class="quick-commands__run" type="button" [title]="command.command" (click)="run(command)">
+    <button ntButton variant="row" class="quick-commands__run" type="button" [title]="command.command" (click)="run(command)">
       <nt-icon name="play" />
       <span class="g--truncate">{{ command.label }}</span>
     </button>
@@ -27,7 +27,7 @@
   <div #menu class="quick-commands__menu" popover="manual" tabindex="-1" (keydown)="onKeydown($event)">
     @for (command of commands(); track command.id) {
       <div class="quick-commands__item" [class.quick-commands__item--active]="command.id === main()?.id">
-        <button class="quick-commands__option" type="button" (click)="run(command)">
+        <button ntButton variant="row" class="quick-commands__option" type="button" (click)="run(command)">
           <nt-icon name="play" />
           <span class="quick-commands__text">
             <span class="g--truncate">{{ command.label }}</span>
@@ -45,7 +45,7 @@
         </button>
       </div>
     }
-    <button class="quick-commands__option quick-commands__option--add" type="button" (click)="edit('new')">
+    <button ntButton variant="row" class="quick-commands__option quick-commands__option--add" type="button" (click)="edit('new')">
       <nt-icon name="plus" />
       <span>Agregar comando…</span>
     </button>

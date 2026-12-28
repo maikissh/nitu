@@ -1,0 +1,5 @@
+<dialog ntDialog class="dialog--onboarding" heading="¿Quieres añadir un proyecto?" (closed)="finished.emit()">
+  <button ntButton class="dialog__back" type="button" (click)="back.emit()">Atrás</button>
+  <button ntButton ntDialogActions class="button--large button--even" type="button" autofocus (click)="finished.emit()">Ahora no</button>
+  <nt-open-folder-button ntDialogActions large even />
+</dialog>

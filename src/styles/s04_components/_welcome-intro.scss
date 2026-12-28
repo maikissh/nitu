@@ -1,0 +1,137 @@
+@keyframes welcome-intro-enter {
+  from {
+    opacity: var(--nt-sys-opacity-0);
+    transform: translateY(var(--nt-sys-space-8));
+  }
+}
+
+@keyframes welcome-intro-leave {
+  to {
+    opacity: var(--nt-sys-opacity-0);
+    transform: translateY(calc(-1 * var(--nt-sys-space-8)));
+  }
+}
+
+.welcome-intro {
+  inline-size: 100%;
+  max-inline-size: 100%;
+  block-size: 100%;
+  max-block-size: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--nt-sys-color-text);
+
+  &[open] {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--nt-sys-space-8);
+  }
+
+  &::backdrop {
+    background: transparent;
+  }
+
+  &--leaving {
+    animation: welcome-intro-leave var(--nt-sys-duration-4) var(--nt-sys-easing-standard) forwards;
+  }
+
+  &__logo,
+  &__title,
+  &__motto,
+  &__start {
+    animation: welcome-intro-enter var(--nt-sys-duration-10) var(--nt-sys-easing-gentle) backwards;
+  }
+
+  &__logo {
+    inline-size: var(--nt-sys-size-20);
+    block-size: var(--nt-sys-size-20);
+    filter: drop-shadow(0 0 var(--nt-sys-size-10) color-mix(in srgb, var(--nt-sys-color-accent) var(--nt-sys-tint-10), transparent));
+  }
+
+  &__heading {
+    display: flex;
+    flex-direction: column;
+  }
+
+  &__title {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    font-family: var(--nt-sys-font-family-display);
+    font-size: var(--nt-sys-font-size-16);
+    letter-spacing: -0.04em;
+    word-spacing: -0.25em;
+    font-weight: var(--nt-sys-font-weight-semibold);
+    line-height: var(--nt-sys-line-height-3);
+    animation-delay: var(--nt-sys-duration-3);
+  }
+
+  &__name {
+    --welcome-intro-privateState-font-family: var(--nt-sys-font-family-display);
+
+    block-size: 1.2em;
+    color: var(--nt-sys-color-accent);
+    font-family: var(--welcome-intro-privateState-font-family);
+    font-size: var(--nt-sys-font-size-18);
+    letter-spacing: normal;
+    white-space: nowrap;
+
+    &--fira {
+      --welcome-intro-privateState-font-family: var(--nt-sys-font-family-fira);
+    }
+
+    &--vt {
+      --welcome-intro-privateState-font-family: var(--nt-sys-font-family-vt);
+    }
+
+    &--cascadia {
+      --welcome-intro-privateState-font-family: var(--nt-sys-font-family-cascadia);
+    }
+
+    &--victor {
+      --welcome-intro-privateState-font-family: var(--nt-sys-font-family-victor);
+    }
+
+    &--plex {
+      --welcome-intro-privateState-font-family: var(--nt-sys-font-family-plex);
+    }
+
+    &--space {
+      --welcome-intro-privateState-font-family: var(--nt-sys-font-family-space);
+    }
+
+    &--hack {
+      --welcome-intro-privateState-font-family: var(--nt-sys-font-family-hack);
+    }
+
+    &--source {
+      --welcome-intro-privateState-font-family: var(--nt-sys-font-family-source);
+    }
+
+    &--ubuntu {
+      --welcome-intro-privateState-font-family: var(--nt-sys-font-family-ubuntu);
+    }
+
+    &--inconsolata {
+      --welcome-intro-privateState-font-family: var(--nt-sys-font-family-inconsolata);
+    }
+
+    &--numeric {
+      --welcome-intro-privateState-font-family: var(--nt-sys-font-family-numeric);
+    }
+  }
+
+  &__motto {
+    align-self: center;
+    color: var(--nt-sys-color-text-secondary);
+    font-family: var(--nt-sys-font-family-numeric);
+    font-size: var(--nt-sys-font-size-4);
+    animation-delay: var(--nt-sys-duration-8);
+  }
+
+  &__start {
+    animation-delay: var(--nt-sys-duration-10);
+  }
+}

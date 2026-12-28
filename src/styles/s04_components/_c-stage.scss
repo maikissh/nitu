@@ -1,0 +1,23 @@
+.c-stage {
+  position: fixed;
+  z-index: var(--nt-sys-layer-9);
+  inset: 0;
+  background-color: var(--nt-sys-color-background);
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(
+        var(--nt-sys-size-216) var(--nt-sys-size-120) at 50% var(--nt-sys-size-40),
+        color-mix(in srgb, var(--nt-sys-color-accent) var(--nt-sys-tint-5), transparent),
+        transparent 70%
+      ),
+      linear-gradient(var(--nt-sys-color-border) var(--nt-sys-border-width-1), transparent var(--nt-sys-border-width-1))
+        0 0 / var(--nt-sys-size-12) var(--nt-sys-size-12),
+      linear-gradient(90deg, var(--nt-sys-color-border) var(--nt-sys-border-width-1), transparent var(--nt-sys-border-width-1))
+        50% 0 / var(--nt-sys-size-12) var(--nt-sys-size-12);
+    mask-image: radial-gradient(ellipse 70% 75% at 50% 35%, black, transparent);
+  }
+}

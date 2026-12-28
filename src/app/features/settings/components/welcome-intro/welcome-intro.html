@@ -1,0 +1,20 @@
+<dialog
+  #dialog
+  class="welcome-intro"
+  [class.welcome-intro--leaving]="leaving()"
+  aria-labelledby="welcome-intro-title"
+  (cancel)="skip($event)"
+  (animationend)="onAnimationEnd($event)"
+>
+  <img class="welcome-intro__logo" src="/logo-n.svg" alt="" width="80" height="80">
+  <div class="welcome-intro__heading">
+    <h1 class="welcome-intro__title" id="welcome-intro-title">
+      Bienvenido a
+      <span [class]="'welcome-intro__name welcome-intro__name--' + font()">Nitu</span>
+    </h1>
+    <p class="welcome-intro__motto" lang="en">Native IDE for Terminal Users</p>
+  </div>
+  <div class="welcome-intro__start">
+    <button ntButton variant="primary" class="button--large button--wide" type="button" autofocus (click)="leaving.set(true)">Empezar</button>
+  </div>
+</dialog>

@@ -9,6 +9,7 @@ import {
   output,
 } from '@angular/core';
 
+import { Button } from '../button/button';
 import { Icon, IconName } from '../icon/icon';
 import { menuStart } from './menu-position';
 
@@ -16,6 +17,7 @@ export interface MenuItem {
   id: string;
   label: string;
   icon: IconName;
+  shortcut?: string;
   separated?: boolean;
   danger?: boolean;
   disabled?: boolean;
@@ -23,7 +25,7 @@ export interface MenuItem {
 
 @Component({
   selector: 'nt-context-menu',
-  imports: [Icon],
+  imports: [Button, Icon],
   templateUrl: './context-menu.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -87,7 +89,7 @@ export class ContextMenu {
   }
 
   private keepInside(): void {
-    const { width, height } = this.element.getBoundingClientRect();
+    const { offsetWidth: width, offsetHeight: height } = this.element;
     const left = menuStart(this.x(), width, window.innerWidth);
     const top = menuStart(this.y(), height, window.innerHeight);
     this.element.style.setProperty('--context-menu-x', `${left}px`);

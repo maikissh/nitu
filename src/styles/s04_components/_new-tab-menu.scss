@@ -46,23 +46,12 @@
   }
 
   &__option {
-    --new-tab-menu-privateState-option-background: transparent;
+    --button-background-selected: var(--new-tab-menu-option-background-selected);
+    --button-background-hover: var(--new-tab-menu-option-background-selected);
+    --button-padding: var(--nt-sys-space-2);
 
-    display: flex;
     flex: none;
-    align-items: center;
-    gap: var(--nt-sys-space-3);
     min-inline-size: 0;
-    padding: var(--nt-sys-space-2);
-    transition: background-color var(--nt-sys-duration-1) var(--nt-sys-easing-standard);
-    border-radius: var(--nt-sys-radius-3);
-    background: var(--new-tab-menu-privateState-option-background);
-    text-align: start;
-
-    &:hover,
-    &--selected {
-      --new-tab-menu-privateState-option-background: var(--new-tab-menu-option-background-selected);
-    }
 
     &--end {
       margin-inline-start: auto;

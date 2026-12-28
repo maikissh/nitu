@@ -30,7 +30,7 @@
     padding-inline: var(--nt-sys-space-1) var(--nt-sys-space-2);
     color: var(--errors-list-color);
     cursor: pointer;
-    transition: background-color var(--nt-sys-duration-1) var(--nt-sys-easing-standard);
+    transition: background-color var(--nt-sys-duration-2) var(--nt-sys-easing-standard);
 
     &:hover {
       --errors-list-privateState-background: var(--errors-list-background-hover);

@@ -14,7 +14,6 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 
-import { AgentUsage } from '../../../terminals/components/agent-usage/agent-usage';
 import { DataStore } from '../../../../data/data-store';
 import { PanelSide } from '../../../../data/models';
 import { formatBadgeCount } from '../../../../data/values/text/badge-counts';
@@ -48,7 +47,7 @@ const PANEL_TITLES: Record<PanelViewName, string> = {
 };
 
 @Component({
-  imports: [AgentUsage, 
+  imports: [
     Button,
     ChangesList,
     EditorQuestions,

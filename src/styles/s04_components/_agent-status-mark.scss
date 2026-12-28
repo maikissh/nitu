@@ -2,6 +2,7 @@
   --agent-status-mark-color-working: var(--nt-sys-color-text-secondary);
   --agent-status-mark-color-asking: var(--nt-sys-color-warning);
   --agent-status-mark-color-done: var(--nt-sys-color-accent);
+  --agent-status-mark-color-failed: var(--nt-sys-color-danger);
 
   --agent-status-mark-privateState-color: var(--agent-status-mark-color-working);
   --agent-status-mark-privateState-animation: none;
@@ -21,6 +22,10 @@
 
   &--done {
     --agent-status-mark-privateState-color: var(--agent-status-mark-color-done);
+  }
+
+  &--failed {
+    --agent-status-mark-privateState-color: var(--agent-status-mark-color-failed);
   }
 }
 

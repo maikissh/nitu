@@ -77,17 +77,18 @@ export class SettingsDialog {
   protected readonly themeOptions = THEME_OPTIONS;
   protected readonly section = linkedSignal(() => this.initialSection());
   protected readonly title = computed(() => SECTIONS.find(({ id }) => id === this.section())!.label);
-  protected readonly theme = computed(() => this.draft.read('theme', this.store.theme()));
+  protected readonly theme = computed(() => this.store.theme());
   protected readonly themeByKeyboard = signal(false);
   protected readonly zoom = computed(() => Math.round(this.store.zoom() * 100));
-  protected readonly wheelZoom = computed(() => this.draft.read('wheelZoom', this.store.wheelZoom()));
-  protected readonly reduceMotion = computed(() =>
-    this.draft.read('reduceMotion', this.store.reduceMotion()),
-  );
+  protected readonly wheelZoom = computed(() => this.store.wheelZoom());
+  protected readonly reduceMotion = computed(() => this.store.reduceMotion());
   protected readonly fontSizes = FONT_SIZES;
   protected readonly tabSizes = TAB_SIZES;
   protected readonly fontSize = computed(() =>
     this.draft.read('editor.fontSize', this.store.editorFontSize()),
+  );
+  protected readonly asksToRemove = computed(() =>
+    this.draft.read('projects.asksToRemove', !this.store.removeProjectUnasked()),
   );
   protected readonly lineWrapping = computed(() =>
     this.draft.read('editor.lineWrapping', this.store.lineWrapping()),
@@ -144,16 +145,18 @@ export class SettingsDialog {
     void openWebLink(this.authorUrl).catch(() => undefined);
   }
 
-  protected chooseWheelZoom(enabled: boolean): void {
-    this.draft.stage('wheelZoom', enabled, this.store.wheelZoom(), () =>
-      this.store.setWheelZoom(enabled),
+  protected async chooseWheelZoom(enabled: boolean): Promise<void> {
+    this.saveFailed.set(!(await this.store.setWheelZoom(enabled)));
+  }
+
+  protected chooseAsksToRemove(asks: boolean): void {
+    this.draft.stage('projects.asksToRemove', asks, !this.store.removeProjectUnasked(), () =>
+      this.store.setRemoveProjectUnasked(!asks),
     );
   }
 
-  protected chooseReduceMotion(enabled: boolean): void {
-    this.draft.stage('reduceMotion', enabled, this.store.reduceMotion(), () =>
-      this.store.setReduceMotion(enabled),
-    );
+  protected async chooseReduceMotion(enabled: boolean): Promise<void> {
+    this.saveFailed.set(!(await this.store.setReduceMotion(enabled)));
   }
 
   protected chooseFontSize(value: string): void {
@@ -199,29 +202,26 @@ export class SettingsDialog {
     this.boardProject.set(null);
   }
 
-  protected chooseTheme(theme: Theme): void {
-    this.draft.stage('theme', theme, this.store.theme(), () => this.store.setTheme(theme));
+  protected async chooseTheme(theme: Theme, from: Element): Promise<void> {
+    this.themeApplier.revealFrom(from.closest('label') ?? from);
+    this.saveFailed.set(!(await this.store.setTheme(theme)));
   }
 
-  protected async apply(event: Event): Promise<boolean> {
-    const from = event.currentTarget as Element;
+  protected async apply(): Promise<boolean> {
     if (this.applying()) {
       return false;
     }
     this.applying.set(true);
-    if (this.draft.has('theme')) {
-      this.themeApplier.revealFrom(from);
-    }
     const saved = await this.draft.apply();
     this.applying.set(false);
     this.saveFailed.set(!saved);
     return saved;
   }
 
-  protected async accept(event: Event): Promise<void> {
+  protected async accept(): Promise<void> {
     if (this.draft.blocked()) {
       this.section.set('agents');
-    } else if (await this.apply(event)) {
+    } else if (await this.apply()) {
       this.closed.emit();
     }
   }

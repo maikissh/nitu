@@ -16,20 +16,18 @@
     display: flex;
     align-items: center;
     border: var(--nt-sys-border-width-1) solid var(--nt-sys-color-border);
-    border-radius: var(--nt-sys-radius-4);
+
+    @include u.control-radius;
   }
 
   &__run {
-    display: flex;
-    align-items: center;
-    gap: var(--nt-sys-space-2);
-    max-inline-size: var(--nt-sys-size-40);
-    padding: var(--nt-sys-space-1) var(--nt-sys-space-3);
-    border-inline-end: var(--nt-sys-border-width-1) solid var(--nt-sys-color-border);
+    --button-background-hover: var(--quick-commands-background-hover);
+    --button-padding: var(--nt-sys-space-1) var(--nt-sys-space-3);
+    --button-gap: var(--nt-sys-space-2);
 
-    &:hover {
-      background: var(--quick-commands-background-hover);
-    }
+    max-inline-size: var(--nt-sys-size-40);
+    border-inline-end: var(--nt-sys-border-width-1) solid var(--nt-sys-color-border);
+    border-radius: var(--nt-sys-radius-5) var(--nt-sys-radius-0) var(--nt-sys-radius-0) var(--nt-sys-radius-5);
   }
 
   &__menu {
@@ -71,28 +69,18 @@
   }
 
   &__option {
-    display: flex;
-    flex: 1;
-    align-items: center;
-    gap: var(--nt-sys-space-3);
-    min-inline-size: 0;
-    padding: var(--nt-sys-space-2) var(--nt-sys-space-3);
-    border-radius: var(--nt-sys-radius-4);
-    text-align: start;
+    --button-background-hover: transparent;
 
-    &:focus-visible {
-      @include u.inset-outline;
-    }
+    flex: 1;
+    min-inline-size: 0;
 
     &--add {
+      --button-color: var(--nt-sys-color-text-secondary);
+      --button-color-hover: var(--nt-sys-color-text);
+
       flex: none;
       border-block-start: var(--nt-sys-border-width-1) solid var(--nt-sys-color-border);
       border-radius: var(--nt-sys-radius-0);
-      color: var(--nt-sys-color-text-secondary);
-
-      &:hover {
-        color: var(--nt-sys-color-text);
-      }
     }
   }
 

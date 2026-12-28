@@ -31,10 +31,10 @@ import { selectedPassage } from '../../logic/selected-passage';
 import { formatEditorProblem } from './code-editor-problem';
 
 const MENU_ITEMS: readonly MenuItem[] = [
-  { id: 'cut', label: 'Cortar', icon: 'cut' },
-  { id: 'copy', label: 'Copiar', icon: 'copy' },
-  { id: 'paste', label: 'Pegar', icon: 'paste' },
-  { id: 'send', label: 'Enviar al agente', icon: 'bot', separated: true },
+  { id: 'cut', label: 'Cortar', icon: 'cut', shortcut: 'Ctrl+X' },
+  { id: 'copy', label: 'Copiar', icon: 'copy', shortcut: 'Ctrl+C' },
+  { id: 'paste', label: 'Pegar', icon: 'paste', shortcut: 'Ctrl+V' },
+  { id: 'send', label: 'Enviar al agente', icon: 'bot', shortcut: 'Ctrl+L', separated: true },
 ];
 
 @Component({

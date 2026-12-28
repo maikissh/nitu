@@ -27,32 +27,17 @@
   }
 
   &__section {
-    --settings-dialog-privateState-background: transparent;
-    --settings-dialog-privateState-color: var(--settings-dialog-color);
+    --button-background-hover: var(--settings-dialog-background-hover);
+    --button-background-selected: var(--settings-dialog-background-selected);
+    --button-color: var(--settings-dialog-color);
+    --button-color-hover: var(--settings-dialog-color-hover);
+    --button-color-selected: var(--settings-dialog-color-selected);
+
     --settings-dialog-privateState-icon-color: currentColor;
 
-    display: flex;
     flex: none;
-    align-items: center;
-    gap: var(--nt-sys-space-3);
-    padding: var(--nt-sys-space-2) var(--nt-sys-space-3);
-    border-radius: var(--nt-sys-radius-4);
-    background: var(--settings-dialog-privateState-background);
-    color: var(--settings-dialog-privateState-color);
-    text-align: start;
-
-    &:hover {
-      --settings-dialog-privateState-background: var(--settings-dialog-background-hover);
-      --settings-dialog-privateState-color: var(--settings-dialog-color-hover);
-    }
-
-    &:focus-visible {
-      @include u.inset-outline;
-    }
 
     &--selected {
-      --settings-dialog-privateState-background: var(--settings-dialog-background-selected);
-      --settings-dialog-privateState-color: var(--settings-dialog-color-selected);
       --settings-dialog-privateState-icon-color: var(--settings-dialog-icon-color-selected);
 
       font-weight: var(--nt-sys-font-weight-semibold);

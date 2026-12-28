@@ -163,6 +163,7 @@ export interface AppData {
   languages?: LanguageId[];
   languagesChosen?: boolean;
   askErrorCheck?: boolean;
+  removeProjectUnasked?: boolean;
   claudeUsage?: ClaudeUsage;
   usageRemaining?: boolean;
   newFiles?: string[];

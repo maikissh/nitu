@@ -46,11 +46,11 @@
     display: flex;
     flex-direction: column;
     gap: var(--nt-sys-space-4);
-    animation: dialog-enter var(--nt-sys-duration-2) var(--nt-sys-easing-standard);
+    animation: dialog-enter var(--nt-sys-duration-3) var(--nt-sys-easing-standard);
   }
 
   &[open]::backdrop {
-    animation: dialog-backdrop-enter var(--nt-sys-duration-2) var(--nt-sys-easing-standard);
+    animation: dialog-backdrop-enter var(--nt-sys-duration-3) var(--nt-sys-easing-standard);
   }
 
   &::backdrop {
@@ -83,12 +83,18 @@
     gap: var(--nt-sys-space-2);
   }
 
-  &__actions:empty {
-    display: none;
+  &__option {
+    display: flex;
+    align-items: center;
+    gap: var(--nt-sys-space-2);
+    margin-inline-end: auto;
+    color: var(--nt-sys-color-text-secondary);
+    font-size: var(--nt-sys-font-size-2);
+    cursor: pointer;
   }
 
-  &--wide {
-    --dialog-privateState-inline-size: var(--dialog-inline-size-large);
+  &__actions:empty {
+    display: none;
   }
 
   &--large {
@@ -153,7 +159,71 @@
     z-index: var(--nt-sys-layer-10);
     box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--nt-sys-color-scrim) var(--nt-sys-tint-12), transparent);
     pointer-events: none;
-    animation: dialog-leave var(--nt-sys-duration-2) var(--nt-sys-easing-standard) forwards;
+    animation: dialog-leave var(--nt-sys-duration-3) var(--nt-sys-easing-standard) forwards;
+  }
+
+  &--onboarding {
+    --dialog-privateState-inline-size: 100%;
+
+    z-index: var(--nt-sys-layer-10);
+    align-items: center;
+    justify-content: center;
+    max-inline-size: 100%;
+    block-size: 100%;
+    max-block-size: 100%;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    font-size: var(--nt-sys-font-size-4);
+  }
+
+  &--onboarding[open] {
+    gap: var(--nt-sys-space-8);
+    animation: dialog-enter var(--nt-sys-duration-6) var(--nt-sys-easing-gentle) var(--nt-sys-duration-4) backwards;
+  }
+
+  &--onboarding[open]::backdrop {
+    animation: none;
+  }
+
+  &--onboarding::backdrop {
+    background: transparent;
+  }
+
+  &--onboarding &__header {
+    justify-content: center;
+  }
+
+  &--onboarding &__title {
+    font-family: var(--nt-sys-font-family-display);
+    font-size: var(--nt-sys-font-size-14);
+    letter-spacing: -0.04em;
+    word-spacing: -0.25em;
+    text-align: center;
+  }
+
+  &--onboarding &__content,
+  &--onboarding &__actions {
+    inline-size: min(100%, var(--nt-sys-size-160));
+  }
+
+  &--onboarding &__content {
+    padding: var(--nt-sys-space-1);
+  }
+
+  &--onboarding &__actions {
+    justify-content: center;
+  }
+
+  &__back {
+    position: absolute;
+    inset-block-start: var(--nt-sys-space-6);
+    inset-inline-start: var(--nt-sys-space-6);
+  }
+
+  &--onboarding.dialog--leaving[open] {
+    box-shadow: none;
+    animation: dialog-leave var(--nt-sys-duration-4) var(--nt-sys-easing-standard) forwards;
   }
 
   &--medium[open],

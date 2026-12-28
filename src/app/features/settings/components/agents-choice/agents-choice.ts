@@ -3,6 +3,7 @@ import {
   Component,
   computed,
   inject,
+  input,
   linkedSignal,
   output,
   signal,
@@ -27,6 +28,8 @@ export class AgentsChoice {
   private readonly store = inject(DataStore);
   private readonly availability = inject(AgentAvailability);
 
+  readonly canGoBack = input(false);
+  readonly back = output<void>();
   readonly finished = output<void>();
 
   protected readonly saveFailed = signal(false);
@@ -36,15 +39,20 @@ export class AgentsChoice {
       (agent) => agent.id,
     ),
   );
-  private readonly chosen = linkedSignal(() => this.installed());
-  protected readonly agents = computed(() =>
-    WORKING_AGENTS.map(({ id, name, icon }) => ({
-      id,
-      name,
-      icon,
-      state: this.installed().includes(id) ? 'Instalado' : 'No instalado',
-      checked: this.chosen().includes(id),
-    })),
+  private readonly chosen = linkedSignal(() =>
+    this.installed().filter((id) => !this.store.agentSettings()[id]?.hidden),
+  );
+  protected readonly agents = computed(() => {
+    const installed = this.installed();
+    const shown = installed.length
+      ? WORKING_AGENTS.filter(({ id }) => installed.includes(id))
+      : WORKING_AGENTS;
+    return shown.map(({ id, name, icon }) => ({ id, name, icon, checked: this.chosen().includes(id) }));
+  });
+  protected readonly note = computed(() =>
+    this.installed().length
+      ? 'Estos son los agentes que tienes instalados.'
+      : 'No tienes ningún agente instalado.',
   );
 
   constructor() {

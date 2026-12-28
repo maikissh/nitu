@@ -11,8 +11,8 @@ describe('buildProjectRows', () => {
 
   it('shows the name and branch of each project and marks the active one', () => {
     expect(buildProjectRows(projects, '/code/web', branches, new Set())).toEqual([
-      { path: '/code/web', name: 'web', folder: 'web', icon: 'code', colorVar: null, branch: 'develop', missing: false, selected: true, collapsed: false },
-      { path: 'C:\\code\\Api', name: 'Api', folder: 'Api', icon: 'code', colorVar: null, branch: null, missing: false, selected: false, collapsed: false },
+      { path: '/code/web', name: 'web', folder: 'web', icon: 'folder', colorVar: null, branch: 'develop', missing: false, selected: true, collapsed: false },
+      { path: 'C:\\code\\Api', name: 'Api', folder: 'Api', icon: 'folder', colorVar: null, branch: null, missing: false, selected: false, collapsed: false },
     ]);
   });
 

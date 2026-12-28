@@ -6,8 +6,6 @@
   --search-panel-row-padding-start-line: var(--nt-sys-space-6);
   --search-panel-background-hover: var(--nt-sys-color-surface-raised);
   --search-panel-background-selected: var(--nt-sys-color-surface-raised);
-  --search-panel-mode-border-color: var(--nt-sys-color-border);
-  --search-panel-mode-border-color-active: var(--nt-sys-color-accent);
   --search-panel-color: var(--nt-sys-color-text);
   --search-panel-marker-color-selected: var(--nt-sys-color-accent);
   --search-panel-color-secondary: var(--nt-sys-color-text-secondary);
@@ -21,35 +19,6 @@
   &__modes {
     display: flex;
     gap: var(--nt-sys-space-2);
-  }
-
-  &__mode {
-    --search-panel-privateState-mode-border-color: var(--search-panel-mode-border-color);
-    --search-panel-privateState-mode-background: transparent;
-    --search-panel-privateState-mode-color: var(--search-panel-color-secondary);
-
-    padding: var(--nt-sys-space-1) var(--nt-sys-space-3);
-    border: var(--nt-sys-border-width-1) solid var(--search-panel-privateState-mode-border-color);
-    border-radius: var(--nt-sys-radius-full);
-    background: var(--search-panel-privateState-mode-background);
-    color: var(--search-panel-privateState-mode-color);
-
-    &:hover {
-      --search-panel-privateState-mode-background: var(--search-panel-background-hover);
-      --search-panel-privateState-mode-color: var(--search-panel-color);
-    }
-
-    &--active {
-      --search-panel-privateState-mode-border-color: var(--search-panel-mode-border-color-active);
-      --search-panel-privateState-mode-background: var(--search-panel-background-selected);
-      --search-panel-privateState-mode-color: var(--search-panel-color);
-
-      font-weight: var(--nt-sys-font-weight-semibold);
-    }
-  }
-
-  &__mode:focus-visible {
-    @include u.inset-outline;
   }
 
   &__message {

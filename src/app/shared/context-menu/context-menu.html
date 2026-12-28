@@ -1,5 +1,7 @@
 @for (item of items(); track item.id) {
   <button
+    ntButton
+    variant="row"
     class="context-menu__item"
     type="button"
     role="menuitem"
@@ -9,6 +11,9 @@
     (click)="chosen.emit(item.id)"
   >
     <nt-icon [name]="item.icon" small />
-    {{ item.label }}
+    <span class="context-menu__label">{{ item.label }}</span>
+    @if (item.shortcut) {
+      <span class="context-menu__shortcut" aria-hidden="true">{{ item.shortcut }}</span>
+    }
   </button>
 }

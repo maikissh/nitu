@@ -1,5 +1,5 @@
 @if (ready()) {
-  <dialog ntDialog heading="¿Qué agentes usas?" (closed)="dismiss()">
+  <dialog ntDialog class="dialog--onboarding" heading="¿Qué agentes usas?" (closed)="dismiss()">
     <div class="l-flex l-flex--column l-flex--gap-6">
       @if (saveFailed()) {
         <div class="c-notice" role="alert">
@@ -7,24 +7,30 @@
           <p class="c-notice__text">No se ha podido guardar el ajuste.</p>
         </div>
       }
-      <p class="g--color-text-secondary">Podrás cambiarlo después.</p>
-      <div class="l-flex l-flex--column l-flex--gap-2" role="group" aria-label="Agentes">
+      <div class="l-flex l-flex--column l-flex--gap-3" role="group" aria-label="Agentes">
         @for (agent of agents(); track agent.id) {
-          <label class="c-choice c-choice--card">
-            <input
-              #check
-              type="checkbox"
-              class="c-choice__control"
-              [checked]="agent.checked"
-              (change)="toggle(agent.id, check.checked)"
-            />
-            <nt-icon [name]="agent.icon" />
-            <span>{{ agent.name }}</span>
-            <span class="c-choice__state c-tag">{{ agent.state }}</span>
-          </label>
+          <div class="c-onboarding-card">
+            <label class="c-choice c-choice--card c-choice--large">
+              <input
+                #check
+                type="checkbox"
+                class="c-choice__control"
+                [checked]="agent.checked"
+                (change)="toggle(agent.id, check.checked)"
+              />
+              <nt-icon [name]="agent.icon" />
+              <span>{{ agent.name }}</span>
+            </label>
+          </div>
         }
       </div>
+      <p class="g--color-text-secondary g--text-align-center g--font-size-2">
+        {{ note() }} Se podrán cambiar más adelante.
+      </p>
     </div>
-    <button ntButton ntDialogActions variant="primary" type="button" (click)="accept()">Continuar</button>
+  @if (canGoBack()) {
+    <button ntButton class="dialog__back" type="button" (click)="back.emit()">Atrás</button>
+  }
+    <button ntButton ntDialogActions class="button--large button--wide" variant="primary" type="button" (click)="accept()">Continuar</button>
   </dialog>
 }

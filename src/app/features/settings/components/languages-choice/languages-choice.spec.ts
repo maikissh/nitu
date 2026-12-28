@@ -66,8 +66,10 @@ describe('LanguagesChoice', () => {
 
   it('keeps the rest behind «Ver todos»', async () => {
     expect(boxes()).toHaveLength(1);
+    expect(element.textContent).not.toContain('Lenguajes');
     await press('Ver todos');
     expect(boxes()).toHaveLength(2);
+    expect(element.textContent).toContain('Lenguajes');
   });
 
   it('asks before bringing what a framework needs', async () => {

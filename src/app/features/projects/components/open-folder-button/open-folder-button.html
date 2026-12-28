@@ -3,7 +3,7 @@
     <nt-icon name="folder-plus" />
   </button>
 } @else {
-  <button ntButton variant="primary" type="button" (click)="open()">
+  <button ntButton variant="primary" type="button" [class.button--large]="large()" [class.button--even]="even()" (click)="open()">
     <nt-icon name="folder-open" />
     Abrir carpeta
   </button>

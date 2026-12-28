@@ -21,6 +21,10 @@ export function addProject(data: AppData, path: string): AppData | null {
   return { ...data, projects: [...data.projects, project], activeProject: project.path };
 }
 
+export function setRemoveProjectUnasked(data: AppData, unasked: boolean): AppData {
+  return { ...data, removeProjectUnasked: unasked };
+}
+
 export function removeProject(data: AppData, path: string): AppData | null {
   const removed = findProject(data.projects, path);
   if (!removed) {

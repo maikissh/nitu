@@ -32,7 +32,7 @@
     padding-inline: var(--nt-sys-space-2);
     color: var(--changes-list-color);
     cursor: pointer;
-    transition: background-color var(--nt-sys-duration-1) var(--nt-sys-easing-standard);
+    transition: background-color var(--nt-sys-duration-2) var(--nt-sys-easing-standard);
 
     &:hover {
       --changes-list-privateState-background: var(--changes-list-background-hover);

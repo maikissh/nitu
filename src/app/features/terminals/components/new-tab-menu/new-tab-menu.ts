@@ -20,6 +20,7 @@ import { menuStart } from '../../../../shared/context-menu/menu-position';
 import { EditorReveal } from '../../../editor/logic/editor-reveal';
 import { AgentAvailability } from '../../logic/agent-availability';
 import { TerminalSessions } from '../../logic/terminal-sessions';
+import { Button } from '../../../../shared/button/button';
 
 const MAX_NEW_FILES = 100;
 
@@ -41,7 +42,7 @@ let menuCount = 0;
 
 @Component({
   selector: 'nt-new-tab-menu',
-  imports: [Icon],
+  imports: [Button, Icon],
   templateUrl: './new-tab-menu.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {

@@ -21,7 +21,7 @@ import {
   zonesOf,
 } from '../../../../data/projects/zones';
 import { ResizeHandle } from '../../../../shared/resize-handle/resize-handle';
-import { ShortcutList } from '../../../../shared/shortcut-list/shortcut-list';
+import { EmptyZone } from '../empty-zone/empty-zone';
 import { DiffView } from '../../../changes/components/diff-view/diff-view';
 import { EditorTabs } from '../../../editor/components/editor-tabs/editor-tabs';
 import { EditorView } from '../../../editor/components/editor-view/editor-view';
@@ -33,7 +33,7 @@ const EMPTY_ZONE: ZoneNode = { id: MAIN_ZONE, tabs: [], active: null };
 
 @Component({
   selector: 'nt-zone-grid',
-  imports: [DiffView, EditorTabs, EditorView, ResizeHandle, ShortcutList, TerminalView],
+  imports: [DiffView, EditorTabs, EditorView, EmptyZone, ResizeHandle, TerminalView],
   templateUrl: './zone-grid.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'zone-grid' },

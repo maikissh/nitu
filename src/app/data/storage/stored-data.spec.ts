@@ -116,6 +116,15 @@ describe('parseStoredData', () => {
   });
 });
 
+describe('parseStoredData with the remove question', () => {
+  it('brings back that it is no longer asked and drops what is not valid', () => {
+    const data = createInitialData();
+
+    expect(parseStoredData({ ...data, removeProjectUnasked: true })?.removeProjectUnasked).toBe(true);
+    expect(parseStoredData({ ...data, removeProjectUnasked: 'yes' })).toEqual(data);
+  });
+});
+
 describe('parseStoredData with view settings', () => {
   const stored = (extra: object, project: object = {}) => ({
     version: 1,
@@ -340,7 +349,7 @@ describe('parseStoredData with project colors and icons', () => {
   it.each([
     { color: 'red', icon: 'house' },
     { color: '#ff0000', icon: 3 },
-    { color: null, icon: 'code' },
+    { color: null, icon: 'folder' },
   ])('drops %o and keeps the project', (project) => {
     const stored = read(project);
 

@@ -4,7 +4,7 @@
 @keyframes editor-tabs-enter {
   from {
     opacity: var(--nt-sys-opacity-0);
-    transform: translateX(calc(-1 * var(--nt-sys-space-3)));
+    transform: translateX(calc(-1 * var(--nt-sys-space-2)));
   }
 }
 
@@ -76,12 +76,13 @@
     max-inline-size: min(var(--nt-sys-size-64), 100%);
     padding-inline-end: var(--nt-sys-space-1);
     border: var(--nt-sys-border-width-1) solid var(--editor-tabs-privateState-border-color);
-    border-radius: var(--nt-sys-radius-4);
     background: var(--editor-tabs-privateState-background);
     color: var(--editor-tabs-privateState-color);
     user-select: none;
-    animation: editor-tabs-enter var(--nt-sys-duration-2) var(--nt-sys-easing-standard);
-    transition: background-color var(--nt-sys-duration-1) var(--nt-sys-easing-standard), color var(--nt-sys-duration-1) var(--nt-sys-easing-standard);
+    animation: editor-tabs-enter var(--nt-sys-duration-3) var(--nt-sys-easing-out);
+
+    @include u.control-radius;
+    transition: background-color var(--nt-sys-duration-2) var(--nt-sys-easing-standard), color var(--nt-sys-duration-2) var(--nt-sys-easing-standard);
 
     &:hover {
       --editor-tabs-privateState-close-visibility: visible;
@@ -126,17 +127,8 @@
   &__tab {
     --icon-size: var(--nt-sys-size-3);
 
-    display: flex;
-    align-items: center;
-    gap: var(--nt-sys-space-2);
     min-inline-size: 0;
-    padding: var(--nt-sys-space-1) var(--nt-sys-space-2);
-    border-radius: var(--nt-sys-radius-3);
     white-space: nowrap;
-
-    &:focus-visible {
-      @include u.inset-outline;
-    }
   }
 
   &__label {
@@ -163,16 +155,14 @@
   }
 
   &__close {
-    --editor-tabs-privateState-close-background: transparent;
+    --button-background-hover: var(--editor-tabs-close-background-hover);
+    --button-padding: var(--nt-sys-space-0);
 
-    @include u.icon-button(var(--nt-sys-size-6));
-
-    background: var(--editor-tabs-privateState-close-background);
+    flex: none;
+    inline-size: var(--nt-sys-size-6);
+    block-size: var(--nt-sys-size-6);
+    color: inherit;
     visibility: var(--editor-tabs-privateState-close-visibility);
-
-    &:hover {
-      --editor-tabs-privateState-close-background: var(--editor-tabs-close-background-hover);
-    }
   }
 }
 

@@ -20,11 +20,14 @@
     >
       @for (option of group.options; track option.id) {
         <button
+          ntButton
+          variant="row"
           class="new-tab-menu__option"
           type="button"
           role="option"
           tabindex="-1"
           [id]="option.id"
+          [selected]="option.id === selectedId()"
           [class.new-tab-menu__option--selected]="option.id === selectedId()"
           [class.new-tab-menu__option--end]="option.end"
           [attr.aria-selected]="option.id === selectedId()"

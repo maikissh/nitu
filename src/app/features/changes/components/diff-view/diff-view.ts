@@ -39,8 +39,8 @@ import { ProjectChanges } from '../../logic/project-changes';
 import { createDiffState, diffPassage, diffUpdate } from './diff-state';
 
 const MENU_ITEMS: readonly MenuItem[] = [
-  { id: 'copy', label: 'Copiar', icon: 'copy' },
-  { id: 'send', label: 'Enviar al agente', icon: 'bot', separated: true },
+  { id: 'copy', label: 'Copiar', icon: 'copy', shortcut: 'Ctrl+C' },
+  { id: 'send', label: 'Enviar al agente', icon: 'bot', shortcut: 'Ctrl+L', separated: true },
 ];
 
 const MESSAGES = {

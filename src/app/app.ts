@@ -6,6 +6,7 @@ import {
   effect,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 
@@ -13,14 +14,19 @@ import { DRAFT_FAILURE, formatLoadProblem } from './app-load-problem';
 import { DataStore } from './data/data-store';
 import { applyZoom } from './data/settings/webview-zoom';
 import { ZoomChange } from './data/settings/zoom';
+import { LanguageId } from './data/models';
 import { AgentsChoice } from './features/settings/components/agents-choice/agents-choice';
 import { LanguagesChoice } from './features/settings/components/languages-choice/languages-choice';
+import { WelcomeIntro } from './features/settings/components/welcome-intro/welcome-intro';
+import { ProjectQuestion } from './features/projects/components/project-question/project-question';
 import { LanguageInstalls } from './features/settings/logic/language-installs';
 import { SearchWindow } from './features/search/components/search-window/search-window';
 import { keepsNativeMenu } from './shared/context-menu/native-menu';
 import { Button } from './shared/button/button';
 import { Icon } from './shared/icon/icon';
 import { ShortcutId, shortcutFor, systemFor } from './shared/shortcuts/shortcuts';
+
+type OnboardingStep = 'intro' | 'agents' | 'languages' | 'project' | 'done';
 
 const ZOOM_BADGE_MS = 1200;
 
@@ -32,7 +38,16 @@ const ZOOM_SHORTCUTS: Partial<Record<ShortcutId, ZoomChange>> = {
 
 @Component({
   selector: 'nt-root',
-  imports: [AgentsChoice, Button, Icon, LanguagesChoice, RouterOutlet, SearchWindow],
+  imports: [
+    AgentsChoice,
+    Button,
+    Icon,
+    LanguagesChoice,
+    ProjectQuestion,
+    RouterOutlet,
+    SearchWindow,
+    WelcomeIntro,
+  ],
   templateUrl: './app.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -49,21 +64,34 @@ export class App {
   private badgeTimer: ReturnType<typeof setTimeout> | undefined;
   protected readonly zoomBadge = signal(false);
   protected readonly zoom = this.store.zoom;
+  protected readonly newcomer =
+    !this.store.agentsChosen() &&
+    !this.store.languagesChosen() &&
+    this.store.projects().length === 0 &&
+    this.store.loadProblem()?.kind !== 'unreadable';
+  protected readonly step = signal<OnboardingStep>('intro');
+  protected readonly showIntro = computed(() => this.newcomer && this.step() === 'intro');
   protected readonly agentsAsked = signal(false);
-  protected readonly askAgents = computed(
-    () =>
-      !this.agentsAsked() &&
-      !this.store.agentsChosen() &&
-      this.store.loadProblem()?.kind !== 'unreadable',
+  protected readonly askAgents = computed(() =>
+    this.newcomer
+      ? this.step() === 'agents'
+      : !this.agentsAsked() &&
+        !this.store.agentsChosen() &&
+        this.store.loadProblem()?.kind !== 'unreadable',
   );
   protected readonly languagesAsked = signal(false);
-  protected readonly askLanguages = computed(
-    () =>
-      !this.languagesAsked() &&
-      !this.askAgents() &&
-      !this.store.languagesChosen() &&
-      this.store.loadProblem()?.kind !== 'unreadable',
+  protected readonly askLanguages = computed(() =>
+    this.newcomer
+      ? this.step() === 'languages'
+      : !this.languagesAsked() &&
+        !this.askAgents() &&
+        !this.store.languagesChosen() &&
+        this.store.loadProblem()?.kind !== 'unreadable',
   );
+  protected readonly askProject = computed(
+    () => this.newcomer && this.step() === 'project' && this.store.projects().length === 0,
+  );
+  protected readonly pickedLanguages = signal<readonly LanguageId[]>([]);
   protected readonly zoomPercent = computed(() => Math.round(this.zoom() * 100));
 
   protected readonly noticeMessage = computed(() => {
@@ -75,6 +103,16 @@ export class App {
   });
 
   constructor() {
+    effect(() => {
+      const picked = this.pickedLanguages();
+      const over = this.step() === 'done' || this.store.projects().length > 0;
+      if (this.newcomer && over && picked.length) {
+        untracked(() => {
+          this.pickedLanguages.set([]);
+          void this.languages.installInBackground(picked);
+        });
+      }
+    });
     effect(() => void applyZoom(this.store.zoom()).catch(() => undefined));
     const onWheel = (event: WheelEvent) => {
       if (event.ctrlKey && this.store.wheelZoom() && event.deltaY !== 0) {

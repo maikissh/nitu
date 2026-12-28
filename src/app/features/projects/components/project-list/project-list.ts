@@ -19,7 +19,7 @@ import { projectName } from '../../../../data/projects/project-name';
 import { dropIndex } from '../../../../data/projects/drop-index';
 import { isDiffTab, isTerminalTab, tabKey } from '../../../../data/projects/tab-kinds';
 import { Button } from '../../../../shared/button/button';
-import { ContextMenu } from '../../../../shared/context-menu/context-menu';
+import { ContextMenu, MenuItem } from '../../../../shared/context-menu/context-menu';
 import { Dialog } from '../../../../shared/dialog/dialog';
 import { DRAG_THRESHOLD } from '../../../../shared/drag/drag-threshold';
 import { Icon } from '../../../../shared/icon/icon';
@@ -74,7 +74,10 @@ export class ProjectList {
   readonly projectSettings = output<string>();
 
   protected readonly menu = signal<{ x: number; y: number; path: string } | null>(null);
-  protected readonly menuItems = [{ id: 'settings', icon: 'settings', label: 'Ajustes del proyecto' }] as const;
+  protected readonly menuItems: readonly MenuItem[] = [
+    { id: 'settings', icon: 'settings', label: 'Ajustes del proyecto' },
+    { id: 'remove', icon: 'trash', label: 'Eliminar', danger: true, separated: true },
+  ];
 
   protected readonly saveFailed = signal(false);
   protected readonly drag = signal<{ path: string; index: number } | null>(null);
@@ -88,9 +91,10 @@ export class ProjectList {
     return next ? { path: next.path, after: false } : { path: others.at(-1)?.path, after: true };
   });
   protected readonly worktreesOpen = signal(false);
-  protected readonly projectToRemove = signal<string | null>(null);
+  protected readonly projectToRemove = signal<{ path: string; drafts: boolean } | null>(null);
+  protected readonly stopAsking = signal(false);
   protected readonly projectToRemoveName = computed(() => {
-    const path = this.projectToRemove();
+    const path = this.projectToRemove()?.path;
     return path && projectName(path, this.store.projects().find((project) => project.path === path));
   });
 
@@ -161,11 +165,14 @@ export class ProjectList {
     this.menu.set({ x: event.clientX || box.left, y: event.clientY || box.bottom, path });
   }
 
-  protected openProjectSettings(): void {
+  protected chooseMenuItem(id: string): void {
     const path = this.menu()?.path;
     this.menu.set(null);
     if (path !== undefined) {
-      afterNextRender(() => this.projectSettings.emit(path), { injector: this.injector });
+      afterNextRender(
+        () => (id === 'remove' ? void this.requestRemove(path) : this.projectSettings.emit(path)),
+        { injector: this.injector },
+      );
     }
   }
 
@@ -227,18 +234,24 @@ export class ProjectList {
   }
 
   protected async requestRemove(path: string): Promise<void> {
-    if (!this.store.hasProjectDrafts(path)) {
+    const drafts = this.store.hasProjectDrafts(path);
+    if (!drafts && this.store.removeProjectUnasked()) {
       return this.remove(path);
     }
-    this.projectToRemove.set(path);
+    this.stopAsking.set(false);
+    this.projectToRemove.set({ path, drafts });
   }
 
   protected async confirmRemove(): Promise<void> {
-    const path = this.projectToRemove();
+    const asked = this.projectToRemove();
     this.closeRemove();
-    if (path !== null) {
-      await this.remove(path);
+    if (!asked) {
+      return;
     }
+    if (!asked.drafts && this.stopAsking()) {
+      this.report(await this.store.setRemoveProjectUnasked(true));
+    }
+    await this.remove(asked.path);
   }
 
   protected closeRemove(): void {

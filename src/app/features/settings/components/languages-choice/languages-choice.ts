@@ -3,6 +3,8 @@ import {
   Component,
   computed,
   inject,
+  linkedSignal,
+  input,
   output,
   signal,
 } from '@angular/core';
@@ -40,11 +42,16 @@ export class LanguagesChoice {
   private readonly catalog = inject(LANGUAGE_CATALOG);
   private readonly installs = inject(LanguageInstalls);
 
+  readonly canGoBack = input(false);
+  readonly back = output<void>();
+  readonly selection = input<readonly LanguageId[]>([]);
+  readonly deferred = input(false);
+  readonly picked = output<readonly LanguageId[]>();
   readonly finished = output<void>();
 
   protected readonly saveFailed = signal(false);
   protected readonly question = signal<Question | null>(null);
-  private readonly chosen = signal<ReadonlySet<LanguageId>>(new Set());
+  private readonly chosen = linkedSignal<ReadonlySet<LanguageId>>(() => new Set(this.selection()));
   protected readonly expanded = signal(false);
   protected readonly hasMore = computed(() =>
     this.installs.offered.some(({ id }) => !FEATURED.includes(id)),
@@ -61,9 +68,15 @@ export class LanguagesChoice {
         (language) => language.group === group.id && !FEATURED.includes(language.id),
       ),
     })).filter((group) => group.languages.length);
+    const first = LANGUAGE_GROUPS[0];
     return [
-      { id: 'featured', name: 'Principales', titled: false, languages: featured },
-      ...(this.expanded() ? others.map((group) => ({ ...group, titled: true })) : []),
+      { id: 'featured', name: first.name, titled: this.expanded(), extra: false, joined: false, languages: featured },
+      ...(this.expanded()
+        ? others.map((group) => {
+            const joined = group.id === first.id;
+            return { ...group, id: `more-${group.id}`, titled: !joined, extra: true, joined };
+          })
+        : []),
     ];
   });
 
@@ -110,10 +123,12 @@ export class LanguagesChoice {
     const saved = await this.store.setLanguagesChosen();
     this.saveFailed.set(!saved);
     if (saved) {
-      this.finished.emit();
-      if (languages.length) {
+      if (this.deferred()) {
+        this.picked.emit(languages);
+      } else if (languages.length) {
         void this.installs.installInBackground(languages);
       }
+      this.finished.emit();
     }
   }
 }

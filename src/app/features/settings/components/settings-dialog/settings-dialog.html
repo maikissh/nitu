@@ -3,8 +3,11 @@
     <nav class="settings-dialog__sections" aria-label="Apartados de ajustes">
       @for (item of sections; track item.id) {
         <button
+          ntButton
+          variant="row"
           type="button"
           class="settings-dialog__section"
+          [selected]="section() === item.id"
           [class.settings-dialog__section--selected]="section() === item.id"
           [attr.aria-current]="section() === item.id ? 'true' : null"
           [attr.autofocus]="section() === item.id && !project() ? '' : null"
@@ -42,7 +45,7 @@
                     name="theme"
                     [value]="option.id"
                     [checked]="theme() === option.id"
-                    (change)="chooseTheme(option.id)"
+                    (change)="chooseTheme(option.id, $any($event.target))"
                   />
                   <span [class]="'c-theme-picker__preview c-theme-picker__preview--' + option.id" aria-hidden="true">
                     <span class="c-theme-picker__block"></span>
@@ -196,6 +199,23 @@
             <nt-alert-settings-list />
           }
           @case ('projects') {
+            <div class="c-settings-group">
+              <div class="c-settings-group__card">
+                <label class="c-setting-row">
+                  <span class="c-setting-row__text">
+                    <span class="c-setting-row__name">Preguntar antes de quitar</span>
+                  </span>
+                  <input
+                    #asking
+                    type="checkbox"
+                    role="switch"
+                    class="c-switch"
+                    [checked]="asksToRemove()"
+                    (change)="chooseAsksToRemove(asking.checked)"
+                  />
+                </label>
+              </div>
+            </div>
             <nt-project-settings-list [focused]="project()" (boardRequested)="boardProject.set($event)" />
           }
           @case ('shortcuts') {
@@ -237,18 +257,18 @@
       </div>
     </div>
   </div>
-  @if (section() !== 'languages') {
+  @if (section() !== 'languages' && section() !== 'appearance') {
     <button
       ntButton
       ntDialogActions
       type="button"
       [disabled]="!draft.pending() || applying()"
-      (click)="apply($event)"
+      (click)="apply()"
     >
       Aplicar
     </button>
   }
-  <button ntButton ntDialogActions variant="primary" type="button" (click)="accept($event)">
+  <button ntButton ntDialogActions variant="primary" type="button" (click)="accept()">
     Aceptar
   </button>
 </dialog>

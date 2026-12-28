@@ -7,6 +7,7 @@ const MARKS: Record<AgentStatus, { icon: IconName; label: string }> = {
   working: { icon: 'loader', label: 'Trabajando' },
   asking: { icon: 'message-question', label: 'Tiene una pregunta' },
   done: { icon: 'circle-check', label: 'Ha terminado' },
+  failed: { icon: 'circle-alert', label: 'Ha fallado' },
 };
 
 @Component({
@@ -19,6 +20,7 @@ const MARKS: Record<AgentStatus, { icon: IconName; label: string }> = {
     '[class.agent-status-mark--working]': "status() === 'working'",
     '[class.agent-status-mark--asking]': "status() === 'asking'",
     '[class.agent-status-mark--done]': "status() === 'done'",
+    '[class.agent-status-mark--failed]': "status() === 'failed'",
     '[title]': 'mark().label',
   },
 })

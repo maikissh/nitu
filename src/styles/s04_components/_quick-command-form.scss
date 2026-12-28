@@ -28,7 +28,7 @@
     border-radius: var(--nt-sys-radius-3);
 
     > nt-icon {
-      transition: rotate var(--nt-sys-duration-2) var(--nt-sys-easing-standard);
+      transition: rotate var(--nt-sys-duration-3) var(--nt-sys-easing-standard);
     }
 
     &[aria-expanded='true'] > nt-icon {
@@ -40,7 +40,7 @@
     display: grid;
     grid-template-rows: 0fr;
     opacity: var(--nt-sys-opacity-0);
-    transition: grid-template-rows var(--nt-sys-duration-2) var(--nt-sys-easing-standard), opacity var(--nt-sys-duration-2) var(--nt-sys-easing-standard);
+    transition: grid-template-rows var(--nt-sys-duration-3) var(--nt-sys-easing-standard), opacity var(--nt-sys-duration-3) var(--nt-sys-easing-standard);
 
     &--open {
       grid-template-rows: 1fr;

@@ -29,7 +29,7 @@
     padding-inline: var(--nt-sys-space-1) var(--nt-sys-space-3);
     cursor: pointer;
     user-select: none;
-    transition: background-color var(--nt-sys-duration-1) var(--nt-sys-easing-standard);
+    transition: background-color var(--nt-sys-duration-2) var(--nt-sys-easing-standard);
 
     &:hover {
       --issues-list-privateState-background: var(--issues-list-background-hover);

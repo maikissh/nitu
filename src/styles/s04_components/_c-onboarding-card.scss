@@ -1,0 +1,20 @@
+@keyframes onboarding-card-enter {
+  from {
+    opacity: var(--nt-sys-opacity-0);
+    transform: translateY(var(--nt-sys-space-4));
+  }
+}
+
+.c-onboarding-card {
+  --icon-size: var(--nt-sys-size-8);
+
+  animation: onboarding-card-enter var(--nt-sys-duration-6) var(--nt-sys-easing-gentle) backwards;
+
+  &:nth-child(2) {
+    animation-delay: var(--nt-sys-duration-2);
+  }
+
+  &:nth-child(3) {
+    animation-delay: var(--nt-sys-duration-4);
+  }
+}

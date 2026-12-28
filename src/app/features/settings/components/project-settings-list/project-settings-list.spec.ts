@@ -74,7 +74,7 @@ describe('ProjectSettingsList', () => {
     const texts = (selector: string) => [...element.querySelectorAll(selector)].map((node) => node.textContent);
     expect(texts('.project-settings-list__name')).toEqual(['web', 'Api']);
     expect(texts('.project-settings-list__header .project-settings-list__path')).toEqual(['/code/web', 'C:\\code\\Api']);
-    expect([chosen('Color de web'), chosen('Icono de web')]).toEqual(['Sin color', 'Código']);
+    expect([chosen('Color de web'), chosen('Icono de web')]).toEqual(['Sin color', 'Carpeta']);
     expect([chosen('Color de Api'), chosen('Icono de Api')]).toEqual(['Ámbar', 'Estrella']);
   });
 

@@ -30,7 +30,7 @@ describe('setProjectAppearance', () => {
   it('removes the keys when going back to the initial values', () => {
     const chosen = setProjectAppearance(data, '/code/web', { color: 'green', icon: 'globe' })!;
 
-    const next = setProjectAppearance(chosen, '/code/web', { color: null, icon: 'code' })!;
+    const next = setProjectAppearance(chosen, '/code/web', { color: null, icon: 'folder' })!;
 
     expect(next.projects[0]).toEqual(data.projects[0]);
   });

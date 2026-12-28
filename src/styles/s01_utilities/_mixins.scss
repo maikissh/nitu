@@ -42,6 +42,10 @@
   background: #{$background};
 }
 
+@mixin control-radius {
+  border-radius: var(--nt-sys-radius-5);
+}
+
 @mixin inset-outline {
   outline-offset: calc(-1 * var(--nt-sys-border-width-2));
 }

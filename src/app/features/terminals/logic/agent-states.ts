@@ -18,6 +18,7 @@ import {
   AgentActivity,
   AgentStatus,
   NO_ACTIVITY,
+  isEndedStatus,
   mostUrgentStatus,
 } from '../../../data/terminals/agent-status';
 import { findAgent } from '../../../data/terminals/agents';
@@ -91,7 +92,7 @@ export class AgentStates {
     const seen = this.isSeen(project, id);
     const kind = alertFor(tab.activity.status, activity.status, seen);
     const alerted = kind ? this.alert(project, id, agent, tab.alerted, kind) : tab.alerted;
-    const shown = seen && activity.status === 'done' ? { ...activity, status: null } : activity;
+    const shown = seen && isEndedStatus(activity.status) ? { ...activity, status: null } : activity;
     this.set(id, { project, activity: shown, alerted });
   }
 
@@ -103,7 +104,7 @@ export class AgentStates {
 
   private acknowledge(id: string): void {
     const tab = this.tabs().get(id);
-    if (tab?.activity.status === 'done' && document.hasFocus()) {
+    if (tab && isEndedStatus(tab.activity.status) && document.hasFocus()) {
       this.set(id, { ...tab, activity: { ...tab.activity, status: null } });
     }
   }

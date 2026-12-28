@@ -8,17 +8,11 @@
   flex: none;
 
   &__summary {
-    display: flex;
-    align-items: center;
-    gap: var(--nt-sys-space-2);
-    padding: var(--nt-sys-space-1) var(--nt-sys-space-2);
-    border-radius: var(--nt-sys-radius-3);
-    color: var(--nt-sys-color-text-secondary);
-    font-size: var(--nt-sys-font-size-2);
+    --button-color: var(--nt-sys-color-text-secondary);
+    --button-padding: var(--nt-sys-space-1) var(--nt-sys-space-2);
+    --button-gap: var(--nt-sys-space-2);
 
-    &:hover {
-      background: var(--nt-sys-color-surface-raised);
-    }
+    font-size: var(--nt-sys-font-size-2);
   }
 
   &__percent {
@@ -81,10 +75,5 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: var(--nt-sys-space-2);
-  }
-
-  &__modes &__mode--active {
-    --button-background: var(--nt-sys-color-surface-raised);
-    --button-border-color: var(--nt-sys-color-accent);
   }
 }

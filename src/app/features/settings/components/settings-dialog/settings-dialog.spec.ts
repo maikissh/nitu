@@ -64,6 +64,7 @@ describe('SettingsDialog', () => {
             agentSettings: signal({}),
             projects: signal([]),
             askErrorCheck: signal(true),
+            removeProjectUnasked: signal(false),
             reduceMotion: signal(false),
             editorFontSize: signal(14),
             lineWrapping: signal(true),
@@ -160,31 +161,27 @@ describe('SettingsDialog', () => {
     expect(closed).toBe(1);
   });
 
-  it('saves the chosen theme', async () => {
+  it('saves the chosen theme at once, without «Aplicar»', async () => {
     const { action, choose, element, themes, radio, revealed } = await render('appearance');
 
     await choose(radio('light'));
 
-    expect(radio('light').checked).toBe(true);
-    await choose(action('Aplicar'));
-
-    expect(revealed.map((from) => from.textContent!.trim())).toEqual(['Aplicar']);
     expect(themes).toEqual(['light']);
+    expect(revealed).toEqual([radio('light').closest('label')]);
+    expect(action('Aplicar')).toBeUndefined();
     expect(element.querySelector('[role="alert"]')).toBeNull();
   });
 
-  it('keeps the chosen theme and says so when it cannot be saved', async () => {
-    const { action, choose, element, radio } = await render('appearance', false);
+  it('says that the theme cannot be saved', async () => {
+    const { choose, element, radio } = await render('appearance', false);
 
     await choose(radio('light'));
-    await choose(action('Aplicar'));
 
-    expect(radio('light').checked).toBe(true);
     expect(element.textContent).toContain('No se ha podido guardar el ajuste.');
   });
 
   it('closes at once without changes and asks when there are some', async () => {
-    const { action, choose, fixture, radio, themes } = await render('appearance');
+    const { action, choose, fixture, switches, editor } = await render('editor');
     let closed = 0;
     fixture.componentInstance.closed.subscribe(() => closed++);
     const close = () => fixture.nativeElement.querySelector('button[aria-label="Cerrar"]') as HTMLButtonElement;
@@ -192,7 +189,7 @@ describe('SettingsDialog', () => {
     await choose(close());
     expect(closed).toBe(1);
 
-    await choose(radio('light'));
+    await choose(switches()[0]);
     await choose(close());
     expect(closed).toBe(1);
     await choose(action('Seguir editando'));
@@ -200,28 +197,25 @@ describe('SettingsDialog', () => {
     await choose(action('Salir sin guardar'));
 
     expect(closed).toBe(2);
-    expect(themes).toEqual([]);
+    expect(editor).toEqual([]);
   });
 
   it('applies and closes on accept', async () => {
-    const { action, choose, fixture, radio, themes } = await render('appearance');
+    const { action, choose, fixture, switches, editor } = await render('editor');
     let closed = 0;
     fixture.componentInstance.closed.subscribe(() => closed++);
 
-    await choose(radio('light'));
+    await choose(switches()[0]);
     await choose(action('Aceptar'));
 
-    expect(themes).toEqual(['light']);
+    expect(editor).toEqual([{ lineWrapping: false }]);
     expect(closed).toBe(1);
   });
 
-  it('saves the reduced animations', async () => {
-    const { action, choose, motion, switches } = await render('appearance');
+  it('saves the reduced animations at once', async () => {
+    const { choose, motion, switches } = await render('appearance');
 
     await choose(switches()[1]);
-
-    expect(switches()[1].checked).toBe(true);
-    await choose(action('Aplicar'));
 
     expect(motion).toEqual([true]);
   });

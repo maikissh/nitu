@@ -3,11 +3,10 @@ import { Router } from '@angular/router';
 
 import { DataStore } from '../../../../data/data-store';
 
-import { ShortcutList } from '../../../../shared/shortcut-list/shortcut-list';
 import { OpenFolderButton } from '../../components/open-folder-button/open-folder-button';
 
 @Component({
-  imports: [OpenFolderButton, ShortcutList],
+  imports: [OpenFolderButton],
   templateUrl: './home.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'l-page l-page--column l-page--align-items-center l-page--justify-content-center l-page--gap-6', role: 'main' },

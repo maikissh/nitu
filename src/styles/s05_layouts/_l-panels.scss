@@ -25,7 +25,7 @@
   grid-template-rows: minmax(0, 1fr);
   min-block-size: 0;
   container-type: inline-size;
-  transition: grid-template-columns var(--nt-sys-duration-3) var(--nt-sys-easing-standard);
+  transition: grid-template-columns var(--nt-sys-duration-4) var(--nt-sys-easing-standard);
 
   &:has(.resize-handle:active) {
     transition: none;
@@ -70,7 +70,7 @@
     grid-area: 1 / 1;
     justify-self: stretch;
     padding: var(--nt-sys-space-2);
-    animation: l-panels-rail-enter var(--nt-sys-duration-3) var(--nt-sys-easing-standard);
+    animation: l-panels-rail-enter var(--nt-sys-duration-4) var(--nt-sys-easing-standard);
   }
 
   &__content {
@@ -80,14 +80,14 @@
     grid-template-rows: minmax(0, 1fr);
     inline-size: max(var(--l-panels-side-min-size), var(--l-panels-content-size));
     min-block-size: 0;
-    transition: opacity var(--nt-sys-duration-3) var(--nt-sys-easing-standard);
+    transition: opacity var(--nt-sys-duration-4) var(--nt-sys-easing-standard);
 
     &--hidden {
       visibility: hidden;
       opacity: var(--nt-sys-opacity-0);
       transition:
-        visibility var(--nt-sys-duration-3),
-        opacity var(--nt-sys-duration-3) var(--nt-sys-easing-standard);
+        visibility var(--nt-sys-duration-4),
+        opacity var(--nt-sys-duration-4) var(--nt-sys-easing-standard);
     }
   }
 }

@@ -5,8 +5,9 @@
   min-inline-size: 0;
   padding: var(--nt-sys-space-2) var(--nt-sys-space-3);
   border: var(--nt-sys-border-width-1) solid var(--nt-sys-color-border);
-  border-radius: var(--nt-sys-radius-4);
   background: var(--nt-sys-color-background);
+
+  @include u.control-radius;
 
   &:focus-visible {
     @include u.inset-outline;

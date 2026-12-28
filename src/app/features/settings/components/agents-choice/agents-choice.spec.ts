@@ -23,12 +23,13 @@ describe('AgentsChoice', () => {
         {
           provide: DataStore,
           useValue: {
+            agentSettings: signal({}),
             chooseAgents: (agents: AgentId[]) => Promise.resolve(saved.push([...agents]) > 0 && works),
           },
         },
         {
           provide: AgentAvailability,
-          useValue: { installed: signal(new Set(['claude'])), refresh: () => Promise.resolve() },
+          useValue: { installed: signal(new Set(['claude', 'opencode'])), refresh: () => Promise.resolve() },
         },
       ],
     });
@@ -46,13 +47,13 @@ describe('AgentsChoice', () => {
   }
 
   it('starts with the installed agents checked and saves the chosen ones', async () => {
-    expect(boxes().map((box) => box.checked)).toEqual([true, false]);
+    expect(boxes().map((box) => box.checked)).toEqual([true, true]);
 
     boxes()[1].click();
     [...element.querySelectorAll('button')].find((button) => button.textContent!.includes('Continuar'))!.click();
     await fixture.whenStable();
 
-    expect(saved).toEqual([['claude', 'opencode']]);
+    expect(saved).toEqual([['claude']]);
     expect(finished).toBe(1);
   });
 
@@ -62,7 +63,7 @@ describe('AgentsChoice', () => {
 
     await cancel();
 
-    expect(saved).toEqual([['claude']]);
+    expect(saved).toEqual([['claude', 'opencode']]);
     expect(finished).toBe(0);
     expect(element.querySelector('[role="alert"]')).not.toBeNull();
 

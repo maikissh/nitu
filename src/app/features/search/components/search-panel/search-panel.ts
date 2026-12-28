@@ -25,6 +25,7 @@ import { scrollTopShowing, visibleIndexes } from '../../../../shared/list-window
 import { searchKeyTarget } from './search-panel-keys';
 import { SearchRow, buildFileRows, buildTextRows } from './search-panel-rows';
 import { SearchPanelText } from './search-panel-text';
+import { Button } from '../../../../shared/button/button';
 
 export type SearchMode = 'name' | 'text';
 
@@ -35,7 +36,7 @@ const CUT_MESSAGES = {
 
 @Component({
   selector: 'nt-search-panel',
-  imports: [Icon],
+  imports: [Button, Icon],
   templateUrl: './search-panel.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'search-panel' },
