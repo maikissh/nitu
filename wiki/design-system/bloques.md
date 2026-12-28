@@ -18,13 +18,15 @@ description: "Bloques c- sin componente Angular."
 | `c-panel` | Tarjeta de un bloque del espacio de trabajo | `__header`, `__body`, `__title`, `--column`, `--active` (borde con detalle `accent`) |
 | `c-range` | Barra: `input` `range` nativo con su valor al lado | `__control`, `__value` |
 | `c-search-field` | Campo de búsqueda con lupa | `__icon`, `__input` |
-| `c-select` | Desplegable: `select` nativo con su flecha | `__control`, `__arrow`, `--wide` (más ancho). Con `disabled` se atenúa |
-| `c-setting-row` | Fila de un ajuste: nombre (y explicación) a la izquierda y control a la derecha | `__text`, `__name`, `__help`, `__control` (`--field`, para un campo), `__value`, `--disabled` |
+| `c-disclosure` | Apartado plegable sobre `details`, cerrado al empezar y con la flecha que gira | `__summary`, `__arrow`, `__content`. La animación se anula al reducir animaciones |
+| `c-footnote` | Aviso breve y discreto, centrado, con enlaces sin subrayar | `__link` |
+| `c-setting-row` | Fila de un ajuste: nombre (y explicación) a la izquierda y control a la derecha | `__text`, `__name`, `__help`, `__command` (letra de código), `__control` (`--field`, para un campo), `__value`, `--stacked` (el control debajo del nombre), `--disabled` |
 | `c-settings-group` | Tarjeta de filas de ajuste, con título opcional | `__title`, `__card` |
 | `c-stage` | Fondo de la primera apertura, como el de la web: rejilla y brillo de acento | |
 | `c-switch` | Interruptor: `input` `checkbox` nativo con `role="switch"`. Solo en Ajustes; el resto usa la casilla | `--always-moves` (se anima aunque las animaciones estén reducidas). Con `disabled` se atenúa |
 | `c-tag` | Etiqueta redondeada de texto de apoyo: «Próximamente», si un agente está instalado | |
 | `c-theme-picker` | Los temas como radios con miniatura | `__option` (`--selected`), `__preview` (`--dark`, `--light`, `--system`), `__block`, `__name`, `--keyboard` (contorno de foco al usar el teclado) |
+| `c-tray-picker` | Los iconos de la bandeja como radios: azulejos cuadrados con la imagen, la elegida con un aro | `__option` (`--selected`), `__icon`, `--keyboard` |
 | `c-title` | Título con la letra de marca | |
 | `c-view-header` | Cabecera de una vista del centro, con la ruta: editor y diff | `__path`, `__path-text` |
 

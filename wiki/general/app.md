@@ -13,7 +13,7 @@ La app está en la raíz del repositorio (`src/` y `src-tauri/`). Cómo arrancar
 [linux.md](../../docs/linux.md) y [windows.md](../../docs/windows.md). Sus estilos y piezas comunes, en el
 [catálogo](../design-system/index.md).
 
-- Pone un icono en la bandeja del sistema con «Abrir» y «Cerrar», cada uno con su icono y separados por una línea (`tray.rs`). La ✕ de la ventana la
+- Pone un icono en la bandeja del sistema con «Abrir» y «Cerrar», cada uno con su icono y separados por una línea (`tray.rs`). El icono se [elige](../features/settings/apariencia.md#icono-de-la-bandeja). La ✕ de la ventana la
   esconde ahí, con las terminales y los agentes en marcha; para salir, «Cerrar». Sin icono, la ✕ cierra la app.
 - Abre una ventana de 1280 × 800 (mínimo 900 × 500), con la barra del sistema.
 - Sin proyectos se ve el inicio; con alguno, el espacio de trabajo. Se abren y se quitan carpetas y se cambia
@@ -33,12 +33,13 @@ La app está en la raíz del repositorio (`src/` y `src-tauri/`). Cómo arrancar
 - Abre archivos en pestañas y los edita y guarda ([editor](../features/editor/index.md)). Se ponen al día solos
   cuando [cambian en el disco](../features/editor/guardado.md#cuando-cambia-en-el-disco), y avisan si hay algo sin
   guardar.
-- Abre shells, Claude y OpenCode en pestañas junto a los archivos, y retoma sus conversaciones
-  ([terminales](../features/terminals/index.md)).
-- Divide el centro hasta en cuatro [zonas](../features/projects/espacio-de-trabajo.md#zonas), cada una con sus pestañas.
+- Abre shells y [15 agentes de código](../features/terminals/catalogo.md) en pestañas junto a los archivos, y
+  retoma sus [conversaciones](../features/terminals/conexion.md) ([terminales](../features/terminals/index.md)).
+- Divide el centro hasta en cuatro [zonas](../features/projects/espacio-de-trabajo.md#zonas), cada una con sus pestañas, que se arrastran; las de
+  terminal, además, se [renombran y se fijan](../features/editor/ordenar-y-fijar.md).
 - Manda lo marcado en el editor o en el diff, o un error,
   [al agente](../features/terminals/enviar.md#enviar-al-agente), sin enviar el mensaje.
-- Enseña qué agente trabaja, pregunta o ha terminado, y avisa con sonido y notificación
+- Enseña si trabajan, preguntan o han terminado, y avisa con sonido y notificación
   ([estado y avisos](../features/terminals/agentes.md#estado-y-avisos)).
 - Busca en el proyecto archivos por nombre y texto ([búsquedas](../features/search/index.md)).
 - En [Ajustes](../features/settings/index.md) se elige el tema, se reducen las animaciones, se ajustan el editor, las

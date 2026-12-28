@@ -4,20 +4,20 @@ description: "La ventana de Ajustes, sus apartados y lo que llegará."
 
 # La ventana de Ajustes, sus apartados y lo que llegará
 
-Una ventana modal de 864 × 640 px, o lo que quepa, que se abre con el engranaje del panel de proyectos del
+Una ventana modal de 1024 × 760 px, o lo que quepa, que se abre con el engranaje del panel de proyectos del
 [espacio de trabajo](../projects/espacio-de-trabajo.md#espacio-de-trabajo). No tiene ruta propia. Código en
 `src/app/features/settings/components/settings-dialog/`.
 
 Los apartados, cada uno con su icono, van a la izquierda; el elegido lleva fondo y el icono en verde. A la derecha,
-centrado y con 640 px de ancho como mucho, su nombre y su contenido. Con el engranaje se abre en «Apariencia»;
+centrado y con 864 px de ancho como mucho, su nombre y su contenido. Con el engranaje se abre en «Apariencia»;
 desde el [menú «+»](../terminals/abrir.md#menú-), en «Agentes».
 
 | Apartado | Qué funciona | [«Próximamente»](#próximamente) |
 | --- | --- | --- |
-| Apariencia | El [tema](apariencia.md#tema), el [zoom](apariencia.md#zoom) y [reducir animaciones](apariencia.md#reducir-animaciones) | Idioma |
+| Apariencia | El [tema](apariencia.md#tema), el [zoom](apariencia.md#zoom), [reducir animaciones](apariencia.md#reducir-animaciones) y el [icono de la bandeja](apariencia.md#icono-de-la-bandeja) | Idioma |
 | Editor | Tamaño de letra, ajuste de línea y tabulación: [editor](editor-y-terminales.md#editor) | |
 | Terminales | Letra y tamaño de letra: [terminales](editor-y-terminales.md#terminales) | |
-| Agentes | Claude y OpenCode: [sus ajustes](agentes-y-lenguajes.md#agentes) | ChatGPT, Copilot y GLM |
+| Agentes | Los instalados, con [sus ajustes](agentes-y-lenguajes.md#agentes), y los no instalados, con su web | |
 | Lenguajes | Instalar y quitar [lenguajes](agentes-y-lenguajes.md#lenguajes), y «Preguntar por proyecto» | |
 | Notificaciones | Sonidos, volumen, probarlos y la notificación del sistema según el caso: [notificaciones](notificaciones-y-proyectos.md#notificaciones) | |
 | Proyectos | El nombre, el color y el icono de cada proyecto, su tablero de issues y si se buscan sus errores: [proyectos](notificaciones-y-proyectos.md#proyectos) | |
@@ -45,8 +45,7 @@ desde el [menú «+»](../terminals/abrir.md#menú-), en «Agentes».
 
 ## Próximamente
 
-Filas desactivadas, con la etiqueta «Próximamente» (`upcoming-setting/`): no se activan ni guardan nada. Los
-agentes son los de `AGENTS` que aún no se lanzan; no salen en el menú «+» ni en la [primera apertura](primera-apertura.md#primera-apertura).
+Filas desactivadas, con la etiqueta «Próximamente» (`upcoming-setting/`): no se activan ni guardan nada.
 
 ## Versión
 

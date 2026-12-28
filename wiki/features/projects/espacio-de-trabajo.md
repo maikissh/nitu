@@ -35,11 +35,11 @@ El centro se divide para ver a la vez agentes, terminales y archivos. Código: `
 - Se divide arrastrando una pestaña cerca del borde derecho o inferior de una zona, o desde su menú.
 - Los botones «Nueva terminal a la derecha» y «Nueva terminal debajo», junto al «+», dividen la zona y abren una
   shell en la nueva; en una zona sin pestañas la abren en ella. Con cuatro zonas están desactivados.
-- Las pestañas se arrastran para ordenarlas o llevarlas a otra zona, también soltándolas sobre su contenido;
-  se ve dónde van a caer y `Esc` lo cancela.
-- El menú de una pestaña (clic derecho, `Shift + F10` o la tecla de menú) tiene «Mover a la zona siguiente»,
-  «Dividir a la derecha» y «Dividir abajo», que se llevan la pestaña. Si es la única de su zona, al dividir se
-  queda y la zona nueva empieza con una shell.
+- Las pestañas se [arrastran](../editor/ordenar-y-fijar.md#arrastrar) para ordenarlas o llevarlas a otra zona.
+- El menú de una pestaña (clic derecho, `Shift + F10` o la tecla de menú) tiene «Mover a la zona siguiente» (con dos o
+  más zonas) y, si caben más, «Dividir a la derecha» y «Dividir abajo», que se llevan la pestaña. Si es la única de su
+  zona, al dividir se queda y la zona nueva empieza con una shell. En las de terminal, además,
+  [cambiar el nombre y fijar](../editor/ordenar-y-fijar.md).
 - Una zona sin pestañas se cierra, salvo que sea la única, y la vecina ocupa su sitio.
 - El borde entre dos zonas se arrastra o se mueve con las flechas. Cada división va del 20 % al 80 %.
 - Mover o dividir no reinicia ninguna terminal.

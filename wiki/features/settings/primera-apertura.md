@@ -16,10 +16,14 @@ La intro y los tres pasos van sobre el mismo fondo, como el de la web, y se fund
 llevan caja ni textos explicativos. Arriba a la izquierda, «Atrás» vuelve al anterior con lo que estaba elegido. Los
 lenguajes marcados se instalan al terminar, no al pasar de paso.
 
-**Agentes.** Sin haber elegido, sale «¿Qué agentes usas?» (`agents-choice/`), con los agentes instalados, marcados; si
-no hay ninguno, con todos sin marcar. Debajo, en pequeño, que se podrán cambiar. «Continuar» guarda la elección;
-cerrar con `Esc`, los instalados. Si no se puede guardar, lo dice, y al cerrarla no vuelve hasta reabrir la app. No
-sale con un `data.json` que no se ha podido leer, ni si ya hay algún agente escondido.
+**Agentes.** Sin haber elegido, sale «¿Qué agentes usas?» (`agents-choice/`), con los agentes instalados, marcados.
+Debajo, en pequeño, que se podrán cambiar. «Continuar» guarda la elección; cerrar con `Esc`, los instalados. Si no se
+puede guardar, lo dice, y al cerrarla no vuelve hasta reabrir la app. No sale con un `data.json` que no se ha podido
+leer, ni si ya hay algún agente escondido.
+
+Sin ningún agente instalado no hay tarjetas: dice «No tienes ningún agente instalado.», con el botón «Abrir Ajustes»,
+que abre [Ajustes](agentes-y-lenguajes.md#agentes) en «Agentes»; al cerrarlos se sigue con lo siguiente. `Esc` pasa
+sin más. No se guarda la elección, así que otro día vuelve a preguntar.
 
 **Programas.** Después sale «¿Con qué programas?» (`languages-choice/`), con los lenguajes de
 [«Lenguajes»](agentes-y-lenguajes.md#lenguajes) sin marcar. A quien ya usaba Nitu le sale solo esta, una vez.

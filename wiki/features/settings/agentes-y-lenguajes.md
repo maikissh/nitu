@@ -6,13 +6,41 @@ description: "Ajustes de agentes y de lenguajes."
 
 ## Agentes
 
-Una tarjeta por cada uno de los que funcionan ([agentes](../terminals/agentes.md#agentes)), con su logo:
+Arriba, una tarjeta por cada uno de los [15 agentes](../terminals/catalogo.md) instalados, con su logo:
 
-- Si está instalado.
-- «Mostrar en el menú «+»». Sin instalar tampoco sale.
-- «Argumentos extra»: se separan respetando las comillas, sin pasar por una shell, y se aplican la próxima vez que
-  se abra el agente. Se rechazan, diciendo por qué, los que pone Nitu: `--settings`, `--session-id`, `--resume`,
-  `--session` y lo que empiece por `-r` o `-s`, en cualquier agente.
+- Su nombre y, debajo, el comando con el que se abre en una terminal: el programa y sus argumentos fijos
+  (`dsh-tui . --backend=dsh`, `opencode2 --standalone`).
+- A la derecha, el interruptor que lo activa: apagado, no sale en el menú «+».
+- «Opciones avanzadas», plegado y cerrado al entrar. Dentro, «Argumentos extra»: se separan respetando las comillas,
+  sin pasar por una shell, y se aplican la próxima vez que se abra el agente. Si el texto no vale, el apartado se
+  abre y no se puede cerrar hasta corregirlo.
+
+Debajo, bajo «No instalados», una fila por cada uno de los demás: logo, nombre, comando y «Abrir web», que abre la suya en el
+navegador. Mientras se comprueba, salen todos arriba, con «Comprobando…». Un agente recién instalado pasa arriba al
+volver al apartado.
+
+Al final, un aviso: solo Claude y OpenCode están probados, con los enlaces a las issues de Nitu en GitHub y a
+`@ilymaiki` en X, que abren el navegador.
+
+En los argumentos extra cada agente rechaza, diciendo por qué, solo lo que Nitu le pone a él:
+
+| Agente | Rechaza |
+| --- | --- |
+| Claude y OpenCode | `--settings`, `--session-id`, `--resume`, `--session` y lo que empiece por `-r` o `-s` |
+| Codex | `resume`, tal cual |
+| GitHub Copilot | `--resume`, `--session-id`, `--new-session-id` y lo que empiece por `-r` |
+| Cursor | `--resume`, `--continue`, `resume` y `ls`, tal cual |
+| Antigravity | `--conversation`, `--continue`, `--resume` y lo que empiece por `-c` o `-r` |
+| Grok | `--resume`, `--continue`, `--session-id` y lo que empiece por `-r`, `-c` o `-s` |
+| Kimi | `--session`, `--resume`, `--continue` y lo que empiece por `-S`, `-r` o `-c` |
+| Gemini y Qwen Code | `--resume`, `--session-id` y lo que empiece por `-r` |
+| Pi | `--session`, `--resume`, `--session-id` y lo que empiece por `-r` |
+| OpenCode 2 | `--standalone`, `--session` y lo que empiece por `-s` |
+| DeepSeek Harness | `--backend`, `--resume`, `--continue`, `--session-id` y lo que empiece por `-c` |
+| ZCode | `--resume`, `--continue` y lo que empiece por `-r` o `-c` |
+| Muse | `resume`, `--last` y `--session-id`, tal cual |
+
+Al desactivar un agente se quita lo que Nitu haya [escrito en su carpeta](../terminals/carpetas.md#poner-y-quitar).
 
 Se guardan en `agents` de `data.json` ([datos](../terminals/abrir.md#datos)).
 

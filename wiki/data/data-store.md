@@ -11,6 +11,6 @@ En `src/app/data/`.
 | `store/store-base.ts` | El estado, la cola y `commit` (guardar y después actualizar). |
 | `store/settings-store.ts` | Ajustes: tema, zoom, editor, terminales, agentes, lenguajes y avisos. |
 | `store/projects-store.ts` | Proyectos, paneles y tablero de issues. |
-| `store/tabs-store.ts` | Pestañas, zonas y archivos nuevos o formateados. |
+| `store/tabs-store.ts` | Pestañas (nombre y fijadas), zonas y archivos nuevos o formateados. |
 | `store/terminals-store.ts` | Terminales, agentes, comandos rápidos y uso. |
 | `store/drafts-store.ts` | Textos sin guardar y mover rutas. |

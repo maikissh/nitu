@@ -1,5 +1,47 @@
 # Registro
 
+## [2026-12-28] update | shared: desplegable propio y ajustes de agentes
+- `shared/select.md` nueva: `nt-select` sustituye a todos los `select`. Catálogo: `select`, `c-disclosure` y `c-footnote`; fuera `c-select`.
+- `settings`: icono de la bandeja con tres opciones («Normal», «Blanco», «Negro») sin texto; fuera las N sin fondo.
+- `settings`: en Agentes, interruptor en la cabecera, «Opciones avanzadas» plegadas y aviso de qué agentes están probados.
+
+## [2026-12-28] update | bandeja: el icono normal, al tamaño de los otros
+- «Normal» lleva el mismo margen que las tres tintas, en la bandeja y en el selector.
+
+## [2026-12-28] update | ajustes: comando de cada agente e iconos de la bandeja a la vista
+- «Agentes» enseña el comando de cada uno. «Icono de la bandeja» pasa de desplegable a cuatro radios con su imagen (`public/tray/`).
+
+## [2026-12-28] update | editor: casillas `[✅]` y `[❌]` en Markdown con formato
+- Se ven como casilla marcada y casilla con ✕, sin cambiar lo escrito en el archivo.
+
+## [2026-12-28] update | editor: cambiar el nombre, arrastrar y fijar pestañas
+- Las de terminal se renombran y se fijan (cerrar una fijada pregunta). Al arrastrar, una copia sigue al ratón y las demás se apartan; fuera las marcas verdes de la barra.
+- Nueva `features/editor/ordenar-y-fijar.md`. ADR nueva: sin marcas de destino en la barra.
+
+## [2026-12-28] update | terminals: avisos y retomar en DeepSeek Harness, ZCode y Muse
+- Los 15 enseñan estado, avisan y retoman. ZCode y Muse escriben en su carpeta; DeepSeek Harness, no.
+- ADR nuevas: los hooks de ZCode y el `--patch` de DeepSeek Harness. Límites de Cursor, ZCode, Muse y DeepSeek en `pendiente.md`.
+
+## [2026-12-28] update | terminals: avisos y retomar en Cursor, Grok, Antigravity y Kimi
+- Doce agentes enseñan estado, avisan y retoman. Cursor no avisa de los permisos.
+- Nueva `features/terminals/carpetas.md` (lo que Nitu escribe en su carpeta). ADR nueva: quién puede llamar al mensajero desde ella.
+
+## [2026-12-28] update | terminals: avisos y retomar en Gemini, Qwen Code, GitHub Copilot, Pi y OpenCode 2
+- Ocho agentes enseñan estado, avisan y retoman. Gemini y Qwen Code pueden escribir en su carpeta.
+- `NITU_HOOK_AUTH` pasa a `NITU_HOOK_CODE`. Argumentos prohibidos al día. ADR nueva: el plugin de OpenCode 2.
+
+## [2026-12-28] update | terminals: avisos y retomar para cualquier agente, y Codex
+- Nueva `features/terminals/conexion.md` (sale de `agentes.md`). Codex enseña estado, avisa y retoma.
+- ADR: reescrita la de la configuración de la persona; nuevas la del mensajero y la de la confianza en Codex.
+
+## [2026-12-28] update | terminales y ajustes: 15 agentes
+- Los 15 se abren, con su logo; 13 sin estado ni retomar, y «Enviar al agente» pega en ellos. Argumentos prohibidos por agente.
+- «Agentes» separa instalados y no instalados; sin ninguno, la primera apertura lleva a Ajustes. Los menús largos y la zona vacía se desplazan.
+- Nueva `features/terminals/catalogo.md`; reescrita la ADR de los agentes sin soporte.
+
+## [2026-12-28] update | ajustes: icono de la bandeja
+- En «Apariencia» se elige entre el icono normal, el logo en blanco, la N blanca (al empezar) o la N negra.
+
 ## [2026-12-28] update | terminales: el agente escrito a mano da nombre a la pestaña
 - `claude` u `opencode` en una shell ponen su nombre y su logo en la pestaña.
 

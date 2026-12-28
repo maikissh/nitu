@@ -17,13 +17,14 @@ barra de pestañas la comparte con las [terminales](../terminals/index.md) y el 
   nueva sin cerrarse, esté o no a la vista: cambian el nombre, el icono, la cabecera y, con la extensión, los colores
   del código. Conserva su sitio, su zona, el texto sin guardar y, en el editor de código, el deshacer, el cursor y la
   posición. Si ya había una pestaña con la ruta de destino (de un archivo que ya no estaba), la sustituye.
-- Se arrastran, y tienen un menú para [moverlas o dividir](../projects/espacio-de-trabajo.md#zonas).
+- Se [arrastran](ordenar-y-fijar.md#arrastrar), y tienen un menú para [moverlas o dividir](../projects/espacio-de-trabajo.md#zonas).
+  Las de terminal, además, se [renombran](ordenar-y-fijar.md#cambiar-el-nombre) y se [fijan](ordenar-y-fijar.md#fijar).
 - Un Markdown creado desde el «+» que se cierra vacío va a la papelera (`newFiles` en los datos).
 - El botón central sobre un archivo del árbol lo abre en una pestaña sin salir de la actual.
 - Al final de la barra, «+» abre el [menú de pestaña nueva](../terminals/abrir.md#menú-). Lo que sigue sobre nombres y
   cambios sin guardar es de las de archivo.
 - Cada una lleva icono, nombre, un punto si tiene cambios sin guardar (también dicho a los lectores de
-  pantalla) y ✕, que solo se ve en la activa o al pasar el ratón. Si dos archivos se llaman igual, se añade lo justo de su carpeta; si no cabe, la carpeta se
+  pantalla) y ✕, que solo se ve en la activa o al pasar el ratón (las fijadas, una chincheta). Si dos archivos se llaman igual, se añade lo justo de su carpeta; si no cabe, la carpeta se
   recorta antes que el nombre.
 - La de [diff](../changes/diff.md#diff), una por proyecto, se llama como su archivo, con el icono de cambios, y al
   pasar el ratón dice «Cambios: » y la ruta (los lectores de pantalla oyen «cambios»). Se mueve y se cierra como las
@@ -47,7 +48,7 @@ barra de pestañas la comparte con las [terminales](../terminals/index.md) y el 
 | `←` `→` `Inicio` `Fin`, en la barra | Moverse y activar |
 | `Supr`, en la barra | Cerrar la pestaña con el foco |
 
-La ✕ es solo para el ratón, y el botón central sobre una pestaña también la cierra. `Ctrl + S`, `Ctrl + W` y `Alt + 1…9` necesitan una
+La ✕ y la chincheta son solo para el ratón, y el botón central sobre una pestaña también la cierra. `Ctrl + S`, `Ctrl + W` y `Alt + 1…9` necesitan una
 pestaña abierta, y ninguno de ellos ni `Ctrl + T` actúa con un diálogo delante. Todos actúan en la zona activa. Con el foco en una terminal,
 `Ctrl + S` [es de la shell](../terminals/pantalla.md#teclado-y-portapapeles).
 

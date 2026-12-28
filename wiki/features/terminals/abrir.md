@@ -15,10 +15,11 @@ adelante.
   `$SHELL` y `/bin/sh`; en Windows, `powershell.exe`. El «+» de la barra abre el [menú](#menú-).
 - La pestaña de una shell lleva su nombre; la de un agente, el del agente y su logo, con el título de la
   conversación al pasar el ratón. Con varias iguales en un proyecto, un número según su orden.
-- Si en una shell se escribe `claude` u `opencode`, su pestaña toma el nombre y el logo del agente hasta que se sale.
-  Se mira el programa en primer plano cuando la terminal escribe algo. Solo cambia la pestaña: no tiene estado, avisos
+  Un [nombre elegido](../editor/ordenar-y-fijar.md#cambiar-el-nombre) sustituye a ese.
+- Si en una shell se escribe [un agente](catalogo.md#escritos-en-una-shell), su pestaña toma su nombre y su logo hasta
+  que se sale. Se mira el programa en primer plano cuando la terminal escribe algo. Solo cambia la pestaña: no tiene estado, avisos
   ni se retoma. Solo en Linux.
-- Si no se puede abrir, la vista dice por qué. Al salir de la shell se cierra su pestaña.
+- Si no se puede abrir, la vista dice por qué. Al salir de la shell se cierra su pestaña, sin preguntar.
 - Siguen vivas, con su texto, al cambiar de pestaña o de proyecto.
 
 ## Menú «+»
@@ -30,7 +31,7 @@ Está junto a las pestañas, también sin ninguna; sin proyecto, desactivado.
 | «Nueva terminal» (icono) | Abre una shell |
 | «Nuevo archivo» (icono) | Crea `sin-titulo.md` (o `sin-titulo-2.md`…) en la carpeta del proyecto y lo abre |
 | «Ajustes de agentes» (icono) y «Ajustes de agentes…» | Abren [Ajustes](../settings/agentes-y-lenguajes.md#agentes) en «Agentes» |
-| Los agentes | Abren uno en una pestaña. Solo salen los habilitados e instalados |
+| [Los agentes](catalogo.md) | Abren uno en una pestaña. Solo salen los habilitados e instalados; mientras no se sabe cuáles lo están, todos los habilitados |
 
 - Se usa con las flechas, `Intro` o espacio y `Esc`. También se cierra con `Tab`, al pulsar fuera o al salir de la
   ventana. Si el foco estaba dentro, vuelve a donde estaba.
@@ -63,7 +64,8 @@ lista. Sin ninguno, solo «▶», que abre la lista.
 ## Cerrar
 
 Pestañas, shells, agentes, proyectos y la ventana se cierran sin preguntar: se corta lo que haya en marcha.
-Solo preguntan los [textos sin guardar](../editor/guardado.md#textos-sin-guardar).
+Solo preguntan los [textos sin guardar](../editor/guardado.md#textos-sin-guardar), cerrar una
+[pestaña fijada](../editor/ordenar-y-fijar.md#fijar) y quitar un proyecto.
 
 - Al cerrar se manda `SIGHUP` a toda la sesión de la shell y, si no basta, `SIGKILL`. También al salir de la
   app y al recargarse la página.
@@ -75,12 +77,16 @@ Solo preguntan los [textos sin guardar](../editor/guardado.md#textos-sin-guardar
 - Las shells arrancan limpias, en la carpeta en la que estaban; si ya no existe, en la del proyecto.
 - La carpeta de una shell se guarda al dejar la pestaña y al cerrar la ventana. Si Nitu muere de golpe, puede
   ser una anterior.
-- Los agentes retoman su conversación ([cómo](agentes.md#retomar)).
+- Los agentes [con estado](agentes.md) retoman su conversación ([cómo](conexion.md#retomar)); los demás empiezan de
+  nuevo.
 
 ## Datos
 
 Una pestaña de terminal va en `projects[].tabs` ([datos](../projects/datos.md#datos)) como
-`{ "kind": "terminal", "id", "cwd" }`, con `label` si la abrió un comando rápido; la de un agente añade `agent`, `conversation`, `hasMessages` y `title`.
+`{ "kind": "terminal", "id", "cwd" }`, con `label` si la abrió un comando rápido, `name` si se le ha cambiado el nombre y `pinned` si está
+fijada; la de un agente añade `agent` y, si el
+agente retoma, `conversation`, `hasMessages` y `title`. `conversation` está desde que se abre si el id lo pone Nitu
+(Claude, OpenCode y GitHub Copilot) y, en los demás, desde que ellos lo dan. En Pi es una ruta.
 El texto y los procesos no se guardan.
 
 - `agents`, por agente: `hidden` y `args`; `agentsChosen`, si ya se ha contestado a la pregunta inicial

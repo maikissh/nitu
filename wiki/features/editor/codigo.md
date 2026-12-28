@@ -10,10 +10,10 @@ En `src/app/features/editor/`. Datos: [contenido de archivos](../../data/files/c
 
 | Fichero | Qué hace |
 | --- | --- |
-| `editor-tabs` | `nt-editor-tabs`: la barra de pestañas; `-labels` los nombres y `-keys` el teclado. |
+| `editor-tabs` | `nt-editor-tabs`: la barra de pestañas; `-labels` los nombres, `-menu` el menú y `-keys` el teclado. |
 | `editor-view` | `nt-editor-view`: elige qué vista toca para la pestaña activa. |
 | `code-editor` | `nt-code-editor`: CodeMirror; `-problem` el texto del cuadro de un error. |
-| `editor-questions` | `nt-editor-questions`: preguntas de guardar, cerrar y conflicto. |
+| `editor-questions` | `nt-editor-questions`: preguntas de guardar, cerrar (también una fijada) y conflicto. |
 | `markdown-editor` | `nt-markdown-editor`: Markdown con formato. |
 | `file-preview` | `nt-file-preview`: vista previa de HTML y PDF. |
 | `image-view` | `nt-image-view`: imágenes y su zoom. |
@@ -36,8 +36,9 @@ En `src/app/features/editor/`. Datos: [contenido de archivos](../../data/files/c
 
 | Fichero | Qué hace |
 | --- | --- |
-| `tab-closing` | `TabClosing`: cerrar una pestaña con cambios sin guardar. |
-| `tab-drag` | `TabDrag`: arrastrar pestañas entre zonas. |
+| `tab-closing` | `TabClosing`: cerrar una pestaña, preguntando si tiene cambios sin guardar o está fijada. |
+| `tab-drag` | `TabDrag`: la copia que sigue al ratón y el hueco que abren las demás.
+| `tab-drop` | Dónde cae la pestaña arrastrada, en una barra o en una zona. | |
 | `editor-panel-ids` | Ids que unen cada pestaña con su panel. |
 
 ## logic/markdown
@@ -45,6 +46,7 @@ En `src/app/features/editor/`. Datos: [contenido de archivos](../../data/files/c
 | Fichero | Qué hace |
 | --- | --- |
 | `markdown-document` | El documento de Markdown con formato y sus acciones. |
+| `marked-tasks` | Las tareas `[✅]` y `[❌]` como casillas. |
 | `front-matter` | Separa el frontmatter del texto. |
 
 ## logic/view

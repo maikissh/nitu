@@ -40,4 +40,4 @@ En `src/app/features/terminals/`. Datos: [terminales](../../data/terminals/index
 | Catálogo de agentes, argumentos, OSC 7501, estados, avisos, procesos y enlaces | `src/app/data/terminals/` |
 | Procesos en Rust (`portable-pty`) | `src-tauri/src/pty.rs` y `terminals.rs` |
 | Lista de letras de ancho fijo instaladas | `src-tauri/src/fonts.rs` |
-| Buscar los programas y hooks de Claude | `src-tauri/src/programs.rs` y `claude_hooks.rs` |
+| Buscar los programas y avisos de los agentes | `src-tauri/src/programs.rs` y [los demás](../../rust/terminales.md) |

@@ -47,7 +47,7 @@ Tokens `--nt-sys-color-<función>`. Definidas en `_variables.scss`.
 | `info` | Los [avisos](../features/errors/angular-y-web.md#html-css-y-scss) de CSS: editor, lista, árbol y pestaña | `blue` 7 | `blue` 4 |
 | `diff-added` | Fondo de las líneas añadidas del diff, mezclado con `surface` | `green` 5 | `green` 4 |
 | `diff-removed` | Fondo de las líneas quitadas del diff, mezclado con `surface` | `red` 7 | `red` 5 |
-| `agent-claude` | El logo de Claude, con la gama `orange` | `orange` 5 | `orange` 5 |
+| `agent-claude` | El [logo de Claude](../shared/icon.md#logos-de-los-agentes), con la gama `orange`; los demás logos no tienen token | `orange` 5 | `orange` 5 |
 
 Las de los proyectos, para el [icono de cada uno](../features/projects/panel.md#color-e-icono). Sobre los fondos de
 la lista dan al menos 4,16:1 en claro y 4,61:1 en oscuro:

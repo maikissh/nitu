@@ -16,6 +16,10 @@ Se lee y se escribe sobre el texto ya formateado (Milkdown, `logic/markdown/mark
 texto normal, títulos, negrita, cursiva, tachado, código, listas, tareas y cita. Las casillas se marcan con un
 clic. Comparte documento con el editor de código: guardar, conflictos y textos sin guardar son los mismos.
 
+- `- [✅]` se ve como casilla marcada y `- [❌]` como casilla roja con una ✕. En el archivo siguen escritas así
+  (`logic/markdown/marked-tasks.ts`). Un clic las deja pendientes (`[ ]`) y otro las vuelve a dar por hechas con
+  `[✅]`, nunca con `[x]`, mientras no se vuelva a montar la vista.
+
 - Solo se reescriben los bloques editados; el resto queda como estaba (`preserveSource`).
 - La cabecera entre `---` no se muestra y se conserva.
 - Las imágenes remotas no se cargan, las locales tampoco, y el código no lleva colores. Los enlaces no se abren.

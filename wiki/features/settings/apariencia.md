@@ -1,8 +1,8 @@
 ---
-description: "Tema, zoom y reducir animaciones."
+description: "Tema, zoom, reducir animaciones e icono de la bandeja."
 ---
 
-# Tema, zoom y reducir animaciones
+# Tema, zoom, reducir animaciones e icono de la bandeja
 
 ## Tema
 
@@ -34,3 +34,22 @@ Desactivado al empezar. Deja sin movimiento la interfaz, como la preferencia del
   a la opción.
 - Su interruptor sí se mueve al activarlo.
 - Se guarda como `reduceMotion` en `data.json`.
+
+## Icono de la bandeja
+
+Las tres opciones están a la vista (son radios), solo con su imagen, en un azulejo gris que deja ver el blanco y el
+negro en los dos temas. Su nombre es la etiqueta accesible y sale al pasar el ratón.
+
+| Opción | Qué pone |
+| --- | --- |
+| «Normal» | El icono de la app. |
+| «Blanco» (al empezar) | El cuadrado blanco con la N recortada. |
+| «Negro» | El mismo cuadrado, en negro. |
+
+- Cambia al momento. Se guarda como `trayIcon` en `data.json`, solo si no es «Blanco». Lo guardado antes como
+  `n-white` se lee como «Blanco», y `n-black`, como «Negro».
+- Los tres ocupan 16 de 22 px, como los iconos del sistema: a «Normal» se le añade ese margen al ponerlo en la
+  bandeja. Los otros dos van en una sola tinta, son de 66×66 px y están en `src-tauri/icons/tray/`.
+- El blanco casi no se ve en un panel claro, ni el negro en uno oscuro.
+- Las imágenes del selector son copias en PNG, en `public/tray/`: si cambia un icono, se rehace la suya. La de
+  «Normal» es la de `Nitu Beta` cuando el nombre de la app acaba en «Beta».

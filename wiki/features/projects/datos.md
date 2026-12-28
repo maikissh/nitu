@@ -10,6 +10,7 @@ pasan por `DataStore`.
 | Campo | Qué es |
 | --- | --- |
 | `projects` | Los proyectos, en el orden que elija la persona |
+| `closePinnedUnasked` | `true` tras marcar «Dejar de preguntar» al cerrar una [pestaña fijada](../editor/ordenar-y-fijar.md#fijar), o `false` si se vuelve a activar la pregunta en Ajustes. Sin elegir, no está |
 | `removeProjectUnasked` | `true` tras marcar «Dejar de preguntar» al quitar un proyecto, o `false` si se vuelve a activar la pregunta en Ajustes. Sin elegir, no está |
 | `projects[].path` | La carpeta. Normalizada, identifica al proyecto |
 | `projects[].name` | El nombre que se enseña en Nitu: en la lista, en los avisos y en los comandos rápidos. Hasta 60 caracteres. Vacío o igual al de la carpeta, no está |

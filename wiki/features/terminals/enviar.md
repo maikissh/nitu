@@ -24,6 +24,12 @@ en el [diff](../changes/diff.md#diff). Un error se envía
 - Va al último agente cuya terminal ha tenido el foco (`recentAgents`) y, si ninguno, a la última pestaña de
   agente. Su pestaña pasa a verse, con el foco.
 - Si el agente no ha arrancado, arranca y se pega cuando está listo, con 30 s de límite.
+- Listo es que acepta pegado (*bracketed paste*) y, además: en Claude y OpenCode, que ya ha mandado su estado por
+  OSC 7501 y lleva 1 s sin escribir (o han pasado 5 s); en los demás que ha escrito algo y lleva
+  1 s sin hacerlo.
+- En un agente cuyos avisos no llegan (Codex mientras no se confíe en ellos, o ZCode con sus hooks desactivados), no
+  se sabe si hay una pregunta abierta: el texto se pega en ella, sin `Intro`.
+  Lo mismo pasa con un permiso de Cursor, que no lo avisa.
 - No pega, y lo avisa, si no hay ningún agente, si tiene una pregunta o un permiso abiertos (podría
   responderlos), si se cierra o si no está listo a tiempo.
 

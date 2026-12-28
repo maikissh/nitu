@@ -28,7 +28,7 @@ trabajo de Java van en la carpeta de caché de la app ([Java](../features/errors
 | De cada proyecto, su color e icono | `color`, `icon` |
 | De cada proyecto, si se buscan sus errores | `checkErrors` |
 | De cada proyecto, su tablero de issues | `issueBoard` |
-| De cada proyecto, sus pestañas (archivos, diff, terminales y agentes), la activa, las zonas y los agentes usados | `tabs`, `activeTab`, `zones`, `recentAgents` |
+| De cada proyecto, sus pestañas (archivos, diff, terminales y agentes), la activa, las zonas y los agentes usados (y si se pregunta al cerrar una fijada) | `tabs`, `activeTab`, `zones`, `recentAgents`, `closePinnedUnasked` |
 
 Las reglas de los proyectos, las pestañas y los anchos, en [proyectos](../features/projects/datos.md#datos).
 

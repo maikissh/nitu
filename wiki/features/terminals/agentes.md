@@ -1,35 +1,10 @@
 ---
-description: "Agentes, estado, avisos, retomar y uso de Claude."
+description: "Estado y avisos de los agentes, y uso de Claude."
 ---
 
-# Agentes, estado, avisos, retomar y uso de Claude
+# Estado, avisos y uso de Claude
 
-## Agentes
-
-La lista es `AGENTS` (`data/terminals/agents/agents.ts`). Funcionan Claude y OpenCode, cada uno con su logo
-(`shared/icon/LICENSE`); ChatGPT, Copilot y GLM están en la lista, pero no salen en la app.
-
-- El programa se busca en el `PATH` de la shell de la persona, con 3 s de límite; si falla, en el de la app (en
-  Windows, siempre en el de la app). Se vuelve a mirar al abrir el menú, el apartado de Ajustes y la pregunta inicial.
-- Usan la configuración y los permisos normales de la persona, más los
-  [argumentos extra](../settings/agentes-y-lenguajes.md#agentes).
-- Si Nitu se ha abierto desde un Claude Code, las terminales no heredan las variables de esa sesión.
-- Al salir del agente, la pestaña pasa a ser una shell en su carpeta, con lo que había en pantalla. Si no se
-  puede abrir, además lo dice en rojo.
-
-| | Claude | OpenCode |
-| --- | --- | --- |
-| Conversación nueva | `--session-id <uuid>` | `--session <ses_…>`, id de 32 caracteres |
-| Retomar | `--resume <id>` | `--session <id>` |
-| Se sabe que hay mensajes, y el id | Por sus hooks | Por OSC 7501, al estar trabajando o esperando |
-| Título | El de la terminal | El que manda por OSC 7501 |
-
-- Los hooks van a un servidor local con clave, por un archivo de ajustes pasado con `--settings`. El archivo es
-  privado, está en `hooks/`, en la carpeta de datos, y se borra al acabar el agente, al salir de la app y, si
-  quedó alguno, al arrancar. Lo que llegue de un lanzamiento terminado se ignora.
-- Si la conversación cambia (en Claude, con `/clear` o `/resume`), se guarda la nueva.
-- En OpenCode, con varias conversaciones activas a la vez no se cambia la guardada hasta que quede una.
-- La pregunta `?` de OSC 7501 solo se contesta en las pestañas de agentes.
+Los [15 agentes](catalogo.md) tienen estado. Cómo llega cada aviso y cómo se retoma, en [conexion.md](conexion.md).
 
 ## Estado y avisos
 
@@ -38,18 +13,50 @@ El estado de cada agente se ve en su [pestaña](../editor/pestanas.md#pestañas)
 más urgente, en el orden de la tabla. La marca es `nt-agent-status-mark`: se distingue por la forma además del
 color, y el texto sale al pasar el ratón y se dice a los lectores de pantalla.
 
-| Estado | Icono | Claude (hooks) | OpenCode (OSC 7501) |
+| Estado | Icono |
+| --- | --- |
+| Tiene una pregunta | `message-question` |
+| Ha terminado | `circle-check` |
+| Ha fallado | `circle-alert` |
+| Trabajando | `loader`, girando |
+
+Están de más a menos urgente. Trabaja con un mensaje enviado o una herramienta en marcha; lo demás lo dice así cada
+uno:
+
+| Agente | Tiene una pregunta | Ha terminado | Ha fallado |
 | --- | --- | --- | --- |
-| Tiene una pregunta | `message-question` | Permiso, pregunta (`AskUserQuestion`, `ExitPlanMode`) o `Elicitation` | `blocked` |
-| Ha terminado | `circle-check` | `Stop` | `idle` o `done` después de `working` |
-| Ha fallado | `circle-alert` | `StopFailure` | `error` después de `working` |
-| Trabajando | `loader`, girando | Mensaje enviado o herramienta en marcha | `working` |
+| Claude | Permiso, pregunta (`AskUserQuestion`, `ExitPlanMode`) o `Elicitation` | `Stop` | `StopFailure` |
+| Codex | `PermissionRequest` | `Stop` | No lo avisa |
+| OpenCode | `blocked` | `idle` o `done` después de `working` | `error` después de `working` |
+| GitHub Copilot | Permiso o pregunta (`Notification`) | `Stop` | Error no recuperable |
+| Cursor | No lo avisa | `stop` | `stop` con `status: error` |
+| Gemini | Permiso (`Notification` de tipo `ToolPermission`) o pregunta | `AfterAgent` | No lo avisa |
+| Pi | Un cuadro suyo abierto (`ui_prompt_start`) | `agent_settled` | La respuesta acaba en error |
+| Antigravity | Permiso (OSC 9;4) o pregunta (`ask_question`) | `Stop` | `Stop` por un error |
+| Grok | Permiso (`Notification`) o pregunta | `Stop` | `StopFailure` |
+| Qwen Code | Permiso o pregunta | `Stop` | `StopFailure` |
+| Kimi | `PermissionRequest` o pregunta | `Stop` | `StopFailure` |
+| DeepSeek Harness | Se para a esperar a la persona (`agent/paused`) | El turno acaba | El turno acaba en error |
+| ZCode | `PermissionRequest` o pregunta | `Stop` | No lo avisa |
+| Muse | Permiso o pregunta (también por `Notification`) | `Stop` | `StopFailure` |
+| OpenCode 2 | Permiso o formulario | La ejecución acaba bien | La ejecución falla |
 
 - Sin nada que decir (recién abierto, retomado o interrumpido) no hay marca. Al salir del agente desaparece. No
   se guarda.
 - Claude sigue «Trabajando» si al parar quedan subagentes en marcha (`background_tasks`). Sus comandos de shell en
   segundo plano no cuentan.
-- Que se ha concedido un permiso lo dice OSC 7501. La pregunta `?` se contesta en el acto.
+- En Claude, que se ha concedido un permiso lo dice OSC 7501. La pregunta `?` se contesta en el acto. En Kimi lo
+  dice `PermissionResult`, y en Antigravity, OSC 9;4.
+- En Codex, GitHub Copilot, Gemini, Grok, Qwen Code, ZCode y Muse, tras conceder un permiso sigue «Tiene una pregunta» hasta que
+  acaba la herramienta.
+- Cursor no avisa de que espera un permiso: sigue «Trabajando», y no hay sonido ni notificación.
+- Antigravity puede decir «Ha terminado» antes de tiempo si quedan subagentes en marcha: Nitu no mira
+  `fullyIdle: false`.
+- En Grok, la marca puede tardar en quitarse tras una interrupción (`StopCancelled` llega tarde).
+- Los avisos de los subagentes de Codex, GitHub Copilot, Antigravity, Grok, Qwen Code, Kimi,
+  DeepSeek Harness, Muse y OpenCode 2 no cambian el estado. Cursor y ZCode no permiten distinguirlos.
+- Gemini, Qwen Code, GitHub Copilot, ZCode y Muse no avisan de todas las interrupciones: `Esc` o `Ctrl + C` mientras
+  trabajan o preguntan quitan la marca.
 - En OpenCode no hay «Ha terminado» si en los 5 s anteriores hubo `Esc` o `Ctrl + C`.
 - «Ha terminado» y «Ha fallado» se quitan al ver la pestaña con Nitu en primer plano.
 - Además del icono, el nombre de la rama en la lista de proyectos (o el del proyecto, si está plegado) se tiñe: acento
@@ -67,13 +74,6 @@ su notificación.
 - Los sonidos, el volumen y las notificaciones se eligen en [Ajustes](../settings/notificaciones-y-proyectos.md#notificaciones).
 - De las notificaciones, la ventana solo tiene permiso para consultarlo, pedirlo y avisar
   (`src-tauri/capabilities/default.json`).
-
-## Retomar
-
-- Sin mensajes todavía, al reabrir empieza una conversación nueva.
-- Antes de lanzar un agente se espera a que terminen los procesos de las pestañas cerradas.
-- A una conversación anterior se vuelve desde el propio agente, con su `/resume`. Así se puede entrar en una
-  abierta en otra pestaña: Nitu no puede impedirlo.
 
 ## Uso de Claude
 

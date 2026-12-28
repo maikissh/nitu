@@ -31,4 +31,7 @@ description: "Decisiones vigentes y su porqué."
   *Por qué:* si no, WebKitGTK sube la memoria a varios GB.
 - **2026-12-26** · El tamaño de letra va de 2 en 2, sin valores intermedios.
   *Por qué:* son los de la escala de tokens. Para más está el zoom.
+- **2026-12-28** · Al arrastrar una pestaña no hay marcas de destino en la barra (ni línea ni resalte): lo enseña el
+  hueco.
+  *Por qué:* la marca se veía como un arco junto a la pestaña vecina y no aportaba nada.
 - **2026-12-28** · Los `.md` se abren con formato; el que se deja en código se recuerda así.

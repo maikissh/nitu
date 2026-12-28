@@ -6,7 +6,7 @@ description: "Ajustes: qué hace, su código, decisiones y pruebas."
 
 - [adr.md](adr.md): Decisiones vigentes y su porqué.
 - [agentes-y-lenguajes.md](agentes-y-lenguajes.md): Ajustes de agentes y de lenguajes.
-- [apariencia.md](apariencia.md): Tema, zoom y reducir animaciones.
+- [apariencia.md](apariencia.md): Tema, zoom, reducir animaciones e icono de la bandeja.
 - [codigo.md](codigo.md): Ficheros de código de ajustes.
 - [editor-y-terminales.md](editor-y-terminales.md): Ajustes del editor y de las terminales.
 - [notificaciones-y-proyectos.md](notificaciones-y-proyectos.md): Ajustes de notificaciones y de proyectos.

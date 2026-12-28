@@ -12,7 +12,7 @@ En `s01_utilities/_mixins.scss`, para lo que comparten varios bloques.
 | --- | --- |
 | `marked-row($marker-color, $background)` | Fila con barra al inicio, esquinas redondeadas y fondo |
 | `control-radius` | El redondeo de botones, campos, buscadores, desplegables y pestañas |
-| `floating-menu($x, $y, $padding)` | Caja flotante de un menú, en su posición: `context-menu` y `new-tab-menu` |
+| `floating-menu($x, $y, $padding)` | Caja flotante de un menú, en su posición: `context-menu`, `new-tab-menu` y la lista de `select` |
 | `inset-outline` | Mete el contorno de foco hacia dentro |
 | `focus-ring` | El contorno de foco, en la pieza que envuelve un control escondido |
 | `icon-button($size)` | Botón cuadrado con el icono centrado |
@@ -23,7 +23,7 @@ En `s01_utilities/_mixins.scss`, para lo que comparten varios bloques.
 | `scale-tokens`, `theme-tokens` | Generan los tokens `--nt-sys-*` |
 
 En WebKitGTK, al moverse con las flechas entre radios escondidos, `:focus-visible` no marca el nuevo. Por eso
-`c-theme-picker` y `project-settings-list` ponen `--keyboard` al pulsar una tecla (lo quita el ratón) y usan
+`c-theme-picker`, `c-tray-picker` y `project-settings-list` ponen `--keyboard` al pulsar una tecla (lo quita el ratón) y usan
 `focus-ring` con `:focus-within`.
 
 ## Estilos de terceros

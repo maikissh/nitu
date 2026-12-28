@@ -52,6 +52,8 @@ Ya viene en Windows 11 y en Windows 10 actualizado. Si la comprobación de abajo
 
 Para usar OpenCode desde Nitu, instálalo como explica [su web](https://opencode.ai). En Windows no se ha probado.
 
+Nitu abre además Codex, GitHub Copilot, Cursor, Gemini, Pi, Antigravity, Grok, Qwen Code, Kimi, DeepSeek Harness, ZCode, Muse y OpenCode 2 si están en el `PATH`; Ajustes → Agentes enlaza a la web de cada uno. En Windows no se ha probado ninguno.
+
 ## 2. Comprobar la instalación
 
 ```powershell
