@@ -54,15 +54,13 @@
           @for (key of columnKeys; track key) {
             <label class="issue-board-dialog__column">
               <span>{{ columnLabels[key] }}</span>
-              <span class="c-select c-select--wide">
-                <select #column class="c-select__control" (change)="pick(key, column.value)">
-                  <option value="" [selected]="!columns()[key]">Elige una columna</option>
-                  @for (option of options(); track option.id) {
-                    <option [value]="option.id" [selected]="columns()[key] === option.id" [disabled]="isTaken(key, option.id)">{{ option.name }}</option>
-                  }
-                </select>
-                <span class="c-select__arrow"><nt-icon name="chevron-down" /></span>
-              </span>
+              <nt-select
+                wide
+                [label]="columnLabels[key]"
+                [options]="columnOptions()[key]"
+                [value]="columns()[key] ?? ''"
+                (valueChange)="pick(key, $event)"
+              />
             </label>
           }
         }

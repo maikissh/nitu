@@ -26,6 +26,7 @@ describe('IssueBoardDialog', () => {
   beforeEach(() => {
     calls = [];
     linkFails = false;
+    HTMLElement.prototype.showPopover ??= () => undefined;
     HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
       this.open = true;
     };
@@ -86,7 +87,7 @@ describe('IssueBoardDialog', () => {
     expect(primary().getAttribute('aria-disabled')).toBe('true');
 
     await click(radio('One'));
-    expect(element.querySelector('select')).toBeNull();
+    expect(element.querySelector('nt-select')).toBeNull();
     expect(element.textContent).toContain('Al confirmar se enlaza en GitHub con me/app');
     expect(primary().textContent!.trim()).toBe('Enlazar y elegir');
     await click(primary());
@@ -97,17 +98,23 @@ describe('IssueBoardDialog', () => {
 
   it('asks which column is each one, without repeating', async () => {
     const custom = board('Team', { field: { id: 'F', options: options('Backlog', 'Doing', 'Shipped') } });
-    const { element, radio, primary, click, settle, chosen } = await render([custom]);
+    const { element, radio, primary, click, chosen } = await render([custom]);
 
     await click(radio('Team'));
-    const selects = () => [...element.querySelectorAll('select')];
+    const selects = () => [...element.querySelectorAll<HTMLButtonElement>('nt-select button')];
+    const listed = () => [...element.querySelectorAll<HTMLElement>('[role="option"]')];
     expect(selects()).toHaveLength(3);
-    for (const [index, value] of ['1', '2', '3'].entries()) {
-      selects()[index].value = value;
-      selects()[index].dispatchEvent(new Event('change'));
-      await settle();
+    for (const [index, label] of ['Backlog', 'Doing', 'Shipped'].entries()) {
+      await click(selects()[index]);
+      await click(listed().find((option) => option.textContent!.trim() === label)!);
     }
-    expect([...selects()[1].options].filter((option) => option.disabled).map((option) => option.value)).toEqual(['1', '3']);
+    await click(selects()[1]);
+    expect(
+      listed()
+        .filter((option) => option.getAttribute('aria-disabled') === 'true')
+        .map((option) => option.textContent!.trim()),
+    ).toEqual(['Backlog', 'Shipped']);
+    await click(selects()[1]);
     await click(primary());
 
     expect(calls).toEqual(['github_boards']);

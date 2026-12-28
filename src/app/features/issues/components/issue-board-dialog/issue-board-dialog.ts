@@ -24,6 +24,8 @@ import { IssueBoard } from '../../../../data/models';
 import { Button } from '../../../../shared/button/button';
 import { Dialog } from '../../../../shared/dialog/dialog';
 import { Icon } from '../../../../shared/icon/icon';
+import { Select } from '../../../../shared/select/select';
+import { SelectOption } from '../../../../shared/select/select-navigation';
 import { GithubAccess } from '../github-access/github-access';
 import { NEW_BOARD, blockedReason, pickedColumns } from './issue-board-dialog-choice';
 
@@ -35,7 +37,7 @@ const COLUMN_LABELS: Record<keyof IssueColumns, string> = {
 
 @Component({
   selector: 'nt-issue-board-dialog',
-  imports: [Button, Dialog, GithubAccess, Icon],
+  imports: [Button, Dialog, GithubAccess, Icon, Select],
   templateUrl: './issue-board-dialog.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -67,6 +69,18 @@ export class IssueBoardDialog implements OnInit {
   protected readonly options = computed(() => this.board()?.field?.options ?? []);
   protected readonly asksColumns = computed(() => !!this.board() && !matchColumns(this.options()));
   protected readonly columns = computed(() => matchColumns(this.options()) ?? this.picked());
+  protected readonly columnOptions = computed(
+    () =>
+      Object.fromEntries(
+        ISSUE_COLUMN_KEYS.map((key) => [
+          key,
+          [
+            { value: '', label: 'Elige una columna' },
+            ...this.options().map(({ id, name }) => ({ value: id, label: name, disabled: this.isTaken(key, id) })),
+          ],
+        ]),
+      ) as Record<keyof IssueColumns, SelectOption[]>,
+  );
   protected readonly complete = computed(() => {
     if (this.working()) {
       return false;
@@ -132,7 +146,7 @@ export class IssueBoardDialog implements OnInit {
     this.picked.update((picked) => ({ ...picked, [key]: id || undefined }));
   }
 
-  protected isTaken(key: keyof IssueColumns, id: string): boolean {
+  private isTaken(key: keyof IssueColumns, id: string): boolean {
     return ISSUE_COLUMN_KEYS.some((other) => other !== key && this.columns()[other] === id);
   }
 

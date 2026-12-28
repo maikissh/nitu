@@ -1,0 +1,50 @@
+<button
+  #control
+  type="button"
+  class="select__control"
+  role="combobox"
+  aria-haspopup="listbox"
+  [attr.aria-label]="label()"
+  [attr.aria-expanded]="shown()"
+  [attr.aria-controls]="shown() ? listId : null"
+  [attr.aria-activedescendant]="shown() ? optionId(focused()) : null"
+  [disabled]="disabled()"
+  (click)="toggle()"
+>
+  <span class="select__value">{{ valueLabel() }}</span>
+  <span class="select__arrow"><nt-icon name="chevron-down" /></span>
+</button>
+@if (shown()) {
+  <ul
+    #list
+    class="select__list"
+    popover="manual"
+    role="listbox"
+    tabindex="-1"
+    [id]="listId"
+    [attr.aria-label]="label()"
+    (click)="$event.preventDefault()"
+  >
+    @for (option of options(); track option.value) {
+      <li
+        class="select__option"
+        role="option"
+        [id]="optionId($index)"
+        [class.select__option--selected]="option.value === value()"
+        [class.select__option--focused]="focused() === $index"
+        [attr.aria-selected]="option.value === value()"
+        [attr.aria-disabled]="option.disabled || null"
+        (pointerdown)="$event.preventDefault()"
+        (pointermove)="point($index)"
+        (click)="choose($index)"
+      >
+        <span class="select__label">{{ option.label }}</span>
+        <span class="select__check">
+          @if (option.value === value()) {
+            <nt-icon name="check" small />
+          }
+        </span>
+      </li>
+    }
+  </ul>
+}

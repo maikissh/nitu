@@ -1,0 +1,90 @@
+@use '../../s01_utilities' as u;
+
+.select {
+  --select-list-max-block-size: var(--nt-sys-size-80);
+  --select-option-background-focused: var(--nt-sys-color-surface-raised);
+
+  display: grid;
+  flex: none;
+  inline-size: var(--nt-sys-size-44);
+  max-inline-size: 100%;
+
+  &--wide {
+    inline-size: var(--nt-sys-size-56);
+  }
+
+  &__control {
+    display: flex;
+    align-items: center;
+    gap: var(--nt-sys-space-2);
+    min-inline-size: 0;
+    padding: var(--nt-sys-space-2) var(--nt-sys-space-3);
+    border: var(--nt-sys-border-width-1) solid var(--nt-sys-color-border);
+    background: var(--nt-sys-color-background);
+    text-align: start;
+
+    @include u.control-radius;
+
+    &:focus-visible {
+      @include u.inset-outline;
+    }
+
+    &:disabled {
+      opacity: var(--nt-sys-opacity-5);
+    }
+  }
+
+  &__value,
+  &__label {
+    flex: 1;
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__arrow {
+    display: flex;
+    color: var(--nt-sys-color-text-secondary);
+  }
+
+  &__list {
+    @include u.floating-menu(var(--select-list-x), var(--select-list-y), var(--nt-sys-space-2));
+
+    inline-size: max-content;
+    min-inline-size: var(--select-list-min-inline-size);
+    max-inline-size: calc(100% - var(--nt-sys-space-4));
+    max-block-size: var(--select-list-block-size, var(--select-list-max-block-size));
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    font-size: var(--nt-sys-font-size-3);
+  }
+
+  &__option {
+    display: flex;
+    align-items: center;
+    gap: var(--nt-sys-space-4);
+    padding: var(--nt-sys-space-2) var(--nt-sys-space-3);
+    border-radius: var(--nt-sys-radius-3);
+    cursor: pointer;
+    user-select: none;
+
+    &--focused {
+      background: var(--select-option-background-focused);
+    }
+
+    &--selected {
+      font-weight: var(--nt-sys-font-weight-medium);
+    }
+
+    &[aria-disabled='true'] {
+      opacity: var(--nt-sys-opacity-5);
+      cursor: default;
+    }
+  }
+
+  &__check {
+    display: flex;
+    inline-size: var(--nt-sys-size-4);
+  }
+}

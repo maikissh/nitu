@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 
 import { DataStore } from '../../../../data/data-store';
 import { Issue } from '../../../../data/issues/github-issues';
-import { Agent, WORKING_AGENTS } from '../../../../data/terminals/agents/agents';
+import { Agent, AGENTS } from '../../../../data/terminals/agents/agents';
 import { TerminalSessions } from '../../../terminals/logic/terminal-sessions';
 import { IssueActions } from '../../logic/issue-actions';
 import { IssuesState, ProjectIssues } from '../../logic/project-issues';
@@ -40,12 +40,14 @@ const state = (issues: Issue[], changes: Partial<IssuesState> = {}): IssuesState
   ...changes,
 });
 
+const LAUNCHABLE_AGENTS = AGENTS.filter((agent) => agent.launch);
+
 describe('IssuesList', () => {
   async function render(initial: IssuesState, board = true) {
     const current = signal(initial);
     const commands: unknown[] = [];
     const done: unknown[][] = [];
-    const agents = signal<Agent[]>(WORKING_AGENTS.slice(0, 1));
+    const agents = signal<Agent[]>(LAUNCHABLE_AGENTS.slice(0, 1));
     TestBed.configureTestingModule({
       providers: [
         { provide: DataStore, useValue: {} },
@@ -143,7 +145,7 @@ describe('IssuesList', () => {
   it('asks which agent with several', async () => {
     HTMLElement.prototype.showPopover = () => undefined;
     const { unfold, click, done, agents, element } = await render(state([issue(2, '2')]));
-    agents.set([...WORKING_AGENTS]);
+    agents.set([...LAUNCHABLE_AGENTS]);
 
     await unfold('Title 2');
     await click('Abrir agente');
