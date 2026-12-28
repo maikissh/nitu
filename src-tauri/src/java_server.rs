@@ -14,6 +14,8 @@ use crate::language_packages;
 use crate::programs;
 use crate::search;
 use crate::type_errors;
+#[cfg(windows)]
+use crate::windows::links::symlink;
 
 const FOLDER: &str = "java";
 const MARKER: &str = "NITU_JDTLS";
@@ -130,15 +132,6 @@ pub(crate) fn mirror(project: &Path, target: &Path, modules: &[Module]) -> io::R
 #[cfg(unix)]
 fn symlink(original: &Path, link: &Path) -> io::Result<()> {
     std::os::unix::fs::symlink(original, link)
-}
-
-#[cfg(windows)]
-fn symlink(original: &Path, link: &Path) -> io::Result<()> {
-    if original.is_dir() {
-        std::os::windows::fs::symlink_dir(original, link)
-    } else {
-        std::os::windows::fs::symlink_file(original, link)
-    }
 }
 
 fn root_folder(app: &AppHandle) -> Result<PathBuf, String> {

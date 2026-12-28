@@ -278,10 +278,7 @@ fn git(program: &str, folder: &Path) -> Command {
         .arg(folder)
         .args(["-c", "core.fsmonitor=false", "--no-optional-locks"]);
     #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        command.creation_flags(0x0800_0000);
-    }
+    crate::windows::processes::in_own_group(&mut command);
     command
 }
 
@@ -607,6 +604,7 @@ mod tests {
         git(&dir.0, &["init", "-q", "-b", "main"]);
         git(&dir.0, &["config", "user.email", "test@example.com"]);
         git(&dir.0, &["config", "user.name", "test"]);
+        git(&dir.0, &["config", "core.autocrlf", "false"]);
         dir
     }
 

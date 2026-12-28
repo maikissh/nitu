@@ -3,6 +3,9 @@ use std::io;
 use std::path::{Component, Path, PathBuf};
 use std::process::Command;
 
+#[cfg(windows)]
+use crate::windows::moving::rename_without_replacing;
+
 #[tauri::command(async)]
 pub fn rename_entry(path: PathBuf, name: String) -> Result<String, String> {
     let name = name.trim();
@@ -161,28 +164,6 @@ fn rename_after_checking(from: &Path, to: &Path) -> io::Result<()> {
     fs::rename(from, to)
 }
 
-#[cfg(windows)]
-fn rename_without_replacing(from: &Path, to: &Path) -> io::Result<()> {
-    use std::os::windows::ffi::OsStrExt;
-
-    #[link(name = "kernel32")]
-    unsafe extern "system" {
-        fn MoveFileExW(old_path: *const u16, new_path: *const u16, flags: u32) -> i32;
-    }
-
-    let wide = |path: &Path| {
-        path.as_os_str()
-            .encode_wide()
-            .chain(Some(0))
-            .collect::<Vec<u16>>()
-    };
-    let (old, new) = (wide(from), wide(to));
-    if unsafe { MoveFileExW(old.as_ptr(), new.as_ptr(), 0) } == 0 {
-        return Err(io::Error::last_os_error());
-    }
-    Ok(())
-}
-
 fn free_copy_name(path: &Path) -> PathBuf {
     let stem = path.file_stem().unwrap_or_default().to_string_lossy();
     let extension = path
@@ -294,7 +275,7 @@ mod tests {
         assert!(move_in(&root, "src/app", "raw").is_err());
         assert_eq!(fs::read_to_string(root.join("raw/a.ts")).unwrap(), "keep");
         assert_eq!(fs::read_to_string(root.join("src/a.ts")).unwrap(), "a");
-        assert!(move_in(&root, "src/a.ts", "src").is_err());
+        assert_eq!(move_in(&root, "src/a.ts", "src").unwrap_err(), "Ya hay un «a.ts» en src");
     }
 
     #[cfg(unix)]

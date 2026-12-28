@@ -19,6 +19,8 @@ use crate::data_file;
 use crate::language_packages;
 use crate::programs;
 use crate::search;
+#[cfg(windows)]
+pub(crate) use crate::windows::processes::{in_own_group, kill_tree};
 
 const TSCONFIG: &str = "tsconfig.json";
 const JSCONFIG: &str = "jsconfig.json";
@@ -469,12 +471,6 @@ pub(crate) fn in_own_group(command: &mut Command) {
     command.process_group(0);
 }
 
-#[cfg(windows)]
-pub(crate) fn in_own_group(command: &mut Command) {
-    use std::os::windows::process::CommandExt;
-    command.creation_flags(0x0800_0000);
-}
-
 #[cfg(unix)]
 pub(crate) fn kill_tree(mut child: Child) {
     unsafe extern "C" {
@@ -482,16 +478,6 @@ pub(crate) fn kill_tree(mut child: Child) {
     }
     const SIGKILL: i32 = 9;
     unsafe { kill(-child.id().cast_signed(), SIGKILL) };
-    let _ = child.wait();
-}
-
-#[cfg(windows)]
-pub(crate) fn kill_tree(mut child: Child) {
-    let mut command = Command::new("taskkill");
-    command.args(["/T", "/F", "/PID", &child.id().to_string()]);
-    in_own_group(&mut command);
-    let _ = command.output();
-    let _ = child.kill();
     let _ = child.wait();
 }
 
@@ -886,6 +872,7 @@ mod tests {
         assert_eq!(ready(&project).0.len(), 1);
     }
 
+    #[cfg(unix)]
     fn error(path: &str, line: u32, column: u32, code: &str, message: &str) -> CodeError {
         CodeError {
             path: path.to_owned(),

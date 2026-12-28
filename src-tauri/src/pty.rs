@@ -441,13 +441,12 @@ impl Session {
 
     #[cfg(windows)]
     fn hang_up(&self) {
-        let master = self.master.lock().unwrap().take();
-        drop(master);
+        crate::windows::terminal::hang_up(&self.master);
     }
 
     #[cfg(windows)]
     fn kill(&self) {
-        let _ = self.killer.lock().unwrap().kill();
+        crate::windows::terminal::kill(&self.killer);
     }
 
     fn clean_up(&self) {

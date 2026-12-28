@@ -28,17 +28,11 @@ fn is_executable(path: &Path) -> bool {
 }
 
 pub fn command_line(program: &Path, args: Vec<String>) -> (String, Vec<String>) {
-    let path = program.display().to_string();
-    let script = program
-        .extension()
-        .is_some_and(|extension| extension.eq_ignore_ascii_case("cmd"));
-    if !(cfg!(windows) && script) {
-        return (path, args);
+    #[cfg(windows)]
+    if let Some(line) = crate::windows::scripts::shell_command_line(program, &args) {
+        return line;
     }
-    let shell = std::env::var("ComSpec").unwrap_or_else(|_| "cmd.exe".into());
-    let mut all = vec!["/d".into(), "/c".into(), "call".into(), path];
-    all.extend(args);
-    (shell, all)
+    (program.display().to_string(), args)
 }
 
 pub fn user_path() -> String {

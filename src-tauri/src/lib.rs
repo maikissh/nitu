@@ -25,6 +25,8 @@ mod window_front;
 mod tray;
 mod type_errors;
 mod window_size;
+#[cfg(windows)]
+mod windows;
 
 use tauri::webview::PageLoadEvent;
 use tauri::{Manager, RunEvent};
