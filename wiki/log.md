@@ -1,5 +1,8 @@
 # Registro
 
+## [2026-12-28] update | tests de Angular aislados
+- Cada archivo de test se ejecuta aislado (`angular.json`): los de sonido ya no dependen del orden.
+
 ## [2026-12-27] update | instalar desde la lista de errores
 - «Instalar» ya no abre Ajustes: instala lo que falta.
 
