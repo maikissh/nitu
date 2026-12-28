@@ -13,7 +13,7 @@ La app está en la raíz del repositorio (`src/` y `src-tauri/`). Cómo arrancar
 [linux.md](../docs/linux.md) y [windows.md](../docs/windows.md). Sus estilos y piezas comunes, en el
 [catálogo](design-system.md).
 
-- Pone un icono en la bandeja del sistema con «Abrir» y «Cerrar» (`tray.rs`). La ✕ de la ventana la
+- Pone un icono en la bandeja del sistema con «Abrir» y «Cerrar», cada uno con su icono y separados por una línea (`tray.rs`). La ✕ de la ventana la
   esconde ahí, con las terminales y los agentes en marcha; para salir, «Cerrar». Sin icono, la ✕ cierra la app.
 - Abre una ventana de 1280 × 800 (mínimo 900 × 500), con la barra del sistema.
 - Sin proyectos se ve el inicio; con alguno, el espacio de trabajo. Se abren y se quitan carpetas y se cambia
@@ -58,7 +58,7 @@ La app está en la raíz del repositorio (`src/` y `src-tauri/`). Cómo arrancar
 Del mismo código salen dos apps, para usar Nitu a diario mientras se cambia. Cómo instalar, actualizar y
 quitar la de diario, en [linux.md](../docs/linux.md).
 
-| | Nitu (diario) | Nitu Dev (pruebas) |
+| | Nitu (diario) | Nitu Beta (pruebas) |
 | --- | --- | --- |
 | Configuración de Tauri, en `src-tauri/` | `tauri.conf.json` y encima `tauri.daily.conf.json` | `tauri.conf.json`, la de por defecto |
 | Ejecutable | `nitu`, en `~/.local/share/nitu-app/` | `nitu-dev`, en `src-tauri/target/` |
@@ -66,6 +66,8 @@ quitar la de diario, en [linux.md](../docs/linux.md).
 | Identificador, que da nombre a su carpeta de datos | `io.github.maikissh.nitu` | `io.github.maikissh.nitu.dev` |
 
 - El título de la ventana y [«Acerca de»](features/settings/index.md) dicen cuál es.
+- Nitu Beta lleva el icono con los claros y oscuros invertidos (`src-tauri/icons/beta/`); la configuración de la de
+  diario vuelve a poner el normal. El identificador y el ejecutable siguen con `dev`, para no perder sus datos.
 - `npm run install:local` (`scripts/install-local.mjs`) compila la de diario y la copia fuera del repositorio,
   con su icono y su `nitu.desktop`. En Windows todavía no está hecho: avisa sin tocar nada.
 - El binario `nitu-dev` se define en `Cargo.toml` porque `tauri dev` ignora `mainBinaryName`.
@@ -118,8 +120,8 @@ Las reglas de los proyectos, las pestañas y los anchos, en [proyectos](features
 
 ## Decisiones
 
-- **2026-12-26** · La app de diario se instala fuera del repositorio, y la de pruebas es Nitu Dev, con sus datos.
-  Nitu Dev es la configuración por defecto.
+- **2026-12-26** · La app de diario se instala fuera del repositorio, y la de pruebas es Nitu Beta, con sus datos.
+  Nitu Beta es la configuración por defecto.
   *Por qué:* Nitu se cambia desde Nitu, y una compilación no puede pisar la que se está usando; olvidar una
   opción nunca toca los datos de diario.
 - **2026-12-26** · Solo hay una instancia de cada app.

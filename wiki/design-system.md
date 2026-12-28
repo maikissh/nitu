@@ -13,9 +13,11 @@ El catálogo de lo que existe en `src/styles/` y `src/app/shared/`. Las reglas p
   atributo, oscuro. Lo pone `ThemeApplier`.
 - Barras de desplazamiento finas en toda la app (`s03_base/_scrollbars.scss`); la de las pestañas, más fina todavía.
 - Fuentes dentro de la app (`public/fonts/`, `woff2` con sus licencias): `body` Figtree, `display` Liberation
-  Mono (título) y `numeric` JetBrains Mono.
+  Mono (título) y `numeric` JetBrains Mono. Solo para la [intro](features/settings/index.md#primera-apertura):
+  `fira` Fira Code, `cascadia` Cascadia Code, `plex` IBM Plex Mono, `hack` Hack, `source` Source Code Pro, `space` Space
+  Mono, `ubuntu` Ubuntu Mono, `vt` VT323, `victor` Victor Mono e `inconsolata` Inconsolata.
 - Todos los diálogos entran y salen igual: suben un poco, crecen y aparecen, y al cerrar hacen lo
-  contrario (200 ms, `s04_components/_dialog.scss`). Para la salida, `shared/dialog` deja una copia inerte
+  contrario (300 ms, `s04_components/_dialog.scss`). Para la salida, `shared/dialog` deja una copia inerte
   (`dialog--leaving`) que se desvanece sin retener el foco.
 - Con «reducir movimiento», del sistema o de [Ajustes](features/settings/index.md#reducir-animaciones)
   (`:root.reduce-motion`), `duration-*` vale 0 y `scale-*` vale 1 (mixin `u.reduce-motion`). `duration-kept-*` no
@@ -100,7 +102,7 @@ En el tema claro, `text-secondary` sobre `surface-raised` da 4,47:1 y no llega a
 
 | Bloque | Qué es | Elementos y modificadores |
 | --- | --- | --- |
-| `c-choice` | Casilla o radio nativo con su texto | `__control`, `__state` (al final, en apoyo), `--card` (tarjeta con borde) |
+| `c-choice` | Casilla o radio nativo con su texto | `__control`, `__state` (al final, en apoyo), `--card` (tarjeta con borde), `--large` (grande, y se eleva al pasar) |
 | `c-code-sample` | Muestra de código o de terminal. Sin indicar letra, la `numeric` | `__keyword` |
 | `c-detail-row` | Fila de un nombre y su dato, en los extremos | `--separated` (línea debajo y más alto) |
 | `c-empty` | Estado vacío o aviso de una lista: icono en un círculo, título, texto y botón, centrados | `__icon`, `__title`, `__text`, `--done` (icono en acento) |
@@ -108,12 +110,14 @@ En el tema claro, `text-secondary` sobre `surface-raised` da 4,47:1 y no llega a
 | `c-field` | Campo de texto a todo el ancho | |
 | `c-key` | Una tecla o combinación | |
 | `c-notice` | Aviso | `__icon`, `__text`, `--floating` (flota sobre la pantalla), `--strip` (franja baja dentro de una vista; en poco ancho salta de línea), `--done` (icono en `accent`, para lo que ha salido bien), `--neutral` (borde normal e icono en apoyo, para lo que solo informa) |
+| `c-onboarding-card` | Envuelve una tarjeta de los pasos de la primera apertura: icono grande y entrada escalonada | |
 | `c-panel` | Tarjeta de un bloque del espacio de trabajo | `__header`, `__body`, `__title`, `--column`, `--active` (borde con detalle `accent`) |
 | `c-range` | Barra: `input` `range` nativo con su valor al lado | `__control`, `__value` |
 | `c-search-field` | Campo de búsqueda con lupa | `__icon`, `__input` |
 | `c-select` | Desplegable: `select` nativo con su flecha | `__control`, `__arrow`, `--wide` (más ancho). Con `disabled` se atenúa |
 | `c-setting-row` | Fila de un ajuste: nombre (y explicación) a la izquierda y control a la derecha | `__text`, `__name`, `__help`, `__control` (`--field`, para un campo), `__value`, `--disabled` |
 | `c-settings-group` | Tarjeta de filas de ajuste, con título opcional | `__title`, `__card` |
+| `c-stage` | Fondo de la primera apertura, como el de la web: rejilla y brillo de acento | |
 | `c-switch` | Interruptor: `input` `checkbox` nativo con `role="switch"`. Solo en Ajustes; el resto usa la casilla | `--always-moves` (se anima aunque las animaciones estén reducidas). Con `disabled` se atenúa |
 | `c-tag` | Etiqueta redondeada de texto de apoyo: «Próximamente», si un agente está instalado | |
 | `c-theme-picker` | Los temas como radios con miniatura | `__option` (`--selected`), `__preview` (`--dark`, `--light`, `--system`), `__block`, `__name`, `--keyboard` (contorno de foco al usar el teclado) |
@@ -131,8 +135,10 @@ Tokens propios: `--detail-row-padding-block` y `--detail-row-padding-block-separ
 
 | Bloque | Elementos y modificadores | Tokens propios |
 | --- | --- | --- |
-| `agent-status-mark` | `--working` (gira), `--asking`, `--done` | `--agent-status-mark-color-working`, `--agent-status-mark-color-asking`, `--agent-status-mark-color-done` |
-| `button` | `--primary`, `--icon` (solo un icono, sin fondo ni borde). Con `disabled` o `aria-disabled` se ve desactivado; con `aria-disabled` conserva el foco. `__badge` es un número pequeño en la esquina (los cambios y los errores) | `--button-background`, `--button-background-hover`, `--button-background-primary`, `--button-background-primary-hover`, `--button-border-color`, `--button-color`, `--button-color-primary` |
+| `agent-status-mark` | `--working` (gira), `--asking`, `--done`, `--failed` | `--agent-status-mark-color-working`, `--agent-status-mark-color-asking`, `--agent-status-mark-color-done`, `--agent-status-mark-color-failed` |
+| `button` | El aspecto de todos los botones. `--primary`, `--icon` (solo un icono, sin fondo ni borde), `--row` (fila de un menú o una lista), `--tab` (dentro de una pestaña), `--mode` (opción de un grupo), `--selected`, `--large`, `--wide`, `--even` (mismo ancho para dos botones juntos). Con `disabled` o `aria-disabled` se ve desactivado. `__badge` es un número en la esquina | `--button-background` (`-hover`, `-selected`, `-primary`, `-primary-hover`), `--button-color` (`-hover`, `-selected`, `-primary`), `--button-border-color` (`-selected`), `--button-padding`, `--button-gap` |
+| `empty-zone` | Botones de una zona sin pestañas, en una columna del mismo ancho | |
+| `welcome-intro` | `__logo`, `__heading`, `__title`, `__name` (un modificador por letra), `__motto`, `__start` | |
 | `editor-view` | `__modes` | |
 | `markdown-editor` | `__toolbar`, `__separator`, `__page` | |
 | `file-preview` | `__page` | |
@@ -143,11 +149,11 @@ Tokens propios: `--detail-row-padding-block` y `--detail-row-padding-block-separ
 | `issues-list` | `__item` (`--selected`), `__row` (`--issue`), `__group`, `__title`, `__secondary`, `__column`, `__detail`, `__body` | `--issues-list-background-hover`, `--issues-list-background-selected`, `--issues-list-color`, `--issues-list-color-secondary`, `--issues-list-marker-color-selected`, `--issues-list-row-size` |
 | `issue-board-dialog` | `__boards`, `__field`, `__column` | |
 | `issue-form` | `__field`, `__kinds`, `__body` | |
-| `context-menu` | `__item` (`--separated`, `--danger`). Con `disabled` se atenúa | `--context-menu-item-background-hover` |
-| `dialog` | `__header` (título y X), `__title`, `__content`, `__actions`, `--flush` (sin margen interior, con la cabecera encima del contenido), `--large` (alto fijo; el contenido no se desplaza, lo hace lo de dentro), `--medium` (864 × 640 px, igual por dentro), `--full` (casi toda la ventana, igual por dentro) | `--dialog-inline-size`, `--dialog-inline-size-large`, `--dialog-margin-full`, `--dialog-block-size-large` |
+| `context-menu` | `__item` (`--separated`, con línea de lado a lado; `--danger`), `__label`, `__shortcut`. Con `disabled` se atenúa | `--context-menu-item-background-hover`, `--context-menu-color-secondary` |
+| `dialog` | `--onboarding` (pasos de la primera apertura: a toda la ventana, sin caja, sobre `c-stage`), `__back` (arriba a la izquierda), `__header` (título y X), `__title`, `__content`, `__actions`, `--flush` (sin margen interior, con la cabecera encima del contenido), `--large` (alto fijo; el contenido no se desplaza, lo hace lo de dentro), `--medium` (864 × 640 px, igual por dentro), `--full` (casi toda la ventana, igual por dentro) | `--dialog-inline-size`, `--dialog-inline-size-large`, `--dialog-margin-full`, `--dialog-block-size-large` |
 | `editor-tabs` | `--background` (zona no activa), `--drop` (donde va a caer una pestaña); `__bar` (sin línea debajo: solo se ve, en verde, con `--drop`), `__list`, `__item` (`--active`, `--unsaved`, `--errors`, `--warnings`, `--dragged`, `--drop-before`, `--drop-after`), `__tab`, `__label`, `__folder`, `__mark`, `__close`. En una zona estrecha la lista pasa a su propia línea | `--editor-tabs-background-active`, `--editor-tabs-background-hover`, `--editor-tabs-close-background-hover`, `--editor-tabs-color`, `--editor-tabs-color-active`, `--editor-tabs-color-errors`, `--editor-tabs-color-hover`, `--editor-tabs-color-warnings`, `--editor-tabs-marker-color-active` |
 | `file-search` | `__results`, `__row` (`--selected`), `__folder` | `--file-search-background-selected`, `--file-search-marker-color-selected` |
-| `file-tree` | `--drop` (se va a soltar en la raíz), `--dragging`; `__content`, `__row` (`--cursor`, `--selected`, `--ignored`, `--message`, `--modified`, `--new`, `--errors`, `--warnings`, `--cut`, `--drop`, `--drop-inside`), `__marker`, `__field`, `__errors`, `__change`, `__ghost` (rótulo que sigue al puntero) | `--file-tree-background-hover`, `--file-tree-background-selected`, `--file-tree-color`, `--file-tree-color-errors`, `--file-tree-color-modified`, `--file-tree-color-new`, `--file-tree-color-secondary`, `--file-tree-color-warnings`, `--file-tree-indent`, `--file-tree-marker-color-selected`, `--file-tree-row-size`, `--file-tree-ghost-x`, `--file-tree-ghost-y` |
+| `file-tree` | `--drop` (se va a soltar en la raíz), `--dragging`; `__content`, `__row` (`--cursor`, `--selected`, `--ignored`, `--message`, `--modified`, `--new`, `--errors`, `--warnings`, `--cut`, `--drop`, `--drop-inside`), `__marker`, `__field`, `__errors`, `__change`, `__ghost` (rótulo que sigue al puntero) | `--file-tree-background-hover`, `--file-tree-background-selected`, `--file-tree-color`, `--file-tree-color-errors`, `--file-tree-color-modified`, `--file-tree-color-new`, `--file-tree-color-secondary`, `--file-tree-color-warnings`, `--file-tree-indent`, `--file-tree-border-color-selected`, `--file-tree-row-size`, `--file-tree-ghost-x`, `--file-tree-ghost-y` |
 | `icon` | `__drawing`, `--small`, `--claude` | |
 | `agent-usage` | `__summary`, `__percent`, `__detail`, `__title`, `__window`, `__meter`, `__reset`, `__modes`, `__mode--active` | `--agent-usage-meter-color`, `--agent-usage-track-color` |
 | `new-tab-menu` | `__list`, `__group` (`--icons`), `__option` (`--selected`, `--end`), `__label` | `--new-tab-menu-option-background-selected`, `--new-tab-menu-x`, `--new-tab-menu-y` |
@@ -169,6 +175,7 @@ En `s01_utilities/_mixins.scss`, para lo que comparten varios bloques.
 | Mixin | Qué hace |
 | --- | --- |
 | `marked-row($marker-color, $background)` | Fila con barra al inicio, esquinas redondeadas y fondo |
+| `control-radius` | El redondeo de botones, campos, buscadores, desplegables y pestañas |
 | `floating-menu($x, $y, $padding)` | Caja flotante de un menú, en su posición: `context-menu` y `new-tab-menu` |
 | `inset-outline` | Mete el contorno de foco hacia dentro |
 | `focus-ring` | El contorno de foco, en la pieza que envuelve un control escondido |
@@ -216,6 +223,7 @@ colores y la letra `numeric`, que va detrás de la [elegida](features/terminals/
 | `g--color-text-secondary` | Texto de apoyo |
 | `g--color-danger` | Texto de un fallo |
 | `g--text-align-center` | Texto centrado |
+| `g--font-size-2` | Letra pequeña |
 | `g--truncate` | Una línea, cortada con puntos suspensivos |
 | `g--sr-only` | Solo para lectores de pantalla |
 
@@ -223,8 +231,8 @@ colores y la letra `numeric`, que va detrás de la [elegida](features/terminals/
 
 | Pieza | Uso |
 | --- | --- |
-| `button` | `<button ntButton variant="primary">`. Sin `variant`, el normal |
-| `context-menu` | `<nt-context-menu [x] [y] [items] (chosen) (closed)>`. Cada `MenuItem` lleva icono y puede ir `separated`, `danger` o `disabled` (las flechas lo saltan) |
+| `button` | `<button ntButton variant="primary">`. Variantes: `primary`, `icon`, `row`, `tab` y `mode`; `selected` marca la elegida. Sin `variant`, el normal. El bloque que lo contiene añade su elemento y solo cambia tokens `--button-*` y la colocación |
+| `context-menu` | `<nt-context-menu [x] [y] [items] (chosen) (closed)>`. Cada `MenuItem` lleva icono y puede ir `separated`, `danger` o `disabled` (las flechas lo saltan), y enseñar su atajo en `shortcut` |
 | `dialog` | `<dialog ntDialog heading="…" (closed)="…">`; los botones llevan `ntDialogActions`. Con `closeable`, una X arriba a la derecha que emite `closed` (Ajustes y Worktrees). Modal: se abre al crearse, se cierra con `Esc` y devuelve el foco |
 | `icon` | `<nt-icon name="…">`: `arrow-right`, `bell`, `book`, `bot`, `braces`, `check`, `chevron-down`, `chevron-right`, `circle-alert`, `circle-check`, `circle-dot`, `claude`, `code`, `columns`, `copy`, `cut`, `database`, `duplicate`, `external-link`, `eye`, `file`, `file-braces`, `file-code`, `file-diff`, `file-plus`, `file-text`, `folder`, `folder-open`, `folder-plus`, `git-branch`, `globe`, `house`, `info`, `keyboard`, `lang-angular`, `lang-css`, `lang-html`, `lang-java`, `lang-javascript`, `lang-scss`, `lang-spring-boot`, `lang-typescript`, `list`, `list-checks`, `list-ordered`, `loader`, `markdown`, `message-question`, `opencode`, `package`, `palette`, `panel-left`, `panel-right`, `paste`, `pencil`, `play`, `plus`, `quote`, `refresh`, `rocket`, `rows`, `search`, `server`, `settings`, `star`, `terminal`, `trash`, `triangle-alert` o `x`. Es decorativo (`aria-hidden`). Su tamaño se cambia con `--icon-size` |
 | `drag` | `DRAG_THRESHOLD`: los píxeles a partir de los que pulsar y mover es arrastrar, iguales en el árbol y en las pestañas |
@@ -245,6 +253,5 @@ Los avisos de datos o textos sin guardar que no se han podido cargar o conservar
 
 - `c-loading`: línea de espera con un círculo que gira.
 - `errors-card`: tarjetas del panel de errores (permiso y lenguajes que faltan).
-- `dialog--wide`: ventana ancha de alto ajustado a su contenido.
 - `languages-choice`: lenguajes en tres columnas.
 - El cuadro de un error: mensaje, y debajo su código y «Enviar al agente».

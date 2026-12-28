@@ -450,7 +450,7 @@ Tras un cambio en el disco, los errores de un archivo abierto se quitan en unos 
 
 Que `tsc` no escribe nada en el proyecto se ha probado con TypeScript 6.0.3 y 7.1.2.
 
-En Nitu Dev, en Linux:
+En Nitu Beta, en Linux:
 
 - El permiso, un error metido y arreglado desde una terminal, TypeScript en una subcarpeta, un proyecto sin
   `npm install`, la lista con ratón y teclado y los dos temas.
@@ -458,28 +458,28 @@ En Nitu Dev, en Linux:
   cambiar de proyecto, apagar el permiso, el tema claro, matar el servidor, un archivo grande y salir sin dejar
   procesos.
 
-[Angular](#angular), en Nitu Dev (Linux, Angular 22): los errores de ejemplo y corregirlos, la plantilla abierta al
+[Angular](#angular), en Nitu Beta (Linux, Angular 22): los errores de ejemplo y corregirlos, la plantilla abierta al
 cambiar el componente, `F8` y «Enviar al agente» desde un `.html`, los avisos de activar y de quitar TypeScript y
 Angular a la vez, desinstalar en marcha, que cambiar de proyecto cierra los servidores y salir sin dejar procesos.
 Sin probar: el mensaje «No hay Angular instalado en…», que el servidor de Angular se cierre solo, un monorepo,
 TypeScript 7, enviar desde la lista un error de un `.html`, `install:local` y Windows.
 
-[HTML, CSS y SCSS](#html-css-y-scss), probado en Nitu Dev (Linux, Xvfb, con tope de 2.500 MB). Sin probar: Windows,
+[HTML, CSS y SCSS](#html-css-y-scss), probado en Nitu Beta (Linux, Xvfb, con tope de 2.500 MB). Sin probar: Windows,
 `install:local`, un lector de pantalla, `F8`, desinstalar HTML, CSS o SCSS, cancelar, enviar un aviso desde el clic
 derecho, una plantilla Thymeleaf en la app y la salida normal de la app.
 
-[Lenguajes](#lenguajes-instalados), probado en Nitu Dev (Linux, Xvfb; pico de memoria de 870 MB): la ventana de
+[Lenguajes](#lenguajes-instalados), probado en Nitu Beta (Linux, Xvfb; pico de memoria de 870 MB): la ventana de
 programas saltada y completa, instalar y ver errores sin reiniciar, cancelar, sin internet, «Dejar de preguntar», un
 proyecto apagado a mano, actualizar, desinstalar y salir a media instalación sin dejar procesos.
 
 Sin probar: la app instalada con `install:local`, descargar un archivo suelto de un
 servidor real, instalar sin `npm`, `Esc` en la ventana de programas y TypeScript 7 con los lenguajes instalados.
 
-[Enviar al agente](#enviar-al-agente), probado en Nitu Dev (Linux, TypeScript 6 y un `claude` de pega): desde la lista
+[Enviar al agente](#enviar-al-agente), probado en Nitu Beta (Linux, TypeScript 6 y un `claude` de pega): desde la lista
 con el ratón y con `Ctrl + L`, desde el cuadro con ratón y teclado, con cambios sin guardar, sin ningún agente y en los
 dos temas. Sin probar con TypeScript 7 ni en la app compilada.
 
-[Java](#java-y-spring-boot), probado en Nitu Dev (Linux): la instalación real, errores sin ningún `.java` abierto y al
+[Java](#java-y-spring-boot), probado en Nitu Beta (Linux): la instalación real, errores sin ningún `.java` abierto y al
 escribir, cambios desde fuera y en las dependencias, Lombok, cambiar de proyecto, los mensajes de Java antiguo y de
 dos cierres, que TypeScript, Angular y CSS siguen igual y salir sin dejar procesos de Java. Sin probar en la app: sin
 internet, sin Java, desinstalar Java, quitar el proyecto, enviar al agente un error de Java, recargar, un proyecto

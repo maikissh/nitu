@@ -140,10 +140,10 @@ Cada mapa se convierte en tokens de sistema: `--nt-sys-<escala>-<clave>`. Por ej
 | `$space`                        | 0-16                                                     | N × 4 px                                                          |
 | `$size`                         | 0-20, 24, 30, 40, 44, 52, 56, 64, 80, 96, 120, 160, 216  | N × 4 px                                                          |
 | `$size`                         | `screen`                                                 | `100dvh`                                                          |
-| `$font-size`                    | 1-16                                                     | 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 36, 40, 44, 48 px |
+| `$font-size`                    | 1-18                                                     | 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 36, 40, 44, 48, 72, 128 px |
 | `$line-height`                  | 1-7                                                      | 1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6                                   |
 | `$font-weight`                  | `regular`, `medium`, `semibold`                          | 400, 500, 600                                                     |
-| `$font-family`                  | `body`, `display`, `numeric`                             | Texto, títulos y cifras (las del proyecto)                        |
+| `$font-family`                  | `body`, `display`, `numeric`                             | Texto, títulos y cifras; las demás, intro |
 | `$font-stretch`                 | `display`                                                | El ancho de la fuente de títulos (100 % es el normal)             |
 | `$radius`                       | 0-8, `full`                                              | 0, 2, 4, 6, 8, 12, 16, 20, 24 px; `full` = 9999px                 |
 | `$border-width`                 | 0-4                                                      | N px                                                              |

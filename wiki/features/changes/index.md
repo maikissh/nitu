@@ -122,7 +122,7 @@ ninguno, el más cercano. El [formato y a qué agente va](../terminals/index.md#
 
 ## Medidas y pruebas
 
-Probado en Nitu Dev: abrir diffs desde la lista, el foco, desplegar, la actualización en vivo, cerrar y reabrir,
+Probado en Nitu Beta: abrir diffs desde la lista, el foco, desplegar, la actualización en vivo, cerrar y reabrir,
 dividir la pantalla, un archivo de 8.000 líneas, los dos temas y el envío, con un `claude` de pega.
 
 La persona probó la fase entera en Linux el 2026-12-27.

@@ -22,7 +22,7 @@ desde el [menú «+»](../terminals/index.md#menú-), en «Agentes».
 | Notificaciones | Sonidos, volumen, probarlos y la notificación del sistema según el caso: [notificaciones](#notificaciones) | |
 | Proyectos | El nombre, el color y el icono de cada proyecto, su tablero de issues y si se buscan sus errores: [proyectos](#proyectos) | |
 | Atajos | La lista de [atajos](../../design-system.md#componentes-y-piezas-de-shared), con las teclas del sistema. Solo se ven | Cambiar los atajos |
-| Acerca de | Nombre de la app, «Nitu» o «Nitu Dev» ([las dos apps](../../overview.md#las-dos-apps)), lema, versión, licencia MIT y «Creado por Daniel (@maikissh)», con el nombre enlazado a su GitHub | Buscar actualizaciones |
+| Acerca de | Nombre de la app, «Nitu» o «Nitu Beta» ([las dos apps](../../overview.md#las-dos-apps)), lema, versión, licencia MIT y «Creado por Daniel (@maikissh)», con el nombre enlazado a su GitHub | Buscar actualizaciones |
 
 - Se cierra con «Aceptar», con la X de arriba a la derecha o con `Esc`, no al pulsar fuera, y el foco vuelve a quien
   la abrió.
@@ -34,7 +34,8 @@ desde el [menú «+»](../terminals/index.md#menú-), en «Agentes».
 - Cada opción es una fila, con el nombre a la izquierda y el control a la derecha, agrupadas en tarjetas. Las de
   sí o no son interruptores.
 - Los cambios quedan pendientes hasta pulsar «Aplicar» o «Aceptar», abajo a la derecha; entonces se aplican
-  también en lo que ya está abierto. La excepción es [«Lenguajes»](#lenguajes). «Aplicar» deja la ventana abierta y solo está activo si hay algo pendiente.
+  también en lo que ya está abierto. Las excepciones son «Apariencia», que se guarda y se aplica al momento y no tiene
+  «Aplicar», y [«Lenguajes»](#lenguajes). «Aplicar» deja la ventana abierta y solo está activo si hay algo pendiente.
   Volver al valor guardado lo quita de pendientes (`logic/settings-draft.ts`).
 - Con cambios pendientes, la X y `Esc` preguntan «¿Quieres salir sin guardar?»: «Seguir editando» o «Salir sin
   guardar».
@@ -83,21 +84,34 @@ Qué se instala para [ver errores](../errors/index.md#lenguajes-instalados). Nin
 
 ## Primera apertura
 
-Son dos ventanas, una detrás de otra.
+A quien abre Nitu sin proyectos y sin haber elegido nada le sale, por orden: la intro, las dos ventanas de agentes y
+programas, y la pregunta por el proyecto. No sale nada de la intro ni de la pregunta con un `data.json` que no se ha
+podido leer.
 
-**Agentes.** Sin haber elegido, sale «¿Qué agentes usas?» (`agents-choice/`), con Claude y OpenCode, si están instalados y los
-instalados ya marcados. «Continuar» guarda la elección; cerrar con `Esc`, los instalados. Si no se puede guardar,
-lo dice, y al cerrarla no vuelve hasta reabrir la app. No sale con un `data.json` que no se ha podido leer, ni si
-ya hay algún agente escondido.
+**Intro.** A toda la ventana (`welcome-intro/`): logo, «Bienvenido a Nitu» en grande, con «Nitu» cambiando cada
+0,26 s entre doce letras de terminal, y debajo, a un lado, el lema. Entra por partes. Con las animaciones reducidas se
+queda quieto. «Empezar», `Intro` o `Esc` pasan a lo siguiente.
+
+La intro y los tres pasos van sobre el mismo fondo, como el de la web, y se funden de uno a otro. Los pasos no
+llevan caja ni textos explicativos. Arriba a la izquierda, «Atrás» vuelve al anterior con lo que estaba elegido. Los
+lenguajes marcados se instalan al terminar, no al pasar de paso.
+
+**Agentes.** Sin haber elegido, sale «¿Qué agentes usas?» (`agents-choice/`), con los agentes instalados, marcados; si
+no hay ninguno, con todos sin marcar. Debajo, en pequeño, que se podrán cambiar. «Continuar» guarda la elección;
+cerrar con `Esc`, los instalados. Si no se puede guardar, lo dice, y al cerrarla no vuelve hasta reabrir la app. No
+sale con un `data.json` que no se ha podido leer, ni si ya hay algún agente escondido.
 
 **Programas.** Después sale «¿Con qué programas?» (`languages-choice/`), con los lenguajes de
 [«Lenguajes»](#lenguajes) sin marcar. A quien ya usaba Nitu le sale solo esta, una vez.
-Las tarjetas van en tres columnas, en una ventana ancha. De entrada se ven Java, JavaScript y TypeScript; «Ver todos», abajo a la izquierda, despliega el resto, en «Lenguajes» y «Frameworks», con una entrada suave, y «Ver menos» lo recoge.
+Las tarjetas van en tres columnas. De entrada se ven Java, JavaScript y TypeScript; «Ver todos», abajo a la izquierda, despliega el resto y pone los títulos «Lenguajes», que encabeza también los tres primeros, y «Frameworks», desplegándose, y «Ver menos» lo recoge igual.
 
 - «Continuar» instala lo marcado en segundo plano; si algo falla, lo dice un aviso flotante que no bloquea.
 - «Saltar» y `Esc` no instalan nada. Las dos formas guardan `languagesChosen`.
 - Si no se puede guardar, lo dice, y al cerrarla no vuelve hasta reabrir la app. No sale con un `data.json` que no
   se ha podido leer.
+
+**Proyecto.** Al final, «¿Quieres añadir un proyecto?» (`features/projects/components/project-question/`): «Abrir
+carpeta» abre el selector del sistema y «Ahora no» (o `Esc`) deja en [el inicio](../projects/index.md#pantallas).
 
 ## Notificaciones
 
@@ -127,7 +141,7 @@ Deciden cómo se [avisa](../terminals/index.md#estado-y-avisos). Código en `ale
 
 - «Oscuro», «Claro» o «Sistema», cada uno con su miniatura (son radios).
 - Cambia también el editor y las terminales.
-- Al aplicarlo, el nuevo se abre en un círculo desde el botón pulsado hasta cubrir la ventana (600 ms,
+- Al elegirlo, el nuevo se abre en un círculo desde su tarjeta hasta cubrir la ventana (600 ms,
   con View Transitions). Cambia de golpe si los colores no cambian, con las animaciones reducidas (por la opción o
   por el sistema) o si la vista web no tiene la API o falla. Tampoco se anima al arrancar ni cuando cambia el tema
   del sistema.
@@ -184,6 +198,9 @@ Desactivado al empezar. Deja sin movimiento la interfaz, como la preferencia del
 
 ## Proyectos
 
+Arriba, «Preguntar antes de quitar» (activado) decide si [quitar un proyecto](../projects/index.md) pide
+confirmación. Se guarda con «Aplicar» o «Aceptar».
+
 Una tarjeta con todos los proyectos abiertos, en el orden de la lista. De cada uno:
 su icono con su color, el nombre, la ruta, y para elegir: el nombre que se enseña, el color, el icono, el tablero de
 issues y «Buscar errores». El nombre no cambia la carpeta; vacío, se usa el de la carpeta. Desde «Ajustes del proyecto» se abre con el foco en su nombre.
@@ -209,7 +226,7 @@ leer, sale «No disponible».
 
 ## Decisiones
 
-- **2026-12-26** · En Ajustes nada se aplica hasta «Aplicar» o «Aceptar», y no se sale con cambios pendientes sin
+- **2026-12-26** · En Ajustes nada se aplica hasta «Aplicar» o «Aceptar», salvo «Apariencia» y «Lenguajes», y no se sale con cambios pendientes sin
   preguntar. Salvo en «Lenguajes».
   *Por qué:* lo pide la persona: se elige con calma y se decide cuándo cambia la app.
 - **2026-12-27** · Ningún lenguaje viene instalado: cada persona elige los suyos.

@@ -1,5 +1,51 @@
 # Registro
 
+## [2026-12-28] update | menú de la bandeja y programas
+- Quitar un proyecto pide confirmación, con «Dejar de preguntar» (se reactiva en Ajustes → Proyectos), y su menú contextual tiene «Eliminar».
+- El botón del uso de Claude se quita del panel de proyectos, para más adelante.
+- El menú de la bandeja lleva un icono en cada opción y un separador.
+- «¿Con qué programas?» solo pone el título «Lenguajes» con «Ver todos».
+
+## [2026-12-28] update | botones de la zona vacía alineados
+- Icono y texto a la izquierda y el atajo a la derecha.
+
+## [2026-12-28] update | «Lenguajes» arriba y pestaña más discreta
+- El título «Lenguajes» encabeza sus dos filas y la pestaña nueva solo aparece con un desplazamiento corto. `settings`.
+
+## [2026-12-28] update | animaciones más pausadas y pestaña que entra por la izquierda
+- Las animaciones cortas y medias de la app suben un paso (100 ms más). La pestaña nueva se desliza desde la izquierda.
+
+## [2026-12-28] update | estado de fallo y rama teñida
+- El agente tiene «Ha fallado» y el nombre de la rama se tiñe al terminar, preguntar o fallar. `terminals` y `design-system.md`.
+
+## [2026-12-28] update | icono de proyecto
+- Sin elegir, el icono de un proyecto es la carpeta. `projects`.
+
+## [2026-12-28] update | volver atrás en la primera apertura
+- «Atrás» en los tres pasos, los lenguajes se instalan al terminar, la tarjeta ya no se recorta y «Ahora no» y «Abrir carpeta» miden lo mismo. `settings` y `design-system.md`.
+
+## [2026-12-28] update | botones unificados
+- Todos los botones salen de `ntButton` (normal, `primary`, `icon`, `row`, `tab` y `mode`), con un redondeo común. `design-system.md` y `docs/botones.html`.
+
+## [2026-12-28] update | apariencia al momento, botones de la primera apertura y catálogo
+- «Apariencia» ya no tiene «Aplicar». Botones más grandes en la primera apertura, la tarjeta de lenguaje ya no se corta y la pregunta de dependencias entra con animación. `docs/botones.html`: catálogo de botones y piezas.
+
+## [2026-12-28] update | buscadores y menú más ancho
+- Los buscadores de los dos bloques, más bajos y ligeros; el menú del clic derecho, más ancho.
+
+## [2026-12-28] update | primera apertura como la web
+- Fondo común con rejilla y brillo, pasos sin caja que se funden, sin descripciones, solo los agentes instalados y «Ver todos» animado. `settings` y `design-system.md`.
+
+## [2026-12-28] update | intro más vistosa
+- Doce letras y cambio más rápido, textos grandes con el lema, y los tres pasos en ventanas grandes, numeradas y con entradas lentas. `settings`, `design-system.md` y `schema/arch/styles.md` (tamaños 17 y 18).
+
+## [2026-12-28] update | Nitu Dev pasa a llamarse Nitu Beta
+- Nombre nuevo e icono propio, para no confundirla con la de diario. `overview.md`, `settings`, `errors`, `editor`, `issues`, `terminals`, `docs/` y `schema/arch/stack.md`.
+
+## [2026-12-28] update | intro, pantallas vacías, árbol y menú del clic derecho
+- Primera apertura con intro y pregunta por el proyecto; el inicio y las zonas vacías cambian la lista de atajos por botones. El árbol, con filas más altas y borde en la elegida; el menú, con atajos. Cuatro fuentes nuevas.
+- `projects`, `settings`, `design-system.md` y `schema/arch/styles.md` (fuentes).
+
 ## [2026-12-28] update | tests de Angular aislados
 - Cada archivo de test se ejecuta aislado (`angular.json`): los de sonido ya no dependen del orden.
 

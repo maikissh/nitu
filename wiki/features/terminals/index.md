@@ -68,7 +68,9 @@ lista. Sin ninguno, solo «▶», que abre la lista.
 
 ## Uso de Claude
 
-Abajo del panel de proyectos, «Usado» y el porcentaje del límite de 5 horas (`nt-agent-usage`). Al pulsarlo se ven
+**No se enseña por ahora** (2026-12-28): la pieza se guarda para más adelante y no está puesta en ninguna pantalla.
+
+Puesta abajo del panel de proyectos, enseña «Usado» y el porcentaje del límite de 5 horas (`nt-agent-usage`). Al pulsarlo se ven
 el de 5 horas y el semanal, cuándo se reinician, de cuándo es el dato y el cambio entre «Usado» y «Restante».
 
 - Claude Code entrega las cifras a su línea de estado. Nitu pasa la suya con `--settings`, que copia lo recibido a
@@ -113,7 +115,8 @@ color, y el texto sale al pasar el ratón y se dice a los lectores de pantalla.
 | Estado | Icono | Claude (hooks) | OpenCode (OSC 7501) |
 | --- | --- | --- | --- |
 | Tiene una pregunta | `message-question` | Permiso, pregunta (`AskUserQuestion`, `ExitPlanMode`) o `Elicitation` | `blocked` |
-| Ha terminado | `circle-check` | `Stop` o `StopFailure` | `idle`, `done` o `error` después de `working` |
+| Ha terminado | `circle-check` | `Stop` | `idle` o `done` después de `working` |
+| Ha fallado | `circle-alert` | `StopFailure` | `error` después de `working` |
 | Trabajando | `loader`, girando | Mensaje enviado o herramienta en marcha | `working` |
 
 - Sin nada que decir (recién abierto, retomado o interrumpido) no hay marca. Al salir del agente desaparece. No
@@ -122,7 +125,9 @@ color, y el texto sale al pasar el ratón y se dice a los lectores de pantalla.
   segundo plano no cuentan.
 - Que se ha concedido un permiso lo dice OSC 7501. La pregunta `?` se contesta en el acto.
 - En OpenCode no hay «Ha terminado» si en los 5 s anteriores hubo `Esc` o `Ctrl + C`.
-- «Ha terminado» se quita al ver la pestaña con Nitu en primer plano.
+- «Ha terminado» y «Ha fallado» se quitan al ver la pestaña con Nitu en primer plano.
+- Además del icono, el nombre de la rama en la lista de proyectos (o el del proyecto, si está plegado) se tiñe: acento
+  al terminar, `warning` con una pregunta y `danger` al fallar. Un fallo avisa como «Ha terminado».
 
 Al pasar a «Tiene una pregunta» o «Ha terminado» sin estar mirando (mirar es tener Nitu con el foco y esa pestaña como activa
 de cualquier [zona](../projects/index.md#zonas) del proyecto activo), suena un aviso corto (Web Audio) y sale una notificación del sistema con el agente, el
@@ -276,7 +281,7 @@ El texto y los procesos no se guardan.
   `ExitPlanMode`, `Elicitation`, `/clear`, varios subagentes a
   la vez y las marcas con un lector de pantalla.
 - Sin probar: quitar un proyecto con agentes, `/resume`, el servidor de hooks sin clave, con clave mala o con un
-  cuerpo demasiado grande, el menú con lector de pantalla y abrir Nitu Dev desde el menú de aplicaciones.
+  cuerpo demasiado grande, el menú con lector de pantalla y abrir Nitu Beta desde el menú de aplicaciones.
 - Nada de los agentes está probado en Windows.
 - La lista de letras, el cambio de letra y tamaño y los avisos, sin probar en Windows.
 

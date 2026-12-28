@@ -279,7 +279,7 @@ Las issues no se guardan.
 
 ## Pruebas
 
-- Empezar y terminar, probado en Nitu Dev (Linux, Xvfb) con Claude (sin sus MCP) y OpenCode (con la configuración
+- Empezar y terminar, probado en Nitu Beta (Linux, Xvfb) con Claude (sin sus MCP) y OpenCode (con la configuración
   vacía) reales: abrir en una carpeta sin confiar, «Abrir agente», terminar desde «Haciendo» y «Por hacer», fallos con
   un `gh` simulado, en claro y en oscuro.
 - Sin probar en la app: «Copiar el texto», dos issues seguidas, cambiar de proyecto mientras arranca y el fallo al

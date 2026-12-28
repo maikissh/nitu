@@ -11,11 +11,17 @@ de [files](../files/index.md), las [terminales](../terminals/index.md) son suyas
 
 | Ruta | Pantalla | Cuándo se entra |
 | --- | --- | --- |
-| `/` | Inicio (`pages/home/`): logo, nombre, lema, «Abrir carpeta» y la lista de atajos | Sin proyectos |
+| `/` | Inicio (`pages/home/`): logo, nombre, lema, «Abrir carpeta», en grande | Sin proyectos |
 | `/workspace` | Espacio de trabajo (`pages/workspace/`) | Con algún proyecto |
 
 Los guards (`logic/project-guards.ts`) llevan a la que toca, y cada pantalla salta a la otra al añadir el
 primer proyecto o quitar el último. Cualquier otra ruta va a `/`.
+
+## Zona vacía
+
+Sin pestañas, una zona enseña en el centro (`components/empty-zone/`): «Nueva terminal», un «Abrir …» por cada agente
+ofrecido y «Buscar archivo», que abre la [búsqueda](../search/index.md) por nombre. La lista de atajos está en
+[Ajustes](../settings/index.md).
 
 ## Abrir carpeta
 
@@ -38,7 +44,7 @@ mostrarlo (la de proyectos, también con [Ajustes](../settings/index.md)).
 
 | Izquierda | Centro | Derecha |
 | --- | --- | --- |
-| El panel de proyectos | De una a cuatro [zonas](#zonas): en cada una, su barra de pestañas y, debajo, el [editor](../editor/index.md), un [diff](../changes/index.md#diff), una [terminal o un agente](../terminals/index.md) o, sin pestañas, la lista de atajos | [Árbol de archivos](../files/index.md), [lista de cambios](../changes/index.md), [de errores](../errors/index.md) o [de issues](../issues/index.md) |
+| El panel de proyectos | De una a cuatro [zonas](#zonas): en cada una, su barra de pestañas y, debajo, el [editor](../editor/index.md), un [diff](../changes/index.md#diff), una [terminal o un agente](../terminals/index.md) o, sin pestañas, los [botones de una zona vacía](#zona-vacía) | [Árbol de archivos](../files/index.md), [lista de cambios](../changes/index.md), [de errores](../errors/index.md) o [de issues](../issues/index.md) |
 
 - Los laterales empiezan al 22 % y van del 12 % al 40 %, sin bajar de 176 px.
 - Se ajustan arrastrando el borde o, con el foco en él, con las flechas e `Inicio` / `Fin`. El ancho se
@@ -73,7 +79,7 @@ El centro se divide para ver a la vez agentes, terminales y archivos. Código: `
 De arriba abajo: «Buscar», el título «Proyectos» con [Ajustes](../settings/index.md), «Añadir carpeta» y «+», y la lista.
 
 - El clic derecho en un proyecto (o la tecla de menú) tiene «Ajustes del proyecto», que abre
-  [sus ajustes](../settings/index.md#proyectos).
+  [sus ajustes](../settings/index.md#proyectos), y «Eliminar», que hace lo mismo que la ✕.
 - «Buscar» filtra por el nombre, sin distinguir mayúsculas. No se guarda.
 - «+» (nuevo worktree) abre una ventana todavía vacía: dice que no está disponible. Se cierra con la X o `Esc`.
 - Cada proyecto es un nombre (el de su carpeta, o el que se elija) con [su icono y su color](#color-e-icono), y debajo una tarjeta.
@@ -93,13 +99,15 @@ De arriba abajo: «Buscar», el título «Proyectos» con [Ajustes](../settings/
 - El orden se cambia arrastrando un proyecto por su nombre, o con el foco en él y `Alt + ↑` / `Alt + ↓`.
   Con algo escrito en «Buscar» no se puede.
 - Pulsar el nombre pliega o despliega la tarjeta, y se recuerda. Plegado y activo, el fondo va en el nombre.
-  La línea de la rama se anima (200 ms; sin animación con
+  La línea de la rama se anima (300 ms; sin animación con
   [«Reducir animaciones»](../settings/index.md#reducir-animaciones)). Plegada, no se llega a ella con `Tab`.
   Probado en la app.
 - La ✕ (al pasar el ratón o con el foco) lo quita de la lista. No toca el disco. Si era el activo, pasa al
   siguiente, o al anterior si era el último.
-- Solo pregunta si tiene [textos sin guardar](../editor/index.md#textos-sin-guardar): «Cancelar», con el foco, o
-  «Quitar y descartar».
+- Antes pregunta, con «Cancelar» (con el foco) o «Quitar». Marcando «Dejar de preguntar» y quitándolo, no vuelve a
+  preguntar (`removeProjectUnasked`). Se vuelve a activar en [Ajustes](../settings/index.md#proyectos).
+- Con [textos sin guardar](../editor/index.md#textos-sin-guardar) pregunta siempre: «Cancelar» o «Quitar y
+  descartar».
 - Si la carpeta ya no existe, sale en gris con «No se encuentra», sin fondo de selección (por contraste). La persona decide si la quita. Una carpeta sin permiso no cuenta como perdida.
 - Se vuelve a leer al volver a la ventana.
 - Un proyecto que no se encuentra conserva sus pestañas y sus textos sin guardar hasta que se quita.
@@ -107,7 +115,7 @@ De arriba abajo: «Buscar», el título «Proyectos» con [Ajustes](../settings/
 ## Color e icono
 
 Se eligen en [Ajustes](../settings/index.md#proyectos) y se ven en el icono del nombre, con la tarjeta plegada o
-no. El color pinta solo el icono: ni fondo, ni borde, ni nombre. Sin elegir nada, el icono es el de código, sin
+no. El color pinta solo el icono: ni fondo, ni borde, ni nombre. Sin elegir nada, el icono es el de carpeta, sin
 color. La lógica está en `data/projects/project-appearance.ts`.
 
 ## Datos
@@ -118,11 +126,12 @@ pasan por `DataStore`.
 | Campo | Qué es |
 | --- | --- |
 | `projects` | Los proyectos, en el orden que elija la persona |
+| `removeProjectUnasked` | `true` tras marcar «Dejar de preguntar» al quitar un proyecto, o `false` si se vuelve a activar la pregunta en Ajustes. Sin elegir, no está |
 | `projects[].path` | La carpeta. Normalizada, identifica al proyecto |
 | `projects[].name` | El nombre que se enseña en Nitu: en la lista, en los avisos y en los comandos rápidos. Hasta 60 caracteres. Vacío o igual al de la carpeta, no está |
 | `projects[].collapsed` | Si la tarjeta de la rama está plegada |
 | `projects[].color` | La clave del [color](#color-e-icono): `green`, `blue`, `cyan`, `magenta`, `amber` u `orange`. Sin color, no está |
-| `projects[].icon` | La clave del icono, el nombre del de `shared/icon`. Con el de código, no está |
+| `projects[].icon` | La clave del icono, el nombre del de `shared/icon`. Con el de carpeta, no está |
 | `projects[].checkErrors` | Si se buscan sus [errores](../errors/index.md#permiso): `true` o `false`. Sin elegir, no está ([qué cuenta entonces](../errors/index.md#permiso)) |
 | `projects[].issueBoard` | Su [tablero de issues](../issues/index.md#datos). Sin elegir, no está |
 | `projects[].tabs` | Las pestañas, en orden: la ruta de un archivo, una [terminal, con o sin agente](../terminals/index.md#datos), o la de [diff](../changes/index.md#diff), `{ "kind": "diff", "path" }`, con `previousPath` si es un renombrado |
