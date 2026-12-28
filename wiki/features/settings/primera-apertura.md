@@ -1,0 +1,34 @@
+---
+description: "Lo que se pregunta la primera vez que se abre."
+---
+
+# Primera apertura
+
+A quien abre Nitu sin proyectos y sin haber elegido nada le sale, por orden: la intro, las dos ventanas de agentes y
+programas, y la pregunta por el proyecto. No sale nada de la intro ni de la pregunta con un `data.json` que no se ha
+podido leer.
+
+**Intro.** A toda la ventana (`welcome-intro/`): logo, «Bienvenido a Nitu» en grande, con «Nitu» cambiando cada
+0,26 s entre doce letras de terminal, y debajo, a un lado, el lema. Entra por partes. Con las animaciones reducidas se
+queda quieto. «Empezar», `Intro` o `Esc` pasan a lo siguiente.
+
+La intro y los tres pasos van sobre el mismo fondo, como el de la web, y se funden de uno a otro. Los pasos no
+llevan caja ni textos explicativos. Arriba a la izquierda, «Atrás» vuelve al anterior con lo que estaba elegido. Los
+lenguajes marcados se instalan al terminar, no al pasar de paso.
+
+**Agentes.** Sin haber elegido, sale «¿Qué agentes usas?» (`agents-choice/`), con los agentes instalados, marcados; si
+no hay ninguno, con todos sin marcar. Debajo, en pequeño, que se podrán cambiar. «Continuar» guarda la elección;
+cerrar con `Esc`, los instalados. Si no se puede guardar, lo dice, y al cerrarla no vuelve hasta reabrir la app. No
+sale con un `data.json` que no se ha podido leer, ni si ya hay algún agente escondido.
+
+**Programas.** Después sale «¿Con qué programas?» (`languages-choice/`), con los lenguajes de
+[«Lenguajes»](agentes-y-lenguajes.md#lenguajes) sin marcar. A quien ya usaba Nitu le sale solo esta, una vez.
+Las tarjetas van en tres columnas. De entrada se ven Java, JavaScript y TypeScript; «Ver todos», abajo a la izquierda, despliega el resto y pone los títulos «Lenguajes», que encabeza también los tres primeros, y «Frameworks», desplegándose, y «Ver menos» lo recoge igual.
+
+- «Continuar» instala lo marcado en segundo plano; si algo falla, lo dice un aviso flotante que no bloquea.
+- «Saltar» y `Esc` no instalan nada. Las dos formas guardan `languagesChosen`.
+- Si no se puede guardar, lo dice, y al cerrarla no vuelve hasta reabrir la app. No sale con un `data.json` que no
+  se ha podido leer.
+
+**Proyecto.** Al final, «¿Quieres añadir un proyecto?» (`features/projects/components/project-question/`): «Abrir
+carpeta» abre el selector del sistema y «Ahora no» (o `Esc`) deja en [el inicio](../projects/pantallas.md#pantallas).

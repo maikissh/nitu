@@ -1,5 +1,16 @@
 # Registro
 
+## [2026-12-28] update | terminales: el agente escrito a mano da nombre a la pestaña
+- `claude` u `opencode` en una shell ponen su nombre y su logo en la pestaña.
+
+## [2026-12-28] update | editor: los `.md` se abren con formato
+- Antes se abrían en código. Ahora se recuerda el que se deja en código (`codeFiles`, en lugar de `formattedFiles`).
+
+## [2026-12-28] schema | carpetas por tema y wiki por páginas
+- Estilos, `data/` y `editor/logic/` en carpetas por tema; `DataStore`, `EditorDocuments` y el árbol, divididos sin cambiar lo que hacen.
+- La wiki pasa a carpetas con `index.md` que solo enumeran, `adr.md`, `pruebas.md` y `codigo.md`, y documenta `data/`, `shared/` y Rust. Las entradas anteriores nombran las páginas antiguas.
+- Nueva `schema/arch/wiki.md`; al día `read.md`, `update.md`, `frontend.md`, `styles.md`, `recipes.md` y `CLAUDE.md`.
+
 ## [2026-12-28] update | menú de la bandeja y programas
 - Quitar un proyecto pide confirmación, con «Dejar de preguntar» (se reactiva en Ajustes → Proyectos), y su menú contextual tiene «Eliminar».
 - El botón del uso de Claude se quita del panel de proyectos, para más adelante.

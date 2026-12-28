@@ -1,0 +1,40 @@
+---
+description: "Dónde guarda Nitu sus datos."
+---
+
+# Datos
+
+Se guardan en `data.json`, en la carpeta de datos de cada app, con el nombre de su
+[identificador](apps-y-plataformas.md#las-dos-apps) (en Linux, normalmente `~/.local/share/<identificador>/`). Ahí va también lo
+de la vista web. `data.json` no se crea hasta el primer cambio.
+Los textos sin guardar van aparte, en `drafts/` ([editor](../features/editor/guardado.md#textos-sin-guardar)), y los
+paquetes de los lenguajes, en `packages/` ([errores](../features/errors/lenguajes.md#lenguajes-instalados)). Los datos de
+trabajo de Java van en la carpeta de caché de la app ([Java](../features/errors/java.md#java-y-spring-boot)).
+
+| Qué guarda | Campos |
+| --- | --- |
+| Versión del formato | `version` (1) |
+| Tema | `theme`: `dark`, `light` o `system` |
+| Zoom | `zoom` y `wheelZoom` |
+| Animaciones reducidas | `reduceMotion` |
+| Editor | `editor`: `fontSize`, `lineWrapping` y `tabSize` |
+| Terminales | `terminal`: `font` y `fontSize` |
+| Ancho de los bloques laterales y cuáles están escondidos | `panelWidths`, `hiddenPanels` |
+| Ajustes de los agentes | `agents`, `agentsChosen` |
+| Lenguajes elegidos y si ya se ha preguntado por ellos | `languages`, `languagesChosen` |
+| Si se pide permiso en cada proyecto para buscar errores | `askErrorCheck` |
+| Sonidos, volumen y notificaciones | `alerts` |
+| Proyectos y cuál está activo | `projects`, `activeProject` |
+| De cada proyecto, su color e icono | `color`, `icon` |
+| De cada proyecto, si se buscan sus errores | `checkErrors` |
+| De cada proyecto, su tablero de issues | `issueBoard` |
+| De cada proyecto, sus pestañas (archivos, diff, terminales y agentes), la activa, las zonas y los agentes usados | `tabs`, `activeTab`, `zones`, `recentAgents` |
+
+Las reglas de los proyectos, las pestañas y los anchos, en [proyectos](../features/projects/datos.md#datos).
+
+- Rust escribe un archivo temporal y lo renombra sobre `data.json` (`src-tauri/src/data_file.rs`).
+- Los cambios van en cola, uno detrás de otro. Si uno no se puede escribir, el estado no cambia.
+- Un archivo está dañado si no es JSON en UTF-8, no es un objeto o su `version` no es 1 (también si es más
+  nueva). Se aparta como `data.damaged-<milisegundos>.json`, se avisa y se empieza de cero.
+- Si no se puede leer o apartar, se avisa y no se guarda nada en esa sesión.
+- Un `theme` desconocido toma el inicial. Los campos desconocidos se descartan.

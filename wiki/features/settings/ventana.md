@@ -1,0 +1,54 @@
+---
+description: "La ventana de Ajustes, sus apartados y lo que llegará."
+---
+
+# La ventana de Ajustes, sus apartados y lo que llegará
+
+Una ventana modal de 864 × 640 px, o lo que quepa, que se abre con el engranaje del panel de proyectos del
+[espacio de trabajo](../projects/espacio-de-trabajo.md#espacio-de-trabajo). No tiene ruta propia. Código en
+`src/app/features/settings/components/settings-dialog/`.
+
+Los apartados, cada uno con su icono, van a la izquierda; el elegido lleva fondo y el icono en verde. A la derecha,
+centrado y con 640 px de ancho como mucho, su nombre y su contenido. Con el engranaje se abre en «Apariencia»;
+desde el [menú «+»](../terminals/abrir.md#menú-), en «Agentes».
+
+| Apartado | Qué funciona | [«Próximamente»](#próximamente) |
+| --- | --- | --- |
+| Apariencia | El [tema](apariencia.md#tema), el [zoom](apariencia.md#zoom) y [reducir animaciones](apariencia.md#reducir-animaciones) | Idioma |
+| Editor | Tamaño de letra, ajuste de línea y tabulación: [editor](editor-y-terminales.md#editor) | |
+| Terminales | Letra y tamaño de letra: [terminales](editor-y-terminales.md#terminales) | |
+| Agentes | Claude y OpenCode: [sus ajustes](agentes-y-lenguajes.md#agentes) | ChatGPT, Copilot y GLM |
+| Lenguajes | Instalar y quitar [lenguajes](agentes-y-lenguajes.md#lenguajes), y «Preguntar por proyecto» | |
+| Notificaciones | Sonidos, volumen, probarlos y la notificación del sistema según el caso: [notificaciones](notificaciones-y-proyectos.md#notificaciones) | |
+| Proyectos | El nombre, el color y el icono de cada proyecto, su tablero de issues y si se buscan sus errores: [proyectos](notificaciones-y-proyectos.md#proyectos) | |
+| Atajos | La lista de [atajos](../../shared/index.md), con las teclas del sistema. Solo se ven | Cambiar los atajos |
+| Acerca de | Nombre de la app, «Nitu» o «Nitu Beta» ([las dos apps](../../general/apps-y-plataformas.md#las-dos-apps)), lema, versión, licencia MIT y «Creado por Daniel (@maikissh)», con el nombre enlazado a su GitHub | Buscar actualizaciones |
+
+- Se cierra con «Aceptar», con la X de arriba a la derecha o con `Esc`, no al pulsar fuera, y el foco vuelve a quien
+  la abrió.
+  Al abrirla, el foco está en el apartado elegido.
+- Con la ventana abierta no actúan los atajos de las pestañas, los proyectos, los cambios, los errores, las issues
+  ni las búsquedas.
+- El enlace de «Acerca de» va subrayado, se alcanza con `Tab` y se abre en el navegador predeterminado. Que se abra,
+  sin probar en la app.
+- Cada opción es una fila, con el nombre a la izquierda y el control a la derecha, agrupadas en tarjetas. Las de
+  sí o no son interruptores.
+- Los cambios quedan pendientes hasta pulsar «Aplicar» o «Aceptar», abajo a la derecha; entonces se aplican
+  también en lo que ya está abierto. Las excepciones son «Apariencia», que se guarda y se aplica al momento y no tiene
+  «Aplicar», y [«Lenguajes»](agentes-y-lenguajes.md#lenguajes). «Aplicar» deja la ventana abierta y solo está activo si hay algo pendiente.
+  Volver al valor guardado lo quita de pendientes (`logic/settings-draft.ts`).
+- Con cambios pendientes, la X y `Esc` preguntan «¿Quieres salir sin guardar?»: «Seguir editando» o «Salir sin
+  guardar».
+- Con «Argumentos extra» no válidos, «Aceptar» no cierra y lleva a «Agentes».
+- Si algo no se puede guardar, sale «No se ha podido guardar el ajuste.» arriba del apartado, hasta que se cambia
+  de apartado o se guarda bien. El cambio sigue pendiente.
+
+## Próximamente
+
+Filas desactivadas, con la etiqueta «Próximamente» (`upcoming-setting/`): no se activan ni guardan nada. Los
+agentes son los de `AGENTS` que aún no se lanzan; no salen en el menú «+» ni en la [primera apertura](primera-apertura.md#primera-apertura).
+
+## Versión
+
+Solo se escribe en `package.json`. `tauri.conf.json` la lee de ahí y la app la pide a Tauri. Si no se puede
+leer, sale «No disponible».

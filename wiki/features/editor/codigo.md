@@ -1,0 +1,74 @@
+---
+description: "Ficheros de código de editor."
+---
+
+# Código
+
+En `src/app/features/editor/`. Datos: [contenido de archivos](../../data/files/contents.md) y [pestañas y zonas](../../data/projects/workspace.md). Rust: [archivos](../../rust/archivos.md).
+
+## components
+
+| Fichero | Qué hace |
+| --- | --- |
+| `editor-tabs` | `nt-editor-tabs`: la barra de pestañas; `-labels` los nombres y `-keys` el teclado. |
+| `editor-view` | `nt-editor-view`: elige qué vista toca para la pestaña activa. |
+| `code-editor` | `nt-code-editor`: CodeMirror; `-problem` el texto del cuadro de un error. |
+| `editor-questions` | `nt-editor-questions`: preguntas de guardar, cerrar y conflicto. |
+| `markdown-editor` | `nt-markdown-editor`: Markdown con formato. |
+| `file-preview` | `nt-file-preview`: vista previa de HTML y PDF. |
+| `image-view` | `nt-image-view`: imágenes y su zoom. |
+
+## logic/documents
+
+| Fichero | Qué hace |
+| --- | --- |
+| `editor-documents` | `EditorDocuments`, lo que usan los demás: escribir, guardar, sobrescribir, recargar y mover. |
+| `document-watch` | Parte de `EditorDocuments`: mirar qué ha cambiado en el disco. |
+| `document-contents` | Parte de `EditorDocuments`: cargar un documento, ponerle el texto y guardar el borrador. |
+| `document-registry` | Parte de `EditorDocuments`: los documentos abiertos, a quién se avisa y la cola. |
+| `editor-document` | Los tipos (`EditorDocument`, `DiskOutcome`…) y `documentKey`. |
+| `disk-reading` | Leer un archivo del disco con su sello y su lenguaje. |
+| `document-saving` | `DocumentSaving`: guardar con sus preguntas. |
+| `text-change` | Calcula el cambio mínimo entre dos textos. |
+| `unreadable-reasons` | Texto de por qué no se puede abrir un archivo. |
+
+## logic/tabs
+
+| Fichero | Qué hace |
+| --- | --- |
+| `tab-closing` | `TabClosing`: cerrar una pestaña con cambios sin guardar. |
+| `tab-drag` | `TabDrag`: arrastrar pestañas entre zonas. |
+| `editor-panel-ids` | Ids que unen cada pestaña con su panel. |
+
+## logic/markdown
+
+| Fichero | Qué hace |
+| --- | --- |
+| `markdown-document` | El documento de Markdown con formato y sus acciones. |
+| `front-matter` | Separa el frontmatter del texto. |
+
+## logic/view
+
+| Fichero | Qué hace |
+| --- | --- |
+| `editor-views` | `EditorViews`: la vista de CodeMirror de cada zona. |
+| `editor-extensions` | Extensiones de CodeMirror del editor y del visor. |
+| `editor-languages` | Qué lenguaje es cada archivo y cómo se carga. |
+| `editor-phrases` | Textos de CodeMirror en español. |
+| `editor-problems` | Subrayados, cuadro de error y su botón. |
+| `editor-reveal` | `EditorReveal`: ir a una línea de un archivo. |
+| `editor-search-panel` | El panel de buscar dentro del archivo. |
+| `cursor-visibility` | Arreglo del cursor en WebKitGTK al escribir. |
+| `selection-release` | Suelta la selección al perder el foco. |
+| `selected-passage` | El trozo seleccionado y sus líneas, para el agente. |
+| `view-kind` | Qué vista corresponde a cada archivo. |
+| `image-zoom` | El siguiente paso de zoom de una imagen. |
+
+## Por parte
+
+| Qué | Código |
+| --- | --- |
+| Pantalla | `src/app/features/editor/components/`: `editor-tabs`, `editor-view`, `code-editor` y `editor-questions` |
+| Documentos, guardado y cierre | `src/app/features/editor/logic/` |
+| Pestañas y textos sin guardar | `src/app/data/projects/workspace/tabs.ts` y `data/files/` |
+| Disco | `src-tauri/src/text_file.rs` y `drafts.rs` |

@@ -1,0 +1,12 @@
+---
+description: "Lo que afecta a toda la app."
+---
+
+# General
+
+- [adr.md](adr.md): Decisiones que afectan a toda la app.
+- [app.md](app.md): Qué es Nitu y qué hace hoy.
+- [apps-y-plataformas.md](apps-y-plataformas.md): Nitu y Nitu Beta, una sola instancia y plataformas.
+- [avisos.md](avisos.md): Lo que hay que tener en cuenta al cambiar la app.
+- [datos.md](datos.md): Dónde guarda Nitu sus datos.
+- [pruebas.md](pruebas.md): Fase 0, cifras y estado de las pruebas de la app.

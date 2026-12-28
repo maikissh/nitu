@@ -1,0 +1,93 @@
+---
+description: "Abrir terminales, menú «+», comandos rápidos, cerrar y reabrir."
+---
+
+# Abrir terminales, menú «+», comandos rápidos, cerrar y reabrir
+
+Shells y agentes dentro de Nitu, en pestañas junto a las de archivos ([pestañas](../editor/pestanas.md#pestañas)).
+Cada proyecto tiene las suyas, sin ruta propia. Los agentes se usan por su CLI; verlos como chat queda para más
+adelante.
+
+## Abrir
+
+- `Ctrl + T` abre la shell de la persona en la carpeta del proyecto, en la
+  [zona activa](../projects/espacio-de-trabajo.md#zonas). En Linux es la de su cuenta (`getpwuid_r`) y, de reserva,
+  `$SHELL` y `/bin/sh`; en Windows, `powershell.exe`. El «+» de la barra abre el [menú](#menú-).
+- La pestaña de una shell lleva su nombre; la de un agente, el del agente y su logo, con el título de la
+  conversación al pasar el ratón. Con varias iguales en un proyecto, un número según su orden.
+- Si en una shell se escribe `claude` u `opencode`, su pestaña toma el nombre y el logo del agente hasta que se sale.
+  Se mira el programa en primer plano cuando la terminal escribe algo. Solo cambia la pestaña: no tiene estado, avisos
+  ni se retoma. Solo en Linux.
+- Si no se puede abrir, la vista dice por qué. Al salir de la shell se cierra su pestaña.
+- Siguen vivas, con su texto, al cambiar de pestaña o de proyecto.
+
+## Menú «+»
+
+Está junto a las pestañas, también sin ninguna; sin proyecto, desactivado.
+
+| Opción | Qué hace |
+| --- | --- |
+| «Nueva terminal» (icono) | Abre una shell |
+| «Nuevo archivo» (icono) | Crea `sin-titulo.md` (o `sin-titulo-2.md`…) en la carpeta del proyecto y lo abre |
+| «Ajustes de agentes» (icono) y «Ajustes de agentes…» | Abren [Ajustes](../settings/agentes-y-lenguajes.md#agentes) en «Agentes» |
+| Los agentes | Abren uno en una pestaña. Solo salen los habilitados e instalados |
+
+- Se usa con las flechas, `Intro` o espacio y `Esc`. También se cierra con `Tab`, al pulsar fuera o al salir de la
+  ventana. Si el foco estaba dentro, vuelve a donde estaba.
+- Qué agentes se habilitan se pregunta [la primera vez](../settings/primera-apertura.md#primera-apertura) y se cambia en
+  Ajustes.
+
+En Linux, lo que se compone con una tecla muerta (tildes, diéresis) lo envía Nitu (`terminal-composition.ts`): con
+WebKitGTK, xterm repetía las letras anteriores.
+
+`Shift + Intro` baja de línea sin enviar (manda `Esc` `Intro`, como `Alt + Intro`).
+
+`Ctrl + Retroceso` borra la palabra anterior (manda `Ctrl + W` al programa).
+
+## Comandos rápidos
+
+Al final de cada barra de pestañas (`nt-quick-commands`): «▶» con la etiqueta del último usado y una flecha con la
+lista. Sin ninguno, solo «▶», que abre la lista.
+
+- En la lista, cada comando se ejecuta, duplica, edita o borra (sin preguntar), y «Agregar comando…» abre la
+  ventana: etiqueta, comando de una o varias líneas, «Agregar Enter» y, en «Avanzado», si es del proyecto (por
+  defecto) o de todos. `Ctrl + Enter` guarda.
+- Se ejecuta siempre en una terminal nueva, en la carpeta del proyecto y en la zona activa. La pestaña lleva la
+  etiqueta.
+- El texto se pega cuando la shell lleva 300 ms sin escribir (5 s como mucho). Sin «Agregar Enter» queda escrito sin
+  ejecutar.
+- Al reabrir, la pestaña vuelve como una shell limpia: el comando no se repite.
+- Se guardan en `quickCommands` y el último usado en `lastQuickCommand` (`data/terminals/session/quick-commands.ts`).
+- No hay acción de agente.
+
+## Cerrar
+
+Pestañas, shells, agentes, proyectos y la ventana se cierran sin preguntar: se corta lo que haya en marcha.
+Solo preguntan los [textos sin guardar](../editor/guardado.md#textos-sin-guardar).
+
+- Al cerrar se manda `SIGHUP` a toda la sesión de la shell y, si no basta, `SIGKILL`. También al salir de la
+  app y al recargarse la página.
+
+## Al reabrir
+
+- Las pestañas vuelven a su sitio, y cada shell o agente arranca cuando se ve la suya: al reabrir, la activa de
+  cada zona.
+- Las shells arrancan limpias, en la carpeta en la que estaban; si ya no existe, en la del proyecto.
+- La carpeta de una shell se guarda al dejar la pestaña y al cerrar la ventana. Si Nitu muere de golpe, puede
+  ser una anterior.
+- Los agentes retoman su conversación ([cómo](agentes.md#retomar)).
+
+## Datos
+
+Una pestaña de terminal va en `projects[].tabs` ([datos](../projects/datos.md#datos)) como
+`{ "kind": "terminal", "id", "cwd" }`, con `label` si la abrió un comando rápido; la de un agente añade `agent`, `conversation`, `hasMessages` y `title`.
+El texto y los procesos no se guardan.
+
+- `agents`, por agente: `hidden` y `args`; `agentsChosen`, si ya se ha contestado a la pregunta inicial
+  ([Ajustes](../settings/agentes-y-lenguajes.md#agentes)).
+- `terminal`: `font` y `fontSize`, solo lo que difiere del valor inicial
+  ([Ajustes](../settings/editor-y-terminales.md#terminales)).
+- `alerts`, solo lo que difiere del valor inicial ([Ajustes](../settings/notificaciones-y-proyectos.md#notificaciones)): `sound`
+  (`false`), `volume`, `sameSound` (`true`), `doneSound`, `askingSound`, `doneNotification` (`false`) y
+  `askingNotification` (`false`). Un `notification: false` guardado antes se lee como las dos notificaciones
+  apagadas. Un valor no válido se descarta sin perder el resto (`data/settings/alerts/alert-settings.ts`).

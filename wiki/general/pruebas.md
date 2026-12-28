@@ -1,0 +1,56 @@
+---
+description: "Fase 0, cifras y estado de las pruebas de la app."
+---
+
+# Pruebas
+
+## Fase 0 · Prueba rápida
+
+Cerrada el 24/12/2026. Probada en CachyOS (KDE, Wayland, Intel y RTX 3050) y en Windows 11.
+
+| Pregunta | Linux | Windows |
+| --- | --- | --- |
+| ¿Van fluidos la terminal y el editor? | Sí | Sí |
+| ¿Se copia, se pega y se escribe bien? | Sí, con fallos menores | Sí, con fallos menores |
+| ¿Se sabe cuándo Claude termina o espera? | Sí | Trabajando y terminado, sí. La espera de un permiso, mal |
+| ¿Se pasa de CLI a chat sin perder la conversación? | Sí | Sí |
+
+### Cifras en Linux
+
+Con un TypeScript de 50.000 líneas y 100.000 líneas de salida en la terminal, con y sin WebGL:
+
+- Abrir el archivo: 32–49 ms.
+- Recorrerlo: 54–58 FPS de media, con tirones sueltos de hasta 103 ms.
+- 100.000 líneas: 0,25–0,46 s.
+- Memoria de la app: unos 470 MB recién abierta y 510 MB con el archivo grande, casi todo de la vista web.
+  Medida en pantalla virtual, sin GPU. Cada sesión de Claude gasta aparte.
+
+En Windows no se tomaron cifras.
+
+## Estado de las pruebas de la app
+
+- Memoria en reposo, con solo la pantalla de inicio: unos 170 MB, en pantalla virtual (Xvfb) sin GPU. Se
+  midió de otra forma que en la fase 0, así que no se comparan.
+- Abriendo proyectos y recorriendo el árbol, el pico fue de 175–210 MB, también en Xvfb.
+- Las ocho funciones de la fase 1 del [roadmap](../../raw/roadmap.md) funcionan en un recorrido con el ejecutable,
+  en Xvfb. Memoria del cgroup: 149 MB recién abierta, 197 MB con tres archivos y un pico de unos 360 MB. Se
+  mide de otra forma que en la fase 0, así que no se comparan.
+- La memoria con terminales y agentes, en [terminales](../features/terminals/pruebas.md#medidas-y-pruebas).
+- `node scripts/measure-apps.mjs [segundos]` mide la memoria (PSS), la CPU y la GPU de la Nitu de diario y de
+  Orca, abiertas, sin contar shells ni agentes. Solo en Linux.
+- Una carpeta con 5.000 archivos se lista en unos 100 ms como mucho.
+- Fase 1 cerrada el 26/12/2026, revisada por la persona en su sesión Wayland. Sin probar en Windows ni con un
+  lector de pantalla.
+- Fase 2 (terminales) dada por cerrada por la persona el 26/12/2026, que ya trabaja desde Nitu. Lo que queda
+  sin probar está en [terminales](../features/terminals/pruebas.md#medidas-y-pruebas).
+- Fase 3 (cambios) cerrada el 27/12/2026, probada por la persona en Linux. Sin probar en Windows ni con un
+  lector de pantalla.
+- Fase 4 (errores de TypeScript y JavaScript) dada por cerrada por la persona el 27/12/2026. Lo que queda sin probar
+  está en [errores](../features/errors/pruebas.md#pruebas).
+- En una sesión real, en modo desarrollo y con recargas, la memoria del cgroup pasó de 900 MB, casi la mitad
+  memoria gráfica compartida. Sin medir con la app compilada.
+- Las medidas del editor y de las búsquedas, en sus páginas ([editor](../features/editor/pruebas.md#medidas-y-pruebas),
+  [búsquedas](../features/search/pruebas.md#medidas-y-pruebas)).
+- Traer al frente la ventana con la instancia única se probó en un KWin virtual, no en la sesión de la persona.
+- La ventana tiene fondo negro para evitar un destello blanco al abrir. Con el tema claro se ve un instante
+  oscuro.
