@@ -11,7 +11,7 @@ import {
   placeGithubIssue,
   readGithubAccess,
 } from '../../../../data/issues/github-issues';
-import { openWebLink } from '../../../../data/terminals/web-links';
+import { openWebLink } from '../../../../data/terminals/session/web-links';
 import { Button } from '../../../../shared/button/button';
 import { Dialog } from '../../../../shared/dialog/dialog';
 import { Icon } from '../../../../shared/icon/icon';

@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 
 import { DataStore } from '../../../../data/data-store';
 import { AgentId } from '../../../../data/models';
-import { offeredAgents } from '../../../../data/terminals/agents';
+import { offeredAgents } from '../../../../data/terminals/agents/agents';
 import { Button } from '../../../../shared/button/button';
 import { Icon } from '../../../../shared/icon/icon';
 import { SHORTCUTS, ShortcutId, formatShortcut, systemFor } from '../../../../shared/shortcuts/shortcuts';

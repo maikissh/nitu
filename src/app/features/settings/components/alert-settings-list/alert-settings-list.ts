@@ -8,9 +8,9 @@ import {
 
 import { DataStore } from '../../../../data/data-store';
 import { AlertSettings, AlertSoundChoice } from '../../../../data/models';
-import { ALERT_VOLUME_STEP } from '../../../../data/settings/alert-settings';
-import { playAlertSound } from '../../../../data/terminals/agent-alerts';
-import { ALERT_SOUND_CHOICES } from '../../../../data/terminals/alert-sounds';
+import { ALERT_VOLUME_STEP } from '../../../../data/settings/alerts/alert-settings';
+import { playAlertSound } from '../../../../data/terminals/alerts/agent-alerts';
+import { ALERT_SOUND_CHOICES } from '../../../../data/terminals/alerts/alert-sounds';
 import { Button } from '../../../../shared/button/button';
 import { Icon } from '../../../../shared/icon/icon';
 import { SettingsDraft } from '../../logic/settings-draft';

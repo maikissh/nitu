@@ -1,7 +1,7 @@
 import { Language } from '@codemirror/language';
 import { classHighlighter, highlightTree } from '@lezer/highlight';
 
-import { DiffLine } from '../../../../data/files/diff-text';
+import { DiffLine } from '../../../../data/files/git/diff-text';
 
 export interface Mark {
   from: number;

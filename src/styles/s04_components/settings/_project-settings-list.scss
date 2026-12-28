@@ -1,0 +1,109 @@
+@use '../../s01_utilities' as u;
+
+.project-settings-list {
+  --project-settings-list-avatar-size: var(--nt-sys-size-10);
+  --project-settings-list-choice-size: var(--nt-sys-size-8);
+  --project-settings-list-choice-background-hover: var(--nt-sys-color-surface-raised);
+  --project-settings-list-choice-border-color-selected: var(--nt-sys-color-text);
+
+  display: block;
+
+  &__project {
+    display: flex;
+    flex-direction: column;
+    gap: var(--nt-sys-space-3);
+    padding: var(--nt-sys-space-4);
+
+    & + & {
+      border-block-start: var(--nt-sys-border-width-1) solid var(--nt-sys-color-border);
+    }
+  }
+
+  &__header {
+    display: flex;
+    align-items: center;
+    gap: var(--nt-sys-space-3);
+  }
+
+  &__avatar {
+    --project-settings-list-avatar-color: currentColor;
+    --icon-size: var(--nt-sys-size-5);
+
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    inline-size: var(--project-settings-list-avatar-size);
+    block-size: var(--project-settings-list-avatar-size);
+    border: var(--nt-sys-border-width-1) solid var(--nt-sys-color-border);
+    border-radius: var(--nt-sys-radius-4);
+    color: var(--project-settings-list-avatar-color);
+  }
+
+  &__text {
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  &__name {
+    font-weight: var(--nt-sys-font-weight-medium);
+  }
+
+  &__path {
+    color: var(--nt-sys-color-text-secondary);
+    font-size: var(--nt-sys-font-size-2);
+  }
+
+  &__choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--nt-sys-space-2);
+  }
+
+  &__choice {
+    --project-settings-list-privateState-background: transparent;
+    --project-settings-list-privateState-border-color: transparent;
+
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: var(--project-settings-list-choice-size);
+    block-size: var(--project-settings-list-choice-size);
+    border: var(--nt-sys-border-width-1) solid var(--project-settings-list-privateState-border-color);
+    border-radius: var(--nt-sys-radius-4);
+    background: var(--project-settings-list-privateState-background);
+    cursor: pointer;
+
+    &:hover {
+      --project-settings-list-privateState-background: var(--project-settings-list-choice-background-hover);
+    }
+
+    &:has(:focus-visible) {
+      @include u.focus-ring;
+    }
+
+    &--selected {
+      --project-settings-list-privateState-border-color: var(--project-settings-list-choice-border-color-selected);
+    }
+  }
+
+  &--keyboard &__choice:focus-within {
+    @include u.focus-ring;
+  }
+
+  &__dot {
+    --project-settings-list-dot-color: transparent;
+
+    inline-size: var(--nt-sys-size-4);
+    block-size: var(--nt-sys-size-4);
+    border-radius: var(--nt-sys-radius-full);
+    background: var(--project-settings-list-dot-color);
+
+    &--none {
+      border: var(--nt-sys-border-width-2) dashed var(--nt-sys-color-text-secondary);
+    }
+  }
+}

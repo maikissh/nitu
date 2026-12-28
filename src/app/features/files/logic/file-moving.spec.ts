@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { clearMocks, mockIPC, mockWindows } from '@tauri-apps/api/mocks';
 
 import { DataStore } from '../../../data/data-store';
-import { fileTabs } from '../../../data/projects/tabs';
+import { fileTabs } from '../../../data/projects/workspace/tabs';
 import { FileMoving, MOVE_NOTICE_MS } from './file-moving';
 
 describe('FileMoving', () => {

@@ -1,7 +1,7 @@
 import { DataStore } from '../../../data/data-store';
 import { isSameIssueBoard } from '../../../data/issues/issue-board';
 import { IssueBoard } from '../../../data/models';
-import { findProject } from '../../../data/projects/projects';
+import { findProject } from '../../../data/projects/list/projects';
 import { SettingsDraft } from './settings-draft';
 
 export function readIssueBoard(draft: SettingsDraft, path: string, stored: IssueBoard | null): IssueBoard | null {

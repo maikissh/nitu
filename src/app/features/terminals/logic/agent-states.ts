@@ -2,9 +2,9 @@ import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } f
 
 import { DataStore } from '../../../data/data-store';
 import { AgentId } from '../../../data/models';
-import { findTerminal } from '../../../data/projects/tabs';
-import { visibleTabs } from '../../../data/projects/zones';
-import { alertNotifies, alertSoundFor } from '../../../data/settings/alert-settings';
+import { findTerminal } from '../../../data/projects/workspace/tabs';
+import { visibleTabs } from '../../../data/projects/workspace/zones';
+import { alertNotifies, alertSoundFor } from '../../../data/settings/alerts/alert-settings';
 import {
   AlertKind,
   SentAlert,
@@ -13,16 +13,16 @@ import {
   isRepeatedAlert,
   playAlertSound,
   showSystemNotification,
-} from '../../../data/terminals/agent-alerts';
+} from '../../../data/terminals/alerts/agent-alerts';
 import {
   AgentActivity,
   AgentStatus,
   NO_ACTIVITY,
   isEndedStatus,
   mostUrgentStatus,
-} from '../../../data/terminals/agent-status';
-import { findAgent } from '../../../data/terminals/agents';
-import { projectName } from '../../../data/projects/project-name';
+} from '../../../data/terminals/agents/agent-status';
+import { findAgent } from '../../../data/terminals/agents/agents';
+import { projectName } from '../../../data/projects/list/project-name';
 
 interface TabActivity {
   project: string;

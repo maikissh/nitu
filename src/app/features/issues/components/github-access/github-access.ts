@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 
 import { GithubProblem } from '../../../../data/issues/github-issues';
-import { openWebLink } from '../../../../data/terminals/web-links';
+import { openWebLink } from '../../../../data/terminals/session/web-links';
 import { Button } from '../../../../shared/button/button';
 import { Icon } from '../../../../shared/icon/icon';
 

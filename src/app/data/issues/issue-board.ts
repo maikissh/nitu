@@ -1,5 +1,5 @@
 import { AppData, IssueBoard } from '../models';
-import { findProject, replaceProject } from '../projects/projects';
+import { findProject, replaceProject } from '../projects/list/projects';
 
 export type IssueColumns = Pick<IssueBoard, 'todo' | 'doing' | 'done'>;
 

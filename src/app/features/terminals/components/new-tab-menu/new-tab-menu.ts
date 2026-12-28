@@ -13,11 +13,11 @@ import {
 } from '@angular/core';
 
 import { DataStore } from '../../../../data/data-store';
-import { createEntry } from '../../../../data/files/new-entry';
-import { offeredAgents } from '../../../../data/terminals/agents';
+import { createEntry } from '../../../../data/files/actions/new-entry';
+import { offeredAgents } from '../../../../data/terminals/agents/agents';
 import { Icon, IconName } from '../../../../shared/icon/icon';
 import { menuStart } from '../../../../shared/context-menu/menu-position';
-import { EditorReveal } from '../../../editor/logic/editor-reveal';
+import { EditorReveal } from '../../../editor/logic/view/editor-reveal';
 import { AgentAvailability } from '../../logic/agent-availability';
 import { TerminalSessions } from '../../logic/terminal-sessions';
 import { Button } from '../../../../shared/button/button';

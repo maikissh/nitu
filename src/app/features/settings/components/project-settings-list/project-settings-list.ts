@@ -15,9 +15,9 @@ import {
   PROJECT_COLORS,
   PROJECT_ICONS,
   projectColorVar,
-} from '../../../../data/projects/project-appearance';
-import { errorCheckFor } from '../../../../data/projects/error-check';
-import { MAX_PROJECT_NAME, projectName } from '../../../../data/projects/project-name';
+} from '../../../../data/projects/list/project-appearance';
+import { errorCheckFor } from '../../../../data/projects/list/error-check';
+import { MAX_PROJECT_NAME, projectName } from '../../../../data/projects/list/project-name';
 import { fileName } from '../../../../data/values/paths/file-paths';
 import { Button } from '../../../../shared/button/button';
 import { Icon } from '../../../../shared/icon/icon';

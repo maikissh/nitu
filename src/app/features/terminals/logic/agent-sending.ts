@@ -1,9 +1,9 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 
 import { DataStore } from '../../../data/data-store';
-import { agentToSendTo, findTerminal, isAgentTab } from '../../../data/projects/tabs';
-import { findProject } from '../../../data/projects/projects';
-import { findAgent } from '../../../data/terminals/agents';
+import { agentToSendTo, findTerminal, isAgentTab } from '../../../data/projects/workspace/tabs';
+import { findProject } from '../../../data/projects/list/projects';
+import { findAgent } from '../../../data/terminals/agents/agents';
 import { AgentStates } from './agent-states';
 import { TerminalSessions } from './terminal-sessions';
 

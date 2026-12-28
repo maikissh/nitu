@@ -1,5 +1,5 @@
 import { AppData } from '../models';
-import { DEFAULT_PANEL_WIDTH } from '../projects/panel-widths';
+import { DEFAULT_PANEL_WIDTH } from '../projects/workspace/panel-widths';
 
 export const DATA_VERSION = 1;
 

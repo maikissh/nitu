@@ -1,4 +1,4 @@
-import { JavaModule } from '../../../data/files/language-server';
+import { JavaModule } from '../../../data/files/language/language-server';
 import { CodeError } from '../../../data/models';
 import { isPathInside, isSamePath } from '../../../data/values/paths/file-paths';
 import { uriToPath } from '../../../data/values/paths/file-uris';

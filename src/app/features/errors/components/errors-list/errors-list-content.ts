@@ -1,4 +1,4 @@
-import { parseTextContents } from '../../../../data/files/text-contents';
+import { parseTextContents } from '../../../../data/files/contents/text-contents';
 import { FileContents } from '../../../../data/models';
 
 export async function errorFileContent(

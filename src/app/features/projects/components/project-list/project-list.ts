@@ -14,10 +14,10 @@ import {
 } from '@angular/core';
 
 import { DataStore } from '../../../../data/data-store';
-import { folderExists, gitBranch } from '../../../../data/projects/project-folders';
-import { projectName } from '../../../../data/projects/project-name';
-import { dropIndex } from '../../../../data/projects/drop-index';
-import { isDiffTab, isTerminalTab, tabKey } from '../../../../data/projects/tab-kinds';
+import { folderExists, gitBranch } from '../../../../data/projects/folders/project-folders';
+import { projectName } from '../../../../data/projects/list/project-name';
+import { dropIndex } from '../../../../data/projects/workspace/drop-index';
+import { isDiffTab, isTerminalTab, tabKey } from '../../../../data/projects/workspace/tab-kinds';
 import { Button } from '../../../../shared/button/button';
 import { ContextMenu, MenuItem } from '../../../../shared/context-menu/context-menu';
 import { Dialog } from '../../../../shared/dialog/dialog';
@@ -31,7 +31,7 @@ import { AgentStatusMark } from '../../../terminals/components/agent-status-mark
 import { AgentStates } from '../../../terminals/logic/agent-states';
 import { TerminalSessions } from '../../../terminals/logic/terminal-sessions';
 import { DiffViews } from '../../../changes/logic/diff-views';
-import { EditorReveal } from '../../../editor/logic/editor-reveal';
+import { EditorReveal } from '../../../editor/logic/view/editor-reveal';
 
 @Component({
   selector: 'nt-project-list',

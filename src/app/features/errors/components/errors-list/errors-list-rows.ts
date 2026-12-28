@@ -1,4 +1,4 @@
-import { FileErrors } from '../../../../data/files/type-errors';
+import { FileErrors } from '../../../../data/files/language/type-errors';
 import { CodeError } from '../../../../data/models';
 import { fileName } from '../../../../data/values/paths/file-paths';
 

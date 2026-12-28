@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 
 import { DataStore } from '../../../../data/data-store';
 import { AlertSettings } from '../../../../data/models';
-import { DEFAULT_ALERT_SETTINGS } from '../../../../data/settings/alert-settings';
+import { DEFAULT_ALERT_SETTINGS } from '../../../../data/settings/alerts/alert-settings';
 import { SettingsDraft } from '../../logic/settings-draft';
 import { AlertSettingsList } from './alert-settings-list';
 

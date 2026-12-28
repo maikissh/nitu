@@ -1,7 +1,7 @@
 import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 
 import { DataStore } from '../../../data/data-store';
-import { statFiles } from '../../../data/files/text-files';
+import { statFiles } from '../../../data/files/contents/text-files';
 import {
   buildErrorMarks,
   cancelTypeCheck,
@@ -9,15 +9,15 @@ import {
   checkWebFiles,
   findTypeConfigs,
   mergeErrors,
-} from '../../../data/files/type-errors';
+} from '../../../data/files/language/type-errors';
 import { CodeError, ErrorSource, LanguageId, TypeSetup } from '../../../data/models';
-import { errorCheckFor } from '../../../data/projects/error-check';
-import { languageOfPath } from '../../../data/settings/languages';
-import { isGitRepository } from '../../../data/projects/project-folders';
+import { errorCheckFor } from '../../../data/projects/list/error-check';
+import { languageOfPath } from '../../../data/settings/languages/languages';
+import { isGitRepository } from '../../../data/projects/folders/project-folders';
 import { listProjectFiles } from '../../../data/search/project-search';
 import { isSamePath, joinPath } from '../../../data/values/paths/file-paths';
 import { ProjectChanges } from '../../changes/logic/project-changes';
-import { EditorDocuments } from '../../editor/logic/editor-documents';
+import { EditorDocuments } from '../../editor/logic/documents/editor-documents';
 import { LanguageInstalls } from '../../settings/logic/language-installs';
 import { Signature, diskChanges } from './disk-changes';
 import { JavaErrors } from './java-errors';

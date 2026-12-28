@@ -13,7 +13,7 @@ import { joinPath } from '../../../../data/values/paths/file-paths';
 import { Dialog } from '../../../../shared/dialog/dialog';
 import { Icon } from '../../../../shared/icon/icon';
 import { SHORTCUTS, belongsToTerminal, shortcutFor, systemFor } from '../../../../shared/shortcuts/shortcuts';
-import { EditorReveal, FilePosition } from '../../../editor/logic/editor-reveal';
+import { EditorReveal, FilePosition } from '../../../editor/logic/view/editor-reveal';
 import { SearchRequests } from '../../logic/search-requests';
 import { SearchPanel } from '../search-panel/search-panel';
 

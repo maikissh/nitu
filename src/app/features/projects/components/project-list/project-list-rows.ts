@@ -1,6 +1,6 @@
 import { Project, ProjectIcon } from '../../../../data/models';
-import { DEFAULT_PROJECT_ICON, projectColorVar } from '../../../../data/projects/project-appearance';
-import { projectName } from '../../../../data/projects/project-name';
+import { DEFAULT_PROJECT_ICON, projectColorVar } from '../../../../data/projects/list/project-appearance';
+import { projectName } from '../../../../data/projects/list/project-name';
 import { fileName, isSamePath } from '../../../../data/values/paths/file-paths';
 
 export interface ProjectRow {

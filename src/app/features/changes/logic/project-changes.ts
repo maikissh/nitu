@@ -1,9 +1,9 @@
 import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 
 import { DataStore } from '../../../data/data-store';
-import { countChanges, readChangeList, readGitChanges } from '../../../data/files/git-changes';
+import { countChanges, readChangeList, readGitChanges } from '../../../data/files/git/git-changes';
 import { ChangeList, GitChange } from '../../../data/models';
-import { EditorDocuments } from '../../editor/logic/editor-documents';
+import { EditorDocuments } from '../../editor/logic/documents/editor-documents';
 import { PanelView } from '../../projects/logic/panel-view';
 
 export type ChangeListState = ChangeList | { status: 'failed'; message: string };

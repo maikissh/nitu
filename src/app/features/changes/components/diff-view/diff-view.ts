@@ -18,10 +18,10 @@ import { StateEffect } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 
 import { DataStore } from '../../../../data/data-store';
-import { parseDiff } from '../../../../data/files/diff-text';
-import { readFileDiff } from '../../../../data/files/git-changes';
-import { fontSizeKey } from '../../../../data/settings/font-sizes';
-import { formatDiffMessage } from '../../../../data/terminals/agent-message';
+import { parseDiff } from '../../../../data/files/git/diff-text';
+import { readFileDiff } from '../../../../data/files/git/git-changes';
+import { fontSizeKey } from '../../../../data/settings/appearance/font-sizes';
+import { formatDiffMessage } from '../../../../data/terminals/agents/agent-message';
 import { fileName } from '../../../../data/values/paths/file-paths';
 import { Button } from '../../../../shared/button/button';
 import { ContextMenu, MenuItem } from '../../../../shared/context-menu/context-menu';
@@ -30,9 +30,9 @@ import {
   EditorBehaviour,
   editorBehaviourEffects,
   viewerExtensions,
-} from '../../../editor/logic/editor-extensions';
-import { loadLanguage } from '../../../editor/logic/editor-languages';
-import { EditorReveal } from '../../../editor/logic/editor-reveal';
+} from '../../../editor/logic/view/editor-extensions';
+import { loadLanguage } from '../../../editor/logic/view/editor-languages';
+import { EditorReveal } from '../../../editor/logic/view/editor-reveal';
 import { AgentSending } from '../../../terminals/logic/agent-sending';
 import { DiffResult, DiffViews } from '../../logic/diff-views';
 import { ProjectChanges } from '../../logic/project-changes';

@@ -16,7 +16,7 @@ import {
   activationFor,
   formatDependency,
   removalFor,
-} from '../../../../data/settings/languages';
+} from '../../../../data/settings/languages/languages';
 import { Button } from '../../../../shared/button/button';
 import { Dialog } from '../../../../shared/dialog/dialog';
 import { Icon } from '../../../../shared/icon/icon';

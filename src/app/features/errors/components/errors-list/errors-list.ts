@@ -18,9 +18,9 @@ import {
 
 import { DataStore } from '../../../../data/data-store';
 import { listProjectFiles } from '../../../../data/search/project-search';
-import { languagesUsedBy } from '../../../../data/settings/languages';
-import { readTextFile } from '../../../../data/files/text-files';
-import { formatErrorMessage } from '../../../../data/terminals/agent-message';
+import { languagesUsedBy } from '../../../../data/settings/languages/languages';
+import { readTextFile } from '../../../../data/files/contents/text-files';
+import { formatErrorMessage } from '../../../../data/terminals/agents/agent-message';
 import { fileName, isSamePath, joinPath, parentFolder } from '../../../../data/values/paths/file-paths';
 import { Button } from '../../../../shared/button/button';
 import { ContextMenu, MenuItem } from '../../../../shared/context-menu/context-menu';
@@ -31,8 +31,8 @@ import {
   visibleIndexes,
 } from '../../../../shared/list-window/list-window';
 import { shortcutFor, systemFor } from '../../../../shared/shortcuts/shortcuts';
-import { EditorDocuments } from '../../../editor/logic/editor-documents';
-import { EditorReveal } from '../../../editor/logic/editor-reveal';
+import { EditorDocuments } from '../../../editor/logic/documents/editor-documents';
+import { EditorReveal } from '../../../editor/logic/view/editor-reveal';
 import { fileIcon } from '../../../files/logic/file-icons';
 import { LanguageInstalls } from '../../../settings/logic/language-installs';
 import { AgentSending } from '../../../terminals/logic/agent-sending';

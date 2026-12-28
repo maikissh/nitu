@@ -1,4 +1,4 @@
-import { DEFAULT_TERMINAL_FONT } from '../../../../data/settings/terminal-settings';
+import { DEFAULT_TERMINAL_FONT } from '../../../../data/settings/terminals/terminal-settings';
 
 export function terminalFontOptions(
   chosen: string,

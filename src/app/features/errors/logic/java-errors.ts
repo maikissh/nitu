@@ -19,12 +19,13 @@ import {
   startLanguageServer,
   stopLanguageServer,
   syncJavaMirror,
-} from "../../../data/files/language-server";
+} from "../../../data/files/language/language-server";
 import { CodeError } from "../../../data/models";
-import { errorCheckFor } from "../../../data/projects/error-check";
+import { errorCheckFor } from "../../../data/projects/list/error-check";
 import { isSamePath } from "../../../data/values/paths/file-paths";
 import { pathToUri } from "../../../data/values/paths/file-uris";
-import { EditorDocuments, OpenText } from "../../editor/logic/editor-documents";
+import { OpenText } from "../../editor/logic/documents/editor-document";
+import { EditorDocuments } from "../../editor/logic/documents/editor-documents";
 import { LanguageInstalls } from "../../settings/logic/language-installs";
 import {
   Mirror,

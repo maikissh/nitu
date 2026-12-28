@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 
 import { DataStore } from '../../../../data/data-store';
 import { LanguageId } from '../../../../data/models';
-import { LANGUAGES } from '../../../../data/settings/languages';
+import { LANGUAGES } from '../../../../data/settings/languages/languages';
 import { LANGUAGE_CATALOG, LanguageInstalls, LanguageRow } from '../../logic/language-installs';
 import { LanguageSettingsList } from './language-settings-list';
 

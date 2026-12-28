@@ -14,13 +14,13 @@ import {
 
 import { DataStore } from '../../../../data/data-store';
 import { IssueBoard, Theme } from '../../../../data/models';
-import { findProject } from '../../../../data/projects/projects';
-import { readAppName } from '../../../../data/settings/app-name';
-import { readAppVersion } from '../../../../data/settings/app-version';
-import { TAB_SIZES } from '../../../../data/settings/editor-settings';
-import { FONT_SIZES, fontSizeKey } from '../../../../data/settings/font-sizes';
-import { readMonospaceFonts } from '../../../../data/settings/installed-fonts';
-import { openWebLink } from '../../../../data/terminals/web-links';
+import { findProject } from '../../../../data/projects/list/projects';
+import { readAppName } from '../../../../data/settings/about/app-name';
+import { readAppVersion } from '../../../../data/settings/about/app-version';
+import { TAB_SIZES } from '../../../../data/settings/editor/editor-settings';
+import { FONT_SIZES, fontSizeKey } from '../../../../data/settings/appearance/font-sizes';
+import { readMonospaceFonts } from '../../../../data/settings/terminals/installed-fonts';
+import { openWebLink } from '../../../../data/terminals/session/web-links';
 import { Button } from '../../../../shared/button/button';
 import { Dialog } from '../../../../shared/dialog/dialog';
 import { Icon, IconName } from '../../../../shared/icon/icon';

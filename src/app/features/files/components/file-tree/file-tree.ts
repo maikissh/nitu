@@ -17,58 +17,37 @@ import {
 } from '@angular/core';
 
 import { DataStore } from '../../../../data/data-store';
-import { activeFile, fileTabs } from '../../../../data/projects/tabs';
+import { activeFile } from '../../../../data/projects/workspace/tabs';
+import { duplicateEntry, trashEntry } from '../../../../data/files/actions/file-actions';
+import { createEntry } from '../../../../data/files/actions/new-entry';
+import { isAtOrInside } from '../../../../data/projects/folders/moved-paths';
+import { listFolder } from '../../../../data/projects/folders/project-folders';
 import {
-  duplicateEntry,
-  openContainingFolder,
-  trashEntry,
-} from '../../../../data/files/file-actions';
-import { createEntry } from '../../../../data/files/new-entry';
-import { changeFor } from '../../../../data/files/git-changes';
-import {
-  errorCountAt,
-  hasErrorsInside,
-  hasOnlyWarnings,
-  hasWarningsInside,
-} from '../../../../data/files/type-errors';
-import { isAtOrInside, movedPath } from '../../../../data/projects/moved-paths';
-import { listFolder } from '../../../../data/projects/project-folders';
-import { fileName, isPathInside, isSamePath, parentFolder, stemLength } from '../../../../data/values/paths/file-paths';
+  fileName,
+  isPathInside,
+  isSamePath,
+  parentFolder,
+  stemLength,
+} from '../../../../data/values/paths/file-paths';
 import { ProjectChanges } from '../../../changes/logic/project-changes';
 import { FileMoving } from '../../logic/file-moving';
 import { ProjectErrors } from '../../../errors/logic/project-errors';
-import { ContextMenu, MenuItem } from '../../../../shared/context-menu/context-menu';
+import { ContextMenu } from '../../../../shared/context-menu/context-menu';
 import { Icon } from '../../../../shared/icon/icon';
 import { treeIcon } from './file-tree-icons';
-import { EditorReveal } from '../../../editor/logic/editor-reveal';
-import {
-  anchoredScrollTop,
-  scrollTopShowing,
-  visibleIndexes,
-} from '../../../../shared/list-window/list-window';
+import { EditorReveal } from '../../../editor/logic/view/editor-reveal';
+import { visibleIndexes } from '../../../../shared/list-window/list-window';
 import { Entry, FileTreeDrag } from './file-tree-drag';
 import { folderFor } from './file-tree-drop';
 import { treeClipboardAction, treeKeyAction } from './file-tree-keys';
 import { FileTreeListings } from './file-tree-listings';
 import { TreeDraft, TreeRow, buildTreeRows } from './file-tree-rows';
-
-const CREATE_ITEMS: readonly MenuItem[] = [
-  { id: 'new-file', label: 'Nuevo archivo', icon: 'file-plus' },
-  { id: 'new-folder', label: 'Nueva carpeta', icon: 'folder-plus' },
-];
-
-const ENTRY_ITEMS: readonly MenuItem[] = [
-  { id: 'copy-path', label: 'Copiar ruta', icon: 'copy', separated: true },
-  { id: 'copy-relative', label: 'Copiar ruta relativa', icon: 'copy' },
-  { id: 'duplicate', label: 'Duplicar', icon: 'duplicate' },
-  { id: 'reveal', label: 'Abrir carpeta contenedora', icon: 'external-link' },
-  { id: 'rename', label: 'Renombrar', icon: 'pencil', shortcut: 'F2', separated: true },
-  { id: 'delete', label: 'Eliminar', icon: 'trash', danger: true },
-];
-
-const OPEN_ITEM: MenuItem = { id: 'open', label: 'Abrir', icon: 'file', separated: true };
-const CUT_ITEM: MenuItem = { id: 'cut', label: 'Cortar', icon: 'cut', shortcut: 'Ctrl+X', separated: true };
-const PASTE_ITEM: MenuItem = { id: 'paste', label: 'Pegar', icon: 'paste', shortcut: 'Ctrl+V' };
+import { buildTreeMenu } from './file-tree-menu';
+import { TreeCuts } from './file-tree-cuts';
+import { markTreeEntry } from './file-tree-marks';
+import { FileTreeViewport } from './file-tree-viewport';
+import { runEntryAction } from './file-tree-entry-actions';
+import { closeTabsUnder, hasUnsavedUnder } from './file-tree-tabs';
 
 @Component({
   selector: 'nt-file-tree',
@@ -93,38 +72,23 @@ export class FileTree {
     source: this.activeFile,
     computation: () => null,
   });
-  private readonly scrollTop = signal(0);
-  private readonly viewportSize = signal(0);
-  private readonly rowSize = signal(0);
+  private readonly viewport = new FileTreeViewport(() => this.tree().nativeElement);
   private readonly listings = new FileTreeListings(listFolder, (path) => this.isViewed(path));
   private readonly draftField = viewChild<ElementRef<HTMLInputElement>>('draftField');
   private readonly ghost = viewChild<ElementRef<HTMLElement>>('ghost');
   private readonly moving = inject(FileMoving);
-  private readonly cuts = signal<ReadonlyMap<string, Entry>>(new Map());
+  private readonly cuts = new TreeCuts(() => this.root());
   private followed: object | null = this.moving.relocated();
-  private shownIds: string[] = [];
 
   readonly shownInPanel = input(true);
 
   protected readonly menu = signal<{ x: number; y: number; folder: string; entry: Entry | null } | null>(null);
-  protected readonly menuItems = computed(() => {
-    const entry = this.menu()?.entry;
-    const paste = { ...PASTE_ITEM, disabled: !this.cut() };
-    if (!entry) {
-      return [...CREATE_ITEMS, { ...paste, separated: true }];
-    }
-    const open = entry.isFolder ? [] : [OPEN_ITEM];
-    return [...CREATE_ITEMS, ...open, CUT_ITEM, paste, ...ENTRY_ITEMS];
-  });
-  private readonly cut = computed(() => {
-    const root = this.root();
-    return root === null ? null : (this.cuts().get(root) ?? null);
-  });
+  protected readonly menuItems = computed(() => buildTreeMenu(this.menu()?.entry, !!this.cuts.current()));
   protected readonly drag = new FileTreeDrag({
     tree: () => this.tree().nativeElement,
     root: () => this.root(),
     rows: () => this.rows(),
-    rowSize: () => this.rowSize(),
+    rowSize: () => this.viewport.rowSize(),
     expand: (folder) => this.setExpanded(folder, true),
     drop: (source, folder) => void this.moveTo(source, folder),
   });
@@ -165,22 +129,14 @@ export class FileTree {
     const rows = this.rows();
     return visibleIndexes(
       rows.length,
-      this.rowSize(),
-      this.scrollTop(),
-      this.viewportSize(),
+      this.viewport.rowSize(),
+      this.viewport.scrollTop(),
+      this.viewport.size(),
       this.cursorIndex(),
     ).map((index) => {
       const row = rows[index];
       const entry = row.kind === 'message' || row.kind === 'draft' ? null : row;
-      const change = entry && changeFor(this.changes.changes(), entry.id);
-      const errorCount = entry?.kind === 'file' ? errorCountAt(this.errors.marks(), entry.id) : 0;
-      const failing =
-        errorCount > 0 || (entry?.kind === 'folder' && hasErrorsInside(this.errors.marks(), entry.id));
-      const warned =
-        !failing &&
-        ((entry?.kind === 'file' && hasOnlyWarnings(this.errors.marks(), entry.id)) ||
-          (entry?.kind === 'folder' && hasWarningsInside(this.errors.marks(), entry.id)));
-      return { index, row, change, errorCount, failing, warned };
+      return { index, row, ...markTreeEntry(entry, this.changes.changes(), this.errors.marks()) };
     });
   });
   protected readonly label = computed(() => {
@@ -233,30 +189,16 @@ export class FileTree {
     });
     afterRenderEffect(() => {
       const ids = this.rows().map((row) => row.id);
-      untracked(() => {
-        const element = this.tree().nativeElement;
-        const top = anchoredScrollTop(this.shownIds, ids, this.rowSize(), element.scrollTop);
-        this.shownIds = ids;
-        if (top !== element.scrollTop) {
-          element.scrollTop = top;
-          this.scrollTop.set(element.scrollTop);
-        }
-      });
+      untracked(() => this.viewport.keepAnchor(ids));
     });
     afterEveryRender(() => {
-      const row = this.tree().nativeElement.querySelector<HTMLElement>('.file-tree__row');
-      if (row?.offsetHeight) {
-        this.rowSize.set(row.offsetHeight);
-      }
+      this.viewport.measureRow();
     });
 
     const destroyRef = inject(DestroyRef);
     afterNextRender(() => {
-      const observer = new ResizeObserver(() =>
-        this.viewportSize.set(this.tree().nativeElement.clientHeight),
-      );
-      observer.observe(this.tree().nativeElement);
-      destroyRef.onDestroy(() => observer.disconnect());
+      const disconnect = this.viewport.observe();
+      destroyRef.onDestroy(disconnect);
     });
   }
 
@@ -294,7 +236,7 @@ export class FileTree {
     } else if (action === 'paste') {
       await this.paste(folder);
     } else if (entry && action === 'cut') {
-      this.setCut(entry);
+      this.cuts.set(entry);
     } else if (entry && action === 'rename') {
       this.renaming.set(entry);
     } else if (entry && action === 'delete') {
@@ -362,7 +304,7 @@ export class FileTree {
   }
 
   private canChange(entry: Entry): boolean {
-    const unsaved = this.hasUnsaved(entry.path);
+    const unsaved = hasUnsavedUnder(this.store, entry.path);
     if (unsaved) {
       this.failure.set('Hay cambios sin guardar: guárdalos o ciérralos antes.');
     }
@@ -382,14 +324,14 @@ export class FileTree {
   }
 
   private async paste(folder: string): Promise<void> {
-    const cut = this.cut();
+    const cut = this.cuts.current();
     if (!cut) {
       return;
     }
     if (isSamePath(folder, parentFolder(cut.path))) {
-      this.setCut(null);
+      this.cuts.set(null);
     } else if (await this.moveTo(cut, folder)) {
-      this.setCut(null);
+      this.cuts.set(null);
     }
   }
 
@@ -415,11 +357,7 @@ export class FileTree {
     }
     this.followed = relocation;
     const { project, from, to } = relocation;
-    this.cuts.update((cuts) => {
-      const cut = cuts.get(project);
-      const path = cut && movedPath(cut.path, from, to);
-      return cut && path ? new Map(cuts).set(project, { ...cut, path }) : cuts;
-    });
+    this.cuts.relocate(project, from, to);
     if (project !== this.root()) {
       return;
     }
@@ -429,30 +367,14 @@ export class FileTree {
     void this.refresh();
   }
 
-  private setCut(entry: Entry | null): void {
-    const root = this.root();
-    if (root === null) {
-      return;
-    }
-    this.cuts.update((cuts) => {
-      const next = new Map(cuts);
-      if (entry) {
-        next.set(root, entry);
-      } else {
-        next.delete(root);
-      }
-      return next;
-    });
-  }
-
   private async delete(entry: Entry): Promise<void> {
     try {
       await trashEntry(entry.path);
-      const cut = this.cut();
+      const cut = this.cuts.current();
       if (cut && isAtOrInside(cut.path, entry.path)) {
-        this.setCut(null);
+        this.cuts.set(null);
       }
-      await this.closeTabs(entry.path);
+      await closeTabsUnder(this.store, entry.path);
     } catch (error) {
       this.failure.set(String(error));
     }
@@ -472,14 +394,10 @@ export class FileTree {
     try {
       if (action === 'open') {
         await this.open(entry.path);
-      } else if (action === 'copy-path') {
-        await navigator.clipboard.writeText(entry.path);
-      } else if (action === 'copy-relative') {
-        await navigator.clipboard.writeText(entry.path.slice(root.length + 1));
       } else if (action === 'duplicate') {
         await this.show(await duplicateEntry(entry.path));
-      } else if (action === 'reveal') {
-        await openContainingFolder(entry.path);
+      } else {
+        await runEntryAction(action, entry.path, root);
       }
     } catch (error) {
       this.failure.set(String(error));
@@ -490,24 +408,6 @@ export class FileTree {
     const project = this.store.activeProject()?.path;
     if (project && (await this.store.openTab(project, path))) {
       this.editorReveal.request({ project, path, position: null });
-    }
-  }
-
-  private tabsUnder(path: string): string[] {
-    const project = this.store.activeProject();
-    const tabs = project ? fileTabs(project) : [];
-    return tabs.filter((tab) => isSamePath(tab, path) || isPathInside(tab, path));
-  }
-
-  private hasUnsaved(path: string): boolean {
-    const project = this.store.activeProject()?.path;
-    return !!project && this.tabsUnder(path).some((tab) => this.store.hasDraft(project, tab));
-  }
-
-  private async closeTabs(path: string): Promise<void> {
-    const project = this.store.activeProject()?.path;
-    for (const tab of project ? this.tabsUnder(path) : []) {
-      await this.store.closeTab(project!, tab);
     }
   }
 
@@ -549,7 +449,7 @@ export class FileTree {
   }
 
   protected onScroll(): void {
-    this.scrollTop.set(this.tree().nativeElement.scrollTop);
+    this.viewport.onScroll();
   }
 
   focus(): void {
@@ -557,7 +457,7 @@ export class FileTree {
   }
 
   protected isCut(row: TreeRow): boolean {
-    const cut = this.cut();
+    const cut = this.cuts.current();
     return !!cut && row.kind !== 'message' && row.kind !== 'draft' && isAtOrInside(row.id, cut.path);
   }
 
@@ -576,15 +476,15 @@ export class FileTree {
     const action = treeClipboardAction(this.rows(), this.cursorIndex(), event);
     const row = this.rows()[this.cursorIndex()];
     const root = this.root();
-    if (!action || !row || root === null || (action === 'cancel' && !this.cut())) {
+    if (!action || !row || root === null || (action === 'cancel' && !this.cuts.current())) {
       return false;
     }
     event.preventDefault();
     if (action === 'cancel') {
-      this.setCut(null);
+      this.cuts.set(null);
     } else if (action === 'cut') {
       this.failure.set(null);
-      this.setCut({ path: row.id, name: row.name, isFolder: row.kind === 'folder' });
+      this.cuts.set({ path: row.id, name: row.name, isFolder: row.kind === 'folder' });
     } else {
       const folder = folderFor(root, row);
       if (folder !== null && !event.repeat) {
@@ -616,7 +516,7 @@ export class FileTree {
     } else if (action.kind !== 'move') {
       this.setExpanded(row.id, action.kind === 'expand');
     }
-    this.reveal(action.index);
+    this.viewport.reveal(action.index);
   }
 
   protected readonly iconOf = treeIcon;
@@ -666,10 +566,8 @@ export class FileTree {
     this.draft.set(null);
     this.renaming.set(null);
     this.cursor.set(null);
-    this.shownIds = [];
     this.listings.keep((path) => root !== null && (path === root || isPathInside(path, root)));
-    this.tree().nativeElement.scrollTop = 0;
-    this.scrollTop.set(0);
+    this.viewport.reset();
   }
 
   private isViewed(path: string): boolean {
@@ -700,16 +598,5 @@ export class FileTree {
     if (expanded) {
       void this.listings.load(path);
     }
-  }
-
-  private reveal(index: number): void {
-    const element = this.tree().nativeElement;
-    element.scrollTop = scrollTopShowing(
-      index,
-      this.rowSize(),
-      element.scrollTop,
-      element.clientHeight,
-    );
-    this.scrollTop.set(element.scrollTop);
   }
 }

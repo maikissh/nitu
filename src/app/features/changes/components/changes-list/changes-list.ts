@@ -16,7 +16,7 @@ import {
 } from '@angular/core';
 
 import { DataStore } from '../../../../data/data-store';
-import { activeDiff, activeFile } from '../../../../data/projects/tabs';
+import { activeDiff, activeFile } from '../../../../data/projects/workspace/tabs';
 import { isSamePath } from '../../../../data/values/paths/file-paths';
 import { Icon } from '../../../../shared/icon/icon';
 import {

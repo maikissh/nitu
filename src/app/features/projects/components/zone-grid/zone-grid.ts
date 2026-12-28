@@ -9,7 +9,7 @@ import {
 
 import { DataStore } from '../../../../data/data-store';
 import { ZoneNode } from '../../../../data/models';
-import { diffTab, DIFF_TAB_KEY, findTerminal } from '../../../../data/projects/tabs';
+import { diffTab, DIFF_TAB_KEY, findTerminal } from '../../../../data/projects/workspace/tabs';
 import {
   MAIN_ZONE,
   MAX_ZONE_SIZE,
@@ -19,14 +19,14 @@ import {
   resizeZones,
   zoneLayout,
   zonesOf,
-} from '../../../../data/projects/zones';
+} from '../../../../data/projects/workspace/zones';
 import { ResizeHandle } from '../../../../shared/resize-handle/resize-handle';
 import { EmptyZone } from '../empty-zone/empty-zone';
 import { DiffView } from '../../../changes/components/diff-view/diff-view';
 import { EditorTabs } from '../../../editor/components/editor-tabs/editor-tabs';
 import { EditorView } from '../../../editor/components/editor-view/editor-view';
-import { editorPanelId, editorTabId } from '../../../editor/logic/editor-panel-ids';
-import { TabDrag } from '../../../editor/logic/tab-drag';
+import { editorPanelId, editorTabId } from '../../../editor/logic/tabs/editor-panel-ids';
+import { TabDrag } from '../../../editor/logic/tabs/tab-drag';
 import { TerminalView } from '../../../terminals/components/terminal-view/terminal-view';
 
 const EMPTY_ZONE: ZoneNode = { id: MAIN_ZONE, tabs: [], active: null };

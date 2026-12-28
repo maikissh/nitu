@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
 
 import { DataStore } from '../../../../data/data-store';
-import { DEFAULT_ALERT_SETTINGS } from '../../../../data/settings/alert-settings';
+import { DEFAULT_ALERT_SETTINGS } from '../../../../data/settings/alerts/alert-settings';
 import { AlertSettings, EditorSettings, TerminalSettings, Theme } from '../../../../data/models';
 import { LanguageInstalls } from '../../logic/language-installs';
 import { ThemeApplier } from '../../../../shared/theme/theme-applier';

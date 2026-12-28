@@ -1,7 +1,7 @@
 import { IssueBoard } from '../models';
 import { createInitialData } from '../storage/initial-data';
 import { parseStoredData } from '../storage/stored-data';
-import { addProject } from '../projects/projects';
+import { addProject } from '../projects/list/projects';
 import {
   cleanIssueBoard,
   hasEveryColumn,

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
-import { AgentStatus } from '../../../../data/terminals/agent-status';
+import { AgentStatus } from '../../../../data/terminals/agents/agent-status';
 import { Icon, IconName } from '../../../../shared/icon/icon';
 
 const MARKS: Record<AgentStatus, { icon: IconName; label: string }> = {

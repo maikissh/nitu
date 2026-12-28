@@ -1,12 +1,12 @@
 import { Injectable, inject, signal } from '@angular/core';
 
-import { moveEntry, renameEntry } from '../../../data/files/file-actions';
+import { moveEntry, renameEntry } from '../../../data/files/actions/file-actions';
 import {
   fileName,
   isSamePath,
   parentFolder,
 } from '../../../data/values/paths/file-paths';
-import { EditorDocuments } from '../../editor/logic/editor-documents';
+import { EditorDocuments } from '../../editor/logic/documents/editor-documents';
 
 export const MOVE_NOTICE_MS = 10_000;
 

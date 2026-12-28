@@ -1,4 +1,4 @@
-import { isAtOrInside } from '../../../../data/projects/moved-paths';
+import { isAtOrInside } from '../../../../data/projects/folders/moved-paths';
 import { isSamePath, parentFolder } from '../../../../data/values/paths/file-paths';
 import { TreeRow } from './file-tree-rows';
 

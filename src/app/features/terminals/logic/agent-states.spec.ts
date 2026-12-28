@@ -3,8 +3,8 @@ import { TestBed } from '@angular/core/testing';
 
 import { DataStore } from '../../../data/data-store';
 import { AlertSettings, Project } from '../../../data/models';
-import { DEFAULT_ALERT_SETTINGS } from '../../../data/settings/alert-settings';
-import { AgentStatus } from '../../../data/terminals/agent-status';
+import { DEFAULT_ALERT_SETTINGS } from '../../../data/settings/alerts/alert-settings';
+import { AgentStatus } from '../../../data/terminals/agents/agent-status';
 import { AgentStates } from './agent-states';
 
 describe('AgentStates', () => {

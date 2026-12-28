@@ -12,7 +12,7 @@ import {
 } from '@angular/core';
 
 import { Icon } from '../../../../shared/icon/icon';
-import { nextImageZoom } from '../../logic/image-zoom';
+import { nextImageZoom } from '../../logic/view/image-zoom';
 
 @Component({
   selector: 'nt-image-view',

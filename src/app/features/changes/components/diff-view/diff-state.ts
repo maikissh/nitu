@@ -17,7 +17,7 @@ import {
   keymap,
 } from '@codemirror/view';
 
-import { DiffLine } from '../../../../data/files/diff-text';
+import { DiffLine } from '../../../../data/files/git/diff-text';
 import { Mark, highlightDiff } from './diff-highlight';
 import { DiffRow, buildDiffRows, passageRows, rowChanges } from './diff-rows';
 

@@ -16,18 +16,19 @@ import {
 import { EditorView, closeHoverTooltips } from '@codemirror/view';
 
 import { DataStore } from '../../../../data/data-store';
-import { fontSizeKey } from '../../../../data/settings/font-sizes';
-import { formatAgentMessage, formatErrorMessage } from '../../../../data/terminals/agent-message';
-import { visibleTabs } from '../../../../data/projects/zones';
+import { fontSizeKey } from '../../../../data/settings/appearance/font-sizes';
+import { formatAgentMessage, formatErrorMessage } from '../../../../data/terminals/agents/agent-message';
+import { visibleTabs } from '../../../../data/projects/workspace/zones';
 import { isSamePath } from '../../../../data/values/paths/file-paths';
 import { ContextMenu, MenuItem } from '../../../../shared/context-menu/context-menu';
 import { Icon } from '../../../../shared/icon/icon';
 import { shortcutFor, systemFor } from '../../../../shared/shortcuts/shortcuts';
 import { AgentSending } from '../../../terminals/logic/agent-sending';
-import { EditorDocument, EditorDocuments } from '../../logic/editor-documents';
-import { EditorProblem, SEND_PROBLEM_EVENT, problemLines } from '../../logic/editor-problems';
-import { EditorReveal, RevealTarget, revealOffset } from '../../logic/editor-reveal';
-import { selectedPassage } from '../../logic/selected-passage';
+import { EditorDocument } from '../../logic/documents/editor-document';
+import { EditorDocuments } from '../../logic/documents/editor-documents';
+import { EditorProblem, SEND_PROBLEM_EVENT, problemLines } from '../../logic/view/editor-problems';
+import { EditorReveal, RevealTarget, revealOffset } from '../../logic/view/editor-reveal';
+import { selectedPassage } from '../../logic/view/selected-passage';
 import { formatEditorProblem } from './code-editor-problem';
 
 const MENU_ITEMS: readonly MenuItem[] = [

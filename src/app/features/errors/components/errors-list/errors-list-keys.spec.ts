@@ -1,4 +1,4 @@
-import { mergeErrors } from '../../../../data/files/type-errors';
+import { mergeErrors } from '../../../../data/files/language/type-errors';
 import { errorsListKeyAction } from './errors-list-keys';
 import { buildErrorRows } from './errors-list-rows';
 

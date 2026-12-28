@@ -11,7 +11,7 @@ import {
 
 import { DataStore } from '../../../../data/data-store';
 import { QuickCommand } from '../../../../data/models';
-import { visibleQuickCommands } from '../../../../data/terminals/quick-commands';
+import { visibleQuickCommands } from '../../../../data/terminals/session/quick-commands';
 import { Button } from '../../../../shared/button/button';
 import { menuStart } from '../../../../shared/context-menu/menu-position';
 import { Icon } from '../../../../shared/icon/icon';

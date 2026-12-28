@@ -1,4 +1,4 @@
-import { DiffLine, changeBlocks, foldedRanges } from '../../../../data/files/diff-text';
+import { DiffLine, changeBlocks, foldedRanges } from '../../../../data/files/git/diff-text';
 
 export interface DiffRow {
   key: string;

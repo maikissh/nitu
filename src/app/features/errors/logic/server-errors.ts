@@ -6,14 +6,15 @@ import {
   ServerEvent,
   sendLanguageServer,
   stopLanguageServer,
-} from '../../../data/files/language-server';
-import { OpenedErrors, isRepeatedByHtmlCheck } from '../../../data/files/type-errors';
+} from '../../../data/files/language/language-server';
+import { OpenedErrors, isRepeatedByHtmlCheck } from '../../../data/files/language/type-errors';
 import { ErrorSource, LanguageId } from '../../../data/models';
-import { errorCheckFor } from '../../../data/projects/error-check';
+import { errorCheckFor } from '../../../data/projects/list/error-check';
 import { isSamePath } from '../../../data/values/paths/file-paths';
-import { ClosedDocument, EditorDocuments, OpenText } from '../../editor/logic/editor-documents';
-import { EditorProblem } from '../../editor/logic/editor-problems';
-import { findTextChange } from '../../editor/logic/text-change';
+import { ClosedDocument, OpenText } from '../../editor/logic/documents/editor-document';
+import { EditorDocuments } from '../../editor/logic/documents/editor-documents';
+import { EditorProblem } from '../../editor/logic/view/editor-problems';
+import { findTextChange } from '../../editor/logic/documents/text-change';
 import { LanguageInstalls } from '../../settings/logic/language-installs';
 import { DiskChange, LanguageClient } from './language-client';
 import { Diagnostic, toCodeErrors } from './language-text';

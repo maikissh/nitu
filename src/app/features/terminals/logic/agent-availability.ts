@@ -1,7 +1,7 @@
 import { Injectable, signal } from '@angular/core';
 
-import { WORKING_AGENTS } from '../../../data/terminals/agents';
-import { findPrograms } from '../../../data/terminals/terminal-processes';
+import { WORKING_AGENTS } from '../../../data/terminals/agents/agents';
+import { findPrograms } from '../../../data/terminals/session/terminal-processes';
 
 @Injectable({ providedIn: 'root' })
 export class AgentAvailability {

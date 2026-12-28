@@ -2,7 +2,8 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Text } from '@codemirror/state';
 
-import { EditorDocument, EditorDocuments } from '../../logic/editor-documents';
+import { EditorDocument } from '../../logic/documents/editor-document';
+import { EditorDocuments } from '../../logic/documents/editor-documents';
 import { MarkdownEditor } from './markdown-editor';
 
 function markdown(path: string): EditorDocument {

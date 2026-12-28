@@ -14,13 +14,14 @@ import {
 import { fileName } from '../../../../data/values/paths/file-paths';
 import { Button } from '../../../../shared/button/button';
 import { Icon, IconName } from '../../../../shared/icon/icon';
-import { EditorDocument, EditorDocuments } from '../../logic/editor-documents';
-import { splitFrontMatter } from '../../logic/front-matter';
+import { EditorDocument } from '../../logic/documents/editor-document';
+import { EditorDocuments } from '../../logic/documents/editor-documents';
+import { splitFrontMatter } from '../../logic/markdown/front-matter';
 import {
   FormatAction,
   MarkdownDocument,
   createMarkdownDocument,
-} from '../../logic/markdown-document';
+} from '../../logic/markdown/markdown-document';
 
 interface Tool {
   action: FormatAction;

@@ -2,8 +2,8 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signa
 
 import { DataStore } from '../../../../data/data-store';
 import { AgentId } from '../../../../data/models';
-import { parseAgentArguments } from '../../../../data/terminals/agent-arguments';
-import { AGENTS, WORKING_AGENTS } from '../../../../data/terminals/agents';
+import { parseAgentArguments } from '../../../../data/terminals/agents/agent-arguments';
+import { AGENTS, WORKING_AGENTS } from '../../../../data/terminals/agents/agents';
 import { Icon } from '../../../../shared/icon/icon';
 import { AgentAvailability } from '../../../terminals/logic/agent-availability';
 import { SettingsDraft } from '../../logic/settings-draft';

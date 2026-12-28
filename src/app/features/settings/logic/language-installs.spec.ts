@@ -4,7 +4,7 @@ import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
 
 import { DataStore } from '../../../data/data-store';
 import { LanguageId, PackageState } from '../../../data/models';
-import { LANGUAGES } from '../../../data/settings/languages';
+import { LANGUAGES } from '../../../data/settings/languages/languages';
 import { LANGUAGE_CATALOG, LanguageInstalls } from './language-installs';
 
 describe('LanguageInstalls', () => {

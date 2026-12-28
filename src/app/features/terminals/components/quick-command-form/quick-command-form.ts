@@ -11,8 +11,8 @@ import {
 
 import { DataStore } from '../../../../data/data-store';
 import { QuickCommand } from '../../../../data/models';
-import { cleanQuickCommand } from '../../../../data/terminals/quick-commands';
-import { projectName } from '../../../../data/projects/project-name';
+import { cleanQuickCommand } from '../../../../data/terminals/session/quick-commands';
+import { projectName } from '../../../../data/projects/list/project-name';
 import { Button } from '../../../../shared/button/button';
 import { Dialog } from '../../../../shared/dialog/dialog';
 import { Icon } from '../../../../shared/icon/icon';

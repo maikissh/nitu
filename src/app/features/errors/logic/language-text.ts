@@ -1,8 +1,8 @@
 import { Text } from '@codemirror/state';
 
 import { CodeError, ErrorSource } from '../../../data/models';
-import { findTextChange } from '../../editor/logic/text-change';
-import { EditorProblem, problemLines } from '../../editor/logic/editor-problems';
+import { findTextChange } from '../../editor/logic/documents/text-change';
+import { EditorProblem, problemLines } from '../../editor/logic/view/editor-problems';
 
 const ERROR_SEVERITY = 1;
 const WARNING_SEVERITY = 2;

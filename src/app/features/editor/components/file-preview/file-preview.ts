@@ -10,11 +10,12 @@ import {
 } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 
-import { openPreview } from '../../../../data/files/preview';
+import { openPreview } from '../../../../data/files/contents/preview';
 import { fileName } from '../../../../data/values/paths/file-paths';
 import { Icon } from '../../../../shared/icon/icon';
-import { EditorDocument, EditorDocuments } from '../../logic/editor-documents';
-import { ViewKind } from '../../logic/view-kind';
+import { EditorDocument } from '../../logic/documents/editor-document';
+import { EditorDocuments } from '../../logic/documents/editor-documents';
+import { ViewKind } from '../../logic/view/view-kind';
 import { ImageView } from '../image-view/image-view';
 
 @Component({

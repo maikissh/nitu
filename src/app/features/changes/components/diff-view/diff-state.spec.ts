@@ -1,7 +1,7 @@
 import { EditorState } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 
-import { parseDiff } from '../../../../data/files/diff-text';
+import { parseDiff } from '../../../../data/files/git/diff-text';
 import { createDiffState, diffPassage, diffUpdate, unfoldAt } from './diff-state';
 
 function lines(count: number, added: Record<number, string> = {}) {

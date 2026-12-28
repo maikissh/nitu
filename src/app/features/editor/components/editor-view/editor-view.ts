@@ -12,11 +12,12 @@ import {
 import { DataStore } from '../../../../data/data-store';
 import { Button } from '../../../../shared/button/button';
 import { Icon } from '../../../../shared/icon/icon';
-import { DocumentSaving } from '../../logic/document-saving';
-import { EditorDocument, EditorDocuments } from '../../logic/editor-documents';
-import { EditorReveal } from '../../logic/editor-reveal';
-import { EditorViews } from '../../logic/editor-views';
-import { viewKindOf } from '../../logic/view-kind';
+import { DocumentSaving } from '../../logic/documents/document-saving';
+import { EditorDocument } from '../../logic/documents/editor-document';
+import { EditorDocuments } from '../../logic/documents/editor-documents';
+import { EditorReveal } from '../../logic/view/editor-reveal';
+import { EditorViews } from '../../logic/view/editor-views';
+import { viewKindOf } from '../../logic/view/view-kind';
 import { CodeEditor } from '../code-editor/code-editor';
 import { FilePreview } from '../file-preview/file-preview';
 import { MarkdownEditor } from '../markdown-editor/markdown-editor';

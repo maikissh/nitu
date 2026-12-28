@@ -3,9 +3,9 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject } from
 import { fileName } from '../../../../data/values/paths/file-paths';
 import { Button } from '../../../../shared/button/button';
 import { Dialog } from '../../../../shared/dialog/dialog';
-import { DocumentSaving } from '../../logic/document-saving';
-import { EditorDocuments } from '../../logic/editor-documents';
-import { TabClosing } from '../../logic/tab-closing';
+import { DocumentSaving } from '../../logic/documents/document-saving';
+import { EditorDocuments } from '../../logic/documents/editor-documents';
+import { TabClosing } from '../../logic/tabs/tab-closing';
 
 const CHECK_MS = 2000;
 

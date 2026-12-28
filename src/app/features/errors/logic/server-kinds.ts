@@ -6,10 +6,10 @@ import {
   StartedServer,
   findLanguageServer,
   startLanguageServer,
-} from '../../../data/files/language-server';
+} from '../../../data/files/language/language-server';
 import { ErrorSource, LanguageId } from '../../../data/models';
-import { languageOfPath } from '../../../data/settings/languages';
-import { EditorProblem } from '../../editor/logic/editor-problems';
+import { languageOfPath } from '../../../data/settings/languages/languages';
+import { EditorProblem } from '../../editor/logic/view/editor-problems';
 import { Diagnostic, languageIdFor, toProblems } from './language-text';
 
 export interface ServerKind {

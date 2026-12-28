@@ -17,7 +17,7 @@ import { Router } from '@angular/router';
 import { DataStore } from '../../../../data/data-store';
 import { PanelSide } from '../../../../data/models';
 import { formatBadgeCount } from '../../../../data/values/text/badge-counts';
-import { MAX_PANEL_WIDTH, MIN_PANEL_WIDTH } from '../../../../data/projects/panel-widths';
+import { MAX_PANEL_WIDTH, MIN_PANEL_WIDTH } from '../../../../data/projects/workspace/panel-widths';
 import { belongsToTerminal, shortcutFor, systemFor } from '../../../../shared/shortcuts/shortcuts';
 import { Button } from '../../../../shared/button/button';
 import { Icon } from '../../../../shared/icon/icon';
@@ -28,7 +28,7 @@ import { EditorQuestions } from '../../../editor/components/editor-questions/edi
 import { FileSearch } from '../../../files/components/file-search/file-search';
 import { FileTree } from '../../../files/components/file-tree/file-tree';
 import { FileMoving } from '../../../files/logic/file-moving';
-import { TabClosing } from '../../../editor/logic/tab-closing';
+import { TabClosing } from '../../../editor/logic/tabs/tab-closing';
 import { AgentSending } from '../../../terminals/logic/agent-sending';
 import { SettingsDialog, SettingsSection } from '../../../settings/components/settings-dialog/settings-dialog';
 import { ErrorsList } from '../../../errors/components/errors-list/errors-list';

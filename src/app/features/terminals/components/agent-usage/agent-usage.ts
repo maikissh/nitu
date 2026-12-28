@@ -14,7 +14,7 @@ import {
   isNewReading,
   readClaudeUsage,
   usagePercent,
-} from '../../../../data/terminals/claude-usage';
+} from '../../../../data/terminals/agents/claude-usage';
 import { Button } from '../../../../shared/button/button';
 import { Icon } from '../../../../shared/icon/icon';
 

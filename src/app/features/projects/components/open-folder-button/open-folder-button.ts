@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, booleanAttribute, inject, input, signal } from '@angular/core';
 
 import { DataStore } from '../../../../data/data-store';
-import { isGitRepository, pickFolder } from '../../../../data/projects/project-folders';
+import { isGitRepository, pickFolder } from '../../../../data/projects/folders/project-folders';
 import { Button } from '../../../../shared/button/button';
 import { Dialog } from '../../../../shared/dialog/dialog';
 import { Icon } from '../../../../shared/icon/icon';

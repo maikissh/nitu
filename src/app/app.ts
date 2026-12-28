@@ -12,8 +12,8 @@ import { RouterOutlet } from '@angular/router';
 
 import { DRAFT_FAILURE, formatLoadProblem } from './app-load-problem';
 import { DataStore } from './data/data-store';
-import { applyZoom } from './data/settings/webview-zoom';
-import { ZoomChange } from './data/settings/zoom';
+import { applyZoom } from './data/settings/appearance/webview-zoom';
+import { ZoomChange } from './data/settings/appearance/zoom';
 import { LanguageId } from './data/models';
 import { AgentsChoice } from './features/settings/components/agents-choice/agents-choice';
 import { LanguagesChoice } from './features/settings/components/languages-choice/languages-choice';

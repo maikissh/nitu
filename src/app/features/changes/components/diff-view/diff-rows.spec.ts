@@ -1,6 +1,6 @@
 import { Text } from '@codemirror/state';
 
-import { DiffLine } from '../../../../data/files/diff-text';
+import { DiffLine } from '../../../../data/files/git/diff-text';
 import { DiffRow, buildDiffRows, lineKeys, passageRows, rowChanges } from './diff-rows';
 
 function lines(...marked: string[]): DiffLine[] {

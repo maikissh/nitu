@@ -11,7 +11,7 @@ import {
 
 import { DataStore } from '../../../../data/data-store';
 import { AgentId } from '../../../../data/models';
-import { WORKING_AGENTS } from '../../../../data/terminals/agents';
+import { WORKING_AGENTS } from '../../../../data/terminals/agents/agents';
 import { Button } from '../../../../shared/button/button';
 import { Dialog } from '../../../../shared/dialog/dialog';
 import { Icon } from '../../../../shared/icon/icon';

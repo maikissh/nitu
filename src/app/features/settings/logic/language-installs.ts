@@ -8,8 +8,8 @@ import {
   installLanguage,
   readLanguagePackages,
   removeLanguage,
-} from '../../../data/settings/language-packages';
-import { LANGUAGES, Language } from '../../../data/settings/languages';
+} from '../../../data/settings/languages/language-packages';
+import { LANGUAGES, Language } from '../../../data/settings/languages/languages';
 
 export const LANGUAGE_CATALOG = new InjectionToken<readonly Language[]>('LANGUAGE_CATALOG', {
   providedIn: 'root',

@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
 
 import { DataStore } from '../../../data/data-store';
-import { EditorDocuments } from '../../editor/logic/editor-documents';
+import { EditorDocuments } from '../../editor/logic/documents/editor-documents';
 import { PanelView } from '../../projects/logic/panel-view';
 import { ProjectChanges } from './project-changes';
 

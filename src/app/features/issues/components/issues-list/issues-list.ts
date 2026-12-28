@@ -16,7 +16,7 @@ import { DataStore } from '../../../../data/data-store';
 import { Issue, IssueDestination } from '../../../../data/issues/github-issues';
 import { hasEveryColumn } from '../../../../data/issues/issue-board';
 import { AgentId, IssueBoard } from '../../../../data/models';
-import { openWebLink } from '../../../../data/terminals/web-links';
+import { openWebLink } from '../../../../data/terminals/session/web-links';
 import { Button } from '../../../../shared/button/button';
 import { ContextMenu, MenuItem } from '../../../../shared/context-menu/context-menu';
 import { Dialog } from '../../../../shared/dialog/dialog';

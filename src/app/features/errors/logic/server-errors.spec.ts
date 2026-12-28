@@ -4,10 +4,11 @@ import { Text } from '@codemirror/state';
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
 
 import { DataStore } from '../../../data/data-store';
-import { ServerEvent } from '../../../data/files/language-server';
+import { ServerEvent } from '../../../data/files/language/language-server';
 import { ErrorSource, LanguageId, Project } from '../../../data/models';
-import { ClosedDocument, EditorDocuments, OpenText } from '../../editor/logic/editor-documents';
-import { EditorProblem } from '../../editor/logic/editor-problems';
+import { ClosedDocument, OpenText } from '../../editor/logic/documents/editor-document';
+import { EditorDocuments } from '../../editor/logic/documents/editor-documents';
+import { EditorProblem } from '../../editor/logic/view/editor-problems';
 import { LanguageInstalls } from '../../settings/logic/language-installs';
 import { toProblems } from './language-text';
 import {

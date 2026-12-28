@@ -1,0 +1,79 @@
+@use '../../s01_utilities' as u;
+
+.agent-usage {
+  --agent-usage-meter-color: var(--nt-sys-color-accent);
+  --agent-usage-track-color: var(--nt-sys-color-border);
+
+  display: block;
+  flex: none;
+
+  &__summary {
+    --button-color: var(--nt-sys-color-text-secondary);
+    --button-padding: var(--nt-sys-space-1) var(--nt-sys-space-2);
+    --button-gap: var(--nt-sys-space-2);
+
+    font-size: var(--nt-sys-font-size-2);
+  }
+
+  &__percent {
+    color: var(--nt-sys-color-text);
+    font-family: var(--nt-sys-font-family-numeric);
+    text-align: end;
+  }
+
+  &__detail {
+    @include u.floating-menu(var(--nt-sys-space-4), auto, var(--nt-sys-space-4));
+
+    inset-block-end: var(--nt-sys-space-12);
+    inline-size: var(--nt-sys-size-96);
+
+    &:popover-open {
+      display: flex;
+      flex-direction: column;
+      gap: var(--nt-sys-space-3);
+    }
+  }
+
+  &__title {
+    display: flex;
+    align-items: center;
+    gap: var(--nt-sys-space-2);
+    font-weight: var(--nt-sys-font-weight-semibold);
+  }
+
+  &__window {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto var(--nt-sys-size-10) var(--nt-sys-size-10);
+    align-items: center;
+    gap: var(--nt-sys-space-3);
+    padding-block: var(--nt-sys-space-1);
+  }
+
+  &__meter {
+    appearance: none;
+    inline-size: 100%;
+    block-size: var(--nt-sys-size-2);
+    border: 0;
+    border-radius: var(--nt-sys-radius-full);
+    overflow: hidden;
+    background: var(--agent-usage-track-color);
+
+    &::-webkit-progress-bar {
+      background: var(--agent-usage-track-color);
+    }
+
+    &::-webkit-progress-value {
+      background: var(--agent-usage-meter-color);
+    }
+  }
+
+  &__reset {
+    color: var(--nt-sys-color-text-secondary);
+  }
+
+  &__modes {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--nt-sys-space-2);
+  }
+}

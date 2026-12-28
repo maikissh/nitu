@@ -8,8 +8,8 @@ import {
   startGithubIssue,
 } from '../../../data/issues/github-issues';
 import { AgentId } from '../../../data/models';
-import { formatIssueMessage } from '../../../data/terminals/agent-message';
-import { Agent, offeredAgents } from '../../../data/terminals/agents';
+import { formatIssueMessage } from '../../../data/terminals/agents/agent-message';
+import { Agent, offeredAgents } from '../../../data/terminals/agents/agents';
 import { AgentAvailability } from '../../terminals/logic/agent-availability';
 import { AgentSending } from '../../terminals/logic/agent-sending';
 import { TerminalSessions } from '../../terminals/logic/terminal-sessions';

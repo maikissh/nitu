@@ -1,5 +1,5 @@
 import { Project } from '../../../../data/models';
-import { findProject } from '../../../../data/projects/projects';
+import { findProject } from '../../../../data/projects/list/projects';
 
 export async function needsRepositoryQuestion(
   projects: readonly Project[],

@@ -4,10 +4,11 @@ import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
 import { Text } from '@codemirror/state';
 
 import { DataStore } from '../../../data/data-store';
-import { ServerEvent } from '../../../data/files/language-server';
+import { ServerEvent } from '../../../data/files/language/language-server';
 import { LanguageId, Project } from '../../../data/models';
-import { EditorDocuments, OpenText } from '../../editor/logic/editor-documents';
-import { EditorProblem } from '../../editor/logic/editor-problems';
+import { OpenText } from '../../editor/logic/documents/editor-document';
+import { EditorDocuments } from '../../editor/logic/documents/editor-documents';
+import { EditorProblem } from '../../editor/logic/view/editor-problems';
 import { LanguageInstalls } from '../../settings/logic/language-installs';
 import { JAVA_SETTINGS, JAVA_SETTLE_MS, JavaErrors } from './java-errors';
 import { TYPING_PAUSE_MS } from './server-errors';

@@ -1,6 +1,6 @@
 import { javascriptLanguage } from '@codemirror/lang-javascript';
 
-import { parseDiff } from '../../../../data/files/diff-text';
+import { parseDiff } from '../../../../data/files/git/diff-text';
 import { highlightDiff } from './diff-highlight';
 
 describe('highlightDiff', () => {

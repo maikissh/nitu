@@ -1,0 +1,100 @@
+@use '../../s01_utilities' as u;
+
+.quick-commands {
+  --quick-commands-background-hover: var(--nt-sys-color-surface-raised);
+
+  --icon-size: var(--nt-sys-size-3);
+
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--nt-sys-space-2);
+  margin-inline-start: auto;
+  font-size: var(--nt-sys-font-size-2);
+
+  &__trigger {
+    display: flex;
+    align-items: center;
+    border: var(--nt-sys-border-width-1) solid var(--nt-sys-color-border);
+
+    @include u.control-radius;
+  }
+
+  &__run {
+    --button-background-hover: var(--quick-commands-background-hover);
+    --button-padding: var(--nt-sys-space-1) var(--nt-sys-space-3);
+    --button-gap: var(--nt-sys-space-2);
+
+    max-inline-size: var(--nt-sys-size-40);
+    border-inline-end: var(--nt-sys-border-width-1) solid var(--nt-sys-color-border);
+    border-radius: var(--nt-sys-radius-5) var(--nt-sys-radius-0) var(--nt-sys-radius-0) var(--nt-sys-radius-5);
+  }
+
+  &__menu {
+    @include u.floating-menu(var(--quick-commands-x), var(--quick-commands-y), var(--nt-sys-space-2));
+
+    inline-size: var(--nt-sys-size-96);
+    max-inline-size: calc(100% - 2 * var(--nt-sys-space-2));
+    max-block-size: 70%;
+    margin-block-start: var(--nt-sys-space-2);
+    overflow: auto;
+
+    &:popover-open {
+      display: flex;
+      flex-direction: column;
+      gap: var(--nt-sys-space-1);
+    }
+
+    &:focus-visible {
+      outline: none;
+    }
+  }
+
+  &__item {
+    --quick-commands-privateState-item-background: transparent;
+
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--nt-sys-space-1);
+    padding-inline-end: var(--nt-sys-space-2);
+    border-radius: var(--nt-sys-radius-4);
+    background: var(--quick-commands-privateState-item-background);
+
+    &:hover,
+    &:focus-within,
+    &--active {
+      --quick-commands-privateState-item-background: var(--quick-commands-background-hover);
+    }
+  }
+
+  &__option {
+    --button-background-hover: transparent;
+
+    flex: 1;
+    min-inline-size: 0;
+
+    &--add {
+      --button-color: var(--nt-sys-color-text-secondary);
+      --button-color-hover: var(--nt-sys-color-text);
+
+      flex: none;
+      border-block-start: var(--nt-sys-border-width-1) solid var(--nt-sys-color-border);
+      border-radius: var(--nt-sys-radius-0);
+    }
+  }
+
+  &__text {
+    display: flex;
+    flex-direction: column;
+    gap: var(--nt-sys-space-1);
+    min-inline-size: 0;
+    font-size: var(--nt-sys-font-size-3);
+  }
+
+  &__command {
+    color: var(--nt-sys-color-text-secondary);
+    font-family: var(--nt-sys-font-family-numeric);
+    font-size: var(--nt-sys-font-size-2);
+  }
+}

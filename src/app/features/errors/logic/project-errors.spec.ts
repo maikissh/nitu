@@ -5,7 +5,7 @@ import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
 import { DataStore } from '../../../data/data-store';
 import { CodeError, GitChange, LanguageId, Project } from '../../../data/models';
 import { ProjectChanges } from '../../changes/logic/project-changes';
-import { EditorDocuments } from '../../editor/logic/editor-documents';
+import { EditorDocuments } from '../../editor/logic/documents/editor-documents';
 import { LanguageInstalls } from '../../settings/logic/language-installs';
 import { CHANGES_PAUSE_MS, ProjectErrors } from './project-errors';
 import { JavaErrors } from './java-errors';

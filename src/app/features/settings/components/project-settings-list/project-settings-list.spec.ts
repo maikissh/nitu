@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 
 import { DataStore } from '../../../../data/data-store';
 import { Project } from '../../../../data/models';
-import { ProjectAppearance, setProjectAppearance } from '../../../../data/projects/project-appearance';
+import { ProjectAppearance, setProjectAppearance } from '../../../../data/projects/list/project-appearance';
 import { createInitialData } from '../../../../data/storage/initial-data';
 import { SettingsDraft } from '../../logic/settings-draft';
 import { ProjectSettingsList } from './project-settings-list';
