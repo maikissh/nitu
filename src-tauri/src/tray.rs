@@ -1,6 +1,7 @@
 use std::thread;
 
-use tauri::menu::{Menu, MenuItem};
+use tauri::image::Image;
+use tauri::menu::{IconMenuItem, Menu, PredefinedMenuItem};
 use tauri::tray::TrayIconBuilder;
 use tauri::{App, AppHandle, Emitter};
 
@@ -10,6 +11,9 @@ const ID: &str = "main";
 const QUIT_EVENT: &str = "quit-requested";
 const SHOW: &str = "show";
 const QUIT: &str = "quit";
+const ICON_SIZE: u32 = 16;
+const SHOW_ICON: &[u8] = include_bytes!("../icons/menu/open.rgba");
+const QUIT_ICON: &[u8] = include_bytes!("../icons/menu/quit.rgba");
 
 #[tauri::command]
 pub fn has_tray(app: AppHandle) -> bool {
@@ -18,11 +22,16 @@ pub fn has_tray(app: AppHandle) -> bool {
 
 pub fn create(app: &App) -> tauri::Result<()> {
     let name = app.package_info().name.clone();
-    let show = MenuItem::with_id(app, SHOW, format!("Abrir {name}"), true, None::<&str>)?;
-    let quit = MenuItem::with_id(app, QUIT, format!("Cerrar {name}"), true, None::<&str>)?;
+    let item = |id: &str, text: String, icon: &'static [u8]| {
+        let icon = Image::new(icon, ICON_SIZE, ICON_SIZE);
+        IconMenuItem::with_id(app, id, text, true, Some(icon), None::<&str>)
+    };
+    let show = item(SHOW, format!("Abrir {name}"), SHOW_ICON)?;
+    let quit = item(QUIT, format!("Cerrar {name}"), QUIT_ICON)?;
+    let separator = PredefinedMenuItem::separator(app)?;
     let mut tray = TrayIconBuilder::with_id(ID)
         .tooltip(&name)
-        .menu(&Menu::with_items(app, &[&show, &quit])?)
+        .menu(&Menu::with_items(app, &[&show, &separator, &quit])?)
         .on_menu_event(|app, event| {
             if event.id() == SHOW {
                 let app = app.clone();
