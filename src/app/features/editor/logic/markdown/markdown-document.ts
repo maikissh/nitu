@@ -22,6 +22,8 @@ import {
 } from '@milkdown/kit/preset/commonmark';
 import { gfm, taskCheckboxPlugin, toggleStrikethroughCommand } from '@milkdown/kit/preset/gfm';
 
+import { markedTasks } from './marked-tasks';
+
 export type FormatAction =
   | 'paragraph'
   | 'heading-1'
@@ -61,6 +63,7 @@ export async function createMarkdownDocument(
     })
     .use(commonmark)
     .use(gfm)
+    .use(markedTasks)
     .use(taskCheckboxPlugin)
     .use(history)
     .use(listener)

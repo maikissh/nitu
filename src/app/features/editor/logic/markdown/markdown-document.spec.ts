@@ -44,4 +44,67 @@ describe('createMarkdownDocument', () => {
     await view.destroy();
     root.remove();
   });
+
+  const MARKED = ['# Plan', '', '- [✅] done **now**', '- [❌] failed', '- [ ] pending', '', 'End.', ''].join('\n');
+
+  async function open(text: string) {
+    const root = document.body.appendChild(document.createElement('div'));
+    const changes: string[] = [];
+    const view = await createMarkdownDocument(root, text, 'a', (changed) => changes.push(changed));
+    const boxes = () => [...root.querySelectorAll<HTMLInputElement>('.milkdown-task-checkbox')];
+    const marks = () => [...root.querySelectorAll('li')].map((item) => item.getAttribute('data-task-mark'));
+    return {
+      view,
+      root,
+      boxes,
+      marks,
+      written: () => changes.at(-1) ?? text,
+      close: async () => {
+        await view.destroy();
+        root.remove();
+      },
+    };
+  }
+
+  it('shows ✅ and ❌ tasks as marked checkboxes without their brackets', async () => {
+    const { root, boxes, marks, written, close } = await open(MARKED);
+
+    expect(boxes().map((box) => box.checked)).toEqual([true, true, false]);
+    expect(marks()).toEqual(['✅', '❌', null]);
+    expect(root.textContent).not.toContain('[');
+    expect(written()).toBe(MARKED);
+    await close();
+  });
+
+  it('keeps the ✅ and ❌ marks when their list is written again', async () => {
+    const { boxes, written, close } = await open(MARKED);
+
+    boxes()[2].click();
+
+    expect(written()).toBe(MARKED.replace('- [ ] pending', '- [x] pending'));
+    await close();
+  });
+
+  it('keeps the mark of a task whose text is edited', async () => {
+    const { root, written, close } = await open('- [✅] a\n- [❌] b\n');
+    const paragraphs = root.querySelectorAll('li p');
+
+    paragraphs[0].textContent = 'a more';
+    paragraphs[1].textContent = 'b more';
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    expect(written()).toBe('- [✅] a more\n- [❌] b more\n');
+    await close();
+  });
+
+  it.each(['✅', '❌'])('leaves a %s task pending on a click and ✅ on the next one', async (mark) => {
+    const { boxes, written, close } = await open(`- [${mark}] task\n`);
+
+    boxes()[0].click();
+    expect(written()).toBe('- [ ] task\n');
+
+    boxes()[0].click();
+    expect(written()).toBe('- [✅] task\n');
+    await close();
+  });
 });

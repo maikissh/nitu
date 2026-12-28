@@ -57,16 +57,33 @@
   }
 
   li[data-item-type='task'] {
+    position: relative;
     list-style: none;
-
-    > p {
-      display: inline-block;
-    }
   }
 
   .milkdown-task-checkbox {
-    margin-inline: calc(-1 * var(--nt-sys-space-5)) var(--nt-sys-space-2);
     @include u.checkbox;
+    position: absolute;
+    inset-block-start: calc((1lh - var(--nt-sys-size-4)) / 2);
+    inset-inline-end: calc(100% + var(--nt-sys-space-2));
+  }
+
+  li[data-task-mark='❌'] > .milkdown-task-checkbox:checked {
+    border-color: var(--nt-sys-color-danger);
+    background: var(--nt-sys-color-danger);
+
+    &::after {
+      content: '✕';
+      inline-size: auto;
+      block-size: auto;
+      border: 0;
+      color: var(--nt-sys-color-on-danger);
+      font-size: var(--nt-sys-font-size-1);
+      font-weight: var(--nt-sys-font-weight-semibold);
+      line-height: var(--nt-sys-line-height-1);
+      translate: none;
+      rotate: none;
+    }
   }
 
   blockquote {
