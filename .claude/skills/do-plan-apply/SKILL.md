@@ -206,8 +206,8 @@ no se tocó.
 en el resumen final y se pasa al 5.
 
 La actualiza **un solo subagente**, que hace toda la wiki: páginas de
-pantalla, `index.md` de las features (con sus decisiones), `overview.md` si cambia algo
-global, `wiki/index.md` y `wiki/log.md`.
+cada carpeta (con su `adr.md` y `pruebas.md`), `general/` si cambia algo
+global, los `index.md` (que solo enumeran) y `wiki/log.md`.
 
 ### Antes de lanzarlo
 
@@ -235,7 +235,7 @@ Un subagente no ve esta conversación: su prompt lleva todo lo que necesita.
 - Que haga lo que dice «Tras un cambio de código» de `schema/update.md`, y
   antes de escribir ningún fichero decida **qué páginas** hay que crear,
   cambiar o borrar. Se miran también las candidatas a decisión y lo Descartado de toda la cadena para la sección
-  «Decisiones» de cada feature. Al final, `wiki/index.md` y `wiki/log.md`.
+  `adr.md` de cada feature. Al final, los `index.md` y `wiki/log.md`.
 - **Sin enlaces ni menciones a `<plans>/`**.
 - Que no toque el código ni los planes. Si ve que hay que cambiar algo fuera de
   la wiki, lo dice en su respuesta.

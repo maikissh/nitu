@@ -5,34 +5,25 @@ mantiene al día con el código. La wiki crece a medida que se avanza: no se esc
 
 ## Estructura
 
-```text
-wiki/
-├── index.md              Catálogo: todas las páginas, una línea cada una.
-├── log.md                Registro de cambios. Solo se añade, nunca se reescribe.
-├── overview.md           Qué es Nitu, enlace al stack y decisiones globales.
-└── features/
-    └── <feature>/        Una zona de la app (la misma que su carpeta en src/app/features/).
-        ├── index.md      La feature en una página, con su sección «Decisiones» (los ADR).
-        └── <pantalla>.md Una página por pantalla, cuando haga falta.
-```
-
-- Una página de feature se crea cuando la feature tiene algo que contar, no antes.
-- Si hace falta otro tipo de página (glosario, sistema de diseño…), se propone: es un cambio de schema.
+Qué carpetas y ficheros tiene la wiki, y qué lleva cada uno: [`arch/wiki.md`](arch/wiki.md). Un `index.md` solo
+enumera. Una página se crea cuando hay algo que contar, no antes. Otro tipo de página se propone: es un cambio de schema.
 
 ## Un dato, un sitio
 
 Cada dato se escribe en un solo sitio. Si está en dos, acaban diciendo cosas distintas.
 
-| Dato                                  | Dónde se escribe                                      |
-| ------------------------------------- | ----------------------------------------------------- |
-| De qué va una página                  | Su `description`, y la misma frase en `wiki/index.md`.|
-| Qué hace una feature y sus pantallas  | `wiki/features/<feature>/index.md`.                   |
-| Decisiones de una feature (ADR)       | La sección «Decisiones» de su `index.md`.             |
-| Qué es la app                         | `wiki/overview.md`.                                   |
-| El stack y sus versiones              | [`schema/arch/stack.md`](arch/stack.md).              |
-| Decisiones que afectan a todo el código | `schema/arch/`, con aprobación del usuario.     |
-| Qué clases y tokens de estilos existen| `wiki/design-system.md`, el catálogo.                 |
-| Cuándo y qué cambió                   | `wiki/log.md`. Es el histórico de la wiki.|
+| Dato                                    | Dónde se escribe                                        |
+| --------------------------------------- | ------------------------------------------------------- |
+| De qué va una página                    | Su `description`, y la misma frase en el `index.md` de su carpeta. |
+| Qué hace una feature                    | `wiki/features/<feature>/<tema>.md`.                    |
+| Qué hace cada fichero de código         | Su página de `features/`, `data/`, `shared/` o `rust/`. |
+| Decisiones de una feature (ADR)         | Su `adr.md`.                                            |
+| Pruebas y medidas                       | Su `pruebas.md`.                                        |
+| Qué es la app                           | `wiki/general/`.                                        |
+| El stack y sus versiones                | [`schema/arch/stack.md`](arch/stack.md).                |
+| Decisiones que afectan a todo el código | `schema/arch/`, con aprobación del usuario.             |
+| Qué clases y tokens de estilos existen  | `wiki/design-system/`, el catálogo.                     |
+| Cuándo y qué cambió                     | `wiki/log.md`. Es el histórico de la wiki.              |
 
 ## Frontmatter
 
@@ -49,24 +40,20 @@ description: "Terminales: abrir varias y lanzar agentes."
 - Tiene que ser YAML válido: si la frase lleva `: ` o empieza por `` ` ``, va entre comillas dobles.
 - No se añaden más claves.
 
-## Qué lleva una página de feature
-
-En el `index.md`: qué hace, pantallas y rutas, datos que toca, reglas de
-negocio, «Decisiones» (los ADR) y «Pendiente». Solo lo que exista o esté decidido.
-
 ## Cuándo se escribe
 
 ### Tras un cambio de código
 
-La wiki tiene que describir lo que hace el código ahora: página de la feature, `overview.md` si cambia
-algo global, y `index.md` / `log.md`.
+La wiki tiene que describir lo que hace el código ahora: las páginas afectadas (también las de ficheros
+creados, movidos o borrados), los `index.md` de sus carpetas y `log.md`.
 
 ### Al revisar
 
 Cuando el usuario lo pida, comprueba:
 
-- [ ] Cada página tiene `description`, y es la misma frase que su línea de `wiki/index.md`.
-- [ ] `wiki/index.md` lista todas las páginas y ninguna que no exista.
+- [ ] Cada página tiene `description`, y es la misma frase que su línea en el `index.md` de su carpeta.
+- [ ] Cada `index.md` lista todo lo de su carpeta, nada que no exista y ningún contenido.
+- [ ] Cada fichero de código aparece en la página que le toca.
 - [ ] Ningún enlace apunta a un fichero que no existe.
 - [ ] No hay contradicciones entre páginas ni con `schema/arch/`.
 
@@ -74,7 +61,7 @@ Informa de lo que encuentres y arregla lo que se deduzca sin dudas; lo demás, p
 
 ## Siempre, en cualquier escritura
 
-1. Actualiza `wiki/index.md` si has creado, renombrado o borrado una página, o si ha cambiado una
+1. Actualiza el `index.md` de la carpeta si has creado, renombrado o borrado una página, o si ha cambiado una
    `description`.
 2. Añade una entrada al principio de `wiki/log.md`:
 
@@ -88,7 +75,7 @@ Informa de lo que encuentres y arregla lo que se deduzca sin dudas; lo demás, p
 
 ## Decisiones
 
-Los ADR son la sección «Decisiones» del `index.md` de cada feature, con una línea por decisión vigente:
+Los ADR van en el `adr.md` de cada carpeta, con una entrada por decisión vigente:
 
 ```markdown
 - **2026-12-23** · La app no hace commits ni push.

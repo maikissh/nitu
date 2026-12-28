@@ -2,17 +2,15 @@
 
 ## Orden de lectura
 
-1. **`wiki/index.md`**: el catálogo. Cada página con una línea que dice qué contiene.
-2. **`wiki/overview.md`**: qué es Nitu y las decisiones que afectan a todo. El stack está en
-   [`schema/arch/stack.md`](arch/stack.md).
-3. **`wiki/features/<feature>/index.md`**: una feature en una página (qué hace, pantallas, modelo de
-   datos, «Decisiones»). Se crea cuando la feature existe.
-4. **`wiki/features/<feature>/<pantalla>.md`**: el detalle de una pantalla, solo si la tarea la toca.
+Se baja de índice en índice, solo por la rama de la tarea:
+
+1. **`wiki/index.md`**: las secciones.
+2. **El `index.md` de la sección** (`features/<feature>/`, `data/`, `shared/`, `rust/`…): la lista de sus páginas.
+3. **Solo las páginas que la tarea necesite.** Cómo está ordenada la wiki: [`arch/wiki.md`](arch/wiki.md).
 
 Mientras la wiki esté vacía o no cubra algo, la fuente es `raw/roadmap.md`.
 
-No leas la wiki entera. Baja solo hasta donde necesite la tarea. Antes de cambiar una feature, lee
-entera su página (sobre todo «Decisiones»).
+No leas la wiki entera. Antes de cambiar una feature, lee su `adr.md`.
 
 ## Qué fuente manda
 

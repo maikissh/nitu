@@ -28,6 +28,7 @@ No lo leas todo: solo lo que necesite la tarea.
 | Para saber qué tecnologías y versiones hay  | `schema/arch/stack.md`                                           |
 | Antes de crear algo                         | `schema/arch/naming.md` y `schema/arch/recipes.md`               |
 | Antes de tocar estilos o un `.html`         | `schema/arch/styles.md`                                          |
+| Cómo se organiza la wiki                    | `schema/arch/wiki.md`                                            |
 | Colores y logo                              | `raw/marca/`                                                     |
 | Ramas, commits e issues de este repositorio | `schema/git/git.md`                                              |
 | Después de un cambio                        | `schema/update.md`                                               |

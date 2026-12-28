@@ -9,7 +9,7 @@ Al acabar, pasa la [lista de revisión](#lista-de-revisión) y actualiza la wiki
 1. `npx ng g c features/<feature>/pages/<page> --skip-selector`
 2. Márgenes con un layout: `host: { class: 'l-page' }`.
 3. Añade su ruta en `app.routes.ts`, con `title` y `loadComponent`.
-4. Monta el `.html` con piezas que ya existen (`wiki/design-system.md`). Si falta algo, [este orden](styles.md#cuando-una-página-necesita-algo-propio).
+4. Monta el `.html` con piezas que ya existen (`wiki/design-system/`). Si falta algo, [este orden](styles.md#cuando-una-página-necesita-algo-propio).
 5. Los cálculos, en [funciones puras con test](#receta-lógica-con-test).
 6. Escribe sus tests o borra el `.spec.ts` de ejemplo.
 7. Mírala en claro y en oscuro.
@@ -20,7 +20,7 @@ Al acabar, pasa la [lista de revisión](#lista-de-revisión) y actualiza la wiki
 2. `npx ng g c <path>/<name>`. Si es de una feature, va en `features/<feature>/components/`, la feature **de la que habla**. En `shared/` solo lo que no conoce el dominio.
 3. Entradas con `input()`, salidas con `output()`, estado con `signal()` y `computed()`.
 4. En el `.html`, usa primero los `c-`, `l-` y `g--` que hay.
-5. Si falta estilo, `src/styles/s04_components/_<name>.scss` con un único bloque [BEM](styles.md#bem): tokens de bloque, [estado privado](styles.md#estado-privado), propiedades, `&__elemento` y `&--modificador`. Añádelo al `_index.scss`.
+5. Si falta estilo, `src/styles/s04_components/<grupo>/_<name>.scss` ([grupos](styles.md#árbol-de-estilos)) con un único bloque [BEM](styles.md#bem): tokens de bloque, [estado privado](styles.md#estado-privado), propiedades, `&__elemento` y `&--modificador`. Añádelo al `_index.scss` del grupo.
 6. Si va sobre una etiqueta HTML (`<button ntButton>`): `host: { '[class]': 'classes()' }`.
 7. La lógica, en una función pura con test.
 
@@ -44,10 +44,10 @@ Si otra pieza necesita una función que ya existe, **se mueve; no se copia**.
 
 Para lo que guarda Nitu: proyectos abiertos, pestañas y ajustes.
 
-1. Función pura en `data/<dominio>/`: recibe los datos y devuelve unos nuevos, o `null` si el cambio no es válido.
+1. Función pura en `data/<dominio>/<grupo>/`: recibe los datos y devuelve unos nuevos, o `null` si el cambio no es válido.
 2. Los ids y la fecha se reciben, no se crean dentro.
 3. Test: el cambio válido, cada `null` y que la entrada no cambia.
-4. Método en `DataStore`, que pasa la función a `commit`: primero guarda y después actualiza el signal.
+4. Método en la parte de `data/store/` de ese tema, que pasa la función a `commit`: primero guarda y después actualiza el signal.
 5. El componente llama al método y avisa si no se ha podido guardar.
 
 ```ts
@@ -91,7 +91,7 @@ export function addProject(data: AppData, path: string): AppData | null {
 
 | Qué | Dónde | Reglas |
 | --- | --- | --- |
-| Bloque `c-` | `s04_components/_c-<name>.scss` | [BEM](styles.md#bem) |
+| Bloque `c-` | `s04_components/<grupo>/_c-<name>.scss` | [BEM](styles.md#bem) |
 | Layout `l-` | `s05_layouts/_l-<name>.scss` | [Layouts](styles.md#layouts): solo posición y tamaño |
 | Utilidad `g--` | `s06_global/_g-<type>.scss` | [Globales](styles.md#globales): una sola propiedad, con bucle |
 
@@ -216,10 +216,10 @@ grep -rnE "'\.\./[a-z]" src/app/features --include='*.ts' | grep -E '^[^:]*/page
 grep -rnE "'\.[^']*/components/" src/app/features --include='*.ts' | grep -E '^[^:]*/logic/'
 ```
 
-Angular dentro de `data/`. Descarta `data-store.ts`:
+Angular dentro de `data/`. Descarta `data-store.ts` y `store/`:
 
 ```bash
-grep -rn "'@angular/" src/app/data --include='*.ts' | grep -v '^src/app/data/data-store\.'
+grep -rn "'@angular/" src/app/data --include='*.ts' | grep -vE '^src/app/data/(data-store\.|store/)'
 ```
 
 ### Revisión a ojo

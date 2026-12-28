@@ -28,8 +28,8 @@ Una **tarea** es una unidad de trabajo: una pantalla, una función o un arreglo.
 
 ## 4. Documentar
 
-Según [update.md](../update.md), «Tras un cambio de código»: página de la feature, `overview.md` si
-cambia algo global, `wiki/index.md` y `wiki/log.md`.
+Según [update.md](../update.md), «Tras un cambio de código»: páginas afectadas, `general/` si
+cambia algo global, los `index.md` afectados y `wiki/log.md`.
 
 La tarea está terminada cuando los tests pasan y la wiki describe lo que hace el código. El commit se
 hace cuando el usuario lo pida.

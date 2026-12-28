@@ -1,16 +1,14 @@
 # Frontend: Angular con SASS
 
-Reglas del código Angular de Nitu. Las de estilos están en [styles.md](styles.md). Las cumple todo el código. Si una tarea necesita saltarse una, se pregunta antes.
-
-Salen de `~/Documentos/Wiki/Frontend.md`, con un cambio principal: **ningún componente tiene estilos propios**.
-
+Reglas del código Angular de Nitu.\
+Las de estilos están en [styles.md](styles.md). Las cumple todo el código. Si una tarea necesita saltarse una, se pregunta antes.\
 Los ejemplos usan un dominio inventado (`orders`, `products`). Se sustituye por el de Nitu.
 
 ## Índice
 
 1. [Qué rellenar en cada proyecto](#qué-rellenar-en-cada-proyecto)
 2. [Arquitectura](#arquitectura)
-3. [Estilos](styles.md), [nombres](naming.md) y [recetas](recipes.md), en sus propios archivos
+3. [Estilos](styles.md), [nombres](naming.md), [recetas](recipes.md) y [wiki](wiki.md), en sus propios archivos
 
 ## Qué rellenar en cada proyecto
 
@@ -24,7 +22,7 @@ Los ejemplos usan un dominio inventado (`orders`, `products`). Se sustituye por 
 | Almacenamiento      | Dónde se guardan los datos y con qué librería                                | JSON propio desde Rust, en la carpeta de datos de la app |
 | Plataforma          | Solo web, o también móvil (y con qué se empaqueta)                           | Escritorio con Tauri: Windows y Linux |
 | Idioma de la interfaz | El de los textos que ve el usuario                                         | Español |
-| Documentación       | Dónde se anota qué bloques, layouts y utilidades hay, y para qué es cada color. Aquí se llama **el catálogo** | `wiki/design-system.md` (el catálogo) |
+| Documentación       | Dónde se anota qué bloques, layouts y utilidades hay, y para qué es cada color. Aquí se llama **el catálogo** | `wiki/design-system/` (el catálogo) |
 
 Las sombras de cada tema también se ajustan a la paleta ([Sombras](styles.md#sombras)).
 
@@ -48,7 +46,7 @@ Las tecnologías, sus versiones y su estado están en [stack.md](stack.md).
 
 - **Interfaz propia con HTML nativo.** Se usan los elementos del navegador (`<dialog>`, `<button>`, `<input>` con su
   `inputmode`…) antes que reinventarlos.
-- **Un solo estado.** Un único servicio con signals, `DataStore`, carga los datos al arrancar y los guarda en cada
+- **Un solo estado.** Un único servicio con signals, `DataStore` (sus partes, en `data/store/`, se heredan una de otra), carga los datos al arrancar y los guarda en cada
   cambio. Los componentes leen sus signals y llaman a sus métodos; no tocan el almacenamiento directamente.
 - **La lógica va fuera de los componentes:** los cálculos, en funciones puras, para poder probarlas.
   [Dónde va cada función](#dónde-va-cada-función) dice en qué carpeta.
@@ -69,8 +67,10 @@ src/
     ├── app.routes.ts        Rutas: qué página abre cada URL.
     ├── data/                Los datos y sus reglas. Nada de interfaz.
     │   ├── data-store.ts    `DataStore`: el estado, la carga y el guardado.
+    │   ├── store/           Las partes de `DataStore`, una por tema.
     │   ├── models.ts        Tipos de los datos guardados y en memoria.
     │   ├── <dominio>/       Una carpeta por dominio (orders/, products/, settings/).
+    │   │   └── <grupo>/     Con varios temas, una carpeta por tema (settings/alerts/).
     │   ├── storage/         Datos iniciales y conversión entre lo guardado y la memoria.
     │   └── values/          Valores sueltos, que no saben de ningún dominio.
     │       ├── dates/       Fechas, periodos y sus textos.
@@ -85,6 +85,9 @@ src/
         └── <feature>/
 ```
 
+- Cuando una carpeta mezcla temas o pasa de unos diez ficheros sin contar tests, se divide en carpetas por tema
+  (`logic/documents/`). En `settings/`, los grupos son las secciones de Ajustes.
+- Un fichero que pasa de unas 500 líneas o hace dos cosas se divide por lo que hace cada parte.
 - Se crean carpetas cuando tienen contenido. Los grupos de `values/` son los que hagan falta (por ejemplo, `numbers/`).
 - Código en inglés: carpetas y ficheros en kebab-case, clases en PascalCase.
 - Cada componente va en su propia carpeta `<name>/`.
@@ -97,7 +100,7 @@ Todas se ordenan igual. Cada una tiene solo las carpetas que necesita, y ningún
 features/<feature>/
 ├── pages/<page>/              Lo que abre app.routes.ts.
 ├── components/<component>/    Piezas de interfaz de la feature.
-└── logic/                     Funciones y servicios que usan varias piezas de la feature.
+└── logic/                     Funciones y servicios que usan varias piezas de la feature (con carpetas por tema si crece).
 ```
 
 - **Una página** es un componente que `app.routes.ts` carga con `loadComponent`. Como ningún componente, no tiene `.scss`: ver
@@ -115,7 +118,7 @@ features/<feature>/
 | `pages/` y `components/`       | `data/` menos `storage/`, `shared/`, y `components/` y `logic/` de cualquier feature | Una página, suya o de otra feature     |
 | `logic/`                       | `data/` menos `storage/`, `shared/` y `logic/` de cualquier feature                  | `pages/` ni `components/`              |
 | `shared/`                      | Otras piezas de `shared/`, `data-store.ts`, `models.ts` y `values/`                  | `features/` ni los dominios de `data/` |
-| `data-store.ts`                | Todo `data/`                                                                         | `features/` ni `shared/`               |
+| `data-store.ts` y `store/`     | Todo `data/`                                                                         | `features/` ni `shared/`               |
 | `data/<dominio>/` y `storage/` | `models.ts`, `values/` y otro dominio                                                | `data-store.ts`, `features/` ni `shared/` |
 | `values/`                      | Otros ficheros de `values/` y los tipos de `models.ts`                               | Todo lo demás                          |
 | `models.ts`                    | Nada                                                                                 | Todo                                   |
@@ -126,7 +129,7 @@ features/<feature>/
   función [se mueve](recipes.md#receta-lógica-compartida).
 - Dos ficheros no se importan el uno al otro.
 - Nadie importa `app.*`, salvo `main.ts`.
-- La librería de almacenamiento solo se importa en `data-store.ts`. En `data/`, solo `data-store.ts` usa Angular.
+- La librería de almacenamiento solo se importa en `data-store.ts` y `store/`. En `data/`, solo ellos usan Angular.
 - Los tests siguen la misma tabla, con dos permisos más: preparar datos con `data/storage/` e importar la librería que
   sustituyen.
 

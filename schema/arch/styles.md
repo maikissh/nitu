@@ -15,10 +15,10 @@ Es lo primero que se decide. Busca la primera fila que encaje:
 | Un mixin o una función de SASS                                   | `s01_utilities/_mixins.scss`                     |
 | Estilos para las clases de una **librería de terceros**          | `s02_vendor/`                                    |
 | Un token de sistema, el reset, una fuente o una animación global | `s03_base/`                                      |
-| Un **bloque sin componente Angular** (tarjeta, etiqueta…)        | `s04_components/`, clase `c-`                    |
+| Un **bloque sin componente Angular** (tarjeta, etiqueta…)        | `s04_components/<grupo>/`, clase `c-`            |
 | **Colocación**: márgenes de página, columnas, separación         | `s05_layouts/`, clase `l-`                       |
 | **Una sola propiedad** en una etiqueta                           | `s06_global/`, clase `g--`                       |
-| El estilo de un **componente Angular**                           | `s04_components/_<name>.scss`, con su nombre     |
+| El estilo de un **componente Angular**                           | `s04_components/<grupo>/_<name>.scss`            |
 
 **En `src/app/` no hay `.scss`, `.css`, `styleUrl`, `styles` ni `style=""`.** Sin excepciones, tampoco `:host`.
 
@@ -57,7 +57,7 @@ Por este orden. Se pasa al siguiente solo si el anterior no basta:
 2. **Amplía lo que hay:** un modificador en un bloque o un layout, o una familia más de `g--`.
 3. **Crea un `c-` o un `l-`**, si es una pieza que se entiende fuera de esa página.
 4. **Crea un componente Angular** en `components/` de su feature, si la pieza tiene comportamiento. Sus estilos van en
-   `s04_components/`.
+   `s04_components/<grupo>/`.
 
 Ningún componente puede usar `:host`. Los márgenes y el `display` se los da un layout:
 
@@ -80,12 +80,23 @@ src/styles/
 ├── s01_utilities/    _variables.scss (paleta, temas y escalas) y _mixins.scss.
 ├── s02_vendor/       Un fichero por cada uso de una librería (_drag-and-drop.scss).
 ├── s03_base/         _system-tokens.scss, _reset.scss, _typography.scss (@font-face) y _motion.scss.
-├── s04_components/   c-*: bloques sin componente Angular.
+├── s04_components/   Bloques, en una carpeta por grupo (ver abajo).
 ├── s05_layouts/      l-*: colocación.
 └── s06_global/       g--*: _g-spacing, _g-typography, _g-box y _g-color.
 ```
 
 - Cada carpeta tiene un `_index.scss` que hace `@forward` de sus ficheros. Un fichero nuevo se añade ahí.
+- En `s04_components/` no hay ficheros sueltos. Cada bloque va en su grupo:
+
+| Grupo | Qué lleva |
+| --- | --- |
+| `controls/` | Lo que se pulsa, se escribe o se elige, y los iconos. |
+| `content/` | Piezas que presentan contenido: paneles, títulos, avisos, vacíos. |
+| `overlays/` | Lo que va por encima o entre zonas: diálogos, menús, tiradores. |
+| `onboarding/` | La primera apertura. |
+| `<feature>/` | Lo de esa feature, con el nombre de su carpeta en `features/`. |
+
+  El `_index.scss` de `s04_components/` carga los grupos en ese orden: los generales antes que las features.
 - `s01_utilities` no emite CSS: solo variables, mixins y funciones de SASS.
 - Un fichero de `s02_vendor` se llama por su función, no por la librería.
 - No se crean ficheros vacíos, salvo los `_index.scss`.
@@ -260,10 +271,10 @@ Funciones de partida (se añaden o quitan según el proyecto):
 
 | Prefijo   | Qué es                                                    | Dónde                             |
 | --------- | --------------------------------------------------------- | --------------------------------- |
-| `c-`      | Bloque sin componente Angular                             | `s04_components/_c-<name>.scss`   |
+| `c-`      | Bloque sin componente Angular                             | `s04_components/<grupo>/_c-<name>.scss` |
 | `l-`      | Layout                                                    | `s05_layouts/_l-<name>.scss`      |
 | `g--`     | Utilidad global                                           | `s06_global/_g-<type>.scss`       |
-| (ninguno) | Bloque de un componente Angular, con su nombre (`switch`) | `s04_components/_<name>.scss` |
+| (ninguno) | Bloque de un componente Angular, con su nombre (`switch`) | `s04_components/<grupo>/_<name>.scss` |
 
 - Un fichero por bloque. Todo anidado con `&`: `&__elemento`, `&--modificador`.
 - El fichero de un componente Angular tiene solo su bloque. Si una parte ya la
