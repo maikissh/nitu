@@ -6,6 +6,7 @@ import { AUTHOR_URL, LATEST_RELEASE_URL, NEW_ISSUE_URL, REPOSITORY_URL } from '.
 import { openWebLink } from '../../../../data/terminals/session/web-links';
 import { Button } from '../../../../shared/button/button';
 import { Icon, IconName } from '../../../../shared/icon/icon';
+import { failureText } from '../../../../texts/failures';
 import { texts } from '../../../../texts/texts';
 import { UpdateState } from '../../logic/update-state';
 
@@ -77,9 +78,9 @@ export class AboutSettings {
           run: () => void this.updates.restart(),
         };
       case 'checkFailed':
-        return { button: about.check, status: about.checkFailed, run: check };
+        return { button: about.check, status: failureText(moment.error), run: check };
       case 'updateFailed':
-        return { button: about.check, status: about.updateFailed, run: check };
+        return { button: about.check, status: failureText(moment.error), run: check };
     }
   });
 

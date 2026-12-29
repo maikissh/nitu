@@ -121,8 +121,8 @@ describe('AboutSettings', () => {
     ],
     [
       { kind: 'noReleases' },
-      ['Buscar', 'Todavía no hay versiones publicadas'],
-      ['Check', 'No versions have been published yet'],
+      ['Buscar', 'No se ha encontrado ninguna versión publicada'],
+      ['Check', 'No published version was found'],
       false,
     ],
     [available, ['Actualizar a 1.0.1', ''], ['Update to 1.0.1', ''], false],
@@ -141,15 +141,15 @@ describe('AboutSettings', () => {
       false,
     ],
     [
-      { kind: 'checkFailed' },
-      ['Buscar', 'No se ha podido buscar'],
-      ['Check', 'Couldn’t check'],
+      { kind: 'checkFailed', error: 'sin red' },
+      ['Buscar', 'sin red'],
+      ['Check', 'sin red'],
       false,
     ],
     [
-      { kind: 'updateFailed' },
-      ['Buscar', 'No se ha podido actualizar'],
-      ['Check', 'Couldn’t update'],
+      { kind: 'updateFailed', error: 'sin sitio' },
+      ['Buscar', 'sin sitio'],
+      ['Check', 'sin sitio'],
       false,
     ],
   ])('shows the update moment %o', async (moment, spanish, english, busy) => {
@@ -179,8 +179,8 @@ describe('AboutSettings', () => {
     [{ kind: 'unchecked' }, 'check'],
     [{ kind: 'upToDate' }, 'check'],
     [{ kind: 'noReleases' }, 'check'],
-    [{ kind: 'checkFailed' }, 'check'],
-    [{ kind: 'updateFailed' }, 'check'],
+    [{ kind: 'checkFailed', error: 'sin red' }, 'check'],
+    [{ kind: 'updateFailed', error: 'sin sitio' }, 'check'],
     [available, 'download'],
     [{ kind: 'ready', ...newer }, 'restart'],
   ])('runs what the button offers in %o', async (moment, action) => {

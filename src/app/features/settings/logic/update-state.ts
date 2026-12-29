@@ -22,8 +22,8 @@ export type UpdateMoment =
   | { kind: 'available'; version: string; selfUpdate: boolean }
   | { kind: 'downloading'; version: string; percent: number | null }
   | { kind: 'ready'; version: string }
-  | { kind: 'checkFailed' }
-  | { kind: 'updateFailed' };
+  | { kind: 'checkFailed'; error: unknown }
+  | { kind: 'updateFailed'; error: unknown };
 
 @Injectable({ providedIn: 'root' })
 export class UpdateState {
@@ -32,8 +32,8 @@ export class UpdateState {
   private readonly downloadState = signal<UpdateDownload>({ status: 'idle' });
   private readonly checkingState = signal(false);
   private readonly restartingState = signal(false);
-  private readonly checkFailed = signal(false);
-  private readonly updateFailed = signal(false);
+  private readonly checkFailure = signal<{ error: unknown } | null>(null);
+  private readonly updateFailure = signal<{ error: unknown } | null>(null);
   private readonly dismissedVersion = signal<string | null>(null);
   private timer: ReturnType<typeof setInterval> | undefined;
   private downloadChanges = 0;
@@ -43,8 +43,9 @@ export class UpdateState {
   readonly moment = computed<UpdateMoment>(() => {
     const download = this.downloadState();
     const check = this.checkState();
-    if (this.updateFailed()) {
-      return { kind: 'updateFailed' };
+    const updateFailure = this.updateFailure();
+    if (updateFailure) {
+      return { kind: 'updateFailed', error: updateFailure.error };
     }
     if (download.status === 'downloading') {
       const { version, percent } = download;
@@ -56,11 +57,12 @@ export class UpdateState {
     if (this.checkingState()) {
       return { kind: 'checking' };
     }
-    if (this.checkFailed()) {
-      return { kind: 'checkFailed' };
+    const checkFailure = this.checkFailure();
+    if (checkFailure) {
+      return { kind: 'checkFailed', error: checkFailure.error };
     }
     if (download.status === 'failed') {
-      return { kind: 'updateFailed' };
+      return { kind: 'updateFailed', error: download.failure };
     }
     if (check?.status === 'available') {
       const { version, selfUpdate } = check;
@@ -92,12 +94,12 @@ export class UpdateState {
 
   async check(): Promise<void> {
     this.checkingState.set(true);
-    this.checkFailed.set(false);
-    this.updateFailed.set(false);
+    this.checkFailure.set(null);
+    this.updateFailure.set(null);
     try {
       await this.search();
-    } catch {
-      this.checkFailed.set(true);
+    } catch (error) {
+      this.checkFailure.set({ error });
     } finally {
       this.checkingState.set(false);
     }
@@ -105,14 +107,14 @@ export class UpdateState {
 
   async download(): Promise<void> {
     const changes = this.downloadChanges;
-    this.updateFailed.set(false);
+    this.updateFailure.set(null);
     try {
       const download = await downloadUpdate();
       if (changes === this.downloadChanges) {
         this.setDownload(download);
       }
-    } catch {
-      this.updateFailed.set(true);
+    } catch (error) {
+      this.updateFailure.set({ error });
     }
   }
 
@@ -121,12 +123,12 @@ export class UpdateState {
       return;
     }
     this.restartingState.set(true);
-    this.updateFailed.set(false);
+    this.updateFailure.set(null);
     try {
       await this.store.saveBeforeClosing();
       await installUpdate();
-    } catch {
-      this.updateFailed.set(true);
+    } catch (error) {
+      this.updateFailure.set({ error });
       this.restartingState.set(false);
     }
   }
@@ -149,7 +151,7 @@ export class UpdateState {
     if (download && changes === this.downloadChanges) {
       this.setDownload(download);
     }
-    this.checkFailed.set(false);
+    this.checkFailure.set(null);
     this.checkState.set(check);
   }
 

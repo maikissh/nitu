@@ -185,7 +185,7 @@ describe('UpdateState', () => {
     const state = TestBed.inject(UpdateState);
 
     await state.check();
-    expect(state.moment()).toEqual({ kind: 'checkFailed' });
+    expect(state.moment()).toMatchObject({ kind: 'checkFailed' });
 
     answer = { status: 'upToDate' };
     state.start();
@@ -235,11 +235,11 @@ describe('UpdateState', () => {
     await state.download();
 
     await tell({ status: 'failed', failure: { code: 'updateDownloadFailed' } });
-    expect(state.moment()).toEqual({ kind: 'updateFailed' });
+    expect(state.moment()).toMatchObject({ kind: 'updateFailed' });
 
     answer = 'failure';
     await state.check();
-    expect(state.moment()).toEqual({ kind: 'checkFailed' });
+    expect(state.moment()).toMatchObject({ kind: 'checkFailed' });
 
     answer = NEWER;
     await state.check();
@@ -253,7 +253,7 @@ describe('UpdateState', () => {
 
     await state.download();
 
-    expect(state.moment()).toEqual({ kind: 'updateFailed' });
+    expect(state.moment()).toMatchObject({ kind: 'updateFailed' });
   });
 
   it('tells whether there are open terminals', async () => {
@@ -310,7 +310,7 @@ describe('UpdateState', () => {
     const state = await start();
 
     await state.restart();
-    expect(state.moment()).toEqual({ kind: 'updateFailed' });
+    expect(state.moment()).toMatchObject({ kind: 'updateFailed' });
     expect(state.restarting()).toBe(false);
     expect(await store.openTerminal('/work/nitu', 'two', '/work/nitu')).toBe(true);
 
