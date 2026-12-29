@@ -1,4 +1,5 @@
 import { signal, untracked } from '@angular/core';
+import { isolateHistory } from '@codemirror/commands';
 import { EditorState, Extension, Text, Transaction } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 
@@ -104,6 +105,7 @@ export abstract class DocumentContents extends DocumentRegistry {
     document: EditorDocument,
     file: { text: string; fingerprint: string },
     language: Extension,
+    undoable = false,
   ): void {
     const { content, format } = parseTextContents(file.text);
     document.format = format;
@@ -112,7 +114,7 @@ export abstract class DocumentContents extends DocumentRegistry {
     this.forgetNewer(document);
     const reread = !!document.state;
     if (reread) {
-      this.applyFromDisk(document, content);
+      this.applyFromDisk(document, content, undoable);
     } else {
       document.state = this.createState(document, document.saved, language);
       document.view?.setState(document.state);
@@ -126,7 +128,7 @@ export abstract class DocumentContents extends DocumentRegistry {
     }
   }
 
-  protected applyFromDisk(document: EditorDocument, content: string): void {
+  protected applyFromDisk(document: EditorDocument, content: string, undoable: boolean): void {
     const { view } = document;
     const state = document.state!;
     const before = state.doc.toString();
@@ -136,7 +138,8 @@ export abstract class DocumentContents extends DocumentRegistry {
       state.changes(lines.map((change) => trimChange(before, change))),
     );
     const scroll = (view?.scrollSnapshot() ?? document.scroll)?.map(changes) ?? null;
-    const spec = { changes, selection, annotations: Transaction.addToHistory.of(false) };
+    const annotations = undoable ? isolateHistory.of('full') : Transaction.addToHistory.of(false);
+    const spec = { changes, selection, annotations };
     document.scroll = scroll;
     if (view) {
       view.dispatch(spec);

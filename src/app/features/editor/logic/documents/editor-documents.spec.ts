@@ -480,7 +480,7 @@ describe('EditorDocuments', () => {
   });
 
   describe('loadFromDisk', () => {
-    it('replaces the own text without a way back to it', async () => {
+    it('replaces the own text and lets undo bring it back', async () => {
       const { document, editor } = await edit();
       files.set('/p/a.ts', disk('otro', 'h2'));
 
@@ -490,17 +490,18 @@ describe('EditorDocuments', () => {
       expect(document.fingerprint).toBe('h2');
       expect(store.hasDraft('/p', '/p/a.ts')).toBe(false);
       undo(editor);
-      expect(editor.state.doc.toString()).toBe('otro');
+      expect(editor.state.doc.toString()).toBe('uno\ndos mío');
+      expect(store.hasDraft('/p', '/p/a.ts')).toBe(true);
     });
 
-    it('does not let undo eat part of a line that came from the disk', async () => {
+    it('undoes the whole load in one step', async () => {
       const { editor } = await edit();
       files.set('/p/a.ts', disk('uno\ndos tuyo', 'h2'));
 
       await documents.loadFromDisk('/p', '/p/a.ts');
       undo(editor);
 
-      expect(editor.state.doc.toString()).toBe('uno\ndos tuyo');
+      expect(editor.state.doc.toString()).toBe('uno\ndos mío');
     });
 
     it('keeps the own text when the disk cannot be shown', async () => {

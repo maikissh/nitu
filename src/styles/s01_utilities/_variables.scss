@@ -14,6 +14,7 @@ $palette: (
 $colors-white: (
   background: (neutral, 9),
   surface: white,
+  page: white,
   surface-raised: (neutral, 7),
   border: (neutral, 6),
   scrim: black,
@@ -62,6 +63,7 @@ $colors-white: (
 $colors-dark: (
   background: black,
   surface: (neutral, 1),
+  page: white,
   surface-raised: (neutral, 2),
   border: (neutral, 3),
   scrim: black,

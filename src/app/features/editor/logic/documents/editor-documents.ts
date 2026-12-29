@@ -92,7 +92,7 @@ export class EditorDocuments extends DocumentWatch {
       if (file?.kind !== 'text') {
         return { kind: 'unreadable', reason: file?.reason ?? 'failed' };
       }
-      this.replace(document, file, language);
+      this.replace(document, file, language, true);
       document.stamp = stamp;
       await this.store.discardDraft(project, path);
       return DONE;

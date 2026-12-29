@@ -108,3 +108,17 @@ describe('createMarkdownDocument', () => {
     await close();
   });
 });
+
+describe('createMarkdownDocument with an empty list', () => {
+  it('writes it without a placeholder', async () => {
+    const root = document.body.appendChild(document.createElement('div'));
+    let written = '';
+    const view = await createMarkdownDocument(root, '', 'a', (text) => (written = text));
+
+    view.format('bullet-list');
+
+    expect(written.trim()).toMatch(/^[-*]$/);
+    await view.destroy();
+    root.remove();
+  });
+});

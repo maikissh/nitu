@@ -35,7 +35,7 @@ import { QuickCommands } from '../../../terminals/components/quick-commands/quic
 import { AgentStates } from '../../../terminals/logic/agent-states';
 import { TerminalSessions } from '../../../terminals/logic/terminal-sessions';
 import { TabClosing } from '../../logic/tabs/tab-closing';
-import { TabDrag, tabShift, zoneGap } from '../../logic/tabs/tab-drag';
+import { TabDrag, tabShift, zoneGap, edgeScroll } from '../../logic/tabs/tab-drag';
 import { allowedDrop, barDrop, bodyDrop } from '../../logic/tabs/tab-drop';
 import { tabKeyTarget } from './editor-tabs-keys';
 import { tabItems } from './editor-tabs-labels';
@@ -78,6 +78,7 @@ export class EditorTabs {
 
   private press: { key: string; x: number; y: number } | null = null;
   private dragged = false;
+  private scrollFrame: number | undefined;
 
   readonly zone = input.required<string>();
   readonly agentSettingsChosen = output<void>();
@@ -215,19 +216,44 @@ export class EditorTabs {
     if (!this.drag.dragged()) {
       this.lift(event.currentTarget as HTMLElement, press);
     }
-    const ghost = this.drag.follow(event.clientX, event.clientY);
+    this.dragOver(press.key, event.clientX, event.clientY);
+  }
+
+  private dragOver(key: string, x: number, y: number): void {
+    this.stopScrolling();
+    const ghost = this.drag.follow(x, y);
     const bar = document
-      .elementsFromPoint(event.clientX, event.clientY)
+      .elementsFromPoint(x, y)
       .find((each) => !each.closest('.editor-tabs__item--dragged'))
       ?.closest<HTMLElement>('[data-zone-bar]');
     const zones = this.zones();
     const drop = bar
       ? barDrop(bar, this.drag.dragged()!, ghost)
-      : bodyDrop(zones, press.key, event.clientX, event.clientY, this.full());
-    this.drag.move(drop && allowedDrop(this.store.activeProject()!, press.key, drop));
+      : bodyDrop(zones, key, x, y, this.full());
+    this.drag.move(drop && allowedDrop(this.store.activeProject()!, key, drop));
+    if (bar) {
+      this.scrollNear(bar, key, x, y);
+    }
+  }
+
+  private scrollNear(bar: HTMLElement, key: string, x: number, y: number): void {
+    const list = bar.querySelector<HTMLElement>('.editor-tabs__list')!;
+    const before = list.scrollLeft;
+    list.scrollLeft += edgeScroll(list.getBoundingClientRect(), x);
+    if (list.scrollLeft !== before) {
+      this.scrollFrame = requestAnimationFrame(() => this.dragOver(key, x, y));
+    }
+  }
+
+  private stopScrolling(): void {
+    if (this.scrollFrame !== undefined) {
+      cancelAnimationFrame(this.scrollFrame);
+      this.scrollFrame = undefined;
+    }
   }
 
   protected async endPress(): Promise<void> {
+    this.stopScrolling();
     const dragged = this.press && this.drag.dragged();
     this.press = null;
     if (!dragged) {
@@ -247,6 +273,7 @@ export class EditorTabs {
   }
 
   protected cancelPress(): void {
+    this.stopScrolling();
     if (this.press) {
       this.press = null;
       void this.drag.back();

@@ -4,6 +4,8 @@ import { SplitDirection } from '../../../../data/models';
 
 const EDGE_SHARE = 0.3;
 const LANDING_LIMIT_MS = 500;
+const SCROLL_EDGE = 32;
+const SCROLL_STEP = 8;
 
 export interface TabDrop {
   zone: string;
@@ -35,6 +37,13 @@ export function splitEdge(
     return null;
   }
   return right >= down ? 'right' : 'down';
+}
+
+export function edgeScroll({ left, width }: Span, x: number): number {
+  if (x < left + SCROLL_EDGE) {
+    return -SCROLL_STEP;
+  }
+  return x > left + width - SCROLL_EDGE ? SCROLL_STEP : 0;
 }
 
 export function sortIndex(others: readonly Span[], from: number, dragged: Span): number {

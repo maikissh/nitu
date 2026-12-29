@@ -22,6 +22,7 @@ import {
 } from '@milkdown/kit/preset/commonmark';
 import { gfm, taskCheckboxPlugin, toggleStrikethroughCommand } from '@milkdown/kit/preset/gfm';
 
+import { bareEmptyItems } from './empty-items';
 import { markedTasks } from './marked-tasks';
 
 export type FormatAction =
@@ -56,7 +57,9 @@ export async function createMarkdownDocument(
       ctx.set(defaultValueCtx, text);
       ctx.set(preserveSourceCtx, true);
       ctx.set(listenerConfigCtx, { debounce: 0 });
-      ctx.get(listenerCtx).markdownUpdated((_, markdown) => onChange(markdown));
+      ctx.get(listenerCtx).markdownUpdated((_, markdown) =>
+        onChange(bareEmptyItems(markdown)),
+      );
       ctx.update(editorViewOptionsCtx, (options) => ({
         ...options,
         attributes: attributesFor(label),

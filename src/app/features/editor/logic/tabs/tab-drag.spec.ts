@@ -1,4 +1,4 @@
-import { sortIndex, splitEdge, tabShift, zoneGap } from './tab-drag';
+import { edgeScroll, sortIndex, splitEdge, tabShift, zoneGap } from './tab-drag';
 
 describe('splitEdge', () => {
   const box = { left: 0, top: 0, width: 100, height: 100 };
@@ -48,5 +48,15 @@ describe('zoneGap', () => {
     const drop = { zone: 'two', index: 0 };
     expect(zoneGap({ ...dragged, drop }, 'two')).toBe(0);
     expect(zoneGap({ ...dragged, drop }, 'one')).toBeNull();
+  });
+});
+
+describe('edgeScroll', () => {
+  it('scrolls only near the sides of the bar', () => {
+    const bar = { left: 100, width: 300 };
+
+    expect(edgeScroll(bar, 110)).toBeLessThan(0);
+    expect(edgeScroll(bar, 250)).toBe(0);
+    expect(edgeScroll(bar, 390)).toBeGreaterThan(0);
   });
 });
