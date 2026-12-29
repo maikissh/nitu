@@ -144,6 +144,12 @@ Usa `gh`, la herramienta oficial de GitHub, con la sesión de cada persona.
 - [x] También en proyectos Spring Boot y con Lombok.
 - [x] Sin Java 25, decirlo y explicar cómo instalarlo. Nitu no lo descarga.
 
+### Inglés y español
+
+- [ ] Inglés por defecto y español, elegidos en la bienvenida y en Ajustes, con esas dos pantallas en los dos idiomas.
+- [ ] El resto de pantallas en los dos idiomas.
+- [ ] Errores de Rust, errores web y bandeja en los dos idiomas.
+
 ### 8. Windows
 
 - [ ] Adaptar a Windows lo hecho en las fases 1 a 7 y probarlo.
@@ -186,7 +192,6 @@ Fase aparte. Sin cuenta de pago de Apple: todo en GitHub.
 - Más agentes además de Claude y OpenCode: ChatGPT, Copilot, GLM y los que vengan, también con los avisos y retomar la conversación. Que no parezca que Nitu solo sirve para dos.
 - Si la carpeta no es un repo de git, ofrecer convertirla en uno.
 - Ver solo los errores nuevos que ha metido un agente.
-- Elegir el idioma de la app, con inglés por defecto, también en la bienvenida.
 - Worktrees: el botón «+» del panel de proyectos abre su ventana, todavía vacía.
 - Ver un agente como chat además de en la terminal, como en Orca: cambiar de vista sin perder la conversación, con permisos, modelo, `@` y `/`. Se integra agente por agente, y es bastante más trabajo que la terminal.
 - Cambiar los atajos.

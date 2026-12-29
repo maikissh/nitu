@@ -2,7 +2,7 @@
 
 Cómo se llama cada cosa. Carpetas: [frontend.md](frontend.md). Estilos: [styles.md](styles.md). Pasos: [recipes.md](recipes.md).
 
-Código en inglés, también los tests. Los textos que ve el usuario, en español.
+Código en inglés, también los tests. Los textos que ve el usuario van en `texts/`, en español y en inglés.
 
 ## La regla principal
 

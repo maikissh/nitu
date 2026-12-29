@@ -21,7 +21,7 @@ Los ejemplos usan un dominio inventado (`orders`, `products`). Se sustituye por 
 | Dominios            | Las partes de los datos: una carpeta en `data/` cada una                     | projects, files, search, settings, terminals, issues |
 | Almacenamiento      | Dónde se guardan los datos y con qué librería                                | JSON propio desde Rust, en la carpeta de datos de la app |
 | Plataforma          | Solo web, o también móvil (y con qué se empaqueta)                           | Escritorio con Tauri: Windows y Linux |
-| Idioma de la interfaz | El de los textos que ve el usuario                                         | Español |
+| Idioma de la interfaz | El de los textos que ve el usuario                                         | Inglés (por defecto) y español, en `texts/` |
 | Documentación       | Dónde se anota qué bloques, layouts y utilidades hay, y para qué es cada color. Aquí se llama **el catálogo** | `wiki/design-system/` (el catálogo) |
 
 Las sombras de cada tema también se ajustan a la paleta ([Sombras](styles.md#sombras)).
@@ -76,6 +76,10 @@ src/
     │       ├── dates/       Fechas, periodos y sus textos.
     │       ├── color/       Colores.
     │       └── text/        Nombres, límites de caracteres e ids.
+    ├── texts/               Los textos que ve el usuario. Usa signals de Angular.
+    │   ├── texts.ts         El idioma activo y `texts`, los textos de ese idioma.
+    │   ├── es/              La base: un archivo por parte de la app y un `index.ts` que los une.
+    │   └── en/              Los mismos archivos, con el tipo de los de `es/`.
     ├── shared/              Interfaz que sirve en cualquier pantalla. Una carpeta por pieza.
     │   ├── app-header/, tab-bar/            Marco de la app.
     │   ├── button/, field/, select/         Controles.
@@ -114,13 +118,14 @@ features/<feature>/
 
 | Quién importa                  | Puede importar                                                                       | Nunca                                  |
 | ------------------------------ | ------------------------------------------------------------------------------------ | -------------------------------------- |
-| `app.*`                        | `data/`, `shared/` y `features/`. Las páginas, solo `app.routes.ts`                  |                                        |
-| `pages/` y `components/`       | `data/` menos `storage/`, `shared/`, y `components/` y `logic/` de cualquier feature | Una página, suya o de otra feature     |
-| `logic/`                       | `data/` menos `storage/`, `shared/` y `logic/` de cualquier feature                  | `pages/` ni `components/`              |
-| `shared/`                      | Otras piezas de `shared/`, `data-store.ts`, `models.ts` y `values/`                  | `features/` ni los dominios de `data/` |
-| `data-store.ts` y `store/`     | Todo `data/`                                                                         | `features/` ni `shared/`               |
-| `data/<dominio>/` y `storage/` | `models.ts`, `values/` y otro dominio                                                | `data-store.ts`, `features/` ni `shared/` |
-| `values/`                      | Otros ficheros de `values/` y los tipos de `models.ts`                               | Todo lo demás                          |
+| `app.*`                        | `data/`, `texts/`, `shared/` y `features/`. Las páginas, solo `app.routes.ts`        |                                        |
+| `pages/` y `components/`       | `data/` menos `storage/`, `texts/`, `shared/`, y `components/` y `logic/` de cualquier feature | Una página, suya o de otra feature     |
+| `logic/`                       | `data/` menos `storage/`, `texts/`, `shared/` y `logic/` de cualquier feature        | `pages/` ni `components/`              |
+| `shared/`                      | Otras piezas de `shared/`, `data-store.ts`, `models.ts`, `values/` y `texts/`        | `features/` ni los dominios de `data/` |
+| `data-store.ts` y `store/`     | Todo `data/` y `texts/`                                                              | `features/` ni `shared/`               |
+| `data/<dominio>/` y `storage/` | `models.ts`, `values/`, `texts/` y otro dominio                                      | `data-store.ts`, `features/` ni `shared/` |
+| `values/`                      | Otros ficheros de `values/`, `texts/` y los tipos de `models.ts`                     | Todo lo demás                          |
+| `texts/`                       | Otros ficheros de `texts/` y los tipos de `models.ts`                                | Todo lo demás                          |
 | `models.ts`                    | Nada                                                                                 | Todo                                   |
 
 - La única excepción posible de `data/` hacia `shared/` es una lista sin nada de Angular que los datos necesiten para
@@ -130,6 +135,7 @@ features/<feature>/
 - Dos ficheros no se importan el uno al otro.
 - Nadie importa `app.*`, salvo `main.ts`.
 - La librería de almacenamiento solo se importa en `data-store.ts` y `store/`. En `data/`, solo ellos usan Angular.
+- `texts/` puede usar signals de Angular.
 - Los tests siguen la misma tabla, con dos permisos más: preparar datos con `data/storage/` e importar la librería que
   sustituyen.
 
@@ -144,6 +150,7 @@ Busca la primera fila que encaje:
 | ----------------------------------------------------------------------------- | --------------------------------- | ------------------------------------- |
 | Lee o guarda los datos                                                        | `data/data-store.ts`              | `load`                                |
 | Crea los datos iniciales o convierte lo guardado                              | `data/storage/`                   | `parseStoredData`                     |
+| Pone una frase que ve el usuario                                              | `texts/es/` y `texts/en/`         | `moved`, con el nombre de lo movido   |
 | Trata una fecha, un color o un texto, sin saber de qué es                     | `data/values/<grupo>/`            | `formatDate`, en `dates/`             |
 | Cambia los datos, cumple una regla de la app o calcula algo de un dominio para varias features | `data/<dominio>/` | `totalFor`, en `orders/`              |
 | Sirve a la interfaz de cualquier pantalla                                     | `shared/<pieza>/`                 | `isDialogUrl`, en `dialog/`           |

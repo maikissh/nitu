@@ -58,6 +58,7 @@ Skills:
 6. **Se trabaja siempre en `develop`.** A `main` solo se pasa cuando la persona lo pida.
 7. **Commits y push solo cuando se pidan**, con el flujo de `schema/git/git.md`.
 8. **La persona es la única autora de los commits.** Nunca se añade `Co-Authored-By` ni ninguna otra mención al agente, ni en commits ni en PR.
+9. **Se trabaja en español.** Todo texto que se añada o cambie en español se aplica también al inglés, en `src/app/texts/`.
 
 ## Antes de decir que algo está terminado
 
