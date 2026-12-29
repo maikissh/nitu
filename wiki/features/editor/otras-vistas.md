@@ -28,6 +28,8 @@ clic. Comparte documento con el editor de código: guardar, conflictos y textos 
 - Si el archivo cambia en el disco, la vista se vuelve a montar: el cursor y el deshacer no se conservan.
 - Al moverlo o renombrarlo se conservan el texto y la posición, pero no el deshacer ni el cursor.
 
+- Un punto de lista vacío se guarda como `-` (`logic/markdown/empty-items.ts`), salvo donde cambiaría el texto.
+
 ## Vista previa de HTML
 
 El archivo se ve como página, con sus scripts y sus CSS e imágenes del proyecto. Enseña lo guardado, y se
@@ -36,6 +38,7 @@ recarga al guardar, con «Actualizar» o cuando el propio archivo [cambia en el 
 
 - Rust sirve los archivos por el esquema `preview:` (`preview.rs`), solo de las carpetas cuya vista se ha
   abierto.
+- El fondo es blanco (`page`) y el esquema claro, también con el tema oscuro, como en un navegador.
 - La página va en un `iframe` aislado (`sandbox="allow-scripts"`), sin acceso a la app ni a internet: lo
   remoto, como las fuentes de Google, no se carga.
 

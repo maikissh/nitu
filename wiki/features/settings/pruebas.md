@@ -27,7 +27,7 @@ Probado el 29/12/2026 en Linux, con `Nitu Beta` en pantalla virtual y versiones 
 
 - Sin versiones, al día, versión nueva que abre GitHub y sin conexión.
 - El aviso y «Ver»; en claro y en oscuro, en español y en inglés, y con la ventana de 900 × 500.
-- Con la dirección real, «Todavía no hay versiones publicadas».
+- Con la dirección real, «No se ha encontrado ninguna versión publicada».
 
 La búsqueda cada 24 horas solo está probada en los tests.
 

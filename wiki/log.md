@@ -1,5 +1,10 @@
 # Registro
 
+## [2026-12-29] update | fallos pendientes (fase 10)
+- Agente que no se abre, `/resume` en Claude, aviso fijo de terminal, fondo de la vista previa, puntos vacíos en Markdown, pestañas que se desplazan al arrastrar, deshacer lo cargado del disco y motivo de los fallos al actualizar. Sin probar en la app.
+- Fase 10 marcada en el roadmap. Fuera `docs/publicar.md` y su enlace.
+- Quitado el chat de `general/avisos.md` y borrado `editor/pendiente.md`.
+
 ## [2026-12-29] update | settings: la licencia se lee mejor
 - Ventana mediana con columna de lectura, `NOTICE` y apartados separados por líneas, listas sangradas y plantillas con sus saltos de línea.
 

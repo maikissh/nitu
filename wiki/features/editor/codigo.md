@@ -47,6 +47,7 @@ En `src/app/features/editor/`. Datos: [contenido de archivos](../../data/files/c
 | Fichero | Qué hace |
 | --- | --- |
 | `markdown-document` | El documento de Markdown con formato y sus acciones. |
+| `empty-items` | Los puntos de lista vacíos, sin `<br />`. |
 | `marked-tasks` | Las tareas `[✅]` y `[❌]` como casillas. |
 | `front-matter` | Separa el frontmatter del texto. |
 

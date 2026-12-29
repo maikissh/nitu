@@ -13,6 +13,7 @@ sin agente.
   sobre su contenido.
 - Una copia de la pestaña sigue al ratón y las demás se apartan con animación para dejarle el hueco. No hay marcas en
   la barra: dónde cae lo dice el hueco. El borde de la zona que se va a dividir sí se señala.
+- Al arrastrar junto a un lado de una barra con más pestañas de las que caben, la barra se desplaza.
 - `Esc`, o soltar donde no puede ir, la devuelve a su sitio.
 - Las fijadas y las sueltas no se mezclan: cada una solo se ordena entre las suyas, también al llegar a otra zona.
 - Las animaciones respetan «Reducir animaciones».

@@ -10,7 +10,6 @@ description: "Editor: qué hace, su código, decisiones y pruebas."
 - [guardado.md](guardado.md): Guardar, conflictos, cambios en el disco y textos sin guardar.
 - [ordenar-y-fijar.md](ordenar-y-fijar.md): Arrastrar, fijar y cambiar el nombre de las pestañas.
 - [otras-vistas.md](otras-vistas.md): Markdown con formato, vista previa de HTML, imágenes y PDF.
-- [pendiente.md](pendiente.md): Lo decidido que aún no está hecho.
 - [pestanas.md](pestanas.md): Qué es el editor y sus pestañas.
 - [pruebas.md](pruebas.md): Cómo se ha probado y sus medidas.
 - [webkitgtk.md](webkitgtk.md): Cursor y selección en WebKitGTK.

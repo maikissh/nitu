@@ -20,6 +20,9 @@ adelante.
   que se sale. Se mira el programa en primer plano cuando la terminal escribe algo. Solo cambia la pestaña: no tiene estado, avisos
   ni se retoma. Solo en Linux.
 - Si no se puede abrir, la vista dice por qué. Al salir de la shell se cierra su pestaña, sin preguntar.
+- Si un agente no se puede abrir, su pestaña pasa a ser una shell y lo dice. Con una conversación empezada sigue siendo
+  del agente, con el motivo escrito, y lo vuelve a intentar al entrar otra vez en ella.
+- El aviso de un fallo al escribir o al abrir un enlace se quita al volver a escribir.
 - Siguen vivas, con su texto, al cambiar de pestaña o de proyecto.
 
 ## Menú «+»

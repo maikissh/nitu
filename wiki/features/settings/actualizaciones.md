@@ -17,17 +17,15 @@ nombre:
 | Sin buscar | «Buscar» | |
 | Buscando | «Buscando…», desactivado | |
 | Al día | «Buscar» | «Tienes la última versión» |
-| Sin versiones publicadas o repositorio privado | «Buscar» | «Todavía no hay versiones publicadas» |
+| Sin versiones publicadas o repositorio privado | «Buscar» | «No se ha encontrado ninguna versión publicada» |
 | Hay una nueva | «Actualizar a 1.0.1», la descarga | |
 | Hay una nueva y esta copia no se actualiza sola | «Ver la versión 1.0.1», abre `https://github.com/maikissh/nitu/releases/latest` | |
 | Descargando | «Descargando… 40 %» (sin porcentaje si no se sabe el tamaño), desactivado | |
 | Descargada | «Reiniciar ahora» | «Se instalará al cerrar Nitu» y, con terminales abiertas, «Reiniciar las cerrará» |
-| Fallo al buscar | «Buscar» | «No se ha podido buscar» |
-| Fallo al descargar o instalar | «Buscar» | «No se ha podido actualizar» |
+| Fallo al buscar | «Buscar» | El motivo |
+| Fallo al descargar o instalar | «Buscar» | El motivo |
 
-- La línea no dice el motivo del fallo.
-- Si GitHub responde con un error suyo, también sale «Todavía no hay versiones publicadas»: no se distingue de que
-  no las haya.
+- Si GitHub responde con un error suyo sale lo mismo que sin versiones: el plugin no dice cuál ha sido.
 - El sitio de la línea está reservado: la tarjeta no salta.
 - El lector de pantalla anuncia la línea. El botón se desactiva con `aria-disabled`, así no pierde el foco, y
   mientras descarga se llama «Descargando…», sin el porcentaje.

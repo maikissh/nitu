@@ -9,7 +9,7 @@ Los [15 agentes](catalogo.md) enseñan estado, avisan y retoman. Qué se ve, en
 
 | Agente | Cómo llegan los avisos | Conversación nueva | Retomar |
 | --- | --- | --- | --- |
-| Claude | Hooks HTTP, en un archivo de ajustes pasado con `--settings` | `--session-id <uuid>` | `--resume <id>` |
+| Claude | Hooks HTTP, y uno que llama a Nitu, en un archivo de ajustes pasado con `--settings` | `--session-id <uuid>` | `--resume <id>` |
 | Codex | Hooks que llaman a Nitu, pasados con `-c` | Sin id | `codex resume <id>` |
 | OpenCode | OSC 7501, por la terminal | `--session <ses_…>`, id de 32 caracteres | `--session <id>` |
 | GitHub Copilot | Hooks que llaman a Nitu, en un plugin pasado con `--plugin-dir` | `--session-id=<uuid>` | `--resume=<id>` |
@@ -98,6 +98,8 @@ Code avisan ejecutando un programa: el propio Nitu, con `--nitu-hook` (`hook_mes
 
 ## Retomar
 
+- Al retomar otra conversación con `/resume` en Claude, se guarda en el acto: lo dice su hook `SessionStart`, que solo
+  admite comandos y llama a Nitu. En los demás se guarda con el siguiente aviso.
 - El id se guarda con el primer aviso que lo traiga (en OpenCode, al estar trabajando o esperando). Si se cierra
   antes, la próxima vez empieza una conversación nueva.
 - Si la conversación cambia (con `/resume`, por ejemplo), se guarda la nueva. Con `/clear` en Claude, Gemini y Qwen

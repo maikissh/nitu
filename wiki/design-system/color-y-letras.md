@@ -36,6 +36,7 @@ Tokens `--nt-sys-color-<función>`. Definidas en `_variables.scss`.
 | --- | --- | --- | --- |
 | `background` | Fondo de la ventana | `black` | `neutral` 9 |
 | `surface` | Fondo de piezas sobre la ventana | `neutral` 1 | `white` |
+| `page` | Fondo de la vista previa de HTML | `white` | `white` |
 | `surface-raised` | Selección y paso del ratón | `neutral` 2 | `neutral` 7 |
 | `border` | Bordes | `neutral` 3 | `neutral` 6 |
 | `scrim` | Velo detrás de un diálogo | `black` | `black` |

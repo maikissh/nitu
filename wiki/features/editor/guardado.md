@@ -57,7 +57,8 @@ Markdown con formato. También sale si ha pasado a ser binario, a no ser UTF-8 o
 | «Cargar el del disco» | Lo mismo que en el [conflicto](#guardar-y-conflictos) al guardar |
 | «Seguir con el mío» | Quita la franja hasta que el disco vuelva a cambiar. `Ctrl + S` sigue preguntando |
 
-- Tras «Cargar el del disco», `Ctrl + Z` no recupera lo propio, y a veces una pulsación no hace nada visible.
+- Tras «Cargar el del disco», `Ctrl + Z` devuelve lo propio de una vez, en el editor de código. En Markdown con
+  formato no: la vista se vuelve a montar.
 - Tras los botones el foco vuelve al editor de código; en Markdown con formato, no.
 - Desaparece al guardar o sobrescribir, si el disco vuelve a coincidir y si el archivo se borra.
 - Deshacer todos los cambios propios con la franja puesta la quita y carga lo del disco.

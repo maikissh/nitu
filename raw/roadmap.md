@@ -106,7 +106,7 @@ Usa `gh`, la herramienta oficial de GitHub, con la sesión de cada persona.
 
 La primera release y el README esperan a que Nitu esté en Linux, Windows y macOS (si se puede).
 
-- [ ] «Buscar actualizaciones» y actualizar desde «Acerca de», con el aviso dentro de Nitu cuando hay versión nueva.
+- [x] «Buscar actualizaciones» y actualizar desde «Acerca de», con el aviso dentro de Nitu cuando hay versión nueva.
 - [x] Revisar todo lo subido, también el historial, antes de hacer público el repositorio.
 - [x] Hacer público el repositorio.
 - [x] Rama `main` sin código, como futura rama estable.
@@ -115,7 +115,7 @@ La primera release y el README esperan a que Nitu esté en Linux, Windows y macO
 
 ### 10. Fallos pendientes
 
-- [ ] Revisar los fallos menores apuntados en la wiki y arreglarlos.
+- [x] Revisar los fallos menores apuntados en la wiki y arreglarlos.
 
 ### 11. Worktrees
 
@@ -131,6 +131,7 @@ La primera release y el README esperan a que Nitu esté en Linux, Windows y macO
 - [ ] Al darle a Enter a una línea que contiene una checkbox, este debe salir de la casilla y borrarla, no mantenerla.
   - [ ] Además, al darle a Enter el texto debe iniciar desde el principio, no con la sangría por defecto que viene ahora. No tiene sentido.
 - [ ] Se deben de poder revisar los errores de letra dentro de un .md dependiendo del Idiona y la opción de preguntar por ellos en Ajustes.
+- [ ] Poder tener la opción de "Enviar a un agente" desde los .md en formato visual.
 
 ### 13. Windows
 
