@@ -1,7 +1,7 @@
 @if (saveFailed()) {
   <div class="c-notice" role="alert">
     <span class="c-notice__icon"><nt-icon name="triangle-alert" /></span>
-    <p class="c-notice__text">No se han podido guardar las pestañas.</p>
+    <p class="c-notice__text">{{ texts().editor.tabs.notSaved }}</p>
   </div>
 }
 
@@ -13,7 +13,7 @@
 }
 
 <div class="editor-tabs__bar">
-  <div #list class="editor-tabs__list" role="tablist" aria-label="Pestañas" [style.--editor-tabs-room.px]="room()" (wheel)="onWheel($event)">
+  <div #list class="editor-tabs__list" role="tablist" [attr.aria-label]="texts().editor.tabs.label" [style.--editor-tabs-room.px]="room()" (wheel)="onWheel($event)">
     @for (tab of tabs(); track tab.key) {
       <div
         class="editor-tabs__item"
@@ -37,7 +37,7 @@
             <input
               class="editor-tabs__name"
               type="text"
-              aria-label="Nombre de la pestaña"
+              [attr.aria-label]="texts().editor.tabs.name"
               autocomplete="off"
               spellcheck="false"
               [maxLength]="maxName"
@@ -72,24 +72,24 @@
             <span class="editor-tabs__label">
               <span class="g--truncate">{{ tab.name }}</span>
               @if (tab.folder !== null) {
-                <span class="editor-tabs__folder g--truncate"><span class="g--sr-only">, en </span>{{ tab.folder }}</span>
+                <span class="editor-tabs__folder g--truncate"><span class="g--sr-only">{{ texts().search.inFolder }}</span>{{ tab.folder }}</span>
               }
             </span>
             @if (tab.failing) {
-              <span class="g--sr-only">, con errores</span>
+              <span class="g--sr-only">, {{ texts().files.withErrors }}</span>
             }
             @if (tab.pinned) {
-              <span class="g--sr-only">, fijada</span>
+              <span class="g--sr-only">, {{ texts().editor.tabs.pinned }}</span>
             }
             @if (tab.diff) {
-              <span class="g--sr-only">, cambios</span>
+              <span class="g--sr-only">, {{ texts().editor.tabs.changes }}</span>
             }
             @if (tab.status; as status) {
               <nt-agent-status-mark [status]="status" />
             }
             <span class="editor-tabs__mark" aria-hidden="true"></span>
             @if (tab.unsaved) {
-              <span class="g--sr-only">, sin guardar</span>
+              <span class="g--sr-only">, {{ texts().editor.tabs.unsaved }}</span>
             }
           </button>
         }
@@ -100,7 +100,7 @@
           type="button"
           tabindex="-1"
           aria-hidden="true"
-          [title]="tab.pinned ? 'Desfijar' : 'Cerrar pestaña'"
+          [title]="tab.pinned ? texts().editor.tabs.unpin : texts().shortcuts.labels['close-tab']"
           (mousedown)="$event.preventDefault()"
           (click)="tab.pinned ? unpin(tab.key) : close(tab.key)"
         >
@@ -113,8 +113,8 @@
     ntButton
     variant="icon"
     type="button"
-    aria-label="Nueva pestaña"
-    title="Nueva pestaña"
+    [attr.aria-label]="texts().editor.tabs.add"
+    [title]="texts().editor.tabs.add"
     aria-haspopup="true"
     [attr.aria-expanded]="menu() !== null"
     [disabled]="!hasProject()"
@@ -123,13 +123,13 @@
   >
     <nt-icon name="plus" />
   </button>
-  @for (side of asides; track side.direction) {
+  @for (side of asides(); track side.direction) {
     <button
       ntButton
       variant="icon"
       type="button"
       [attr.aria-label]="side.label"
-      [title]="full() ? 'No caben más divisiones' : side.label"
+      [title]="full() ? texts().editor.tabs.noMoreSplits : side.label"
       [disabled]="!hasProject() || full()"
       (mousedown)="$event.preventDefault()"
       (click)="openTerminalAside(side.direction)"
@@ -156,7 +156,7 @@
   <nt-context-menu
     [x]="at.x"
     [y]="at.y"
-    [items]="at.items"
+    [items]="zoneMenuItems()"
     (chosen)="chooseInZoneMenu($event)"
     (closed)="zoneMenu.set(null)"
   />

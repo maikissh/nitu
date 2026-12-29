@@ -48,3 +48,11 @@ body {
   outline: var(--nt-sys-border-width-2) solid var(--nt-sys-color-accent);
   outline-offset: var(--nt-sys-border-width-2);
 }
+
+:root:not(.uses-keyboard) {
+  :focus-visible:not(.c-field, textarea, [type='text'], [type='search']),
+  :has(:focus-visible:not(.c-field, textarea, [type='text'], [type='search'])),
+  :focus-visible:not(.c-field, textarea, [type='text'], [type='search']) * {
+    outline-color: transparent;
+  }
+}

@@ -7,8 +7,8 @@
     #field
     class="c-search-field__input"
     type="search"
-    placeholder="Buscar"
-    aria-label="Buscar archivo en el proyecto"
+    [placeholder]="texts().common.search"
+    [attr.aria-label]="texts().files.searchLabel"
     autocomplete="off"
     spellcheck="false"
     [value]="query()"
@@ -22,7 +22,7 @@
 </label>
 </div>
 </div>
-@if (failure(); as message) {
+@if (errorMessage(); as message) {
   <p class="g--color-text-secondary" role="alert">{{ message }}</p>
 }
 @if (results().length) {
@@ -47,5 +47,5 @@
 </ul>
 }
 @if (query().trim() && !results().length) {
-  <p class="g--color-text-secondary" role="status">Sin resultados.</p>
+  <p class="g--color-text-secondary" role="status">{{ texts().common.noResults }}</p>
 }

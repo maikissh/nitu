@@ -1,7 +1,9 @@
 import { ClaudeUsage } from './terminals/agents/claude-usage';
 export type Theme = 'dark' | 'light' | 'system';
 
-export type TrayIcon = 'normal' | 'logo-white' | 'logo-black';
+export type Locale = 'en' | 'es';
+
+export type TrayIcon = 'normal' | 'logo-white' | 'logo-green';
 
 export type AgentId =
   | 'claude'
@@ -174,6 +176,7 @@ export interface AppData {
   wheelZoom?: boolean;
   reduceMotion?: boolean;
   trayIcon?: TrayIcon;
+  locale?: Locale;
   editor?: Partial<EditorSettings>;
   terminal?: Partial<TerminalSettings>;
   panelWidths: PanelWidths;
@@ -262,9 +265,9 @@ export interface PendingDraft {
 
 export type LoadProblem =
   | { kind: 'damaged'; backupPath: string }
-  | { kind: 'unreadable'; reason: string }
+  | { kind: 'unreadable'; reason: unknown }
   | { kind: 'damagedDrafts'; backupPaths: string[] }
-  | { kind: 'unreadableDrafts'; reason: string };
+  | { kind: 'unreadableDrafts'; reason: unknown };
 
 export interface TextMatch {
   path: string;
@@ -284,6 +287,12 @@ export interface FileMatch {
   positions: number[];
 }
 
+export interface WebProblem {
+  code: string;
+  file?: string;
+  [data: string]: string | undefined;
+}
+
 export interface CodeError {
   path: string;
   line: number;
@@ -291,6 +300,7 @@ export interface CodeError {
   column: number;
   code: string;
   message: string;
+  problem?: WebProblem;
   severity: Severity;
   source: ErrorSource;
 }

@@ -1,25 +1,25 @@
-<dialog ntDialog heading="Tablero de issues" (closed)="closed.emit()">
+<dialog ntDialog [heading]="texts().settings.projects.issueBoard" (closed)="closed.emit()">
   <form class="issue-board-dialog" (submit)="$event.preventDefault(); confirm()">
     @if (loading()) {
-      <p class="g--color-text-secondary" role="status">Buscando tableros…</p>
+      <p class="g--color-text-secondary" role="status">{{ texts().issues.searchingBoards }}</p>
     }
     @if (problem(); as found) {
       <nt-github-access [problem]="found" (rechecked)="load(true)" />
     }
-    @if (failure(); as text) {
+    @if (failureText(); as text) {
       <div class="c-notice" role="alert">
         <span class="c-notice__icon"><nt-icon name="triangle-alert" /></span>
         <p class="c-notice__text">{{ text }}</p>
       </div>
       @if (!repository()) {
-        <button ntButton type="button" (click)="load(true)">Reintentar</button>
+        <button ntButton type="button" (click)="load(true)">{{ texts().languages.retry }}</button>
       }
     }
-    @if (notice(); as text) {
-      <p role="alert">{{ text }}</p>
+    @if (publicBoard(); as title) {
+      <p role="alert">{{ texts().issues.boardStillPublic(title) }}</p>
     }
     @if (!loading() && !problem() && repository(); as repository) {
-      <div class="issue-board-dialog__boards" role="radiogroup" aria-label="Tableros">
+      <div class="issue-board-dialog__boards" role="radiogroup" [attr.aria-label]="texts().issues.boards">
         @for (option of boards(); track option.id) {
           <label class="c-choice">
             <input
@@ -31,32 +31,32 @@
               (change)="select(option.id)"
             />
             <span>{{ option.title }}</span>
-            <span class="c-choice__state">{{ blockedReason(option) ?? (option.linked ? 'Enlazado' : 'Sin enlazar') }}</span>
+            <span class="c-choice__state">{{ blockedReason(option) ?? (option.linked ? texts().issues.linked : texts().issues.notLinked) }}</span>
           </label>
         }
         <label class="c-choice">
           <input class="c-choice__control" type="radio" name="issue-board" [checked]="selected() === newBoard" (change)="select(newBoard)" />
-          <span>Crear uno nuevo</span>
+          <span>{{ texts().issues.createBoard }}</span>
         </label>
       </div>
       @if (selected() === newBoard) {
         <label class="issue-board-dialog__field">
-          <span>Nombre</span>
+          <span>{{ texts().issues.boardName }}</span>
           <input class="c-field" type="text" autocomplete="off" spellcheck="false" [value]="name()" (input)="name.set($any($event.target).value)" />
         </label>
-        <p class="g--color-text-secondary">Al confirmar se crea en GitHub, privado y de {{ repository.owner }}, y se enlaza con {{ repository.owner }}/{{ repository.name }}.</p>
+        <p class="g--color-text-secondary">{{ texts().issues.willCreate(repository.owner, repository.name) }}</p>
       } @else if (board(); as board) {
         @if (!board.linked) {
-          <p class="g--color-text-secondary">Al confirmar se enlaza en GitHub con {{ repository.owner }}/{{ repository.name }}.</p>
+          <p class="g--color-text-secondary">{{ texts().issues.willLink(repository.owner, repository.name) }}</p>
         }
         @if (asksColumns()) {
-          <p>¿Qué columna es cada una?</p>
+          <p>{{ texts().issues.columnsQuestion }}</p>
           @for (key of columnKeys; track key) {
             <label class="issue-board-dialog__column">
-              <span>{{ columnLabels[key] }}</span>
+              <span>{{ texts().issues.columns[key] }}</span>
               <nt-select
                 wide
-                [label]="columnLabels[key]"
+                [label]="texts().issues.columns[key]"
                 [options]="columnOptions()[key]"
                 [value]="columns()[key] ?? ''"
                 (valueChange)="pick(key, $event)"
@@ -66,12 +66,14 @@
         }
       }
       @if (deferred() && (selected() === newBoard || (board() && !board()!.linked))) {
-        <p class="g--color-text-secondary">Eso se hace ahora en GitHub, aunque después no guardes los ajustes.</p>
+        <p class="g--color-text-secondary">{{ texts().issues.doneNow }}</p>
       }
     }
   </form>
-  <button ntButton ntDialogActions type="button" (click)="closed.emit()">Cancelar</button>
-  <button ntButton ntDialogActions variant="primary" type="button" [attr.aria-disabled]="!complete()" (click)="confirm()">
-    {{ working() ? 'Un momento…' : action() }}
-  </button>
+  <button ntButton ntDialogActions type="button" (click)="closed.emit()">{{ texts().common.cancel }}</button>
+  @if (!problem()) {
+    <button ntButton ntDialogActions variant="primary" type="button" [attr.aria-disabled]="!complete()" (click)="confirm()">
+      {{ working() ? texts().issues.wait : action() }}
+    </button>
+  }
 </dialog>

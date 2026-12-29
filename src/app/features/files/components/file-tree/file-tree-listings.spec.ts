@@ -1,4 +1,5 @@
 import { FolderEntry } from '../../../../data/models';
+import { useLocale } from '../../../../texts/texts';
 import { FileTreeListings } from './file-tree-listings';
 
 const entry = (name: string): FolderEntry => ({
@@ -31,6 +32,24 @@ describe('FileTreeListings', () => {
       kind: 'loaded',
       entries: [entry('a'), entry('b')],
     });
+  });
+
+  it('reorders what is already loaded when the language changes', async () => {
+    const { listings, answers } = setup();
+    const load = listings.load('/a');
+    answers[0].resolve([entry('ña'), entry('nz')]);
+    await load;
+    expect(listings.byPath().get('/a')).toEqual({
+      kind: 'loaded',
+      entries: [entry('nz'), entry('ña')],
+    });
+
+    useLocale('en');
+    expect(listings.byPath().get('/a')).toEqual({
+      kind: 'loaded',
+      entries: [entry('ña'), entry('nz')],
+    });
+    useLocale('es');
   });
 
   it('keeps the reason when a folder cannot be read', async () => {

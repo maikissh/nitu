@@ -5,7 +5,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use tauri::State;
 
-use crate::github_cli::{Failure, Gh, GithubCli};
+use crate::failure::Failure;
+use crate::github_cli::{Gh, GhFailure, GithubCli};
 use crate::repository::repository_root;
 use crate::type_errors::{in_background, in_own_group};
 
@@ -66,7 +67,7 @@ pub struct Board {
 #[serde(rename_all = "camelCase")]
 pub struct CreatedBoard {
     board: Board,
-    link_failure: Option<String>,
+    link_failure: Option<Failure>,
     public: bool,
 }
 
@@ -127,13 +128,13 @@ pub struct Destination {
 #[derive(Debug, PartialEq, Serialize)]
 pub struct Placement {
     item: Option<String>,
-    failure: Option<String>,
+    failure: Option<Failure>,
 }
 
 #[derive(Debug, PartialEq, Serialize)]
 pub struct Started {
     issue: Issue,
-    warning: Option<String>,
+    warning: Option<Failure>,
 }
 
 #[derive(Debug, PartialEq, Serialize)]
@@ -145,7 +146,7 @@ pub enum Creation {
         placement: Placement,
     },
     Unknown {
-        message: String,
+        message: Failure,
     },
 }
 
@@ -156,7 +157,7 @@ pub async fn create_github_issue(
     destination: Destination,
     draft: IssueDraft,
     check: bool,
-) -> Result<Answer<Creation>, String> {
+) -> Result<Answer<Creation>, Failure> {
     let cli = cli.inner().clone();
     in_background(move || {
         with_access(
@@ -176,7 +177,7 @@ pub async fn place_github_issue(
     destination: Destination,
     issue: String,
     item: Option<String>,
-) -> Result<Answer<Placement>, String> {
+) -> Result<Answer<Placement>, Failure> {
     let cli = cli.inner().clone();
     in_background(move || {
         with_access(
@@ -195,7 +196,7 @@ pub async fn start_github_issue(
     project: PathBuf,
     destination: Destination,
     number: u64,
-) -> Result<Answer<Started>, String> {
+) -> Result<Answer<Started>, Failure> {
     let cli = cli.inner().clone();
     in_background(move || {
         with_access(
@@ -214,7 +215,7 @@ pub async fn finish_github_issue(
     project: PathBuf,
     destination: Destination,
     number: u64,
-) -> Result<Answer<()>, String> {
+) -> Result<Answer<()>, Failure> {
     let cli = cli.inner().clone();
     in_background(move || {
         with_access(
@@ -232,7 +233,7 @@ pub async fn github_access(
     cli: State<'_, GithubCli>,
     project: PathBuf,
     search_again: bool,
-) -> Result<Answer<()>, String> {
+) -> Result<Answer<()>, Failure> {
     let cli = cli.inner().clone();
     in_background(move || with_access(GIT, &project, || cli.find(search_again), |_, _| Ok(()))).await
 }
@@ -242,7 +243,7 @@ pub async fn github_boards(
     cli: State<'_, GithubCli>,
     project: PathBuf,
     search_again: bool,
-) -> Result<Answer<Vec<Board>>, String> {
+) -> Result<Answer<Vec<Board>>, Failure> {
     let cli = cli.inner().clone();
     in_background(move || with_access(GIT, &project, || cli.find(search_again), boards)).await
 }
@@ -253,7 +254,7 @@ pub async fn github_board_issues(
     project: PathBuf,
     board: String,
     search_again: bool,
-) -> Result<Answer<Option<BoardIssues>>, String> {
+) -> Result<Answer<Option<BoardIssues>>, Failure> {
     let cli = cli.inner().clone();
     in_background(move || {
         with_access(
@@ -271,7 +272,7 @@ pub async fn create_github_board(
     cli: State<'_, GithubCli>,
     project: PathBuf,
     title: String,
-) -> Result<Answer<CreatedBoard>, String> {
+) -> Result<Answer<CreatedBoard>, Failure> {
     let cli = cli.inner().clone();
     in_background(move || {
         with_access(
@@ -289,7 +290,7 @@ pub async fn link_github_board(
     cli: State<'_, GithubCli>,
     project: PathBuf,
     board: String,
-) -> Result<Answer<()>, String> {
+) -> Result<Answer<()>, Failure> {
     let cli = cli.inner().clone();
     in_background(move || {
         with_access(
@@ -309,8 +310,11 @@ fn with_access<T>(
     git: &str,
     project: &Path,
     find_gh: impl FnOnce() -> Option<Gh>,
-    work: impl FnOnce(&Gh, &Repository) -> Result<T, Failure>,
-) -> Result<Answer<T>, String> {
+    work: impl FnOnce(&Gh, &Repository) -> Result<T, GhFailure>,
+) -> Result<Answer<T>, Failure> {
+    if !project.is_dir() {
+        return Err(Failure::FolderMissing);
+    }
     if repository_root(project).is_none() {
         return Ok(Answer::NoRepository);
     }
@@ -322,21 +326,20 @@ fn with_access<T>(
     };
     match gh.session().and_then(|()| work(&gh, &repository)) {
         Ok(value) => Ok(Answer::Ready { repository, value }),
-        Err(Failure::NoSession) => Ok(Answer::NoSession),
-        Err(Failure::NoScope) => Ok(Answer::NoScope),
-        Err(Failure::NotFound(_)) => Err(no_access(&repository)),
-        Err(Failure::Message(message)) => Err(message),
+        Err(GhFailure::NoSession) => Ok(Answer::NoSession),
+        Err(GhFailure::NoScope) => Ok(Answer::NoScope),
+        Err(GhFailure::NotFound(_)) => Err(no_access(&repository)),
+        Err(GhFailure::Message(message)) => Err(message),
     }
 }
 
-fn no_access(repository: &Repository) -> String {
-    format!(
-        "No se puede abrir {}: no existe o tu cuenta no tiene acceso.",
-        repository.full_name()
-    )
+fn no_access(repository: &Repository) -> Failure {
+    Failure::RepositoryNoAccess {
+        repository: repository.full_name(),
+    }
 }
 
-fn origin(git: &str, project: &Path) -> Result<Option<Repository>, String> {
+fn origin(git: &str, project: &Path) -> Result<Option<Repository>, Failure> {
     let mut command = Command::new(git);
     command
         .arg("-C")
@@ -345,7 +348,9 @@ fn origin(git: &str, project: &Path) -> Result<Option<Repository>, String> {
     in_own_group(&mut command);
     let output = command
         .output()
-        .map_err(|error| format!("No se ha podido ejecutar git: {error}"))?;
+        .map_err(|error| Failure::GitRunFailed {
+            cause: Box::new(error.into()),
+        })?;
     Ok(output
         .status
         .success()
@@ -439,20 +444,19 @@ fn board(value: &Value, linked: bool) -> Board {
     }
 }
 
-fn require_issues(repository: &Repository, data: &Value) -> Result<(), Failure> {
+fn require_issues(repository: &Repository, data: &Value) -> Result<(), GhFailure> {
     if data["repository"].is_null() {
-        return Err(Failure::Message(no_access(repository)));
+        return Err(GhFailure::Message(no_access(repository)));
     }
     if data["repository"]["hasIssuesEnabled"] == false {
-        return Err(Failure::Message(format!(
-            "{} tiene las issues desactivadas.",
-            repository.full_name()
-        )));
+        return Err(GhFailure::Message(Failure::IssuesDisabled {
+            repository: repository.full_name(),
+        }));
     }
     Ok(())
 }
 
-fn boards(gh: &Gh, repository: &Repository) -> Result<Vec<Board>, Failure> {
+fn boards(gh: &Gh, repository: &Repository) -> Result<Vec<Board>, GhFailure> {
     let query = format!(
         "query($owner:String!,$name:String!,$after:String,$linkedAfter:String){{\
          repository(owner:$owner,name:$name){{hasIssuesEnabled \
@@ -516,7 +520,7 @@ fn board_issues(
     gh: &Gh,
     repository: &Repository,
     board: &str,
-) -> Result<Option<BoardIssues>, Failure> {
+) -> Result<Option<BoardIssues>, GhFailure> {
     let query = format!(
         "query($owner:String!,$name:String!,$board:ID!,$filter:String!,$after:String){{\
          repository(owner:$owner,name:$name){{hasIssuesEnabled}} \
@@ -541,7 +545,7 @@ fn board_issues(
             }),
         );
         let data = match answer {
-            Err(Failure::NotFound(paths)) if paths.iter().all(|path| path == "node") => {
+            Err(GhFailure::NotFound(paths)) if paths.iter().all(|path| path == "node") => {
                 return Ok(None);
             }
             answer => answer?,
@@ -575,7 +579,7 @@ fn board_issues(
     }
 }
 
-fn identifiers(gh: &Gh, repository: &Repository) -> Result<(String, String), Failure> {
+fn identifiers(gh: &Gh, repository: &Repository) -> Result<(String, String), GhFailure> {
     let data = gh.graphql(
         "query($owner:String!,$name:String!){repository(owner:$owner,name:$name){id hasIssuesEnabled owner{id}}}",
         json!({ "owner": repository.owner, "name": repository.name }),
@@ -587,7 +591,7 @@ fn identifiers(gh: &Gh, repository: &Repository) -> Result<(String, String), Fai
     ))
 }
 
-fn link_board(gh: &Gh, repository_id: &str, board: &str) -> Result<(), Failure> {
+fn link_board(gh: &Gh, repository_id: &str, board: &str) -> Result<(), GhFailure> {
     gh.graphql(
         "mutation($board:ID!,$repository:ID!){linkProjectV2ToRepository(input:{projectId:$board,repositoryId:$repository}){repository{id}}}",
         json!({ "board": board, "repository": repository_id }),
@@ -595,10 +599,10 @@ fn link_board(gh: &Gh, repository_id: &str, board: &str) -> Result<(), Failure> 
     .map(|_| ())
 }
 
-fn create_board(gh: &Gh, repository: &Repository, title: &str) -> Result<CreatedBoard, Failure> {
+fn create_board(gh: &Gh, repository: &Repository, title: &str) -> Result<CreatedBoard, GhFailure> {
     let title = title.trim();
     if title.is_empty() {
-        return Err(Failure::Message("El tablero necesita un nombre.".to_owned()));
+        return Err(GhFailure::Message(Failure::BoardNameMissing));
     }
     let (repository_id, owner_id) = identifiers(gh, repository)?;
     let data = gh.graphql(
@@ -618,8 +622,8 @@ fn create_board(gh: &Gh, repository: &Repository, title: &str) -> Result<Created
             )
             .is_err();
     let link_failure = link_board(gh, &repository_id, &id).err().map(|failure| match failure {
-        Failure::Message(message) => message,
-        _ => "Tu cuenta no tiene permiso para enlazarlo.".to_owned(),
+        GhFailure::Message(message) => message,
+        _ => Failure::BoardLinkNotAllowed,
     });
     Ok(CreatedBoard {
         board: board(created, link_failure.is_none()),
@@ -635,7 +639,7 @@ struct Author {
     label_id: Option<String>,
 }
 
-fn author(gh: &Gh, repository: &Repository, label: &str) -> Result<Author, Failure> {
+fn author(gh: &Gh, repository: &Repository, label: &str) -> Result<Author, GhFailure> {
     let data = gh.graphql(
         "query($owner:String!,$name:String!,$label:String!){viewer{id login} \
          repository(owner:$owner,name:$name){id hasIssuesEnabled labels(first:100,query:$label){nodes{id name}}}}",
@@ -657,7 +661,7 @@ fn labelled_author(
     gh: &Gh,
     repository: &Repository,
     kind: IssueKind,
-) -> Result<(Author, String), Failure> {
+) -> Result<(Author, String), GhFailure> {
     let (label, color) = kind.label();
     let mut found = author(gh, repository, label)?;
     if found.label_id.is_none() {
@@ -671,9 +675,9 @@ fn labelled_author(
         }
     }
     let Some(label_id) = found.label_id.clone() else {
-        return Err(Failure::Message(format!(
-            "No se ha podido crear la etiqueta «{label}»."
-        )));
+        return Err(GhFailure::Message(Failure::LabelNotCreated {
+            label: label.to_owned(),
+        }));
     };
     Ok((found, label_id))
 }
@@ -687,7 +691,7 @@ fn find_open_issue(
     repository: &Repository,
     login: &str,
     draft: &IssueDraft,
-) -> Result<Option<Value>, Failure> {
+) -> Result<Option<Value>, GhFailure> {
     let data = gh.graphql(
         &format!(
             "query($owner:String!,$name:String!,$label:String!,$login:String!){{\
@@ -716,12 +720,10 @@ fn create_issue(
     destination: &Destination,
     draft: &IssueDraft,
     check: bool,
-) -> Result<Creation, Failure> {
+) -> Result<Creation, GhFailure> {
     let title = draft.title.trim();
     if title.is_empty() || title.chars().count() > MAX_TITLE {
-        return Err(Failure::Message(format!(
-            "El título tiene que tener entre 1 y {MAX_TITLE} caracteres."
-        )));
+        return Err(GhFailure::Message(Failure::IssueTitleLength { max: MAX_TITLE }));
     }
     let (author, label_id) = labelled_author(gh, repository, draft.kind)?;
     let existing = if check {
@@ -788,7 +790,7 @@ fn place_issue(gh: &Gh, destination: &Destination, issue: &str, item: Option<Str
     }
 }
 
-fn add_to_board(gh: &Gh, board: &str, issue: &str) -> Result<String, Failure> {
+fn add_to_board(gh: &Gh, board: &str, issue: &str) -> Result<String, GhFailure> {
     let data = gh.graphql(
         "mutation($board:ID!,$content:ID!){addProjectV2ItemById(input:{projectId:$board,contentId:$content}){item{id}}}",
         json!({ "board": board, "content": issue }),
@@ -796,7 +798,7 @@ fn add_to_board(gh: &Gh, board: &str, issue: &str) -> Result<String, Failure> {
     Ok(text(&data["addProjectV2ItemById"]["item"]["id"]))
 }
 
-fn set_column(gh: &Gh, destination: &Destination, item: &str) -> Result<(), Failure> {
+fn set_column(gh: &Gh, destination: &Destination, item: &str) -> Result<(), GhFailure> {
     gh.graphql(
         "mutation($board:ID!,$item:ID!,$field:ID!,$option:String!){updateProjectV2ItemFieldValue(input:{\
          projectId:$board,itemId:$item,fieldId:$field,value:{singleSelectOptionId:$option}}){projectV2Item{id}}}",
@@ -822,8 +824,8 @@ fn current_issue(
     repository: &Repository,
     board: &str,
     number: u64,
-) -> Result<Current, Failure> {
-    let gone = || Failure::Message(format!("La issue #{number} ya no existe."));
+) -> Result<Current, GhFailure> {
+    let gone = || GhFailure::Message(Failure::IssueGone { number });
     let answer = gh.graphql(
         &format!(
             "query($owner:String!,$name:String!,$number:Int!){{viewer{{id}} \
@@ -834,7 +836,7 @@ fn current_issue(
         json!({ "owner": repository.owner, "name": repository.name, "number": number }),
     );
     let mut data = match answer {
-        Err(Failure::NotFound(_)) => return Err(gone()),
+        Err(GhFailure::NotFound(_)) => return Err(gone()),
         answer => answer?,
     };
     require_issues(repository, &data)?;
@@ -855,7 +857,7 @@ fn current_issue(
     })
 }
 
-fn move_issue(gh: &Gh, destination: &Destination, current: &Current) -> Result<(), Failure> {
+fn move_issue(gh: &Gh, destination: &Destination, current: &Current) -> Result<(), GhFailure> {
     if current.issue.status.as_deref() == Some(destination.column.as_str()) {
         return Ok(());
     }
@@ -871,12 +873,10 @@ fn start_issue(
     repository: &Repository,
     destination: &Destination,
     number: u64,
-) -> Result<Started, Failure> {
+) -> Result<Started, GhFailure> {
     let current = current_issue(gh, repository, &destination.board, number)?;
     if current.issue.closed {
-        return Err(Failure::Message(format!(
-            "La issue #{number} ya está cerrada."
-        )));
+        return Err(GhFailure::Message(Failure::IssueClosed { number }));
     }
     move_issue(gh, destination, &current)?;
     let warning = if current.issue.assignees.is_empty() {
@@ -885,11 +885,9 @@ fn start_issue(
             json!({ "issue": current.id, "assignee": current.viewer }),
         )
         .err()
-        .map(|failure| {
-            format!(
-                "La issue #{number} ha pasado a «Haciendo», pero no se te ha podido asignar. {}",
-                reason(failure)
-            )
+        .map(|failure| Failure::IssueNotAssigned {
+            number,
+            cause: Box::new(reason(failure)),
         })
     } else {
         None
@@ -908,7 +906,7 @@ fn finish_issue(
     repository: &Repository,
     destination: &Destination,
     number: u64,
-) -> Result<(), Failure> {
+) -> Result<(), GhFailure> {
     let current = current_issue(gh, repository, &destination.board, number)?;
     move_issue(gh, destination, &current)?;
     if current.issue.closed {
@@ -920,19 +918,19 @@ fn finish_issue(
     )
     .map(|_| ())
     .map_err(|failure| {
-        Failure::Message(format!(
-            "La issue #{number} ha pasado a «Hecho», pero no se ha podido cerrar. {}",
-            reason(failure)
-        ))
+        GhFailure::Message(Failure::IssueNotClosed {
+            number,
+            cause: Box::new(reason(failure)),
+        })
     })
 }
 
-fn reason(failure: Failure) -> String {
+fn reason(failure: GhFailure) -> Failure {
     match failure {
-        Failure::Message(message) => message,
-        Failure::NoSession => "No hay ninguna sesión de GitHub iniciada en gh.".to_owned(),
-        Failure::NoScope => "A tu sesión de gh le falta el permiso «project».".to_owned(),
-        Failure::NotFound(_) => "El tablero o su columna ya no existen.".to_owned(),
+        GhFailure::Message(message) => message,
+        GhFailure::NoSession => Failure::GithubNoSession,
+        GhFailure::NoScope => Failure::GithubNoScope,
+        GhFailure::NotFound(_) => Failure::BoardGone,
     }
 }
 
@@ -1067,6 +1065,11 @@ mod tests {
         let access = |gh: Option<Gh>| with_access("git", &project, || gh, |_, _| Ok(()));
         let answering = |script: &str| Some(fake_gh(&dir.0, script));
 
+        let gone = dir.0.join("gone");
+        assert_eq!(
+            with_access("git", &gone, || None, |_, _| Ok(())),
+            Err(Failure::FolderMissing)
+        );
         assert_eq!(access(None), Ok(Answer::NoRepository));
         git_in(&project, &["init", "-q"]);
         assert_eq!(access(None), Ok(Answer::NoRemote));
@@ -1169,7 +1172,9 @@ mod tests {
         let gh = answering(&dir.0, &[("repo:me/app", disabled)]);
         assert_eq!(
             board_issues(&gh, &repository(), "B"),
-            Err(Failure::Message("me/app tiene las issues desactivadas.".to_owned()))
+            Err(GhFailure::Message(Failure::IssuesDisabled {
+                repository: "me/app".to_owned()
+            }))
         );
     }
 
@@ -1204,7 +1209,7 @@ mod tests {
         );
         let result = create_board(&gh, &repository(), "app").unwrap();
         assert!(!result.board.linked);
-        assert!(result.link_failure.unwrap().contains("unexpected"));
+        assert_eq!(result.link_failure, Some(github_error("unexpected")));
     }
 
     const AUTHOR: &str = r#"{"data":{"viewer":{"id":"U","login":"me"},"repository":{"id":"R","hasIssuesEnabled":true,"labels":{"nodes":[{"id":"L","name":"Bug"},{"id":"E","name":"enhancement"}]}}}}"#;
@@ -1243,7 +1248,13 @@ mod tests {
         json!({ "data": { "repository": { "issues": { "nodes": found } } } }).to_string()
     }
 
-    fn placement(result: Result<Creation, Failure>) -> Placement {
+    fn github_error(detail: &str) -> Failure {
+        Failure::GithubError {
+            detail: detail.to_owned(),
+        }
+    }
+
+    fn placement(result: Result<Creation, GhFailure>) -> Placement {
         match result.unwrap() {
             Creation::Created { placement, .. } => placement,
             other => panic!("{other:?}"),
@@ -1340,7 +1351,7 @@ mod tests {
         let result = create_issue(&gh, &repository(), &destination(), &draft("t", ""), false);
         let left = placement(result);
         assert_eq!(left.item, None);
-        assert!(left.failure.unwrap().contains("refused"));
+        assert_eq!(left.failure, Some(github_error("refused")));
 
         let gh = answering(
             &dir.0,
@@ -1462,7 +1473,7 @@ mod tests {
 
         assert_eq!(
             start(working(&dir.0, &current("CLOSED", &[], Some("0")), "")),
-            Err(Failure::Message("La issue #9 ya está cerrada.".to_owned()))
+            Err(GhFailure::Message(Failure::IssueClosed { number: 9 }))
         );
         assert_eq!(done_steps(&dir.0), [0, 0, 0, 0]);
 
@@ -1472,13 +1483,18 @@ mod tests {
         assert_eq!(times(&dir.0, "addAssigneesToAssignable"), 0);
 
         let started = start(working(&dir.0, &current("OPEN", &[], Some("0")), "addAssigneesToAssignable")).unwrap();
-        let warning = started.warning.unwrap();
-        assert!(warning.contains("no se te ha podido asignar") && warning.contains("refused"));
+        assert_eq!(
+            started.warning,
+            Some(Failure::IssueNotAssigned {
+                number: 9,
+                cause: Box::new(github_error("refused")),
+            })
+        );
 
         let gone = r#"{"data":{"repository":{"hasIssuesEnabled":true,"issue":null}},"errors":[{"type":"NOT_FOUND","path":["repository","issue"],"message":"no"}]}"#;
         assert_eq!(
             start(working(&dir.0, gone, "")),
-            Err(Failure::Message("La issue #9 ya no existe.".to_owned()))
+            Err(GhFailure::Message(Failure::IssueGone { number: 9 }))
         );
     }
 
@@ -1505,6 +1521,12 @@ mod tests {
             assert_eq!(times(&dir.0, "closeIssue"), 0, "{broken}");
         }
         let failed = finish(working(&dir.0, &current("OPEN", &[], Some("0")), "closeIssue"));
-        assert!(matches!(failed, Err(Failure::Message(text)) if text.contains("no se ha podido cerrar")));
+        assert_eq!(
+            failed,
+            Err(GhFailure::Message(Failure::IssueNotClosed {
+                number: 9,
+                cause: Box::new(github_error("refused")),
+            }))
+        );
     }
 }

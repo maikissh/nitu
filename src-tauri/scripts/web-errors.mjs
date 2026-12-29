@@ -109,14 +109,14 @@ function positions(text) {
   };
 }
 
-function problem(path, start, end, message, severity = 'error') {
+function located(path, start, end, problem, severity = 'error') {
   return {
     path,
     line: start.line,
     column: start.column,
     endLine: end.line,
     endColumn: end.column,
-    message,
+    problem,
     severity,
   };
 }
@@ -150,20 +150,17 @@ async function checkHtml(path, text) {
   };
   const { rootNodes, errors } = new HtmlParser().parse(source, path, options);
   const at = positions(text);
-  const found = [];
-  const report = (span, message) => {
+  const problems = [];
+  const report = (span, problem) => {
     const start = span.start.offset;
     const end = Math.max(span.end?.offset ?? start, start + 1);
-    found.push(problem(path, at(start), at(Math.min(end, text.length)), message));
+    problems.push(located(path, at(start), at(Math.min(end, text.length)), problem));
   };
 
   const lexical = errors.find(({ msg }) => msg.startsWith('Unexpected character'));
   if (lexical) {
-    report(
-      lexical.span,
-      'El archivo acaba antes de tiempo: falta cerrar unas comillas, una etiqueta, un comentario o una llave.',
-    );
-    return found;
+    report(lexical.span, { code: 'htmlTruncated' });
+    return problems;
   }
 
   const unfinished = new Set();
@@ -192,7 +189,7 @@ async function checkHtml(path, text) {
         !OPTIONAL_END.has(local) &&
         !unfinished.has(local.replaceAll(':', '-'))
       ) {
-        unclosed.push({ span: node.startSourceSpan, message: `Falta cerrar la etiqueta <${written}>.` });
+        unclosed.push({ span: node.startSourceSpan, problem: { code: 'unclosedTag', tag: written } });
         holds = true;
       }
     }
@@ -214,15 +211,15 @@ async function checkHtml(path, text) {
         continue;
       }
       if (seen.has(name)) {
-        report(attribute.keySpan ?? attribute.sourceSpan, `El atributo «${attribute.name}» está repetido en <${tag}>.`);
+        report(attribute.keySpan ?? attribute.sourceSpan, { code: 'repeatedAttribute', attribute: attribute.name, tag });
       }
       seen.add(name);
     }
   }
 
   rootNodes.forEach(visit);
-  for (const { span, message } of unclosed) {
-    report(span, message);
+  for (const { span, problem } of unclosed) {
+    report(span, problem);
   }
 
   const selfClosed = new Set();
@@ -232,40 +229,40 @@ async function checkHtml(path, text) {
     if ((match = /^Unexpected closing tag "(.+?)"/.exec(msg))) {
       const name = match[1].replace(/^:\w+:/, '');
       if (!closers.has(offset) && !unfinished.has(name) && !selfClosed.has(name)) {
-        report(span, `Sobra «</${nameAt(offset) ?? name}>»: no cierra ninguna etiqueta abierta, o está mal anidada.`);
+        report(span, { code: 'strayClosingTag', tag: nameAt(offset) ?? name });
       }
     } else if (msg.startsWith('Unexpected closing block')) {
       if (!closers.has(offset) && !unclosed.length) {
-        report(span, 'Sobra una «}»: no hay ningún bloque que cerrar. Para escribirla como texto, usa «&#125;».');
+        report(span, { code: 'strayClosingBrace' });
       }
     } else if ((match = /^Opening tag "(.+)" not terminated/.exec(msg))) {
-      report(span, `Falta el «>» de la etiqueta <${match[1]}>.`);
+      report(span, { code: 'missingTagEnd', tag: match[1] });
     } else if ((match = /self closed "(.+)"/.exec(msg))) {
       const rest = source.slice(offset, source.indexOf('>', offset) + 1);
       if (!/\sth:/.test(rest)) {
-        report(span, `<${match[1]}> no se puede cerrar con «/>»: escribe «</${match[1]}>».`);
+        report(span, { code: 'selfClosedTag', tag: match[1] });
       }
       selfClosed.add(match[1]);
     } else if ((match = /^Void elements do not have end tags "(.+)"/.exec(msg))) {
-      report(span, `<${match[1]}> no lleva cierre: sobra «</${match[1]}>».`);
+      report(span, { code: 'voidEndTag', tag: match[1] });
     } else if ((match = /^Unclosed block "(.+)"/.exec(msg))) {
-      report(span, `Falta la «}» que cierra el bloque «@${match[1]}».`);
+      report(span, { code: 'unclosedBlock', block: match[1] });
     } else if ((match = /^Incomplete block "(.+?)"/.exec(msg))) {
-      report(span, `El bloque «@${match[1]}» está incompleto: le falta «{». Para escribir una «@», usa «&#64;».`);
+      report(span, { code: 'incompleteBlock', block: match[1] });
     } else if (msg.startsWith('Invalid ICU message')) {
-      report(span, 'Hay una «{» sin cerrar. Para escribirla como texto, usa «&#123;».');
+      report(span, { code: 'unclosedIcu' });
     } else if (!msg.startsWith('Unknown entity')) {
-      report(span, `HTML mal escrito: ${msg}`);
+      report(span, { code: 'badHtml', detail: msg });
     }
   }
-  return found;
+  return problems;
 }
 
 function structureProblems(csstree, path, text) {
   const types = csstree.tokenTypes;
   const at = positions(text);
-  const found = [];
-  const report = (start, end, message) => found.push(problem(path, at(start), at(end), message));
+  const problems = [];
+  const report = (start, end, problem) => problems.push(located(path, at(start), at(end), problem));
   const open = [];
   const closing = {
     [types.RightCurlyBracket]: '}',
@@ -281,7 +278,7 @@ function structureProblems(csstree, path, text) {
   let segment = null;
   const endSegment = () => {
     if (segment && !segment.colon && segment.isDeclaration && open.at(-1)?.close === '}') {
-      report(segment.start, segment.end, `Falta «:» en «${text.slice(segment.start, segment.end)}».`);
+      report(segment.start, segment.end, { code: 'missingColon', text: text.slice(segment.start, segment.end) });
     }
     segment = null;
   };
@@ -291,12 +288,12 @@ function structureProblems(csstree, path, text) {
     }
     if (type === types.Comment) {
       if (end - start < 4 || !text.slice(start, end).endsWith('*/')) {
-        report(start, start + 2, 'Falta cerrar el comentario con «*/».');
+        report(start, start + 2, { code: 'unclosedComment' });
       }
       return;
     }
     if (type === types.BadString || (type === types.String && (end - start < 2 || text[end - 1] !== text[start]))) {
-      report(start, end, 'Faltan las comillas de cierre.');
+      report(start, end, { code: 'unclosedQuote' });
     }
     if (type === types.LeftCurlyBracket) {
       segment = null;
@@ -316,19 +313,19 @@ function structureProblems(csstree, path, text) {
       } else if (open.some(({ close }) => close === wanted)) {
         while (open.at(-1).close !== wanted) {
           const left = open.pop();
-          report(left.start, left.end, `Falta «${left.close}».`);
+          report(left.start, left.end, { code: 'missingSign', sign: left.close });
         }
         open.pop();
       } else {
-        report(start, end, `Sobra «${wanted}».`);
+        report(start, end, { code: 'straySign', sign: wanted });
       }
     }
   });
   for (const { close, start, end } of open) {
     const sign = { '}': '{', ')': '(', ']': '[' }[close];
-    report(start, end, `Falta cerrar «${sign}» con «${close}».`);
+    report(start, end, { code: 'unclosedSign', sign, close });
   }
-  return found;
+  return problems;
 }
 
 function declarationWarnings(csstree, css) {
@@ -354,15 +351,16 @@ function declarationWarnings(csstree, css) {
         return;
       }
       const name = property.toLowerCase();
-      const report = (message) => found.push({ start: node.loc.start, end: node.loc.end, message });
+      const report = (problem) => found.push({ start: node.loc.start, end: node.loc.end, problem });
       if (!csstree.lexer.getProperty(name)) {
         if (!EXTRA_PROPERTIES.has(name)) {
-          report(`La propiedad «${property}» no existe.`);
+          report({ code: 'unknownProperty', property });
         }
         return;
       }
       const written = css.slice(node.value.loc?.start.offset ?? 0, node.value.loc?.end.offset ?? 0).trim();
-      const wrong = () => report(`El valor «${written.length > 40 ? `${written.slice(0, 40)}…` : written}» no vale para «${property}».`);
+      const wrong = () =>
+        report({ code: 'wrongValue', value: written.length > 40 ? `${written.slice(0, 40)}…` : written, property });
       if (node.value.type === 'Raw') {
         if (/^[^:{}"'(]+\s[a-z-]+\s*:/i.test(written)) {
           wrong();
@@ -393,8 +391,8 @@ function declarationWarnings(csstree, css) {
 async function checkCss(path, text) {
   const csstree = await cssTree('css');
   const at = positions(text);
-  const warnings = declarationWarnings(csstree, text).map(({ start, end, message }) =>
-    problem(path, at(start.offset), at(end.offset), message, 'warning'),
+  const warnings = declarationWarnings(csstree, text).map(({ start, end, problem }) =>
+    located(path, at(start.offset), at(end.offset), problem, 'warning'),
   );
   return [...structureProblems(csstree, path, text), ...warnings];
 }
@@ -606,8 +604,9 @@ async function compileScss(entry) {
     const start = own ? { line: span.start.line + 1, column: span.start.column + 1 } : { line: 1, column: 1 };
     const end = own ? { line: span.end.line + 1, column: span.end.column + 1 } : start;
     const message = String(error.sassMessage ?? error.message).split('\n')[0];
+    const file = own || !url ? {} : { file: basename(url) };
     problems.push({
-      ...problem(path, start, end, `${scssMessage(message)}${own || !url ? '' : ` (en ${basename(url)})`}`),
+      ...located(path, start, end, { ...scssProblem(message), ...file }),
       undefinedName: UNDEFINED_NAME.test(message),
     });
     return { loaded, problems, failed: true };
@@ -617,7 +616,7 @@ async function compileScss(entry) {
   if (warnings.length) {
     const map = result.sourceMap;
     const lines = decodeMappings(map.mappings);
-    for (const { start, message } of warnings) {
+    for (const { start, problem } of warnings) {
       const segment = lines[start.line - 1]?.findLast(({ generated }) => generated <= start.column - 1);
       const url = segment && map.sources[segment.source];
       if (!url?.startsWith('file:')) {
@@ -630,29 +629,29 @@ async function compileScss(entry) {
       const written = textOf(path)?.split('\n')[segment.line] ?? '';
       const length = /^[^:;{}\s]*/.exec(written.slice(segment.column))?.[0].length || 1;
       const from = { line: segment.line + 1, column: segment.column + 1 };
-      problems.push(problem(path, from, { line: from.line, column: from.column + length }, message, 'warning'));
+      problems.push(located(path, from, { line: from.line, column: from.column + length }, problem, 'warning'));
     }
   }
   return { loaded, problems };
 }
 
-function scssMessage(message) {
+function scssProblem(message) {
   if (message.startsWith("Can't find stylesheet to import")) {
-    return 'No se encuentra el archivo que se importa.';
+    return { code: 'importNotFound' };
   }
-  const known = { variable: 'La variable no está definida.', mixin: 'El mixin no está definido.', function: 'La función no está definida.' };
+  const known = { variable: 'undefinedVariable', mixin: 'undefinedMixin', function: 'undefinedFunction' };
   const undefinedKind = /^Undefined (variable|mixin|function)\./.exec(message)?.[1];
   if (undefinedKind) {
-    return known[undefinedKind];
+    return { code: known[undefinedKind] };
   }
-  const expected = /^expected "(.+)"\.$/.exec(message)?.[1];
-  return expected ? `Falta «${expected}».` : `Sass: ${message}`;
+  const sign = /^expected "(.+)"\.$/.exec(message)?.[1];
+  return sign ? { code: 'missingSign', sign } : { code: 'sass', detail: message };
 }
 
 function withoutRepeated(problems) {
   const seen = new Map();
-  for (const found of problems) {
-    seen.set(JSON.stringify([found.path, found.line, found.column, found.message]), found);
+  for (const each of problems) {
+    seen.set(JSON.stringify([each.path, each.line, each.column, each.problem]), each);
   }
   return [...seen.values()];
 }
@@ -676,7 +675,7 @@ function scssProblems(results) {
   }
   return withoutRepeated(
     [...results].flatMap(([entry, { problems }]) =>
-      problems.filter((found) => !(found.undefinedName && found.path === entry && imported.has(entry))),
+      problems.filter((each) => !(each.undefinedName && each.path === entry && imported.has(entry))),
     ),
   );
 }
@@ -739,12 +738,13 @@ function serve() {
       params: {
         uri,
         version,
-        diagnostics: found.map(({ line, column, endLine, endColumn, message, severity }) => ({
+        diagnostics: found.map(({ line, column, endLine, endColumn, problem, severity }) => ({
           range: {
             start: { line: line - 1, character: column - 1 },
             end: { line: endLine - 1, character: endColumn - 1 },
           },
-          message,
+          message: problem.code,
+          data: problem,
           severity: severity === 'error' ? 1 : 2,
         })),
       },

@@ -1,4 +1,5 @@
 import { DiffLine, changeBlocks, foldedRanges } from '../../../../data/files/git/diff-text';
+import { texts } from '../../../../texts/texts';
 
 export interface DiffRow {
   key: string;
@@ -47,7 +48,7 @@ export function buildDiffRows(
       continue;
     }
     show(next, from);
-    const text = `${to - from} líneas sin cambios`;
+    const text = texts().changes.unchangedLines(to - from);
     rows.push({ key: `fold ${folded[0]} ${folded.length}`, text, line: null, keys: folded });
     next = to;
   }
@@ -56,7 +57,8 @@ export function buildDiffRows(
 }
 
 export function rowChanges(before: readonly DiffRow[], after: readonly DiffRow[]): RowChange[] {
-  const found = new Map(after.map((row, index) => [row.key, index]));
+  const identity = (row: DiffRow) => JSON.stringify([row.key, row.text]);
+  const found = new Map(after.map((row, index) => [identity(row), index]));
   const starts = [0];
   for (const row of before) {
     starts.push(starts.at(-1)! + row.text.length + 1);
@@ -79,7 +81,7 @@ export function rowChanges(before: readonly DiffRow[], after: readonly DiffRow[]
     }
   };
   before.forEach((row, index) => {
-    const at = found.get(row.key);
+    const at = found.get(identity(row));
     if (at !== undefined && at > keptAfter) {
       replace(index, at);
       kept = index;

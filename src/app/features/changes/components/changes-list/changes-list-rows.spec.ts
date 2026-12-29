@@ -1,6 +1,21 @@
+import { useLocale } from '../../../../texts/texts';
 import { buildChangeRows } from './changes-list-rows';
 
 describe('buildChangeRows', () => {
+  afterEach(() => useLocale('es'));
+
+  it('orders by the active language', () => {
+    const order = () =>
+      buildChangeRows('/code', [
+        { path: '/code/ña.ts', previousPath: null, kind: 'new', lines: null },
+        { path: '/code/nz.ts', previousPath: null, kind: 'new', lines: null },
+      ]).map((row) => row.name);
+    expect(order()).toEqual(['nz.ts', 'ña.ts']);
+
+    useLocale('en');
+    expect(order()).toEqual(['ña.ts', 'nz.ts']);
+  });
+
   it('orders by path and splits each one into name and folder', () => {
     const rows = buildChangeRows('/code', [
       { path: '/code/src/b10.ts', previousPath: null, kind: 'new', lines: null },

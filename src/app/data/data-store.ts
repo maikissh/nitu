@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 
 import { removeDraft } from './files/contents/drafts';
 import { hasTab } from './projects/workspace/tabs';
+import { NEW_USER_LOCALE } from './settings/appearance/locale';
 import { runBeforeClosing } from './storage/app-closing';
 import {
   copyDataFileAside,
@@ -26,13 +27,14 @@ export class DataStore extends DraftsStore {
   load(): Promise<void> {
     void runBeforeClosing(() => this.finishWriting()).catch(() => undefined);
     return this.enqueue(async () => {
+      this.dataState.update((data) => ({ ...data, locale: NEW_USER_LOCALE }));
       await this.readDrafts();
       try {
         await this.removeOrphanDrafts(await this.readStored());
         this.canSave = true;
       } catch (error) {
         this.canSave = false;
-        this.loadProblemState.set({ kind: 'unreadable', reason: String(error) });
+        this.loadProblemState.set({ kind: 'unreadable', reason: error });
       }
     });
   }

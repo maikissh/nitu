@@ -1,14 +1,14 @@
-<dialog ntDialog heading="Nueva issue" (closed)="close()" (keydown)="onKeydown($event)">
+<dialog ntDialog [heading]="texts().issues.newIssue" (closed)="close()" (keydown)="onKeydown($event)">
   <div class="issue-form">
-    <p class="g--color-text-secondary">En {{ target().repository.owner }}/{{ target().repository.name }}, asignada a ti y en «Por hacer».</p>
+    <p class="g--color-text-secondary">{{ texts().issues.destination(target().repository.owner + '/' + target().repository.name) }}</p>
     <label class="issue-form__field">
-      <span>Título</span>
+      <span>{{ texts().issues.title }}</span>
       <input class="c-field" type="text" autocomplete="off" [attr.aria-invalid]="!!titleError()" [readOnly]="working() || !!unplaced()" [value]="title()" (input)="title.set($any($event.target).value)" />
     </label>
     @if (titleError(); as text) {
       <p class="g--color-text-secondary" role="alert">{{ text }}</p>
     }
-    <div class="issue-form__kinds" role="radiogroup" aria-label="Tipo">
+    <div class="issue-form__kinds" role="radiogroup" [attr.aria-label]="texts().issues.kind">
       @for (option of kinds; track option) {
         <label class="c-choice c-choice--card">
           <input class="c-choice__control" type="radio" name="issue-kind" [checked]="kind() === option" [disabled]="working() || !!unplaced()" (change)="kind.set(option)" />
@@ -17,7 +17,7 @@
       }
     </div>
     <label class="issue-form__field">
-      <span>Descripción (opcional)</span>
+      <span>{{ texts().issues.description }}</span>
       <span class="issue-form__body">
         <textarea class="c-field" rows="8" [readOnly]="working() || !!unplaced()" [value]="body()" (input)="body.set($any($event.target).value)"></textarea>
       </span>
@@ -28,39 +28,39 @@
     @if (unplaced(); as pending) {
       <div class="c-notice" role="alert">
         <span class="c-notice__icon"><nt-icon name="triangle-alert" /></span>
-        <p class="c-notice__text">La issue #{{ pending.issue.number }} se ha creado, pero no ha llegado {{ pending.item ? 'a la columna «Por hacer»' : 'al tablero' }}. {{ pending.failure }}</p>
+        <p class="c-notice__text">{{ pending.item ? texts().issues.notInColumn(pending.issue.number, reasonText(pending.failure)) : texts().issues.notOnBoard(pending.issue.number, reasonText(pending.failure)) }}</p>
       </div>
     }
-    @if (failure(); as text) {
+    @if (failureText(); as text) {
       <div class="c-notice" role="alert">
         <span class="c-notice__icon"><nt-icon name="triangle-alert" /></span>
         <p class="c-notice__text">{{ text }}</p>
       </div>
     }
     @if (discarding()) {
-      <p role="alert">Si cierras, se pierde lo que has escrito.</p>
+      <p role="alert">{{ texts().issues.discardWarning }}</p>
     }
   </div>
   @if (discarding()) {
-    <button ntButton ntDialogActions type="button" (click)="discarding.set(false)">Seguir escribiendo</button>
+    <button ntButton ntDialogActions type="button" (click)="discarding.set(false)">{{ texts().issues.keepWriting }}</button>
   }
   @if (discarding()) {
-    <button ntButton ntDialogActions variant="primary" type="button" (click)="closed.emit()">Descartar</button>
+    <button ntButton ntDialogActions variant="primary" type="button" (click)="closed.emit()">{{ texts().issues.discard }}</button>
   }
   @if (!discarding()) {
-    <button ntButton ntDialogActions type="button" [attr.aria-disabled]="working()" (click)="close()">{{ unplaced() ? 'Cerrar' : 'Cancelar' }}</button>
+    <button ntButton ntDialogActions type="button" [attr.aria-disabled]="working()" (click)="close()">{{ unplaced() ? texts().common.close : texts().common.cancel }}</button>
   }
   @if (!discarding() && unplaced(); as pending) {
-    <button ntButton ntDialogActions type="button" (click)="view(pending.issue)">Ver en GitHub</button>
+    <button ntButton ntDialogActions type="button" (click)="view(pending.issue)">{{ texts().issues.viewOnGithub }}</button>
   }
   @if (!discarding() && unplaced()) {
     <button ntButton ntDialogActions variant="primary" type="button" [attr.aria-disabled]="working()" (click)="retry()">
-      {{ working() ? 'Un momento…' : 'Reintentar' }}
+      {{ working() ? texts().issues.wait : texts().languages.retry }}
     </button>
   }
   @if (!discarding() && !unplaced()) {
     <button ntButton ntDialogActions variant="primary" type="button" title="Ctrl + Enter" [attr.aria-disabled]="!complete()" (click)="create()">
-      {{ working() ? 'Creando…' : 'Crear' }}
+      {{ working() ? texts().issues.creating : texts().issues.create }}
     </button>
   }
 </dialog>

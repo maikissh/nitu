@@ -8,8 +8,9 @@ import {
 } from '../../../../data/files/contents/text-contents';
 import { UnreadableReason } from '../../../../data/models';
 import { isAtOrInside } from '../../../../data/projects/folders/moved-paths';
-import { fileName, isSamePath } from '../../../../data/values/paths/file-paths';
+import { isSamePath } from '../../../../data/values/paths/file-paths';
 import { editorExtensions } from '../view/editor-extensions';
+import { editorContentLabel } from '../view/editor-phrases';
 import { findLineChanges, trimChange } from './text-change';
 import { DiskFile, DocumentStatus, EditorDocument, documentKey, toText } from './editor-document';
 import { isFolderThere, isMissing, readDisk } from './disk-reading';
@@ -198,7 +199,7 @@ export abstract class DocumentContents extends DocumentRegistry {
     return [
       editorExtensions(untracked(this.behaviour)),
       language,
-      EditorView.contentAttributes.of({ 'aria-label': `Contenido de ${fileName(document.path)}` }),
+      editorContentLabel(document.path),
       EditorView.updateListener.of((update) => {
         if (update.startState !== document.state) {
           return;

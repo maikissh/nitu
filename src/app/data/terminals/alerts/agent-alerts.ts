@@ -1,5 +1,6 @@
 import { sendNotification } from '@tauri-apps/plugin-notification';
 
+import { texts } from '../../../texts/texts';
 import { AlertSoundChoice } from '../../models';
 import { AgentStatus } from '../agents/agent-status';
 import { ALERT_SOUNDS } from './alert-sounds';
@@ -38,7 +39,7 @@ export function formatAlert(
 ): { title: string; body: string } {
   return {
     title: `${agent} · ${project}`,
-    body: kind === 'asking' ? 'Tiene una pregunta' : 'Ha terminado',
+    body: texts().settings.alerts.cases[kind],
   };
 }
 

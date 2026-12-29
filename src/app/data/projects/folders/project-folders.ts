@@ -1,7 +1,9 @@
 import { invoke } from '@tauri-apps/api/core';
 import { open } from '@tauri-apps/plugin-dialog';
 
-import { FolderEntry } from '../../models';
+import { texts } from '../../../texts/texts';
+import { FolderEntry, Theme } from '../../models';
+import { applyWindowTheme } from '../../settings/appearance/window-theme';
 
 export function listFolder(path: string): Promise<FolderEntry[]> {
   return invoke<FolderEntry[]>('list_folder', { path });
@@ -19,6 +21,11 @@ export function gitBranch(path: string): Promise<string | null> {
   return invoke<string | null>('git_branch', { path });
 }
 
-export function pickFolder(): Promise<string | null> {
-  return open({ directory: true, title: 'Abrir carpeta' });
+export async function pickFolder(theme: Theme): Promise<string | null> {
+  await applyWindowTheme(theme).catch(() => undefined);
+  try {
+    return await open({ directory: true, title: texts().projects.openFolder });
+  } finally {
+    await applyWindowTheme('system').catch(() => undefined);
+  }
 }

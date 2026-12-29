@@ -12,6 +12,7 @@ import {
 } from '@angular/core';
 
 import { Icon } from '../../../../shared/icon/icon';
+import { texts } from '../../../../texts/texts';
 import { nextImageZoom } from '../../logic/view/image-zoom';
 
 @Component({
@@ -22,6 +23,7 @@ import { nextImageZoom } from '../../logic/view/image-zoom';
   host: { class: 'image-view' },
 })
 export class ImageView {
+  protected readonly texts = texts;
   private readonly injector = inject(Injector);
   private readonly picture = viewChild<ElementRef<HTMLImageElement>>('picture');
 

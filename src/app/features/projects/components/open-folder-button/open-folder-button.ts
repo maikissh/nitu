@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, booleanAttribute, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, booleanAttribute, computed, inject, input, signal } from '@angular/core';
 
 import { DataStore } from '../../../../data/data-store';
 import { isGitRepository, pickFolder } from '../../../../data/projects/folders/project-folders';
@@ -6,6 +6,10 @@ import { Button } from '../../../../shared/button/button';
 import { Dialog } from '../../../../shared/dialog/dialog';
 import { Icon } from '../../../../shared/icon/icon';
 import { needsRepositoryQuestion } from './open-folder-button-question';
+import { texts } from '../../../../texts/texts';
+import { failureText } from '../../../../texts/failures';
+
+type Failure = { kind: 'folder'; detail: unknown } | { kind: 'project' };
 
 @Component({
   selector: 'nt-open-folder-button',
@@ -15,6 +19,7 @@ import { needsRepositoryQuestion } from './open-folder-button-question';
   host: { class: 'l-flex l-flex--column l-flex--align-items-center l-flex--gap-2' },
 })
 export class OpenFolderButton {
+  protected readonly texts = texts;
   private readonly store = inject(DataStore);
   private opening = false;
 
@@ -24,16 +29,24 @@ export class OpenFolderButton {
   readonly even = input(false, { transform: booleanAttribute });
 
   protected readonly folderToConfirm = signal<string | null>(null);
-  protected readonly errorMessage = signal<string | null>(null);
+  private readonly failure = signal<Failure | null>(null);
+  protected readonly errorMessage = computed(() => {
+    const failure = this.failure();
+    if (!failure) {
+      return null;
+    }
+    const { folderNotOpened, projectNotSaved } = texts().projects;
+    return failure.kind === 'folder' ? folderNotOpened(failureText(failure.detail)) : projectNotSaved;
+  });
 
   protected async open(): Promise<void> {
     if (this.opening) {
       return;
     }
     this.opening = true;
-    this.errorMessage.set(null);
+    this.failure.set(null);
     try {
-      const path = await pickFolder();
+      const path = await pickFolder(this.store.theme());
       if (path === null) {
         return;
       }
@@ -43,7 +56,7 @@ export class OpenFolderButton {
         await this.add(path);
       }
     } catch (error) {
-      this.errorMessage.set(`No se ha podido abrir la carpeta: ${String(error)}`);
+      this.failure.set({ kind: 'folder', detail: error });
     } finally {
       this.opening = false;
     }
@@ -60,7 +73,7 @@ export class OpenFolderButton {
 
   private async add(path: string): Promise<void> {
     if (!(await this.store.addProject(path))) {
-      this.errorMessage.set('No se ha podido guardar el proyecto.');
+      this.failure.set({ kind: 'project' });
     }
   }
 }

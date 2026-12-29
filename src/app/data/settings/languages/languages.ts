@@ -1,3 +1,4 @@
+import { texts } from '../../../texts/texts';
 import { LanguageId } from '../../models';
 
 export type LanguageGroup = 'language' | 'framework';
@@ -12,10 +13,7 @@ export interface Language {
   available: boolean;
 }
 
-export const LANGUAGE_GROUPS: readonly { id: LanguageGroup; name: string }[] = [
-  { id: 'language', name: 'Lenguajes' },
-  { id: 'framework', name: 'Frameworks' },
-];
+export const LANGUAGE_GROUPS: readonly LanguageGroup[] = ['language', 'framework'];
 
 export const LANGUAGES: readonly Language[] = [
   language('typescript', 'TypeScript', 'typescript', true),
@@ -79,7 +77,7 @@ export function formatDependency(
     .filter((language) => language.requires && ids.includes(language.requires))
     .map((language) => {
       const required = found.find((other) => other.id === language.requires)!;
-      return `${language.name} necesita ${required.name}.`;
+      return texts().languages.needs(language.name, required.name);
     })
     .join(' ');
 }

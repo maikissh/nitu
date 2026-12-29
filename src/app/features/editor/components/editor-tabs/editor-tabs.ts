@@ -25,6 +25,7 @@ import { Button } from '../../../../shared/button/button';
 import { DRAG_THRESHOLD } from '../../../../shared/drag/drag-threshold';
 import { Icon } from '../../../../shared/icon/icon';
 import { belongsToTerminal, shortcutFor, systemFor } from '../../../../shared/shortcuts/shortcuts';
+import { texts } from '../../../../texts/texts';
 import { DocumentSaving } from '../../logic/documents/document-saving';
 import { editorPanelId, editorTabId } from '../../logic/tabs/editor-panel-ids';
 import { ProjectErrors } from '../../../errors/logic/project-errors';
@@ -44,7 +45,9 @@ interface ZoneMenu {
   x: number;
   y: number;
   key: string;
-  items: readonly MenuItem[];
+  tab: { terminal: boolean; pinned: boolean } | undefined;
+  zones: number;
+  full: boolean;
 }
 
 @Component({
@@ -61,6 +64,7 @@ interface ZoneMenu {
   },
 })
 export class EditorTabs {
+  protected readonly texts = texts;
   private readonly store = inject(DataStore);
   private readonly errors = inject(ProjectErrors);
   private readonly closing = inject(TabClosing);
@@ -79,14 +83,21 @@ export class EditorTabs {
   readonly agentSettingsChosen = output<void>();
   readonly fileCreated = output<void>();
 
-  protected readonly asides = [
-    { direction: 'right', icon: 'columns', label: 'Nueva terminal a la derecha' },
-    { direction: 'down', icon: 'rows', label: 'Nueva terminal debajo' },
-  ] as const;
+  protected readonly asides = computed(() => {
+    const { terminalRight, terminalDown } = texts().editor.tabs;
+    return [
+      { direction: 'right', icon: 'columns', label: terminalRight },
+      { direction: 'down', icon: 'rows', label: terminalDown },
+    ] as const;
+  });
   protected readonly maxName = MAX_TAB_NAME;
   protected readonly renaming = signal<string | null>(null);
   protected readonly menu = signal<{ x: number; y: number } | null>(null);
   protected readonly zoneMenu = signal<ZoneMenu | null>(null);
+  protected readonly zoneMenuItems = computed<MenuItem[]>(() => {
+    const menu = this.zoneMenu();
+    return menu ? tabMenuItems(menu.tab, menu.zones, menu.full) : [];
+  });
   protected readonly hasProject = computed(() => this.store.activeProject() !== null);
   protected readonly panelId = computed(() => editorPanelId(this.zone()));
   protected readonly saveFailed = signal(false);
@@ -256,8 +267,14 @@ export class EditorTabs {
     const { left, bottom } = tab.getBoundingClientRect();
     const at = event instanceof MouseEvent && event.clientX ? event : null;
     const chosen = this.listed().find((each) => each.key === key);
-    const items = tabMenuItems(chosen, this.zones().length, this.full());
-    this.zoneMenu.set({ x: at?.clientX ?? left, y: at?.clientY ?? bottom, key, items });
+    this.zoneMenu.set({
+      x: at?.clientX ?? left,
+      y: at?.clientY ?? bottom,
+      key,
+      tab: chosen,
+      zones: this.zones().length,
+      full: this.full(),
+    });
   }
 
   protected chooseInZoneMenu(action: string): void {

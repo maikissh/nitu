@@ -1,4 +1,4 @@
-import { signal } from '@angular/core';
+import { computed, signal } from '@angular/core';
 
 import { FolderEntry } from '../../../../data/models';
 import { FolderListing, sortEntries } from './file-tree-rows';
@@ -8,7 +8,15 @@ export class FileTreeListings {
   private readonly requests = new Map<string, number>();
   private requestCount = 0;
 
-  readonly byPath = this.state.asReadonly();
+  readonly byPath = computed<ReadonlyMap<string, FolderListing>>(
+    () =>
+      new Map(
+        [...this.state()].map(([path, listing]) => [
+          path,
+          listing.kind === 'loaded' ? { ...listing, entries: sortEntries(listing.entries) } : listing,
+        ]),
+      ),
+  );
 
   constructor(
     private readonly read: (path: string) => Promise<FolderEntry[]>,
@@ -24,9 +32,9 @@ export class FileTreeListings {
     this.requests.set(path, request);
     let listing: FolderListing;
     try {
-      listing = { kind: 'loaded', entries: sortEntries(await this.read(path)) };
+      listing = { kind: 'loaded', entries: await this.read(path) };
     } catch (error) {
-      listing = { kind: 'failed', reason: String(error) };
+      listing = { kind: 'failed', reason: error };
     }
     if (this.requests.get(path) !== request) {
       return;

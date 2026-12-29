@@ -1,3 +1,4 @@
+import { texts } from '../../../texts/texts';
 import { AgentId } from '../../models';
 import { findAgent } from './agents';
 
@@ -30,18 +31,14 @@ export function parseAgentArguments(agent: AgentId, text: string): ParsedArgumen
     }
   }
   if (quote) {
-    return { error: 'Faltan unas comillas por cerrar.' };
+    return { error: texts().settings.agents.unclosedQuote };
   }
   if (current !== null) {
     args.push(current);
   }
   const forbidden = reservedArguments(agent);
   const reserved = args.find((argument) => forbidden.some((name) => isSame(argument, name)));
-  return reserved
-    ? {
-        error: `«${reserved}» lo pone Nitu para abrir y retomar las conversaciones.`,
-      }
-    : { args };
+  return reserved ? { error: texts().settings.agents.reservedArgument(reserved) } : { args };
 }
 
 function reservedArguments(id: AgentId): string[] {

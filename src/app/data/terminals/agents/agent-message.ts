@@ -1,3 +1,5 @@
+import { texts } from '../../../texts/texts';
+import { problemMessage } from '../../../texts/web-problems';
 import { DiffLine, DiffLineType } from '../../files/git/diff-text';
 import { Issue } from '../../issues/github-issues';
 import { CodeError } from '../../models';
@@ -9,7 +11,7 @@ export interface Passage {
   text: string;
 }
 
-export type ErrorReport = Pick<CodeError, 'line' | 'endLine' | 'code' | 'message'> & Partial<Pick<CodeError, 'severity'>>;
+export type ErrorReport = Pick<CodeError, 'line' | 'endLine' | 'code' | 'message'> & Partial<Pick<CodeError, 'problem' | 'severity'>>;
 
 const CONTROL_CHARACTERS = /[\x00-\x08\x0b-\x1f\x7f-\x9f]/g;
 const MIN_FENCE = 3;
@@ -28,10 +30,12 @@ export function formatAgentMessage(
 export function formatErrorMessage(
   project: string,
   path: string,
-  { line, endLine = line, code, message, severity }: ErrorReport,
+  error: ErrorReport,
   content: string | null,
 ): string {
-  const kind = severity === 'warning' ? 'Aviso' : 'Error';
+  const { line, endLine = line, code, severity } = error;
+  const message = problemMessage(error);
+  const kind = texts().errors.kind(severity === 'warning');
   const title = cleanText(code ? `${kind} ${code}: ${message}` : `${kind}: ${message}`);
   const header = `${relativePath(project, path)}:${formatRange(line, endLine)}\n${title}\n`;
   const lines = content?.split(/\r\n?|\n/);
@@ -60,9 +64,7 @@ export function formatDiffMessage(
   const before = lines.flatMap((line) => line?.before ?? []);
   const header = now.length
     ? `${relative}:${formatRange(now[0], now.at(-1)!)} (diff)`
-    : before.length > 1
-      ? `${relative} (diff, líneas borradas ${formatRange(before[0], before.at(-1)!)})`
-      : `${relative} (diff, línea borrada ${before[0]})`;
+    : `${relative} (diff, ${texts().terminals.message.removedLines(before.length, formatRange(before[0], before.at(-1)!))})`;
   const body = lines
     .map((line) => (line ? `${SIGNS[line.type]}${line.text}` : FOLDED_MARK))
     .join('\n');

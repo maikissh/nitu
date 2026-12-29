@@ -9,6 +9,7 @@ import { SHORTCUTS, ShortcutId, formatShortcut, systemFor } from '../../../../sh
 import { SearchRequests } from '../../../search/logic/search-requests';
 import { AgentAvailability } from '../../../terminals/logic/agent-availability';
 import { TerminalSessions } from '../../../terminals/logic/terminal-sessions';
+import { texts } from '../../../../texts/texts';
 
 function keysOf(id: ShortcutId): string {
   return formatShortcut(SHORTCUTS.find((shortcut) => shortcut.id === id)!, systemFor(navigator.userAgent));
@@ -24,6 +25,7 @@ function keysOf(id: ShortcutId): string {
   },
 })
 export class EmptyZone {
+  protected readonly texts = texts;
   private readonly store = inject(DataStore);
   private readonly sessions = inject(TerminalSessions);
   private readonly search = inject(SearchRequests);

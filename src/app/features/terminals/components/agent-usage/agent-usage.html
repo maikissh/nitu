@@ -1,29 +1,29 @@
 @if (shown()) {
   <button ntButton variant="row" class="agent-usage__summary" type="button" popovertarget="agent-usage-detail">
-    <span>{{ remaining() ? 'Restante' : 'Usado' }}</span>
+    <span>{{ remaining() ? texts().terminals.usage.remaining : texts().terminals.usage.used }}</span>
     <nt-icon name="claude" />
-    <span class="g--sr-only">Claude, 5 horas:</span>
-    <span class="agent-usage__percent">{{ windows()[0] ? windows()[0]!.percent + ' %' : '–' }}</span>
+    <span class="g--sr-only">{{ texts().terminals.usage.summary }}</span>
+    <span class="agent-usage__percent">{{ windows()[0] ? texts().common.percent(windows()[0]!.percent) : '–' }}</span>
   </button>
   <div class="agent-usage__detail" id="agent-usage-detail" popover>
-    <p class="agent-usage__title">Uso</p>
+    <p class="agent-usage__title">{{ texts().terminals.usage.title }}</p>
     @for (window of windows(); track window.label) {
       <div class="agent-usage__window">
         <nt-icon name="claude" />
         <span class="g--truncate">Claude · {{ window.label }}</span>
-        <span class="agent-usage__reset" [title]="'Se reinicia en ' + window.reset">{{ window.reset }}</span>
+        <span class="agent-usage__reset" [title]="texts().terminals.usage.restartsIn(window.reset)">{{ window.reset }}</span>
         <progress class="agent-usage__meter" max="100" [value]="window.percent" [attr.aria-label]="window.label"></progress>
-        <span class="agent-usage__percent">{{ window.percent }} %</span>
+        <span class="agent-usage__percent">{{ texts().common.percent(window.percent) }}</span>
       </div>
     } @empty {
-      <p class="g--color-text-secondary">Aparece cuando Claude responde en Nitu.</p>
+      <p class="g--color-text-secondary">{{ texts().terminals.usage.empty }}</p>
     }
     @if (age(); as text) {
       <p class="g--color-text-secondary">{{ text }}</p>
     }
-    <div class="agent-usage__modes" role="group" aria-label="Mostrar">
-      <button ntButton variant="mode" type="button" [attr.aria-pressed]="!remaining()" [selected]="!remaining()" (click)="show(false)">Usado</button>
-      <button ntButton variant="mode" type="button" [attr.aria-pressed]="remaining()" [selected]="remaining()" (click)="show(true)">Restante</button>
+    <div class="agent-usage__modes" role="group" [attr.aria-label]="texts().terminals.usage.modes">
+      <button ntButton variant="mode" type="button" [attr.aria-pressed]="!remaining()" [selected]="!remaining()" (click)="show(false)">{{ texts().terminals.usage.used }}</button>
+      <button ntButton variant="mode" type="button" [attr.aria-pressed]="remaining()" [selected]="remaining()" (click)="show(true)">{{ texts().terminals.usage.remaining }}</button>
     </div>
   </div>
 }

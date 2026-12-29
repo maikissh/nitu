@@ -10,6 +10,7 @@ use ignore::gitignore::gitconfig_excludes_path;
 use serde::Serialize;
 use tauri::{AppHandle, Manager};
 
+use crate::failure::Failure;
 use crate::language_packages;
 use crate::programs;
 use crate::search;
@@ -41,8 +42,9 @@ const NETWORK_FAILURES: [&str; 4] = [
 ];
 const PREVIOUS_GRACE: Duration = Duration::from_secs(5);
 const WAIT_STEP: Duration = Duration::from_millis(50);
-const NO_JAVA: &str = "Falta Java 25 o posterior para ver los errores de Java: instálalo con el gestor de paquetes de tu sistema y vuelve a abrir Nitu.";
-const OFFLINE: &str = "no hay conexión a internet para descargar sus dependencias.";
+const NO_JAVA: Failure = Failure::JavaMissing {
+    minimum: MINIMUM_JAVA,
+};
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -134,8 +136,8 @@ fn symlink(original: &Path, link: &Path) -> io::Result<()> {
     std::os::unix::fs::symlink(original, link)
 }
 
-fn root_folder(app: &AppHandle) -> Result<PathBuf, String> {
-    let cache = app.path().app_cache_dir().map_err(|error| error.to_string())?;
+fn root_folder(app: &AppHandle) -> Result<PathBuf, Failure> {
+    let cache = app.path().app_cache_dir().map_err(Failure::system)?;
     Ok(cache.join(FOLDER))
 }
 
@@ -169,7 +171,7 @@ fn java_version(output: &str) -> Option<u32> {
     }
 }
 
-fn checked_java(java: Option<PathBuf>) -> Result<PathBuf, String> {
+fn checked_java(java: Option<PathBuf>) -> Result<PathBuf, Failure> {
     let java = java.ok_or(NO_JAVA)?;
     let mut command = Command::new(&java);
     command.arg("-version");
@@ -177,9 +179,10 @@ fn checked_java(java: Option<PathBuf>) -> Result<PathBuf, String> {
     let output = command.output().map_err(|_| NO_JAVA)?;
     let version = java_version(&String::from_utf8_lossy(&output.stderr)).ok_or(NO_JAVA)?;
     if version < MINIMUM_JAVA {
-        return Err(format!(
-            "Tienes Java {version} y hace falta Java {MINIMUM_JAVA} o posterior: instálalo con el gestor de paquetes de tu sistema y vuelve a abrir Nitu."
-        ));
+        return Err(Failure::JavaTooOld {
+            version,
+            minimum: MINIMUM_JAVA,
+        });
     }
     Ok(java)
 }
@@ -225,9 +228,9 @@ pub(crate) struct JavaLaunch {
     pub modules: Vec<Module>,
 }
 
-pub(crate) fn launch(app: &AppHandle, data_dir: &Path, project: &Path) -> Result<JavaLaunch, String> {
+pub(crate) fn launch(app: &AppHandle, data_dir: &Path, project: &Path) -> Result<JavaLaunch, Failure> {
     let package = language_packages::package_folder(data_dir, &language_packages::JAVA);
-    let launcher = launcher(&package).ok_or("El paquete de Java no está instalado")?;
+    let launcher = launcher(&package).ok_or(Failure::JavaPackageMissing)?;
     let path = programs::user_path();
     let java = checked_java(java_executable(programs::user_variable("JAVA_HOME").as_deref(), &path))?;
     let data = data_folder(&root_folder(app)?, project);
@@ -235,10 +238,9 @@ pub(crate) fn launch(app: &AppHandle, data_dir: &Path, project: &Path) -> Result
     let modules = modules(project);
     let copy = data.join("mirror");
     let configuration = data.join(format!("config-{}", language_packages::JAVA.version()));
-    let failed = |error: io::Error| format!("No se ha podido preparar: {error}");
-    mirror(project, &copy, &modules).map_err(failed)?;
-    copy_files(&package.join(configuration_folder()), &configuration).map_err(failed)?;
-    fs::write(data.join("project"), project.as_os_str().as_encoded_bytes()).map_err(failed)?;
+    mirror(project, &copy, &modules).map_err(prepare_failed)?;
+    copy_files(&package.join(configuration_folder()), &configuration).map_err(prepare_failed)?;
+    fs::write(data.join("project"), project.as_os_str().as_encoded_bytes()).map_err(prepare_failed)?;
     let workspace = data.join("workspace");
     let _ = fs::remove_file(workspace.join(".metadata").join(".log"));
 
@@ -358,13 +360,19 @@ fn end_previous(data: &Path) {
     }
 }
 
-fn load_problem(data: &Path) -> Option<&'static str> {
+fn prepare_failed(error: io::Error) -> Failure {
+    Failure::PrepareFailed {
+        cause: Box::new(error.into()),
+    }
+}
+
+fn load_problem(data: &Path) -> Option<Failure> {
     let log = fs::read(data.join("workspace").join(".metadata").join(".log")).ok()?;
     let log = String::from_utf8_lossy(&log);
     NETWORK_FAILURES
         .iter()
         .any(|failure| log.contains(failure))
-        .then_some(OFFLINE)
+        .then_some(Failure::JavaDependenciesOffline)
 }
 
 pub(crate) fn remove_all(app: &AppHandle) {
@@ -374,24 +382,23 @@ pub(crate) fn remove_all(app: &AppHandle) {
 }
 
 #[tauri::command]
-pub async fn sync_java_mirror(app: AppHandle, project: PathBuf) -> Result<Vec<Module>, String> {
+pub async fn sync_java_mirror(app: AppHandle, project: PathBuf) -> Result<Vec<Module>, Failure> {
     let data = data_folder(&root_folder(&app)?, &project);
     type_errors::in_background(move || {
         let modules = modules(&project);
-        mirror(&project, &data.join("mirror"), &modules)
-            .map_err(|error| format!("No se ha podido preparar: {error}"))?;
+        mirror(&project, &data.join("mirror"), &modules).map_err(prepare_failed)?;
         Ok(modules)
     })
     .await
 }
 
 #[tauri::command(async)]
-pub fn java_load_problem(app: AppHandle, project: PathBuf) -> Result<Option<&'static str>, String> {
+pub fn java_load_problem(app: AppHandle, project: PathBuf) -> Result<Option<Failure>, Failure> {
     Ok(load_problem(&data_folder(&root_folder(&app)?, &project)))
 }
 
 #[tauri::command]
-pub async fn remove_java_data(app: AppHandle, project: PathBuf) -> Result<(), String> {
+pub async fn remove_java_data(app: AppHandle, project: PathBuf) -> Result<(), Failure> {
     let data = data_folder(&root_folder(&app)?, &project);
     type_errors::in_background(move || {
         end_previous(&data);
@@ -486,7 +493,7 @@ mod tests {
         assert_eq!(java_version("java version \"1.8.0_401\""), Some(8));
         assert_eq!(java_version("openjdk version \"26\""), Some(26));
         assert_eq!(java_version("nada"), None);
-        assert_eq!(checked_java(None), Err(NO_JAVA.to_owned()));
+        assert_eq!(checked_java(None), Err(NO_JAVA));
 
         let dir = TemporaryDir::new();
         write(&dir.0, "bin/java");
@@ -497,7 +504,13 @@ mod tests {
         let found = java_executable(dir.0.to_str(), "");
 
         assert_eq!(found, Some(java));
-        assert!(checked_java(found).unwrap_err().starts_with("Tienes Java 17 "));
+        assert_eq!(
+            checked_java(found),
+            Err(Failure::JavaTooOld {
+                version: 17,
+                minimum: MINIMUM_JAVA
+            })
+        );
     }
 
     #[cfg(target_os = "linux")]
@@ -524,7 +537,7 @@ mod tests {
         fs::create_dir_all(log.parent().unwrap()).unwrap();
         fs::write(&log, "Caused by: java.net.UnknownHostException: repo").unwrap();
 
-        assert_eq!(load_problem(&dir.0), Some(OFFLINE));
+        assert_eq!(load_problem(&dir.0), Some(Failure::JavaDependenciesOffline));
         assert_ne!(data_folder(&dir.0, Path::new("/a")), data_folder(&dir.0, Path::new("/b")));
         assert_eq!(data_folder(&dir.0, Path::new("/a")), data_folder(&dir.0, Path::new("/a/.")));
     }

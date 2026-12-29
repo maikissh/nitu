@@ -1,11 +1,11 @@
-@if (failure(); as message) {
+@if (errorMessage(); as message) {
   <div class="c-notice" role="alert">
     <span class="c-notice__icon"><nt-icon name="triangle-alert" /></span>
     <p class="c-notice__text">{{ message }}</p>
   </div>
 }
 @if (page(); as url) {
-  <iframe class="file-preview__page" title="Vista previa" sandbox="allow-scripts" [src]="url"></iframe>
+  <iframe class="file-preview__page" [title]="texts().editor.preview" sandbox="allow-scripts" [src]="url"></iframe>
 }
 @if (pdf(); as url) {
   <iframe class="file-preview__page" [title]="name()" [src]="url"></iframe>

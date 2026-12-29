@@ -27,6 +27,8 @@ import { pathToUri } from "../../../data/values/paths/file-uris";
 import { OpenText } from "../../editor/logic/documents/editor-document";
 import { EditorDocuments } from "../../editor/logic/documents/editor-documents";
 import { LanguageInstalls } from "../../settings/logic/language-installs";
+import { failureText } from "../../../texts/failures";
+import { texts } from "../../../texts/texts";
 import {
   Mirror,
   PlacedDiagnostics,
@@ -51,9 +53,11 @@ export const JAVA_SETTINGS = {
 };
 
 const MAX_CRASHES = 2;
-const CRASHED =
-  "El servidor de Java se ha cerrado dos veces: pulsa «Actualizar» para volver a intentarlo.";
-const UNLOADED = "No se ha podido cargar el proyecto de Java";
+
+type Trouble =
+  | { what: "crashed" }
+  | { what: "failed"; reason: unknown }
+  | { what: "unloaded"; problem: unknown; hasFound: boolean };
 
 interface Session {
   root: string;
@@ -76,7 +80,7 @@ export class JavaErrors {
   private readonly shown = signal<readonly CodeError[]>([]);
   private readonly detected = signal(false);
   private readonly loading = signal(false);
-  private readonly trouble = signal<string | null>(null);
+  private readonly trouble = signal<Trouble | null>(null);
   private readonly last = new Map<string, readonly CodeError[]>();
   private session: Session | null = null;
   private root: string | null = null;
@@ -91,7 +95,25 @@ export class JavaErrors {
   readonly errors = this.shown.asReadonly();
   readonly active = this.detected.asReadonly();
   readonly preparing = this.loading.asReadonly();
-  readonly failure = this.trouble.asReadonly();
+  readonly failure = computed(() => {
+    const trouble = this.trouble();
+    switch (trouble?.what) {
+      case "crashed":
+        return texts().errors.javaCrashed;
+      case "failed":
+        return failureText(trouble.reason);
+      case "unloaded": {
+        const hint = trouble.hasFound
+          ? texts().errors.javaSeeBuildFile
+          : texts().errors.javaBuildInTerminal;
+        return texts().errors.javaUnloaded(
+          trouble.problem ? failureText(trouble.problem) : hint,
+        );
+      }
+      default:
+        return null;
+    }
+  });
 
   constructor() {
     const root = computed(() => {
@@ -266,7 +288,7 @@ export class JavaErrors {
         if (this.session === session) {
           this.stop();
           this.broken = true;
-          this.trouble.set(String(reason));
+          this.trouble.set({ what: "failed", reason });
         }
       },
     );
@@ -332,10 +354,7 @@ export class JavaErrors {
     }
     const problem = await javaLoadProblem(session.root).catch(() => null);
     if (this.session === session && (isEmpty || problem)) {
-      const hint = session.found.size
-        ? "mira el error en su archivo de construcción."
-        : "comprueba que se construye desde una terminal.";
-      this.trouble.set(`${UNLOADED}: ${problem ?? hint}`);
+      this.trouble.set({ what: "unloaded", problem, hasFound: session.found.size > 0 });
     }
   }
 
@@ -451,7 +470,7 @@ export class JavaErrors {
     this.crashes += 1;
     if (this.crashes >= MAX_CRASHES) {
       this.broken = true;
-      this.trouble.set(CRASHED);
+      this.trouble.set({ what: "crashed" });
       return;
     }
     void this.begin();

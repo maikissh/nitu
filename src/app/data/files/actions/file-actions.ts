@@ -8,8 +8,8 @@ export function moveEntry(root: string, path: string, folder: string): Promise<s
   return invoke<string>('move_entry', { root, path, folder });
 }
 
-export function duplicateEntry(path: string): Promise<string> {
-  return invoke<string>('duplicate_entry', { path });
+export function duplicateEntry(path: string, copyWord: string): Promise<string> {
+  return invoke<string>('duplicate_entry', { path, copyWord });
 }
 
 export function trashEntry(path: string): Promise<void> {

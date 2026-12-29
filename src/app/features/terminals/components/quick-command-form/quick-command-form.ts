@@ -16,6 +16,7 @@ import { projectName } from '../../../../data/projects/list/project-name';
 import { Button } from '../../../../shared/button/button';
 import { Dialog } from '../../../../shared/dialog/dialog';
 import { Icon } from '../../../../shared/icon/icon';
+import { texts } from '../../../../texts/texts';
 
 @Component({
   selector: 'nt-quick-command-form',
@@ -26,6 +27,7 @@ import { Icon } from '../../../../shared/icon/icon';
 export class QuickCommandForm implements OnInit {
   private readonly store = inject(DataStore);
 
+  protected readonly texts = texts;
   readonly command = input.required<QuickCommand | null>();
   readonly project = input.required<string>();
   readonly closed = output<void>();

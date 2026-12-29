@@ -1,7 +1,7 @@
 @if (closeable()) {
   <header class="dialog__header">
     <h2 class="dialog__title" [id]="headingId">{{ heading() }}</h2>
-    <button ntButton variant="icon" type="button" aria-label="Cerrar" title="Cerrar" (click)="closed.emit()">
+    <button ntButton variant="icon" type="button" [attr.aria-label]="texts().common.close" [title]="texts().common.close" (click)="closed.emit()">
       <nt-icon name="x" />
     </button>
   </header>

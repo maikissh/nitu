@@ -10,21 +10,15 @@ import {
 } from '../../../../data/settings/languages/languages';
 import { Button } from '../../../../shared/button/button';
 import { Icon } from '../../../../shared/icon/icon';
+import { texts } from '../../../../texts/texts';
 import { LANGUAGE_CATALOG, LanguageInstalls, LanguageRow } from '../../logic/language-installs';
 import { LanguageQuestion } from '../language-question/language-question';
 
 interface Question {
-  text: string;
-  action: string;
+  ids: readonly LanguageId[];
+  adding: boolean;
   confirm: () => void;
 }
-
-const STATUS_NAMES: Record<LanguageRow['status'], string> = {
-  unknown: 'Comprobando…',
-  missing: 'Sin instalar',
-  installing: 'Instalando…',
-  installed: 'Instalado',
-};
 
 @Component({
   selector: 'nt-language-settings-list',
@@ -38,14 +32,30 @@ export class LanguageSettingsList {
   private readonly catalog = inject(LANGUAGE_CATALOG);
   protected readonly installs = inject(LanguageInstalls);
 
-  protected readonly statusNames = STATUS_NAMES;
+  protected readonly texts = texts;
   protected readonly askErrorCheck = this.store.askErrorCheck;
   protected readonly saveFailed = signal(false);
   protected readonly question = signal<Question | null>(null);
+  protected readonly statusNames = computed<Record<LanguageRow['status'], string>>(() => ({
+    unknown: texts().common.checking,
+    ...texts().languages.statuses,
+  }));
+  protected readonly asked = computed(() => {
+    const question = this.question();
+    if (!question) {
+      return null;
+    }
+    const { activate, activateToo, uninstall, uninstallBoth } = texts().languages;
+    const dependency = formatDependency(question.ids, this.catalog);
+    return question.adding
+      ? { text: activateToo(dependency), action: activate }
+      : { text: uninstallBoth(dependency), action: uninstall };
+  });
   protected readonly groups = computed(() =>
     LANGUAGE_GROUPS.map((group) => ({
-      ...group,
-      rows: this.installs.rows().filter((row) => row.group === group.id),
+      id: group,
+      name: texts().languages.groups[group],
+      rows: this.installs.rows().filter((row) => row.group === group),
     })).filter((group) => group.rows.length),
   );
 
@@ -57,12 +67,12 @@ export class LanguageSettingsList {
 
   protected install(id: LanguageId): void {
     const ids = activationFor(id, this.installs.installed(), this.catalog);
-    this.confirmed(ids, '¿Activarlo también?', 'Activar', () => void this.installs.install(ids));
+    this.confirmed(ids, true, () => void this.installs.install(ids));
   }
 
   protected uninstall(id: LanguageId): void {
     const ids = removalFor(id, this.installs.installed(), this.catalog);
-    this.confirmed(ids, '¿Desinstalar los dos?', 'Desinstalar', () => void this.installs.uninstall(ids));
+    this.confirmed(ids, false, () => void this.installs.uninstall(ids));
   }
 
   protected answer(): void {
@@ -71,12 +81,12 @@ export class LanguageSettingsList {
     question?.confirm();
   }
 
-  private confirmed(ids: LanguageId[], ask: string, action: string, confirm: () => void): void {
+  private confirmed(ids: LanguageId[], adding: boolean, confirm: () => void): void {
     if (ids.length === 1) {
       this.question.set(null);
       confirm();
     } else {
-      this.question.set({ text: `${formatDependency(ids, this.catalog)} ${ask}`, action, confirm });
+      this.question.set({ ids, adding, confirm });
     }
   }
 }

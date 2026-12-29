@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 
 import { Button } from '../../../../shared/button/button';
+import { texts } from '../../../../texts/texts';
 
 let questionCount = 0;
 
@@ -27,6 +28,7 @@ let questionCount = 0;
   },
 })
 export class LanguageQuestion {
+  protected readonly texts = texts;
   readonly text = input.required<string>();
   readonly action = input.required<string>();
   readonly confirmed = output<void>();

@@ -1,0 +1,30 @@
+import type { webProblems as base } from '../es/web-problems';
+
+export const webProblems: typeof base = {
+  htmlTruncated: 'The file ends too soon: a quote, a tag, a comment or a brace is still open.',
+  unclosedTag: ({ tag }) => `The <${tag}> tag isn’t closed.`,
+  repeatedAttribute: ({ attribute, tag }) => `The “${attribute}” attribute is repeated in <${tag}>.`,
+  strayClosingTag: ({ tag }) => `Extra “</${tag}>”: it doesn’t close any open tag, or it’s badly nested.`,
+  strayClosingBrace: 'Extra “}”: there’s no block to close. To write it as text, use “&#125;”.',
+  missingTagEnd: ({ tag }) => `The <${tag}> tag is missing its “>”.`,
+  selfClosedTag: ({ tag }) => `<${tag}> can’t be closed with “/>”: write “</${tag}>”.`,
+  voidEndTag: ({ tag }) => `<${tag}> takes no closing tag: “</${tag}>” is extra.`,
+  unclosedBlock: ({ block }) => `The “}” that closes the “@${block}” block is missing.`,
+  incompleteBlock: ({ block }) =>
+    `The “@${block}” block is incomplete: it’s missing “{”. To write an “@”, use “&#64;”.`,
+  unclosedIcu: 'There’s an unclosed “{”. To write it as text, use “&#123;”.',
+  badHtml: ({ detail }) => `Malformed HTML: ${detail}`,
+  missingColon: ({ text }) => `Missing “:” in “${text}”.`,
+  unclosedComment: 'The comment isn’t closed with “*/”.',
+  unclosedQuote: 'The closing quote is missing.',
+  missingSign: ({ sign }) => `Missing “${sign}”.`,
+  straySign: ({ sign }) => `Extra “${sign}”.`,
+  unclosedSign: ({ sign, close }) => `“${sign}” isn’t closed with “${close}”.`,
+  unknownProperty: ({ property }) => `The “${property}” property doesn’t exist.`,
+  wrongValue: ({ value, property }) => `“${value}” isn’t a valid value for “${property}”.`,
+  importNotFound: 'The imported file can’t be found.',
+  undefinedVariable: 'The variable isn’t defined.',
+  undefinedMixin: 'The mixin isn’t defined.',
+  undefinedFunction: 'The function isn’t defined.',
+  sass: ({ detail }) => `Sass: ${detail}`,
+};

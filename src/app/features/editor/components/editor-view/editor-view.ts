@@ -12,6 +12,7 @@ import {
 import { DataStore } from '../../../../data/data-store';
 import { Button } from '../../../../shared/button/button';
 import { Icon } from '../../../../shared/icon/icon';
+import { texts } from '../../../../texts/texts';
 import { DocumentSaving } from '../../logic/documents/document-saving';
 import { EditorDocument } from '../../logic/documents/editor-document';
 import { EditorDocuments } from '../../logic/documents/editor-documents';
@@ -37,6 +38,7 @@ const COPIED_MS = 1500;
   },
 })
 export class EditorView {
+  protected readonly texts = texts;
   private readonly store = inject(DataStore);
   private readonly documents = inject(EditorDocuments);
   private readonly views = inject(EditorViews);

@@ -31,7 +31,7 @@ export interface CheckedProject {
   missing: readonly string[];
   angularMissing: readonly string[];
   web: readonly CodeError[];
-  failure: string | null;
+  failure: unknown;
 }
 
 type Typed = Omit<CheckedProject, 'web'>;
@@ -355,7 +355,7 @@ export class ProjectErrors {
           if (run.cancelled) {
             return;
           }
-          failure ??= String(error);
+          failure ??= error;
           web = previous?.web ?? [];
         }
       }
@@ -370,7 +370,7 @@ export class ProjectErrors {
           missing: previous?.missing ?? [],
           angularMissing: previous?.angularMissing ?? [],
           web: previous?.web ?? [],
-          failure: String(error),
+          failure: error,
         });
         this.server.checked(change);
         this.java.checked(root);
@@ -391,7 +391,7 @@ export class ProjectErrors {
       return { ...NOTHING_TYPED, setup: setup.status, missing };
     }
     const results = new Map<string, readonly CodeError[]>();
-    let failure: string | null = null;
+    let failure: unknown = null;
     for (const config of setup.configs) {
       try {
         const result = await checkTypeConfig(run.root, config, run.id);
@@ -403,7 +403,7 @@ export class ProjectErrors {
         if (run.cancelled) {
           return null;
         }
-        failure ??= String(error);
+        failure ??= error;
         const before = previous?.results.get(config);
         if (before) {
           results.set(config, before);

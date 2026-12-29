@@ -1,9 +1,11 @@
 import { FolderEntry } from '../../../../data/models';
 import { compareNames } from '../../../../data/values/text/names';
+import { texts } from '../../../../texts/texts';
+import { failureText } from '../../../../texts/failures';
 
 export type FolderListing =
   | { kind: 'loaded'; entries: FolderEntry[] }
-  | { kind: 'failed'; reason: string };
+  | { kind: 'failed'; reason: unknown };
 
 export interface TreeRow {
   id: string;
@@ -14,7 +16,6 @@ export interface TreeRow {
   siblings: number;
   expanded: boolean;
   ignored: boolean;
-  empty?: boolean;
 }
 
 export interface TreeDraft {
@@ -59,7 +60,7 @@ export function buildTreeRows(
       expanded: false,
       ignored: false,
     });
-  const addFolder = (folder: string, level: number) => {
+  const addFolder = (folder: string, level: number, knownEmpty = false) => {
     const listing = listings.get(folder);
     const place = draft?.folder === folder ? draft.place : null;
     const after = typeof place === 'object' ? place?.after : undefined;
@@ -68,16 +69,14 @@ export function buildTreeRows(
       addDraft(folder, level);
     }
     if (!listing) {
-      addMessage(folder, level, 'Cargando…');
+      if (!knownEmpty) {
+        addMessage(folder, level, texts().common.loading);
+      }
     } else if (listing.kind === 'failed') {
-      addMessage(folder, level, listing.reason);
-    } else if (listing.entries.length === 0 && place === null) {
-      addMessage(folder, level, 'Carpeta vacía');
+      addMessage(folder, level, failureText(listing.reason));
     } else {
       listing.entries.forEach((entry, index) => {
         const open = entry.isFolder && expanded.has(entry.path);
-        const inside = listings.get(entry.path);
-        const empty = inside?.kind === 'loaded' ? inside.entries.length === 0 : entry.empty;
         rows.push({
           id: entry.path,
           kind: entry.isFolder ? 'folder' : 'file',
@@ -87,10 +86,9 @@ export function buildTreeRows(
           siblings: listing.entries.length,
           expanded: open,
           ignored: entry.ignored,
-          ...(entry.isFolder && empty ? { empty: true } : {}),
         });
         if (open) {
-          addFolder(entry.path, level + 1);
+          addFolder(entry.path, level + 1, entry.empty);
         }
         if (entry.path === after) {
           addDraft(folder, level);

@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use ignore::gitignore::gitconfig_excludes_path;
 use serde::Serialize;
 
+use crate::failure::Failure;
 use crate::repository::{current_branch, IgnoreRules, repository_root};
 
 #[derive(Debug, Serialize)]
@@ -18,7 +19,7 @@ pub struct FolderEntry {
 }
 
 #[tauri::command(async)]
-pub fn list_folder(path: PathBuf) -> Result<Vec<FolderEntry>, String> {
+pub fn list_folder(path: PathBuf) -> Result<Vec<FolderEntry>, Failure> {
     list(&path, gitconfig_excludes_path().as_deref()).map_err(|error| describe(&error))
 }
 
@@ -80,12 +81,14 @@ fn is_in_repository(folder: &Path) -> bool {
     folder.is_dir() && repository_root(folder).is_some()
 }
 
-pub(crate) fn describe(error: &io::Error) -> String {
+pub(crate) fn describe(error: &io::Error) -> Failure {
     match error.kind() {
-        io::ErrorKind::NotFound => "La carpeta no existe".to_owned(),
-        io::ErrorKind::PermissionDenied => "No hay permiso para leer la carpeta".to_owned(),
-        io::ErrorKind::NotADirectory => "Esto no es una carpeta".to_owned(),
-        _ => format!("No se ha podido leer la carpeta: {error}"),
+        io::ErrorKind::NotFound => Failure::FolderMissing,
+        io::ErrorKind::PermissionDenied => Failure::ReadFolderDenied,
+        io::ErrorKind::NotADirectory => Failure::NotAFolder,
+        _ => Failure::ReadFolderFailed {
+            cause: Box::new(Failure::system(error)),
+        },
     }
 }
 
@@ -249,7 +252,7 @@ mod tests {
         assert!(!exists(&missing));
         assert!(!is_in_repository(&missing));
         let error = list(&missing, None).unwrap_err();
-        assert_eq!(describe(&error), "La carpeta no existe");
+        assert_eq!(describe(&error), Failure::FolderMissing);
     }
 
     #[test]
@@ -276,7 +279,7 @@ mod tests {
         let locked_exists = exists(&locked);
         fs::set_permissions(&locked, fs::Permissions::from_mode(0o755)).unwrap();
 
-        assert_eq!(denied.unwrap_err(), "No hay permiso para leer la carpeta");
+        assert_eq!(denied.unwrap_err(), Failure::ReadFolderDenied);
         assert_eq!(parent, ["locked", "notes"]);
         assert!(locked_exists);
     }

@@ -10,7 +10,8 @@ export type DocumentStatus = 'loading' | 'ready' | 'failed' | UnreadableReason;
 export type DiskOutcome =
   | { kind: 'done' }
   | { kind: 'conflict' }
-  | { kind: 'failed'; reason: string };
+  | { kind: 'failed'; reason: unknown }
+  | { kind: 'unreadable'; reason: UnreadableReason | 'failed' };
 
 export interface DiskFile {
   file: FileContents | null;

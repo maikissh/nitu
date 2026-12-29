@@ -1,16 +1,16 @@
 @if (ready()) {
-  <dialog ntDialog class="dialog--onboarding" heading="¿Qué agentes usas?" (closed)="dismiss()">
+  <dialog ntDialog class="dialog--onboarding" [heading]="texts().welcome.agentsQuestion" (closed)="dismiss()">
     <div class="l-flex l-flex--column l-flex--gap-6">
       @if (saveFailed()) {
         <div class="c-notice" role="alert">
           <span class="c-notice__icon"><nt-icon name="triangle-alert" /></span>
-          <p class="c-notice__text">No se ha podido guardar el ajuste.</p>
+          <p class="c-notice__text">{{ texts().common.settingNotSaved }}</p>
         </div>
       }
       @if (none()) {
-        <p class="g--color-text-secondary g--text-align-center">No tienes ningún agente instalado.</p>
+        <p class="g--color-text-secondary g--text-align-center">{{ texts().welcome.noAgents }}</p>
       } @else {
-        <div class="l-flex l-flex--column l-flex--gap-3" role="group" aria-label="Agentes">
+        <div class="l-flex l-flex--column l-flex--gap-3" role="group" [attr.aria-label]="texts().common.agents">
           @for (agent of agents(); track agent.id) {
             <div class="c-onboarding-card">
               <label class="c-choice c-choice--card c-choice--large">
@@ -28,17 +28,17 @@
           }
         </div>
         <p class="g--color-text-secondary g--text-align-center g--font-size-2">
-          Estos son los agentes que tienes instalados. Se podrán cambiar más adelante.
+          {{ texts().welcome.installedAgents }}
         </p>
       }
     </div>
   @if (canGoBack()) {
-    <button ntButton class="dialog__back" type="button" (click)="back.emit()">Atrás</button>
+    <button ntButton class="dialog__back" type="button" (click)="back.emit()">{{ texts().common.back }}</button>
   }
     @if (none()) {
-      <button ntButton ntDialogActions class="button--large button--wide" variant="primary" type="button" (click)="settingsRequested.emit()">Abrir Ajustes</button>
+      <button ntButton ntDialogActions class="button--large button--wide" variant="primary" type="button" (click)="settingsRequested.emit()">{{ texts().welcome.openSettings }}</button>
     } @else {
-      <button ntButton ntDialogActions class="button--large button--wide" variant="primary" type="button" (click)="accept()">Continuar</button>
+      <button ntButton ntDialogActions class="button--large button--wide" variant="primary" type="button" (click)="accept()">{{ texts().common.continue }}</button>
     }
   </dialog>
 }

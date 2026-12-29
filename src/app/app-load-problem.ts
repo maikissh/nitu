@@ -1,17 +1,17 @@
 import { LoadProblem } from './data/models';
-
-export const DRAFT_FAILURE =
-  'No se han podido conservar los textos sin guardar. Guarda los archivos antes de cerrar Nitu.';
+import { texts } from './texts/texts';
+import { failureText } from './texts/failures';
 
 export function formatLoadProblem(problem: LoadProblem): string {
+  const { notices } = texts();
   switch (problem.kind) {
     case 'damaged':
-      return `Los datos guardados estaban dañados. Se han apartado en ${problem.backupPath} y se ha empezado de cero.`;
+      return notices.damaged(problem.backupPath);
     case 'unreadable':
-      return `No se han podido leer los datos guardados (${problem.reason}). En esta sesión no se guardará nada.`;
+      return notices.unreadable(failureText(problem.reason));
     case 'damagedDrafts':
-      return `Algunos textos sin guardar estaban dañados. Se han apartado en ${problem.backupPaths.join(', ')}.`;
+      return notices.damagedDrafts(problem.backupPaths);
     case 'unreadableDrafts':
-      return `No se han podido leer los textos sin guardar (${problem.reason}). En esta sesión no se conservarán.`;
+      return notices.unreadableDrafts(failureText(problem.reason));
   }
 }

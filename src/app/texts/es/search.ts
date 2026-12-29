@@ -1,0 +1,17 @@
+export const search = {
+  modeLabel: 'Modo de búsqueda',
+  byName: 'Por nombre',
+  byText: 'Por texto',
+  fileName: 'Nombre del archivo',
+  textToFind: 'Texto que buscar',
+  results: 'Resultados',
+  searching: 'Buscando…',
+  nothingFound: 'Sin resultados',
+  tooShort: 'Escribe al menos 2 caracteres.',
+  tooManyMatches: 'Resultados cortados: solo se enseñan los primeros 2.000.',
+  tookTooLong: 'Resultados cortados: la búsqueda ha pasado de 15 segundos.',
+  failed: (reason: string) => `No se ha podido buscar. ${reason}`,
+  inFolder: ', en ',
+  line: 'Línea ',
+  inFile: (path: string) => `, en ${path}`,
+};

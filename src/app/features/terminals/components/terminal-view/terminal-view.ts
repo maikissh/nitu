@@ -12,6 +12,7 @@ import {
 } from '@angular/core';
 
 import { Icon } from '../../../../shared/icon/icon';
+import { texts } from '../../../../texts/texts';
 import { TerminalSession } from '../../logic/terminal-session';
 import { TerminalSessions } from '../../logic/terminal-sessions';
 
@@ -31,6 +32,7 @@ export class TerminalView {
   private readonly sessions = inject(TerminalSessions);
   private readonly host = viewChild.required<ElementRef<HTMLElement>>('host');
 
+  protected readonly texts = texts;
   readonly project = input.required<string>();
   readonly terminal = input.required<string>();
   readonly panelId = input.required<string>();

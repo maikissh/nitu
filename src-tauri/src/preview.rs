@@ -6,6 +6,8 @@ use std::sync::Mutex;
 use tauri::http::{header, Request, Response, StatusCode};
 use tauri::State;
 
+use crate::failure::Failure;
+
 const POLICY: &str = "default-src preview: http://preview.localhost 'unsafe-inline' data: blob:; connect-src 'none'; form-action 'none'; object-src 'none'";
 
 const PDF: &str = "application/pdf";
@@ -14,14 +16,12 @@ const PDF: &str = "application/pdf";
 pub struct PreviewFolders(Mutex<HashSet<PathBuf>>);
 
 #[tauri::command(async)]
-pub fn allow_preview(folder: PathBuf, folders: State<'_, PreviewFolders>) -> Result<(), String> {
-    let folder = folder
-        .canonicalize()
-        .map_err(|_| "La carpeta no existe".to_owned())?;
+pub fn allow_preview(folder: PathBuf, folders: State<'_, PreviewFolders>) -> Result<(), Failure> {
+    let folder = folder.canonicalize().map_err(|_| Failure::FolderMissing)?;
     folders
         .0
         .lock()
-        .map_err(|_| "No se ha podido preparar la vista".to_owned())?
+        .map_err(|_| Failure::PreviewFailed)?
         .insert(folder);
     Ok(())
 }

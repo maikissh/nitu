@@ -40,6 +40,7 @@ export type FormatAction =
 
 export interface MarkdownDocument {
   format(action: FormatAction): void;
+  setLabel(label: string): void;
   destroy(): Promise<unknown>;
 }
 
@@ -58,7 +59,7 @@ export async function createMarkdownDocument(
       ctx.get(listenerCtx).markdownUpdated((_, markdown) => onChange(markdown));
       ctx.update(editorViewOptionsCtx, (options) => ({
         ...options,
-        attributes: { 'aria-label': label, spellcheck: 'false' },
+        attributes: attributesFor(label),
       }));
     })
     .use(commonmark)
@@ -110,6 +111,13 @@ export async function createMarkdownDocument(
       }
       editor.action((ctx) => ctx.get(editorViewCtx).focus());
     },
+    setLabel(next) {
+      editor.action((ctx) => ctx.get(editorViewCtx).setProps({ attributes: attributesFor(next) }));
+    },
     destroy: () => editor.destroy(),
   };
+}
+
+function attributesFor(label: string): Record<string, string> {
+  return { 'aria-label': label, spellcheck: 'false' };
 }

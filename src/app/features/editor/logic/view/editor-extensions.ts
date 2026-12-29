@@ -14,8 +14,8 @@ import { classHighlighter } from '@lezer/highlight';
 
 import { EditorSettings } from '../../../../data/models';
 import { revealBeforeTyping } from './cursor-visibility';
-import { EDITOR_PHRASES } from './editor-phrases';
-import { editorSearchPanel, toggleSearchPanel } from './editor-search-panel';
+import { editorPhrases } from './editor-phrases';
+import { editorSearchPanel, replaceRowShown, toggleSearchPanel } from './editor-search-panel';
 import { problemMarks } from './editor-problems';
 import { releaseSelectionOnBlur } from './selection-release';
 
@@ -27,6 +27,7 @@ const indentation = new Compartment();
 export function editorExtensions(behaviour: EditorBehaviour): Extension {
   return [
     BASE_EXTENSIONS,
+    editorPhrases(),
     lineWrapping.of(wrappingFor(behaviour)),
     indentation.of(indentationFor(behaviour)),
   ];
@@ -35,6 +36,7 @@ export function editorExtensions(behaviour: EditorBehaviour): Extension {
 export function viewerExtensions(behaviour: EditorBehaviour): Extension {
   return [
     VIEWER_EXTENSIONS,
+    editorPhrases(),
     lineWrapping.of(wrappingFor(behaviour)),
     indentation.of(indentationFor(behaviour)),
   ];
@@ -60,7 +62,6 @@ function indentationFor({ tabSize }: EditorBehaviour): Extension {
 const SHARED_EXTENSIONS: Extension = [
   revealBeforeTyping,
   releaseSelectionOnBlur,
-  EditorState.phrases.of(EDITOR_PHRASES),
   highlightActiveLineGutter(),
   highlightSpecialChars(),
   highlightActiveLine(),
@@ -76,6 +77,7 @@ const BASE_EXTENSIONS: Extension = [
   bracketMatching(),
   syntaxHighlighting(classHighlighter),
   search({ createPanel: editorSearchPanel }),
+  replaceRowShown,
   problemMarks,
   keymap.of([{ key: 'Mod-f', run: toggleSearchPanel, scope: 'editor search-panel' }, ...searchKeymap, ...historyKeymap, ...defaultKeymap, indentWithTab]),
 ];

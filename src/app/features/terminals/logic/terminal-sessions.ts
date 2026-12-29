@@ -25,6 +25,8 @@ import {
   activityAfterEscape,
   activityAfterInterrupt,
 } from '../../../data/terminals/agents/agent-status';
+import { failureText } from '../../../texts/failures';
+import { texts } from '../../../texts/texts';
 import { AgentStates } from './agent-states';
 import { AgentWatcher, TerminalSession } from './terminal-session';
 
@@ -274,7 +276,7 @@ export class TerminalSessions {
       this.watch(project, id, tab.agent, launch),
     );
     if (failure !== null) {
-      leave(`No se ha podido abrir ${agent.name}. ${failure}`);
+      leave(texts().terminals.agentOpenFailed(agent.name, failureText(failure.error)));
     }
   }
 

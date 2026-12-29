@@ -6,31 +6,31 @@
         ntButton
         variant="icon"
         type="button"
-        aria-label="Copiar la ruta"
-        [title]="copied() === file.path ? 'Copiada' : 'Copiar la ruta'"
+        [attr.aria-label]="texts().editor.copyPath"
+        [title]="copied() === file.path ? texts().editor.copied : texts().editor.copyPath"
         (click)="copyPath(file.path)"
       >
         <nt-icon [name]="copied() === file.path ? 'check' : 'copy'" small />
       </button>
       @if (copied() === file.path) {
-        <span class="g--sr-only" role="status">Ruta copiada</span>
+        <span class="g--sr-only" role="status">{{ texts().editor.pathCopied }}</span>
       }
     </span>
     @if (rendered() && (kind() === 'html' || kind() === 'svg') && unsaved()) {
-      <span class="g--color-text-secondary">Se ve lo último guardado</span>
+      <span class="g--color-text-secondary">{{ texts().editor.lastSaved }}</span>
     }
-    <button ntButton variant="icon" type="button" aria-label="Volver a leer del disco" title="Actualizar" (click)="reload()">
+    <button ntButton variant="icon" type="button" [attr.aria-label]="texts().editor.reread" [title]="texts().projects.refresh" (click)="reload()">
       <nt-icon name="refresh" />
     </button>
     @if (kind(); as kind) {
       @if (kind !== 'image' && kind !== 'pdf') {
-        <div class="editor-view__modes" role="group" aria-label="Vista">
+        <div class="editor-view__modes" role="group" [attr.aria-label]="texts().editor.view">
           <button
             ntButton
             variant="icon"
             type="button"
-            aria-label="Ver el código"
-            title="Código"
+            [attr.aria-label]="texts().editor.showCode"
+            [title]="texts().editor.code"
             [attr.aria-pressed]="!rendered()"
             (click)="show(false)"
           >
@@ -40,8 +40,8 @@
             ntButton
             variant="icon"
             type="button"
-            [attr.aria-label]="kind === 'markdown' ? 'Editar con formato' : 'Vista previa'"
-            [title]="kind === 'markdown' ? 'Con formato' : 'Vista previa'"
+            [attr.aria-label]="kind === 'markdown' ? texts().editor.editFormatted : texts().editor.preview"
+            [title]="kind === 'markdown' ? texts().editor.formatted : texts().editor.preview"
             [attr.aria-pressed]="rendered()"
             (click)="show(true)"
           >
@@ -56,9 +56,9 @@
   @if (changedOnDisk()) {
     <div class="c-notice c-notice--strip">
       <span class="c-notice__icon"><nt-icon name="triangle-alert" /></span>
-      <p class="c-notice__text">Este archivo ha cambiado en el disco</p>
-      <button ntButton type="button" (click)="loadFromDisk(current()!)">Cargar el del disco</button>
-      <button ntButton type="button" (click)="keepMine(current()!)">Seguir con el mío</button>
+      <p class="c-notice__text">{{ texts().editor.changedOnDisk }}</p>
+      <button ntButton type="button" (click)="loadFromDisk(current()!)">{{ texts().editor.loadFromDisk }}</button>
+      <button ntButton type="button" (click)="keepMine(current()!)">{{ texts().editor.keepMine }}</button>
     </div>
   }
 </div>

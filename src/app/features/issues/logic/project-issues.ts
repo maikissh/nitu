@@ -16,7 +16,7 @@ export interface IssuesState {
   repository: Repository | null;
   board: BoardIssues | null;
   missing: boolean;
-  failure: string | null;
+  failure: unknown;
 }
 
 function keyOf(root: string | null, board: string | undefined): string {
@@ -93,7 +93,7 @@ export class ProjectIssues {
           repository: previous?.repository ?? null,
           board: previous?.board ?? null,
           missing: previous?.missing ?? false,
-          failure: String(error),
+          failure: error,
         });
       }
     } finally {

@@ -5,7 +5,7 @@
   #list
   class="changes-list"
   role="listbox"
-  aria-label="Archivos con cambios"
+  [attr.aria-label]="texts().changes.listLabel"
   [attr.tabindex]="rows().length ? 0 : -1"
   [attr.aria-activedescendant]="rows().length ? 'changes-list-row-' + cursorIndex() : null"
   (keydown)="onKeydown($event)"

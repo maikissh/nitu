@@ -15,6 +15,7 @@ use tauri::ipc::Channel;
 use tauri::{AppHandle, State};
 
 use crate::data_file;
+use crate::failure::Failure;
 use crate::java_server;
 use crate::language_packages;
 use crate::type_errors::{self, TypeChecks, lock};
@@ -29,7 +30,6 @@ const GRACE: Duration = Duration::from_secs(3);
 const EXIT_GRACE: Duration = Duration::from_millis(800);
 const SHUTDOWN: &str = r#"{"jsonrpc":"2.0","id":"nitu-shutdown","method":"shutdown"}"#;
 const EXIT: &str = r#"{"jsonrpc":"2.0","method":"exit"}"#;
-const GONE: &str = "El servidor de lenguaje ya no está en marcha";
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(tag = "kind", rename_all = "kebab-case")]
@@ -91,10 +91,10 @@ impl LanguageServers {
         Ok(Some(id))
     }
 
-    fn send(&self, id: u32, message: &str) -> Result<(), String> {
+    fn send(&self, id: u32, message: &str) -> Result<(), Failure> {
         let registry = lock(&self.0);
-        let server = registry.servers.get(&id).ok_or(GONE)?;
-        server.input.send(frame(message)).map_err(|_| GONE.to_owned())
+        let server = registry.servers.get(&id).ok_or(Failure::ServerGone)?;
+        server.input.send(frame(message)).map_err(|_| Failure::ServerGone)
     }
 
     fn stop(&self, id: u32) -> Option<thread::JoinHandle<()>> {
@@ -223,7 +223,7 @@ pub async fn find_language_server(
     server: ServerName,
     project: PathBuf,
     file: PathBuf,
-) -> Result<Option<String>, String> {
+) -> Result<Option<String>, Failure> {
     let checks = checks.inner().clone();
     type_errors::in_background(move || {
         let installation = match server {
@@ -246,7 +246,7 @@ pub async fn start_language_server(
     project: PathBuf,
     installation: PathBuf,
     events: Channel<ServerEvent>,
-) -> Result<StartedServer, String> {
+) -> Result<StartedServer, Failure> {
     let checks = checks.inner().clone();
     let servers = servers.inner().clone();
     let generation = servers.generation();
@@ -260,7 +260,7 @@ pub async fn start_language_server(
     );
     type_errors::in_background(move || {
         if !type_errors::is_allowed(&data, &project) {
-            return Err(type_errors::NOT_ALLOWED.into());
+            return Err(Failure::CheckNotAllowed);
         }
         let emit = move |event| {
             let _ = events.send(event);
@@ -268,8 +268,10 @@ pub async fn start_language_server(
         let start = |command, options| {
             let id = servers
                 .start(generation, command, emit)
-                .map_err(|error| format!("No se ha podido arrancar: {error}"))?
-                .ok_or(GONE)?;
+                .map_err(|error| Failure::StartFailed {
+                    cause: Box::new(error.into()),
+                })?
+                .ok_or(Failure::ServerGone)?;
             Ok(StartedServer { id, options })
         };
         if let ServerName::Java = server {
@@ -277,12 +279,12 @@ pub async fn start_language_server(
             let options = json!({ "mirror": java.mirror, "modules": java.modules });
             return start(java.command, options);
         }
-        let (node, path) = checks.node().ok_or("No se encuentra Node")?;
+        let (node, path) = checks.node().ok_or_else(type_errors::node_missing)?;
         let launch = match server {
             ServerName::Typescript => launch(&project, &installation, &package.join(SERVER_ENTRY))?,
             ServerName::Angular => launch_angular(&project, &installation, &package)?,
             ServerName::Web => launch_web(&project, &data)?,
-            ServerName::Java => return Err(GONE.into()),
+            ServerName::Java => return Err(Failure::ServerGone),
         };
         let mut command = Command::new(node);
         command
@@ -300,7 +302,7 @@ pub fn send_language_server(
     servers: State<'_, LanguageServers>,
     id: u32,
     message: String,
-) -> Result<(), String> {
+) -> Result<(), Failure> {
     servers.send(id, &message)
 }
 
@@ -341,7 +343,7 @@ fn web_installation_for(project: &Path, file: &Path) -> Option<String> {
         .flatten()
 }
 
-fn launch_web(project: &Path, data: &Path) -> Result<Launch, String> {
+fn launch_web(project: &Path, data: &Path) -> Result<Launch, Failure> {
     let project = type_errors::normalize(project);
     let files = type_errors::web_files(&project, gitconfig_excludes_path().as_deref())?;
     Ok(Launch {
@@ -361,12 +363,12 @@ struct Launch {
     options: Value,
 }
 
-fn launch(project: &Path, installation: &Path, server: &Path) -> Result<Launch, String> {
+fn launch(project: &Path, installation: &Path, server: &Path) -> Result<Launch, Failure> {
     let project = type_errors::normalize(project);
     let installation = type_errors::normalize(installation);
     let typescript = type_errors::installation(&project, &installation)
         .filter(|_| installation.starts_with(&project))
-        .ok_or("No hay TypeScript instalado en este proyecto")?
+        .ok_or(Failure::NoTypescript)?
         .folder;
     if major_version(&typescript).is_some_and(|version| version >= FIRST_NATIVE_VERSION) {
         return Ok(Launch {
@@ -384,7 +386,7 @@ fn launch(project: &Path, installation: &Path, server: &Path) -> Result<Launch, 
         });
     }
     if !server.is_file() {
-        return Err("El servidor de TypeScript no está instalado".into());
+        return Err(Failure::TypescriptServerMissing);
     }
     Ok(Launch {
         args: vec![server.to_path_buf(), "--stdio".into()],
@@ -395,15 +397,15 @@ fn launch(project: &Path, installation: &Path, server: &Path) -> Result<Launch, 
     })
 }
 
-fn launch_angular(project: &Path, installation: &Path, package: &Path) -> Result<Launch, String> {
+fn launch_angular(project: &Path, installation: &Path, package: &Path) -> Result<Launch, Failure> {
     let project = type_errors::normalize(project);
     let installation = type_errors::normalize(installation);
     type_errors::package_above(&project, &installation, ANGULAR_CORE)
         .filter(|_| installation.starts_with(&project))
-        .ok_or("No hay Angular instalado en este proyecto")?;
+        .ok_or(Failure::NoAngular)?;
     let server = package.join(ANGULAR_ENTRY);
     if !server.is_file() {
-        return Err("El servidor de Angular no está instalado".into());
+        return Err(Failure::AngularServerMissing);
     }
     let mut args = vec![
         server,

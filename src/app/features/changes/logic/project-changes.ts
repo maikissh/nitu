@@ -6,7 +6,7 @@ import { ChangeList, GitChange } from '../../../data/models';
 import { EditorDocuments } from '../../editor/logic/documents/editor-documents';
 import { PanelView } from '../../projects/logic/panel-view';
 
-export type ChangeListState = ChangeList | { status: 'failed'; message: string };
+export type ChangeListState = ChangeList | { status: 'failed'; error: unknown };
 
 export interface ChangesFollower {
   isBusy(): boolean;
@@ -115,7 +115,7 @@ export class ProjectChanges {
       readGitChanges(root).catch((): GitChange[] => []),
       untracked(this.listOpen)
         ? readChangeList(root).catch(
-            (error): ChangeListState => ({ status: 'failed', message: String(error) }),
+            (error): ChangeListState => ({ status: 'failed', error }),
           )
         : null,
     ]);

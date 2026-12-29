@@ -1,3 +1,4 @@
+import { texts } from '../../../texts/texts';
 import { AppData, QuickCommand } from '../../models';
 import { isSamePath } from '../../values/paths/file-paths';
 
@@ -37,7 +38,7 @@ export function duplicateQuickCommand(data: AppData, id: string, newId: string):
   if (index < 0 || !newId || commands.some((command) => command.id === newId)) {
     return null;
   }
-  const copy = { ...commands[index], id: newId, label: `${commands[index].label} (copia)` };
+  const copy = { ...commands[index], id: newId, label: texts().terminals.quickCommands.copy(commands[index].label) };
   return {
     ...data,
     quickCommands: [...commands.slice(0, index + 1), copy, ...commands.slice(index + 1)],

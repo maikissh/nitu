@@ -7,6 +7,8 @@ use serde::Serialize;
 use serde_json::Value;
 use tauri::{AppHandle, Manager};
 
+use crate::failure::Failure;
+
 const FILE_NAME: &str = "data.json";
 
 #[derive(Debug, PartialEq, Serialize)]
@@ -18,39 +20,48 @@ pub enum DataFile {
 }
 
 #[tauri::command(async)]
-pub fn read_data_file(app: AppHandle) -> Result<DataFile, String> {
-    read(&data_dir(&app)?).map_err(|error| format!("No se han podido leer los datos: {error}"))
+pub fn read_data_file(app: AppHandle) -> Result<DataFile, Failure> {
+    read(&data_dir(&app)?).map_err(|error| Failure::ReadDataFailed {
+        cause: Box::new(error.into()),
+    })
 }
 
 #[tauri::command(async)]
-pub fn write_data_file(app: AppHandle, data: Value) -> Result<(), String> {
-    write(&data_dir(&app)?, &data)
-        .map_err(|error| format!("No se han podido guardar los datos: {error}"))
+pub fn write_data_file(app: AppHandle, data: Value) -> Result<(), Failure> {
+    write(&data_dir(&app)?, &data).map_err(|error| Failure::WriteDataFailed {
+        cause: Box::new(error.into()),
+    })
 }
 
 #[tauri::command(async)]
-pub fn set_aside_data_file(app: AppHandle) -> Result<String, String> {
+pub fn set_aside_data_file(app: AppHandle) -> Result<String, Failure> {
     set_aside(&data_dir(&app)?, FILE_NAME)
         .map(|path| path.to_string_lossy().into_owned())
-        .map_err(|error| format!("No se han podido apartar los datos dañados: {error}"))
+        .map_err(|error| Failure::SetAsideDataFailed {
+            cause: Box::new(error.into()),
+        })
 }
 
 #[tauri::command(async)]
-pub fn has_set_aside_data(app: AppHandle) -> Result<bool, String> {
-    has_copy(&data_dir(&app)?)
-        .map_err(|error| format!("No se ha podido revisar la carpeta de datos: {error}"))
+pub fn has_set_aside_data(app: AppHandle) -> Result<bool, Failure> {
+    has_copy(&data_dir(&app)?).map_err(|error| Failure::CheckDataFolderFailed {
+        cause: Box::new(error.into()),
+    })
 }
 
 #[tauri::command(async)]
-pub fn copy_data_file_aside(app: AppHandle) -> Result<(), String> {
-    copy_aside(&data_dir(&app)?)
-        .map_err(|error| format!("No se ha podido copiar los datos: {error}"))
+pub fn copy_data_file_aside(app: AppHandle) -> Result<(), Failure> {
+    copy_aside(&data_dir(&app)?).map_err(|error| Failure::CopyDataFailed {
+        cause: Box::new(error.into()),
+    })
 }
 
-pub(crate) fn data_dir(app: &AppHandle) -> Result<PathBuf, String> {
+pub(crate) fn data_dir(app: &AppHandle) -> Result<PathBuf, Failure> {
     app.path()
         .app_data_dir()
-        .map_err(|error| format!("No se ha encontrado la carpeta de datos: {error}"))
+        .map_err(|error| Failure::DataFolderMissing {
+            cause: Box::new(Failure::system(error)),
+        })
 }
 
 fn read(dir: &Path) -> io::Result<DataFile> {

@@ -9,7 +9,7 @@ export type TextResults =
   | { kind: 'short' }
   | { kind: 'searching' }
   | { kind: 'done'; matches: TextMatch[]; cut: 'matches' | 'time' | null }
-  | { kind: 'failed'; reason: string };
+  | { kind: 'failed'; reason: unknown };
 
 export class SearchPanelText {
   private readonly resultsState = signal<TextResults>({ kind: 'short' });
@@ -47,7 +47,7 @@ export class SearchPanelText {
         results = { kind: 'done', matches: found.matches, cut: found.cut };
       }
     } catch (error) {
-      results = { kind: 'failed', reason: String(error) };
+      results = { kind: 'failed', reason: error };
     }
     if (turn === this.turn) {
       this.running = false;

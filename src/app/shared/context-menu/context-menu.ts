@@ -4,6 +4,7 @@ import {
   DestroyRef,
   ElementRef,
   afterNextRender,
+  afterRenderEffect,
   inject,
   input,
   output,
@@ -62,6 +63,12 @@ export class ContextMenu {
       this.element.showPopover();
       this.keepInside();
       this.buttons()[0]?.focus();
+    });
+    afterRenderEffect(() => {
+      this.x();
+      this.y();
+      this.items();
+      this.keepInside();
     });
   }
 

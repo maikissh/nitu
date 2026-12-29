@@ -1,5 +1,5 @@
-<div class="markdown-editor__toolbar" role="toolbar" aria-label="Formato">
-  @for (tool of tools; track tool.action) {
+<div class="markdown-editor__toolbar" role="toolbar" [attr.aria-label]="texts().editor.format">
+  @for (tool of tools(); track tool.action) {
     @if (tool.starts) {
       <span class="markdown-editor__separator" aria-hidden="true"></span>
     }
@@ -23,7 +23,7 @@
 @if (failed()) {
   <div class="c-notice" role="alert">
     <span class="c-notice__icon"><nt-icon name="triangle-alert" /></span>
-    <p class="c-notice__text">No se ha podido mostrar con formato. Usa la vista de código.</p>
+    <p class="c-notice__text">{{ texts().editor.formatFailed }}</p>
   </div>
 }
 <div #page class="markdown-editor__page" (click)="keepHere($event)" (scroll)="keepScroll()"></div>

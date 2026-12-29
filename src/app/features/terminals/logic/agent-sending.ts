@@ -4,6 +4,8 @@ import { DataStore } from '../../../data/data-store';
 import { agentToSendTo, findTerminal, isAgentTab } from '../../../data/projects/workspace/tabs';
 import { findProject } from '../../../data/projects/list/projects';
 import { findAgent } from '../../../data/terminals/agents/agents';
+import type { Texts } from '../../../texts/es';
+import { texts } from '../../../texts/texts';
 import { AgentStates } from './agent-states';
 import { TerminalSessions } from './terminal-sessions';
 
@@ -12,8 +14,10 @@ const READY_TIMEOUT_MS = 30_000;
 const AFTER_ANSWER_MS = 1000;
 const NOTICE_MS = 5000;
 
+type Notice = (sending: Texts['terminals']['sending']) => string;
+
 interface Unsent {
-  notice: string;
+  notice: Notice;
   text: string;
 }
 
@@ -22,12 +26,15 @@ export class AgentSending {
   private readonly store = inject(DataStore);
   private readonly sessions = inject(TerminalSessions);
   private readonly states = inject(AgentStates);
-  private readonly noticeState = signal<string | null>(null);
+  private readonly noticeState = signal<Notice | null>(null);
   private readonly unsentState = signal<readonly Unsent[]>([]);
   private noticeTimer: ReturnType<typeof setTimeout> | undefined;
   private attempt = 0;
 
-  readonly notice = computed(() => this.noticeState() ?? this.unsentState()[0]?.notice ?? null);
+  readonly notice = computed(() => {
+    const notice = this.noticeState() ?? this.unsentState()[0]?.notice;
+    return notice ? notice(texts().terminals.sending) : null;
+  });
   readonly unsent = computed(() =>
     this.noticeState() === null ? (this.unsentState()[0]?.text ?? null) : null,
   );
@@ -38,18 +45,18 @@ export class AgentSending {
     const found = findProject(this.store.projects(), project);
     const tab = found && agentToSendTo(found);
     if (!tab) {
-      this.warn('No hay ningún agente abierto en este proyecto.');
+      this.warn((sending) => sending.noAgent);
       return;
     }
     const { id } = tab;
     const name = findAgent(tab.agent)!.name;
-    const question = `${name} tiene una pregunta o un permiso abierto y no se ha pegado nada. Respóndele y vuelve a enviar.`;
+    const question: Notice = (sending) => sending.question(name);
     if (this.states.isWaitingForAnswer(id)) {
       this.warn(question);
       return;
     }
     if (!(await this.store.activateTab(project, id))) {
-      this.warn(`No se ha podido mostrar la pestaña de ${name} y no se ha pegado nada.`);
+      this.warn((sending) => sending.notShown(name));
       return;
     }
     this.sessions.focus(id);
@@ -57,7 +64,7 @@ export class AgentSending {
     while (attempt === this.attempt) {
       const current = findTerminal(this.store.projects(), project, id);
       if (!current || !isAgentTab(current)) {
-        this.warn(`${name} se ha cerrado y no se ha pegado nada.`);
+        this.warn((sending) => sending.closed(name));
         return;
       }
       if (this.states.isWaitingForAnswer(id)) {
@@ -69,7 +76,7 @@ export class AgentSending {
         return;
       }
       if (Date.now() >= deadline) {
-        this.warn(`${name} no está listo y no se ha pegado nada. Vuelve a enviarlo cuando arranque.`);
+        this.warn((sending) => sending.notReady(name));
         return;
       }
       await pause();
@@ -78,13 +85,13 @@ export class AgentSending {
 
   async sendToTab(project: string, id: string, message: string): Promise<void> {
     const tab = findTerminal(this.store.projects(), project, id);
-    const name = tab && isAgentTab(tab) ? findAgent(tab.agent)!.name : 'El agente';
+    const agent = tab && isAgentTab(tab) ? findAgent(tab.agent)!.name : null;
     let deadline: number | null = null;
     let answeredAt = 0;
     while (true) {
       const current = findTerminal(this.store.projects(), project, id);
       if (!current || !isAgentTab(current)) {
-        this.keep(`${name} ya no está abierto y no se ha pegado el texto.`, message);
+        this.keep((sending) => sending.gone(agent ?? sending.theAgent), message);
         return;
       }
       const session = this.sessions.find(id);
@@ -101,8 +108,10 @@ export class AgentSending {
         deadline ??= Date.now() + READY_TIMEOUT_MS;
       }
       if (deadline !== null && Date.now() >= deadline) {
-        const reason = asking ? 'tiene una pregunta o un permiso abierto' : 'no está listo';
-        this.keep(`${name} ${reason} y no se ha pegado el texto.`, message);
+        this.keep((sending) => {
+          const name = agent ?? sending.theAgent;
+          return asking ? sending.stillAsking(name) : sending.stillNotReady(name);
+        }, message);
         return;
       }
       await pause();
@@ -117,7 +126,7 @@ export class AgentSending {
     try {
       await navigator.clipboard.writeText(text);
     } catch {
-      this.warn('No se ha podido copiar el texto.');
+      this.warn((sending) => sending.notCopied);
       return;
     }
     this.dismiss();
@@ -132,13 +141,13 @@ export class AgentSending {
     }
   }
 
-  private keep(notice: string, text: string): void {
+  private keep(notice: Notice, text: string): void {
     this.unsentState.update((unsent) => [...unsent, { notice, text }]);
   }
 
-  private warn(message: string): void {
+  private warn(notice: Notice): void {
     clearTimeout(this.noticeTimer);
-    this.noticeState.set(message);
+    this.noticeState.set(notice);
     this.noticeTimer = setTimeout(() => this.noticeState.set(null), NOTICE_MS);
   }
 }

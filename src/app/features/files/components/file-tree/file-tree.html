@@ -32,7 +32,7 @@
             autocomplete="off"
             spellcheck="false"
             [value]="renaming()?.name ?? ''"
-            [attr.aria-label]="renaming() ? 'Nuevo nombre' : folder ? 'Nombre de la nueva carpeta' : 'Nombre del nuevo archivo'"
+            [attr.aria-label]="renaming() ? texts().files.newName : folder ? texts().files.newFolderName : texts().files.newFileName"
             (keydown.enter)="acceptName($event, draftField)"
             (keydown.escape)="cancelName($event)"
             (blur)="leaveName(draftField)"
@@ -68,7 +68,7 @@
           (auxclick)="onAuxClick($event, item.row)"
         >
           <span class="file-tree__marker">
-            @if (item.row.kind === 'folder' && !item.row.empty) {
+            @if (item.row.kind === 'folder') {
               <nt-icon [name]="item.row.expanded ? 'chevron-down' : 'chevron-right'" />
             }
           </span>
@@ -77,23 +77,23 @@
           }
           <span class="file-tree__name g--truncate">{{ item.row.name }}</span>
           @if (isCut(item.row)) {
-            <span class="g--sr-only">, cortado</span>
+            <span class="g--sr-only">, {{ texts().files.cut }}</span>
           }
           @if (item.row.ignored) {
-            <span class="g--sr-only">, ignorado por git</span>
+            <span class="g--sr-only">, {{ texts().files.ignored }}</span>
           }
           @if (item.errorCount) {
             <span class="file-tree__errors" aria-hidden="true">{{ item.errorCount }}</span>
           }
           @if (item.failing) {
-            <span class="g--sr-only">, con errores</span>
+            <span class="g--sr-only">, {{ texts().files.withErrors }}</span>
           }
           @if (item.warned) {
-            <span class="g--sr-only">, con avisos</span>
+            <span class="g--sr-only">, {{ texts().files.withWarnings }}</span>
           }
           @if (item.change) {
             <span class="file-tree__change" aria-hidden="true">{{ item.change === 'new' ? 'U' : 'M' }}</span>
-            <span class="g--sr-only">, {{ item.change === 'new' ? 'nuevo sin commit' : 'modificado sin commit' }}</span>
+            <span class="g--sr-only">, {{ item.change === 'new' ? texts().files.untracked : texts().files.modified }}</span>
           }
         </div>
       }
@@ -113,10 +113,13 @@
     {{ dragged.source.name }}
   </div>
 }
-@if (failure(); as message) {
+@if (errorMessage(); as message) {
   <div class="c-notice" role="alert">
     <span class="c-notice__icon"><nt-icon name="triangle-alert" /></span>
     <p class="c-notice__text">{{ message }}</p>
+    <button ntButton variant="icon" type="button" [attr.aria-label]="texts().common.closeNotice" [title]="texts().common.close" (click)="dismissFailure()">
+      <nt-icon name="x" />
+    </button>
   </div>
 }
 @if (menu(); as at) {

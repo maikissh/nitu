@@ -1,4 +1,4 @@
-@if (failure(); as message) {
+@if (failureText(); as message) {
   <p class="g--color-text-secondary" role="alert">{{ message }}</p>
 }
 <div
@@ -6,7 +6,7 @@
   class="new-tab-menu__list"
   role="listbox"
   tabindex="0"
-  aria-label="Nueva pestaña"
+  [attr.aria-label]="texts().editor.tabs.add"
   [id]="listId"
   [attr.aria-activedescendant]="selectedId()"
   (keydown)="onKeydown($event)"

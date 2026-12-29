@@ -1,4 +1,4 @@
-import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
+import { clearMocks, mockIPC, mockWindows } from '@tauri-apps/api/mocks';
 
 import { folderExists, isGitRepository, listFolder, pickFolder } from './project-folders';
 
@@ -37,10 +37,23 @@ describe('pickFolder', () => {
       return null;
     });
 
-    expect(await pickFolder()).toBeNull();
+    expect(await pickFolder('dark')).toBeNull();
     expect(call).toEqual([
       'plugin:dialog|open',
       { options: { directory: true, title: 'Abrir carpeta' } },
     ]);
+  });
+
+  it('opens it with the theme of the app and gives the window back to the system', async () => {
+    const calls: unknown[] = [];
+    mockWindows('main');
+    mockIPC((command, args) => {
+      calls.push(command === 'plugin:window|set_theme' ? (args as { value: unknown }).value : command);
+      return null;
+    });
+
+    await pickFolder('dark');
+
+    expect(calls).toEqual(['dark', 'plugin:dialog|open', null]);
   });
 });

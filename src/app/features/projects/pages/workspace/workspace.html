@@ -1,7 +1,7 @@
 @if (saveFailed()) {
   <div class="c-notice" role="alert">
     <span class="c-notice__icon"><nt-icon name="triangle-alert" /></span>
-    <p class="c-notice__text">No se han podido guardar los bloques.</p>
+    <p class="c-notice__text">{{ texts().projects.panelsNotSaved }}</p>
   </div>
 }
 
@@ -10,9 +10,9 @@
     <span class="c-notice__icon"><nt-icon name="triangle-alert" /></span>
     <p class="c-notice__text">{{ message }}</p>
     @if (sending.unsent()) {
-      <button ntButton type="button" (click)="sending.copyUnsent()">Copiar el texto</button>
+      <button ntButton type="button" (click)="sending.copyUnsent()">{{ texts().projects.copyText }}</button>
     }
-    <button ntButton variant="icon" type="button" aria-label="Cerrar el aviso" title="Cerrar" (click)="sending.dismiss()">
+    <button ntButton variant="icon" type="button" [attr.aria-label]="texts().common.closeNotice" [title]="texts().common.close" (click)="sending.dismiss()">
       <nt-icon name="x" />
     </button>
   </div>
@@ -24,9 +24,9 @@
     <span class="c-notice__icon"><nt-icon [name]="notice.failed ? 'triangle-alert' : 'check'" /></span>
     <p class="c-notice__text" aria-hidden="true">{{ notice.message }}</p>
     @if (notice.undo) {
-      <button ntButton type="button" (click)="undoMove()">Deshacer</button>
+      <button ntButton type="button" (click)="undoMove()">{{ texts().common.undo }}</button>
     }
-    <button ntButton variant="icon" type="button" aria-label="Cerrar el aviso" title="Cerrar" (click)="moving.dismiss()">
+    <button ntButton variant="icon" type="button" [attr.aria-label]="texts().common.closeNotice" [title]="texts().common.close" (click)="moving.dismiss()">
       <nt-icon name="x" />
     </button>
   </div>
@@ -46,8 +46,8 @@
           ntButton
           variant="icon"
           type="button"
-          aria-label="Mostrar proyectos"
-          title="Mostrar proyectos"
+          [attr.aria-label]="texts().projects.show"
+          [title]="texts().projects.show"
           (click)="toggle('projects')"
         >
           <nt-icon name="panel-left" />
@@ -56,8 +56,8 @@
           ntButton
           variant="icon"
           type="button"
-          aria-label="Ajustes"
-          title="Ajustes"
+          [attr.aria-label]="texts().settings.title"
+          [title]="texts().settings.title"
           aria-haspopup="dialog"
           (click)="openSettings('appearance')"
         >
@@ -76,7 +76,7 @@
   <div
     ntResizeHandle
     [class.l-panels__handle--hidden]="hidden().projects"
-    label="Ancho del bloque de proyectos"
+    [label]="texts().projects.projectsWidth"
     [size]="widths().projects"
     [min]="minWidth"
     [max]="maxWidth"
@@ -95,7 +95,7 @@
     ntResizeHandle
     [class.l-panels__handle--hidden]="hidden().files"
     reversed
-    label="Ancho del bloque de archivos"
+    [label]="texts().projects.filesWidth"
     [size]="widths().files"
     [min]="minWidth"
     [max]="maxWidth"
@@ -109,8 +109,8 @@
           ntButton
           variant="icon"
           type="button"
-          aria-label="Mostrar archivos"
-          title="Mostrar archivos"
+          [attr.aria-label]="texts().projects.showFiles"
+          [title]="texts().projects.showFiles"
           (click)="toggle('files')"
         >
           <nt-icon name="panel-right" />
@@ -124,8 +124,8 @@
             ntButton
             variant="icon"
             type="button"
-            aria-label="Ocultar archivos"
-            title="Ocultar archivos"
+            [attr.aria-label]="texts().projects.hideFiles"
+            [title]="texts().projects.hideFiles"
             (click)="toggle('files')"
           >
             <nt-icon name="panel-right" />
@@ -139,8 +139,8 @@
                 ntButton
                 variant="icon"
                 type="button"
-                title="Cambios"
-                [attr.aria-label]="changeCount() ? 'Cambios: ' + changeCount() : 'Cambios'"
+                [title]="texts().projects.panels.changes"
+                [attr.aria-label]="changeCount() ? texts().projects.changesCount(changeCount()) : texts().projects.panels.changes"
                 [attr.aria-pressed]="panel.view() === 'changes'"
                 (click)="panel.toggle('changes')"
               >
@@ -153,8 +153,8 @@
                 ntButton
                 variant="icon"
                 type="button"
-                title="Errores"
-                [attr.aria-label]="errorCount() ? 'Errores: ' + errorCount() : 'Errores'"
+                [title]="texts().projects.panels.errors"
+                [attr.aria-label]="errorCount() ? texts().projects.errorsCount(errorCount()) : texts().projects.panels.errors"
                 [attr.aria-pressed]="panel.view() === 'errors'"
                 (click)="panel.toggle('errors')"
               >
@@ -167,8 +167,8 @@
                 ntButton
                 variant="icon"
                 type="button"
-                title="Issues"
-                aria-label="Issues"
+                [title]="texts().projects.panels.issues"
+                [attr.aria-label]="texts().projects.panels.issues"
                 [attr.aria-pressed]="panel.view() === 'issues'"
                 (click)="panel.toggle('issues')"
               >
@@ -178,8 +178,8 @@
                 ntButton
                 variant="icon"
                 type="button"
-                [attr.aria-label]="'Actualizar ' + panelTitle().toLowerCase()"
-                title="Actualizar"
+                [attr.aria-label]="texts().projects.refreshNamed(panelTitle())"
+                [title]="texts().projects.refresh"
                 (click)="refreshPanel()"
               >
                 <nt-icon name="refresh" />

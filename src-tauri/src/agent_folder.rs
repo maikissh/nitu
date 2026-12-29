@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 
 use serde_json::{Map, Value};
 
+use crate::failure::Failure;
 use crate::hook_messenger;
 use crate::launch_hooks;
 
@@ -260,7 +261,7 @@ fn write(path: &Path, text: &str) -> io::Result<()> {
 }
 
 fn unexpected() -> io::Error {
-    io::Error::new(io::ErrorKind::InvalidData, "el archivo no tiene el formato esperado")
+    io::Error::new(io::ErrorKind::InvalidData, Failure::UnexpectedFormat)
 }
 
 fn parse_json(text: &str) -> io::Result<Value> {

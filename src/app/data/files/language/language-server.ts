@@ -45,8 +45,8 @@ export function syncJavaMirror(project: string): Promise<JavaModule[]> {
   return invoke<JavaModule[]>('sync_java_mirror', { project });
 }
 
-export function javaLoadProblem(project: string): Promise<string | null> {
-  return invoke<string | null>('java_load_problem', { project });
+export function javaLoadProblem(project: string): Promise<unknown> {
+  return invoke('java_load_problem', { project });
 }
 
 export function removeJavaData(project: string): Promise<void> {

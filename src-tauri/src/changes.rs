@@ -6,6 +6,7 @@ use std::process::{Command, Output, Stdio};
 
 use serde::Serialize;
 
+use crate::failure::Failure;
 use crate::repository::repository_root;
 
 const GIT: &str = "git";
@@ -71,22 +72,24 @@ enum GitError {
 }
 
 #[tauri::command(async)]
-pub fn git_changes(path: PathBuf) -> Result<Vec<GitChange>, String> {
+pub fn git_changes(path: PathBuf) -> Result<Vec<GitChange>, Failure> {
     let Some(root) = repository_root(&path) else {
         return Ok(Vec::new());
     };
     let output = git(GIT, root)
         .args(["status", "--porcelain=v1", "-z", "--untracked-files=normal"])
         .output()
-        .map_err(|error| format!("No se ha podido ejecutar git: {error}"))?;
+        .map_err(|error| Failure::GitRunFailed {
+            cause: Box::new(error.into()),
+        })?;
     if !output.status.success() {
-        return Err("git no ha podido leer los cambios".to_owned());
+        return Err(Failure::ChangesUnreadable);
     }
     Ok(parse(root, &String::from_utf8_lossy(&output.stdout)))
 }
 
 #[tauri::command(async)]
-pub fn git_change_list(path: PathBuf) -> Result<ChangeList, String> {
+pub fn git_change_list(path: PathBuf) -> Result<ChangeList, Failure> {
     change_list(GIT, &path)
 }
 
@@ -95,19 +98,23 @@ pub fn git_file_diff(
     project: PathBuf,
     path: PathBuf,
     previous_path: Option<PathBuf>,
-) -> Result<FileDiff, String> {
+) -> Result<FileDiff, Failure> {
     if repository_root(&project).is_none() {
-        return Err("Esta carpeta no es un repositorio de git".to_owned());
+        return Err(Failure::NotARepository);
     }
-    let outside = || "El archivo está fuera del proyecto".to_owned();
+    let outside = || Failure::FileOutsideProject;
     let relative = inside(&project, &path).ok_or_else(outside)?;
     let previous = match &previous_path {
         Some(previous) => Some(inside(&project, previous).ok_or_else(outside)?),
         None => None,
     };
     file_diff(GIT, &project, &path, &relative, previous.as_deref()).map_err(|error| match error {
-        GitError::Missing => "No se encuentra git".to_owned(),
-        GitError::Failed(reason) => format!("git no ha podido leer el diff: {reason}"),
+        GitError::Missing => Failure::ProgramMissing {
+            program: GIT.to_owned(),
+        },
+        GitError::Failed(reason) => Failure::DiffFailed {
+            cause: Box::new(Failure::system(reason)),
+        },
     })
 }
 
@@ -282,14 +289,16 @@ fn git(program: &str, folder: &Path) -> Command {
     command
 }
 
-fn change_list(program: &str, folder: &Path) -> Result<ChangeList, String> {
+fn change_list(program: &str, folder: &Path) -> Result<ChangeList, Failure> {
     if repository_root(folder).is_none() {
         return Ok(ChangeList::NoRepository);
     }
     match list_changes(program, folder) {
         Ok(changes) => Ok(ChangeList::Ok { changes }),
         Err(GitError::Missing) => Ok(ChangeList::NoGit),
-        Err(GitError::Failed(reason)) => Err(format!("git no ha podido leer los cambios: {reason}")),
+        Err(GitError::Failed(reason)) => Err(Failure::ChangesFailed {
+            cause: Box::new(Failure::system(reason)),
+        }),
     }
 }
 
@@ -816,7 +825,10 @@ mod tests {
 
         fs::write(dir.0.join(".git").join("index"), "broken").unwrap();
         let failure = git_change_list(dir.0.clone()).unwrap_err();
-        assert!(failure.starts_with("git no ha podido leer los cambios: "));
+        assert!(matches!(
+            failure,
+            Failure::ChangesFailed { cause } if matches!(&*cause, Failure::System { detail } if !detail.is_empty())
+        ));
     }
 
     fn diff_of(dir: &Path, name: &str, previous: Option<&str>) -> FileDiff {
@@ -1019,7 +1031,10 @@ mod tests {
         assert!(git_file_diff(plain.0.clone(), plain.0.join("a"), None).is_err());
         fs::write(dir.0.join(".git").join("index"), "broken").unwrap();
         let failure = ask(app.join("a.txt"), None).unwrap_err();
-        assert!(failure.starts_with("git no ha podido leer el diff: "));
+        assert!(matches!(
+            failure,
+            Failure::DiffFailed { cause } if matches!(&*cause, Failure::System { detail } if !detail.is_empty())
+        ));
     }
 
     #[test]

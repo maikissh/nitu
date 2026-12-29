@@ -10,9 +10,9 @@ import {
 } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 
-import { DRAFT_FAILURE, formatLoadProblem } from './app-load-problem';
+import { formatLoadProblem } from './app-load-problem';
 import { DataStore } from './data/data-store';
-import { applyTrayIcon } from './data/settings/appearance/system-tray';
+import { applyTrayIcon, applyTrayMenu } from './data/settings/appearance/system-tray';
 import { applyZoom } from './data/settings/appearance/webview-zoom';
 import { ZoomChange } from './data/settings/appearance/zoom';
 import { LanguageId } from './data/models';
@@ -24,9 +24,11 @@ import { ProjectQuestion } from './features/projects/components/project-question
 import { LanguageInstalls } from './features/settings/logic/language-installs';
 import { SearchWindow } from './features/search/components/search-window/search-window';
 import { keepsNativeMenu } from './shared/context-menu/native-menu';
+import { showFocusOnlyWithKeyboard } from './shared/focus/keyboard-focus';
 import { Button } from './shared/button/button';
 import { Icon } from './shared/icon/icon';
 import { ShortcutId, shortcutFor, systemFor } from './shared/shortcuts/shortcuts';
+import { texts } from './texts/texts';
 
 type OnboardingStep = 'intro' | 'agents' | 'languages' | 'project' | 'done';
 
@@ -63,6 +65,7 @@ export class App {
   private readonly store = inject(DataStore);
   private readonly system = systemFor(navigator.userAgent);
 
+  protected readonly texts = texts;
   protected readonly languages = inject(LanguageInstalls);
   private badgeTimer: ReturnType<typeof setTimeout> | undefined;
   protected readonly zoomBadge = signal(false);
@@ -71,19 +74,23 @@ export class App {
     !this.store.agentsChosen() &&
     !this.store.languagesChosen() &&
     this.store.projects().length === 0 &&
-    this.store.loadProblem()?.kind !== 'unreadable';
+    !this.dataLost();
   protected readonly step = signal<OnboardingStep>('intro');
-  protected readonly showIntro = computed(() => this.newcomer && this.step() === 'intro');
+  protected readonly revisitingIntro = signal(false);
+  protected readonly showIntro = computed(
+    () => this.revisitingIntro() || (this.newcomer && this.step() === 'intro'),
+  );
   protected readonly agentsAsked = signal(false);
   protected readonly settingUpAgents = signal(false);
+  protected readonly revisitingAgents = signal(false);
   protected readonly askAgents = computed(
     () =>
       this.settingUpAgents() ||
-      (this.newcomer
-        ? this.step() === 'agents'
-        : !this.agentsAsked() &&
-          !this.store.agentsChosen() &&
-          this.store.loadProblem()?.kind !== 'unreadable'),
+      (!this.revisitingIntro() &&
+        (this.revisitingAgents() ||
+          (this.newcomer
+            ? this.step() === 'agents'
+            : !this.agentsAsked() && !this.store.agentsChosen() && !this.dataLost()))),
   );
   protected readonly languagesAsked = signal(false);
   protected readonly askLanguages = computed(() =>
@@ -92,7 +99,7 @@ export class App {
       : !this.languagesAsked() &&
         !this.askAgents() &&
         !this.store.languagesChosen() &&
-        this.store.loadProblem()?.kind !== 'unreadable',
+        !this.dataLost(),
   );
   protected readonly askProject = computed(
     () => this.newcomer && this.step() === 'project' && this.store.projects().length === 0,
@@ -103,7 +110,7 @@ export class App {
   protected readonly noticeMessage = computed(() => {
     const problem = this.store.loadProblem();
     if (this.store.draftFailed()) {
-      return DRAFT_FAILURE;
+      return texts().notices.draftFailed;
     }
     return problem ? formatLoadProblem(problem) : null;
   });
@@ -121,6 +128,7 @@ export class App {
     });
     effect(() => void applyZoom(this.store.zoom()).catch(() => undefined));
     effect(() => void applyTrayIcon(this.store.trayIcon()).catch(() => undefined));
+    effect(() => void applyTrayMenu(texts().tray).catch(() => undefined));
     const onWheel = (event: WheelEvent) => {
       if (event.ctrlKey && this.store.wheelZoom() && event.deltaY !== 0) {
         event.preventDefault();
@@ -130,6 +138,12 @@ export class App {
     };
     window.addEventListener('wheel', onWheel, { capture: true, passive: false });
     inject(DestroyRef).onDestroy(() => window.removeEventListener('wheel', onWheel, { capture: true }));
+    inject(DestroyRef).onDestroy(showFocusOnlyWithKeyboard(document.documentElement));
+  }
+
+  private dataLost(): boolean {
+    const kind = this.store.loadProblem()?.kind;
+    return kind === 'unreadable' || kind === 'damaged';
   }
 
   protected leaveAgents(): void {
@@ -137,7 +151,33 @@ export class App {
     if (this.newcomer) {
       this.step.set('languages');
     } else {
+      this.revisitingAgents.set(false);
       this.agentsAsked.set(true);
+    }
+  }
+
+  protected backToIntro(): void {
+    if (this.newcomer) {
+      this.step.set('intro');
+    } else {
+      this.revisitingAgents.set(true);
+      this.revisitingIntro.set(true);
+    }
+  }
+
+  protected leaveIntro(): void {
+    if (this.newcomer) {
+      this.step.set('agents');
+    } else {
+      this.revisitingIntro.set(false);
+    }
+  }
+
+  protected backToAgents(): void {
+    if (this.newcomer) {
+      this.step.set('agents');
+    } else {
+      this.revisitingAgents.set(true);
     }
   }
 

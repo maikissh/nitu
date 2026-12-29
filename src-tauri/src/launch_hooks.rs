@@ -216,7 +216,7 @@ fn layered(
         agent_folder::uninstall(agent, &places.home, known)
     };
     if let Err(error) = folder {
-        eprintln!("No se han podido cambiar los avisos de «{agent}»: {error}");
+        eprintln!("Could not change the alerts of \"{agent}\": {error}");
     }
     Ok(())
 }
@@ -235,7 +235,7 @@ fn in_its_folder(agent: &str, places: &Places, opening: &mut Opening) {
     }
     let added = agent_folder::install(agent, &places.home, &places.variables, &places.program);
     if let Err(error) = added {
-        eprintln!("No se han podido poner los avisos de «{agent}»: {error}");
+        eprintln!("Could not set up the alerts of \"{agent}\": {error}");
     }
 }
 
@@ -459,7 +459,7 @@ fn opencode2(hooks: &Hooks, places: &Places, launch: u32, opening: &mut Opening)
     match with_plugin(own, &folder) {
         Some(config) => opening.env.push((OPENCODE_CONFIG.into(), config)),
         None => {
-            eprintln!("No se entiende «{OPENCODE_CONFIG}»: OpenCode 2 se abre sin avisos.");
+            eprintln!("Could not read {OPENCODE_CONFIG}: OpenCode 2 opens without alerts.");
             opening.env.extend(own.map(|own| (OPENCODE_CONFIG.into(), own.into())));
         }
     }

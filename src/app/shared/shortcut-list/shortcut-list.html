@@ -1,5 +1,5 @@
-<ul class="shortcut-list" [class.shortcut-list--full]="full()" aria-label="Atajos de teclado">
-  @for (row of rows; track row.id) {
+<ul class="shortcut-list" [class.shortcut-list--full]="full()" [attr.aria-label]="texts().shortcuts.listLabel">
+  @for (row of rows(); track row.id) {
     <li class="c-detail-row">
       <span class="g--color-text-secondary">{{ row.label }}</span>
       <kbd class="c-key">{{ row.keys }}</kbd>

@@ -218,7 +218,7 @@ describe('TerminalSession', () => {
       );
 
       expect(opened).toBe('/p');
-      expect(failure).toBe('sin permiso');
+      expect(failure).toEqual({ error: 'sin permiso' });
       expect(session.failure()).toContain('sin permiso');
     });
   });

@@ -1,24 +1,24 @@
 @if (closingName(); as name) {
-  <dialog ntDialog heading="Cerrar pestaña" (closed)="closing.cancel()">
-    <p>{{ name }} tiene cambios sin guardar.</p>
-    <button ntButton ntDialogActions type="button" (click)="closing.cancel()">Cancelar</button>
-    <button ntButton ntDialogActions type="button" (click)="closing.discard()">No guardar</button>
-    <button ntButton ntDialogActions variant="primary" type="button" (click)="closing.save()">Guardar</button>
+  <dialog ntDialog [heading]="texts().shortcuts.labels['close-tab']" (closed)="closing.cancel()">
+    <p>{{ texts().editor.questions.unsaved(name) }}</p>
+    <button ntButton ntDialogActions type="button" (click)="closing.cancel()">{{ texts().common.cancel }}</button>
+    <button ntButton ntDialogActions type="button" (click)="closing.discard()">{{ texts().editor.questions.dontSave }}</button>
+    <button ntButton ntDialogActions variant="primary" type="button" (click)="closing.save()">{{ texts().shortcuts.labels.save }}</button>
   </dialog>
 }
 
 @if (conflictName(); as name) {
-  <dialog ntDialog heading="El archivo ha cambiado" (closed)="saving.cancel()">
-    <p>{{ name }} ha cambiado en el disco desde que se leyó.</p>
-    <button ntButton ntDialogActions type="button" (click)="saving.cancel()">Cancelar</button>
-    <button ntButton ntDialogActions type="button" (click)="saving.loadFromDisk()">Cargar el del disco</button>
-    <button ntButton ntDialogActions variant="primary" type="button" (click)="saving.overwrite()">Sobrescribir</button>
+  <dialog ntDialog [heading]="texts().editor.questions.conflictTitle" (closed)="saving.cancel()">
+    <p>{{ texts().editor.questions.conflict(name) }}</p>
+    <button ntButton ntDialogActions type="button" (click)="saving.cancel()">{{ texts().common.cancel }}</button>
+    <button ntButton ntDialogActions type="button" (click)="saving.loadFromDisk()">{{ texts().editor.loadFromDisk }}</button>
+    <button ntButton ntDialogActions variant="primary" type="button" (click)="saving.overwrite()">{{ texts().editor.questions.overwrite }}</button>
   </dialog>
 }
 
 @if (closing.pinnedQuestion(); as tab) {
-  <dialog ntDialog heading="Cerrar pestaña fijada" (closed)="closing.cancel()">
-    <p>¿Cerrar {{ tab.name }}?</p>
+  <dialog ntDialog [heading]="texts().editor.questions.closePinned" (closed)="closing.cancel()">
+    <p>{{ texts().editor.questions.close(tab.name) }}</p>
     <label ntDialogActions class="dialog__option">
       <input
         type="checkbox"
@@ -27,9 +27,9 @@
         [checked]="stopAsking()"
         (change)="stopAsking.set($any($event.target).checked)"
       />
-      Dejar de preguntar
+      {{ texts().projects.stopAsking }}
     </label>
-    <button ntButton ntDialogActions type="button" autofocus (click)="closing.cancel()">Cancelar</button>
-    <button ntButton ntDialogActions variant="primary" type="button" (click)="closing.closePinned(stopAsking())">Cerrar</button>
+    <button ntButton ntDialogActions type="button" autofocus (click)="closing.cancel()">{{ texts().common.cancel }}</button>
+    <button ntButton ntDialogActions variant="primary" type="button" (click)="closing.closePinned(stopAsking())">{{ texts().common.close }}</button>
   </dialog>
 }

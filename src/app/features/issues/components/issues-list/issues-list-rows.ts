@@ -1,12 +1,6 @@
 import { IssueGroup, IssueGroupKind } from '../../logic/issue-groups';
 import { Issue } from '../../../../data/issues/github-issues';
-
-const GROUP_NAMES: Record<IssueGroupKind, string> = {
-  todo: 'Por hacer',
-  doing: 'Haciendo',
-  other: 'Otras',
-  done: 'Hecho',
-};
+import { texts } from '../../../../texts/texts';
 
 export interface GroupRow {
   kind: 'group';
@@ -39,7 +33,7 @@ export function buildIssueRows(
       kind: 'group',
       id: `group-${kind}`,
       group: kind,
-      name: GROUP_NAMES[kind],
+      name: kind === 'other' ? texts().issues.otherGroup : texts().issues.columns[kind],
       count: issues.length,
       expanded,
     };
@@ -49,7 +43,7 @@ export function buildIssueRows(
           id: `issue-${issue.number}`,
           group: kind,
           issue,
-          column: kind === 'other' ? (column ?? 'Sin columna') : null,
+          column: kind === 'other' ? (column ?? texts().issues.noColumn) : null,
           expanded: opened.has(issue.url),
         }))
       : [];

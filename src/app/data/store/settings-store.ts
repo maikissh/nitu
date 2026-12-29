@@ -5,6 +5,7 @@ import {
   AgentSettings,
   AlertSettings,
   LanguageId,
+  Locale,
   EditorSettings,
   TerminalSettings,
   Theme,
@@ -20,6 +21,7 @@ import {
 import { alertSettings, setAlertSettings } from '../settings/alerts/alert-settings';
 import { editorSettings, setEditorSettings } from '../settings/editor/editor-settings';
 import { setTerminalSettings, terminalSettings } from '../settings/terminals/terminal-settings';
+import { UNSTORED_LOCALE, setLocale } from '../settings/appearance/locale';
 import { setReduceMotion } from '../settings/appearance/motion';
 import { setTheme } from '../settings/appearance/theme';
 import { DEFAULT_TRAY_ICON, setTrayIcon } from '../settings/appearance/tray-icon';
@@ -35,6 +37,7 @@ export abstract class SettingsStore extends StoreBase {
   readonly wheelZoom = computed(() => this.dataState().wheelZoom ?? false);
   readonly reduceMotion = computed(() => this.dataState().reduceMotion ?? false);
   readonly trayIcon = computed(() => this.dataState().trayIcon ?? DEFAULT_TRAY_ICON);
+  readonly locale = computed(() => this.dataState().locale ?? UNSTORED_LOCALE);
   readonly editorFontSize = computed(() => editorSettings(this.dataState()).fontSize);
   readonly lineWrapping = computed(() => editorSettings(this.dataState()).lineWrapping);
   readonly tabSize = computed(() => editorSettings(this.dataState()).tabSize);
@@ -70,6 +73,10 @@ export abstract class SettingsStore extends StoreBase {
 
   setTrayIcon(trayIcon: TrayIcon): Promise<boolean> {
     return this.commit((data) => setTrayIcon(data, trayIcon));
+  }
+
+  setLocale(locale: Locale): Promise<boolean> {
+    return this.commit((data) => setLocale(data, locale));
   }
 
   setEditorSettings(changes: Partial<EditorSettings>): Promise<boolean> {

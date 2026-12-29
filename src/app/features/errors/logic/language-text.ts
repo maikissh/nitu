@@ -1,6 +1,7 @@
 import { Text } from '@codemirror/state';
 
 import { CodeError, ErrorSource } from '../../../data/models';
+import { isWebProblem } from '../../../texts/web-problems';
 import { findTextChange } from '../../editor/logic/documents/text-change';
 import { EditorProblem, problemLines } from '../../editor/logic/view/editor-problems';
 
@@ -23,6 +24,7 @@ export interface Diagnostic {
   message: string;
   severity?: number;
   code?: number | string;
+  data?: unknown;
 }
 
 export interface ContentChange {
@@ -76,13 +78,13 @@ export function toProblems(
   const last = withWarnings ? WARNING_SEVERITY : ERROR_SEVERITY;
   return diagnostics
     .filter((diagnostic) => (diagnostic.severity ?? ERROR_SEVERITY) <= last)
-    .map(({ range, message, code, severity }) => {
+    .map(({ range, message, code, severity, data }) => {
       const from = offsetAt(text, range.start);
       return {
         from,
         to: Math.max(from, offsetAt(text, range.end)),
         code: typeof code === 'number' ? formatCode(code, numberPrefix) : (code ?? ''),
-        message,
+        ...(isWebProblem(data) ? { message: '', problem: data } : { message }),
         severity: severity === WARNING_SEVERITY ? ('warning' as const) : ('error' as const),
       };
     });
@@ -99,9 +101,9 @@ export function toCodeErrors(
   problems: readonly EditorProblem[],
   source: ErrorSource,
 ): CodeError[] {
-  return problems.map(({ from, to, code, message, severity }) => {
+  return problems.map(({ from, to, ...problem }) => {
     const column = positionAt(text, from).character + 1;
-    return { path, ...problemLines(text, from, to), column, code, message, severity, source };
+    return { path, ...problemLines(text, from, to), column, ...problem, source };
   });
 }
 

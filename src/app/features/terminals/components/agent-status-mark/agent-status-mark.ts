@@ -2,12 +2,13 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 
 import { AgentStatus } from '../../../../data/terminals/agents/agent-status';
 import { Icon, IconName } from '../../../../shared/icon/icon';
+import { texts } from '../../../../texts/texts';
 
-const MARKS: Record<AgentStatus, { icon: IconName; label: string }> = {
-  working: { icon: 'loader', label: 'Trabajando' },
-  asking: { icon: 'message-question', label: 'Tiene una pregunta' },
-  done: { icon: 'circle-check', label: 'Ha terminado' },
-  failed: { icon: 'circle-alert', label: 'Ha fallado' },
+const ICONS: Record<AgentStatus, IconName> = {
+  working: 'loader',
+  asking: 'message-question',
+  done: 'circle-check',
+  failed: 'circle-alert',
 };
 
 @Component({
@@ -27,5 +28,10 @@ const MARKS: Record<AgentStatus, { icon: IconName; label: string }> = {
 export class AgentStatusMark {
   readonly status = input.required<AgentStatus>();
 
-  protected readonly mark = computed(() => MARKS[this.status()]);
+  protected readonly mark = computed(() => {
+    const status = this.status();
+    const { cases } = texts().settings.alerts;
+    const labels = { ...texts().terminals.status, asking: cases.asking, done: cases.done };
+    return { icon: ICONS[status], label: labels[status] };
+  });
 }

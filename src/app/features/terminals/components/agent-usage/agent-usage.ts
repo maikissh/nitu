@@ -17,6 +17,7 @@ import {
 } from '../../../../data/terminals/agents/claude-usage';
 import { Button } from '../../../../shared/button/button';
 import { Icon } from '../../../../shared/icon/icon';
+import { texts } from '../../../../texts/texts';
 
 const READ_EVERY_MS = 10_000;
 
@@ -31,14 +32,16 @@ export class AgentUsage {
   private readonly store = inject(DataStore);
   private readonly now = signal(Date.now());
 
+  protected readonly texts = texts;
   protected readonly shown = computed(() => !this.store.agentSettings().claude?.hidden);
   protected readonly remaining = this.store.usageRemaining;
   protected readonly windows = computed(() => {
     const usage = this.store.claudeUsage();
+    const { fiveHours, week } = texts().terminals.usage;
     return usage
       ? [
-          this.describe('5 horas', usage.fiveHour),
-          this.describe('Semana', usage.sevenDay),
+          this.describe(fiveHours, usage.fiveHour),
+          this.describe(week, usage.sevenDay),
         ].filter((window) => window !== null)
       : [];
   });
@@ -48,7 +51,8 @@ export class AgentUsage {
       return null;
     }
     const passed = this.now() - usage.at;
-    return passed < 60_000 ? 'Dato de ahora mismo' : `Dato de hace ${formatDuration(passed)}`;
+    const { justNow, ago } = texts().terminals.usage;
+    return passed < 60_000 ? justNow : ago(formatDuration(passed));
   });
 
   constructor() {
@@ -77,7 +81,7 @@ export class AgentUsage {
     return {
       label,
       percent: usagePercent(window, this.remaining(), this.now()),
-      reset: left > 0 ? formatDuration(left) : 'Reiniciado',
+      reset: left > 0 ? formatDuration(left) : texts().terminals.usage.restarted,
     };
   }
 }

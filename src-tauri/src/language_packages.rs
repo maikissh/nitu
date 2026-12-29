@@ -12,6 +12,7 @@ use serde_json::Value;
 use tauri::{AppHandle, State};
 
 use crate::data_file;
+use crate::failure::Failure;
 use crate::java_server;
 use crate::programs;
 use crate::type_errors::{self, lock};
@@ -22,8 +23,6 @@ const NOTICE_FILE: &str = "LICENCIAS.txt";
 const STAGING: &str = ".staging-";
 const DISCARDED: &str = ".discarded-";
 const WAIT_STEP: Duration = Duration::from_millis(25);
-const OFFLINE: &str = "No se ha podido descargar: comprueba la conexión a internet.";
-const MISMATCH: &str = "La descarga no coincide con la esperada.";
 const NETWORK_CODES: [&str; 8] = [
     "ENOTFOUND",
     "EAI_AGAIN",
@@ -152,20 +151,22 @@ pub enum InstallResult {
     Cancelled,
 }
 
-enum Failure {
+enum Stop {
     Cancelled,
-    Reason(String),
+    Failed(Failure),
 }
 
-impl From<String> for Failure {
-    fn from(reason: String) -> Self {
-        Self::Reason(reason)
+impl From<Failure> for Stop {
+    fn from(failure: Failure) -> Self {
+        Self::Failed(failure)
     }
 }
 
-impl From<io::Error> for Failure {
+impl From<io::Error> for Stop {
     fn from(error: io::Error) -> Self {
-        Self::Reason(format!("No se ha podido instalar: {error}"))
+        Self::Failed(Failure::InstallFailed {
+            cause: Box::new(error.into()),
+        })
     }
 }
 
@@ -191,7 +192,7 @@ impl Installs {
         root: &Path,
         package: &Package,
         path: &str,
-    ) -> Result<InstallResult, String> {
+    ) -> Result<InstallResult, Failure> {
         let staging = root.join(format!("{STAGING}{}-{}", package.id, std::process::id()));
         {
             let mut jobs = lock(&self.0);
@@ -199,7 +200,7 @@ impl Installs {
                 return Ok(InstallResult::Cancelled);
             }
             if jobs.running.contains_key(package.id) {
-                return Err("Ya se está instalando".into());
+                return Err(Failure::AlreadyInstalling);
             }
             let job = Job {
                 staging: staging.clone(),
@@ -214,12 +215,12 @@ impl Installs {
         lock(&self.0).running.remove(package.id);
         match result {
             Ok(()) => Ok(InstallResult::Installed),
-            Err(Failure::Cancelled) => Ok(InstallResult::Cancelled),
-            Err(Failure::Reason(reason)) => Err(reason),
+            Err(Stop::Cancelled) => Ok(InstallResult::Cancelled),
+            Err(Stop::Failed(failure)) => Err(failure),
         }
     }
 
-    fn prepare(&self, package: &Package, staging: &Path, path: &str) -> Result<(), Failure> {
+    fn prepare(&self, package: &Package, staging: &Path, path: &str) -> Result<(), Stop> {
         let _ = fs::remove_dir_all(staging);
         fs::create_dir_all(staging)?;
         match package.source {
@@ -273,7 +274,7 @@ impl Installs {
         file: &Download,
         staging: &Path,
         path: &str,
-    ) -> Result<(), Failure> {
+    ) -> Result<(), Stop> {
         let args = [
             "--proto", "=https", "--tlsv1.2", "-fsSL", "-o", file.name, file.url,
         ];
@@ -281,7 +282,7 @@ impl Installs {
         if !status.success() {
             let offline = status.code().is_some_and(|code| NETWORK_EXITS.contains(&code));
             return Err(if offline {
-                OFFLINE.to_owned()
+                Failure::DownloadOffline
             } else {
                 failed("curl", &output)
             }
@@ -292,7 +293,7 @@ impl Installs {
             return Err(failed("sha256sum", &output).into());
         }
         if output.split_whitespace().next() != Some(file.sha256) {
-            return Err(MISMATCH.to_owned().into());
+            return Err(Failure::DownloadMismatch.into());
         }
         Ok(())
     }
@@ -304,9 +305,10 @@ impl Installs {
         args: &[&str],
         folder: &Path,
         path: &str,
-    ) -> Result<(ExitStatus, String), Failure> {
-        let found = programs::find(program, path)
-            .ok_or_else(|| format!("No se encuentra {program}."))?;
+    ) -> Result<(ExitStatus, String), Stop> {
+        let found = programs::find(program, path).ok_or_else(|| Failure::ProgramNotFound {
+            program: program.to_owned(),
+        })?;
         let args = args.iter().map(|&arg| arg.to_owned()).collect();
         let (executable, args) = programs::command_line(&found, args);
         let mut command = Command::new(executable);
@@ -333,7 +335,7 @@ impl Installs {
                 let mut jobs = lock(&self.0);
                 let job = running(&mut jobs, package)?;
                 let Some(child) = job.child.as_mut() else {
-                    return Err(Failure::Cancelled);
+                    return Err(Stop::Cancelled);
                 };
                 if let Some(status) = child.try_wait()? {
                     job.child = None;
@@ -347,7 +349,7 @@ impl Installs {
         Ok((status, text))
     }
 
-    fn place(&self, root: &Path, package: &Package, staging: &Path) -> Result<(), Failure> {
+    fn place(&self, root: &Path, package: &Package, staging: &Path) -> Result<(), Stop> {
         let mut jobs = lock(&self.0);
         running(&mut jobs, package)?;
         let target = root.join(package.id);
@@ -391,14 +393,14 @@ fn stop(job: &mut Job) {
     }
 }
 
-fn running<'a>(jobs: &'a mut Jobs, package: &Package) -> Result<&'a mut Job, Failure> {
+fn running<'a>(jobs: &'a mut Jobs, package: &Package) -> Result<&'a mut Job, Stop> {
     if jobs.closed {
-        return Err(Failure::Cancelled);
+        return Err(Stop::Cancelled);
     }
     jobs.running
         .get_mut(package.id)
         .filter(|job| !job.cancelled)
-        .ok_or(Failure::Cancelled)
+        .ok_or(Stop::Cancelled)
 }
 
 fn discard(root: &Path, package: &Package) -> io::Result<Option<PathBuf>> {
@@ -422,24 +424,27 @@ fn read_in_background(pipe: Option<impl Read + Send + 'static>) -> thread::JoinH
     })
 }
 
-fn failed(program: &str, output: &str) -> String {
+fn failed(program: &str, output: &str) -> Failure {
     let reason = output
         .lines()
         .map(str::trim)
         .find(|line| !line.is_empty())
-        .unwrap_or("se ha cerrado sin decir por qué");
-    format!("{program} ha fallado: {reason}")
+        .map_or(Failure::NoReason, Failure::system);
+    Failure::ProgramFailed {
+        program: program.to_owned(),
+        cause: Box::new(reason),
+    }
 }
 
-fn npm_reason(output: &str) -> String {
+fn npm_reason(output: &str) -> Failure {
     if output.contains("EINTEGRITY") {
-        return MISMATCH.into();
+        return Failure::DownloadMismatch;
     }
     if NETWORK_CODES.iter().any(|code| output.contains(code)) {
-        return OFFLINE.into();
+        return Failure::DownloadOffline;
     }
     if output.contains("ENOSPC") {
-        return "No queda espacio en el disco.".into();
+        return Failure::InstallDiskFull;
     }
     failed("npm", output)
 }
@@ -472,12 +477,12 @@ fn states(data_dir: &Path) -> Vec<PackageState> {
         .collect()
 }
 
-fn package_of(language: &str) -> Result<&'static Package, String> {
+fn package_of(language: &str) -> Result<&'static Package, Failure> {
     LANGUAGES
         .iter()
         .find(|(id, _)| *id == language)
         .map(|&(_, package)| package)
-        .ok_or_else(|| "Ese lenguaje todavía no se puede instalar".into())
+        .ok_or(Failure::LanguageNotInstallable)
 }
 
 fn chosen_languages(data_dir: &Path) -> Option<Vec<String>> {
@@ -499,9 +504,9 @@ pub(crate) fn is_ready(data_dir: &Path, language: &str) -> bool {
         && package_of(language).is_ok_and(|used| installed_version(data_dir, used).is_some())
 }
 
-fn remove(data_dir: &Path, language: &str) -> Result<(), String> {
+fn remove(data_dir: &Path, language: &str) -> Result<(), Failure> {
     let package = package_of(language)?;
-    let chosen = chosen_languages(data_dir).ok_or("No se han podido leer los datos")?;
+    let chosen = chosen_languages(data_dir).ok_or(Failure::DataUnreadable)?;
     let shared = chosen
         .iter()
         .filter(|other| *other != language)
@@ -512,7 +517,9 @@ fn remove(data_dir: &Path, language: &str) -> Result<(), String> {
     let root = data_dir.join(FOLDER);
     discard(&root, package)
         .and_then(|discarded| discarded.map_or(Ok(()), fs::remove_dir_all))
-        .map_err(|error| format!("No se ha podido desinstalar: {error}"))
+        .map_err(|error| Failure::UninstallFailed {
+            cause: Box::new(error.into()),
+        })
 }
 
 pub fn remove_leftovers(data_dir: &Path) {
@@ -529,7 +536,7 @@ pub fn remove_leftovers(data_dir: &Path) {
 }
 
 #[tauri::command(async)]
-pub fn language_packages(app: AppHandle) -> Result<Vec<PackageState>, String> {
+pub fn language_packages(app: AppHandle) -> Result<Vec<PackageState>, Failure> {
     Ok(states(&data_file::data_dir(&app)?))
 }
 
@@ -538,7 +545,7 @@ pub async fn install_language(
     app: AppHandle,
     installs: State<'_, Installs>,
     language: String,
-) -> Result<InstallResult, String> {
+) -> Result<InstallResult, Failure> {
     let package = package_of(&language)?;
     let root = data_file::data_dir(&app)?.join(FOLDER);
     let installs = installs.inner().clone();
@@ -550,13 +557,13 @@ pub async fn install_language(
 pub fn cancel_language_install(
     installs: State<'_, Installs>,
     language: String,
-) -> Result<(), String> {
+) -> Result<(), Failure> {
     installs.cancel(package_of(&language)?);
     Ok(())
 }
 
 #[tauri::command(async)]
-pub fn remove_language(app: AppHandle, language: String) -> Result<(), String> {
+pub fn remove_language(app: AppHandle, language: String) -> Result<(), Failure> {
     let data = data_file::data_dir(&app)?;
     remove(&data, &language)?;
     if installed_version(&data, &JAVA).is_none() {
@@ -629,7 +636,7 @@ mod tests {
             self.dir.0.join(FOLDER)
         }
 
-        fn install(&self, package: &Package) -> Result<InstallResult, String> {
+        fn install(&self, package: &Package) -> Result<InstallResult, Failure> {
             self.installs.install(&self.root(), package, &self.path())
         }
 
@@ -692,7 +699,7 @@ mod tests {
         assert_eq!(installed_version(&machine.dir.0, &TYPESCRIPT).as_deref(), Some("1.0.0"));
 
         machine.program("npm", "mkdir node_modules; echo 'npm error code ENOTFOUND' >&2; exit 1");
-        assert_eq!(machine.install(&TYPESCRIPT), Err(OFFLINE.to_owned()));
+        assert_eq!(machine.install(&TYPESCRIPT), Err(Failure::DownloadOffline));
         assert_eq!(installed_version(&machine.dir.0, &TYPESCRIPT).as_deref(), Some("1.0.0"));
 
         machine.program("npm", NPM);
@@ -705,16 +712,24 @@ mod tests {
     fn says_why_it_failed_and_leaves_nothing() {
         let machine = Machine::new();
         for (output, reason) in [
-            ("npm error code EINTEGRITY", MISMATCH),
-            ("npm error code ECONNREFUSED", OFFLINE),
-            ("npm error boom", "npm ha fallado: npm error boom"),
+            ("npm error code EINTEGRITY", Failure::DownloadMismatch),
+            ("npm error code ECONNREFUSED", Failure::DownloadOffline),
+            (
+                "npm error boom",
+                Failure::ProgramFailed {
+                    program: "npm".to_owned(),
+                    cause: Box::new(Failure::system("npm error boom")),
+                },
+            ),
         ] {
             machine.program("npm", &format!("echo '{output}' >&2; exit 1"));
-            assert_eq!(machine.install(&TYPESCRIPT), Err(reason.to_owned()));
+            assert_eq!(machine.install(&TYPESCRIPT), Err(reason));
         }
         assert_eq!(
             machine.installs.install(&machine.root(), &TYPESCRIPT, ""),
-            Err("No se encuentra npm.".to_owned())
+            Err(Failure::ProgramNotFound {
+                program: "npm".to_owned()
+            })
         );
         assert!(machine.entries().is_empty());
     }
@@ -733,7 +748,7 @@ mod tests {
             assert!(Instant::now() < deadline);
             thread::sleep(WAIT_STEP);
         }
-        assert_eq!(machine.install(&TYPESCRIPT), Err("Ya se está instalando".to_owned()));
+        assert_eq!(machine.install(&TYPESCRIPT), Err(Failure::AlreadyInstalling));
 
         machine.installs.cancel(&TYPESCRIPT);
 
@@ -771,7 +786,7 @@ mod tests {
         machine.program("sha256sum", "echo 'xyz  download.tar.gz'");
         machine.program("tar", "touch unpacked");
 
-        assert_eq!(machine.install(&ARCHIVE), Err(MISMATCH.to_owned()));
+        assert_eq!(machine.install(&ARCHIVE), Err(Failure::DownloadMismatch));
         assert!(machine.entries().is_empty());
 
         machine.program("sha256sum", "echo 'abc  download.tar.gz'");
@@ -783,7 +798,7 @@ mod tests {
         assert_eq!(fs::read_to_string(folder.join(NOTICE_FILE)).unwrap(), "licencia");
 
         machine.program("curl", "exit 6");
-        assert_eq!(machine.install(&ARCHIVE), Err(OFFLINE.to_owned()));
+        assert_eq!(machine.install(&ARCHIVE), Err(Failure::DownloadOffline));
     }
 
     #[test]

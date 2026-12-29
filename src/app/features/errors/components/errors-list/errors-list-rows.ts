@@ -1,6 +1,8 @@
 import { FileErrors } from '../../../../data/files/language/type-errors';
 import { CodeError } from '../../../../data/models';
 import { fileName } from '../../../../data/values/paths/file-paths';
+import { texts } from '../../../../texts/texts';
+import { problemMessage } from '../../../../texts/web-problems';
 
 interface Row {
   id: string;
@@ -49,15 +51,16 @@ export function buildErrorRows(
       count,
       warnings,
       expanded,
-      description: describe(count, warnings),
+      description: texts().errors.counts(count, warnings),
       position: index + 1,
       siblings: files.length,
     };
     const inside = (expanded ? errors : []).map((error, position): ErrorRow => {
-      const { line, column, code, message, severity } = error;
+      const { line, column, code, severity } = error;
+      const message = problemMessage(error);
       return {
         kind: 'error',
-        id: JSON.stringify([path, line, column, code, message]),
+        id: JSON.stringify([path, line, column, code, error.problem ?? error.message]),
         path,
         name,
         line,
@@ -72,13 +75,4 @@ export function buildErrorRows(
     });
     return [file, ...inside];
   });
-}
-
-function describe(errors: number, warnings: number): string {
-  return [
-    errors && `${errors} ${errors === 1 ? 'error' : 'errores'}`,
-    warnings && `${warnings} ${warnings === 1 ? 'aviso' : 'avisos'}`,
-  ]
-    .filter(Boolean)
-    .join(' y ');
 }

@@ -32,6 +32,7 @@ import { AgentStates } from '../../../terminals/logic/agent-states';
 import { TerminalSessions } from '../../../terminals/logic/terminal-sessions';
 import { DiffViews } from '../../../changes/logic/diff-views';
 import { EditorReveal } from '../../../editor/logic/view/editor-reveal';
+import { texts } from '../../../../texts/texts';
 
 @Component({
   selector: 'nt-project-list',
@@ -41,6 +42,7 @@ import { EditorReveal } from '../../../editor/logic/view/editor-reveal';
   host: { class: 'l-flex l-flex--column l-flex--gap-2', '(window:focus)': 'refresh()' },
 })
 export class ProjectList {
+  protected readonly texts = texts;
   private readonly store = inject(DataStore);
   protected readonly states = inject(AgentStates);
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
@@ -74,10 +76,10 @@ export class ProjectList {
   readonly projectSettings = output<string>();
 
   protected readonly menu = signal<{ x: number; y: number; path: string } | null>(null);
-  protected readonly menuItems: readonly MenuItem[] = [
-    { id: 'settings', icon: 'settings', label: 'Ajustes del proyecto' },
-    { id: 'remove', icon: 'trash', label: 'Eliminar', danger: true, separated: true },
-  ];
+  protected readonly menuItems = computed<readonly MenuItem[]>(() => [
+    { id: 'settings', icon: 'settings', label: texts().projects.projectSettings },
+    { id: 'remove', icon: 'trash', label: texts().common.delete, danger: true, separated: true },
+  ]);
 
   protected readonly saveFailed = signal(false);
   protected readonly drag = signal<{ path: string; index: number } | null>(null);

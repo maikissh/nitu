@@ -1,13 +1,13 @@
 @if (broken()) {
   <div class="c-notice" role="alert">
     <span class="c-notice__icon"><nt-icon name="triangle-alert" /></span>
-    <p class="c-notice__text">No se puede mostrar esta imagen.</p>
+    <p class="c-notice__text">{{ texts().editor.imageBroken }}</p>
   </div>
 } @else {
   <button
     class="image-view__canvas"
     type="button"
-    aria-label="Cambiar el zoom de la imagen"
+    [attr.aria-label]="texts().editor.imageZoom"
     [class.image-view__canvas--zoomed]="view().zoom > 1"
     [class.image-view__canvas--last]="isLastZoom()"
     (click)="zoomAt($event)"

@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 
+import { locale } from '../../../texts/texts';
 import { CodeError, ErrorSource, TypeCheck, TypeSetup } from '../../models';
 import { comparablePath, isPathInside, normalizePath } from '../../values/paths/file-paths';
 
@@ -65,7 +66,7 @@ export function mergeErrors(
     const key = comparablePath(error.path);
     const file = files.get(key) ?? { path: normalizePath(error.path), errors: new Map() };
     files.set(key, file);
-    const same = JSON.stringify([error.line, error.column, error.code, error.message]);
+    const same = JSON.stringify([error.line, error.column, error.code, error.problem ?? error.message]);
     if (file.errors.get(same)?.severity !== 'error') {
       file.errors.set(same, error);
     }
@@ -82,7 +83,7 @@ export function mergeErrors(
           first.column - second.column,
       ),
     }))
-    .sort((first, second) => first.relative.localeCompare(second.relative, 'es', { numeric: true }));
+    .sort((first, second) => first.relative.localeCompare(second.relative, locale(), { numeric: true }));
 }
 
 function withoutRepeated(errors: CodeError[]): CodeError[] {

@@ -4,9 +4,10 @@ import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
 
 import { DataStore } from '../../../../data/data-store';
 import { DEFAULT_ALERT_SETTINGS } from '../../../../data/settings/alerts/alert-settings';
-import { AlertSettings, EditorSettings, TerminalSettings, Theme, TrayIcon } from '../../../../data/models';
+import { AlertSettings, EditorSettings, Locale, TerminalSettings, Theme, TrayIcon } from '../../../../data/models';
 import { LanguageInstalls } from '../../logic/language-installs';
 import { ThemeApplier } from '../../../../shared/theme/theme-applier';
+import { useLocale } from '../../../../texts/texts';
 import { AgentAvailability } from '../../../terminals/logic/agent-availability';
 import { SettingsDialog, SettingsSection } from './settings-dialog';
 
@@ -28,7 +29,10 @@ describe('SettingsDialog', () => {
 
   const afterRender = (saved: boolean) => new Promise<boolean>((resolve) => setTimeout(() => resolve(saved), 20));
 
-  afterEach(() => clearMocks());
+  afterEach(() => {
+    clearMocks();
+    useLocale('es');
+  });
 
   async function render(
     section: SettingsSection,
@@ -50,11 +54,12 @@ describe('SettingsDialog', () => {
       return installed;
     });
     const themes: Theme[] = [];
+    const revealed: Element[] = [];
+    const locales: Locale[] = [];
     const alerts: Partial<AlertSettings>[] = [];
     const motion: boolean[] = [];
     const trayIcons: TrayIcon[] = [];
     const editor: Partial<EditorSettings>[] = [];
-    const revealed: Element[] = [];
     TestBed.configureTestingModule({
       providers: [
         {
@@ -76,6 +81,12 @@ describe('SettingsDialog', () => {
             tabSize: signal<number | null>(null),
             terminalFont: signal(font),
             terminalFontSize: signal(14),
+            setLocale: (next: Locale) => {
+              if (saves) {
+                useLocale(next);
+              }
+              return afterRender(locales.push(next) > 0 && saves);
+            },
             setWheelZoom: () => afterRender(saves),
             setTerminalSettings: (changes: Partial<TerminalSettings>) =>
               afterRender(terminal.push(changes) > 0 && saves),
@@ -88,8 +99,11 @@ describe('SettingsDialog', () => {
               afterRender(alerts.push(changes) > 0 && saves),
           },
         },
+        {
+          provide: ThemeApplier,
+          useValue: { revealFrom: (from: Element) => revealed.push(from) },
+        },
         { provide: LanguageInstalls, useValue: { rows: signal([]), installed: signal(new Set()) } },
-        { provide: ThemeApplier, useValue: { revealFrom: (from: Element) => revealed.push(from) } },
         {
           provide: AgentAvailability,
           useValue: { installed: signal(null), refresh: () => Promise.resolve() },
@@ -142,11 +156,12 @@ describe('SettingsDialog', () => {
       fixture,
       element,
       themes,
+      revealed,
+      locales,
       motion,
       trayIcons,
       editor,
       terminal,
-      revealed,
       upcoming,
       radio,
       switches,
@@ -178,6 +193,21 @@ describe('SettingsDialog', () => {
     element.querySelector<HTMLButtonElement>('button[aria-label="Cerrar"]')!.click();
 
     expect(closed).toBe(1);
+  });
+
+  it('offers the language first and changes every text at once', async () => {
+    const { pick, element, locales, selects, values, action } = await render('appearance');
+    expect(element.querySelector('.settings-dialog__page nt-select')).toBe(selects()[0].parentElement);
+    expect(values()).toEqual(['Español']);
+
+    await pick(selects()[0], 'English');
+
+    expect(locales).toEqual(['en']);
+    expect(element.querySelector('h2')!.textContent!.trim()).toBe('Settings');
+    expect(element.querySelector('h3')!.textContent!.trim()).toBe('Appearance');
+    expect([...element.querySelectorAll('nav button')].map((button) => button.textContent!.trim())).toContain('Shortcuts');
+    expect(element.textContent).toContain('100%');
+    expect(action('Apply')).toBeUndefined();
   });
 
   it('saves the chosen theme at once, without «Aplicar»', async () => {
@@ -308,24 +338,24 @@ describe('SettingsDialog', () => {
     ...element.querySelectorAll<HTMLInputElement>('input[name="tray-icon"]'),
   ];
 
-  it('shows every tray icon before the language, with the saved one chosen', async () => {
+  it('shows every tray icon at the end, with the saved one chosen', async () => {
     const { element } = await render('appearance', true, { trayIcon: 'logo-white' });
     const group = element.querySelector('[role="radiogroup"][aria-labelledby="tray-icon-name"]')!;
     const radios = trayRadios(element);
 
     expect(radios.map((radio) => [radio.getAttribute('aria-label'), radio.closest('label')!.title])).toEqual([
-      ['Normal', 'Normal'],
-      ['Blanco', 'Blanco'],
       ['Negro', 'Negro'],
+      ['Blanco', 'Blanco'],
+      ['Verde', 'Verde'],
     ]);
     expect(group.textContent!.trim()).toBe('Icono de la bandeja');
     expect([...group.querySelectorAll('img')].map((image) => image.getAttribute('src'))).toEqual([
       'tray/normal.png',
       'tray/logo-white.png',
-      'tray/logo-black.png',
+      'tray/logo-green.png',
     ]);
     expect(radios.map((radio) => radio.checked)).toEqual([false, true, false]);
-    expect(group.nextElementSibling).toBe(element.querySelector('button[ntUpcomingSetting]'));
+    expect(group.nextElementSibling).toBeNull();
   });
 
   it('saves the tray icon at once, without «Aplicar»', async () => {
@@ -333,7 +363,7 @@ describe('SettingsDialog', () => {
 
     await choose(trayRadios(element)[2]);
 
-    expect(trayIcons).toEqual(['logo-black']);
+    expect(trayIcons).toEqual(['logo-green']);
     expect(action('Aplicar')).toBeUndefined();
     expect(element.querySelector('[role="alert"]')).toBeNull();
   });

@@ -1,5 +1,5 @@
 <p class="language-question__text" [id]="textId">{{ text() }}</p>
 <div class="l-flex l-flex--gap-2">
   <button #confirm ntButton variant="primary" type="button" (click)="confirmed.emit()">{{ action() }}</button>
-  <button ntButton type="button" (click)="cancelled.emit()">Cancelar</button>
+  <button ntButton type="button" (click)="cancelled.emit()">{{ texts().common.cancel }}</button>
 </div>

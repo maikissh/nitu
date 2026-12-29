@@ -8,8 +8,9 @@ import { movedPath } from '../../../../data/projects/folders/moved-paths';
 import { hasTab } from '../../../../data/projects/workspace/tabs';
 import { fileName, isSamePath } from '../../../../data/values/paths/file-paths';
 import { loadLanguage } from '../view/editor-languages';
+import { editorTextEffects } from '../view/editor-phrases';
 import { findTextChange } from './text-change';
-import { formatUnreadableReason } from './unreadable-reasons';
+import { RelocateFailure } from './relocate-failure';
 import { DiskOutcome, DocumentStatus, EditorDocument, documentKey } from './editor-document';
 import { isMissing, readDisk } from './disk-reading';
 import { DocumentWatch } from './document-watch';
@@ -69,11 +70,11 @@ export class EditorDocuments extends DocumentWatch {
           });
           if (!saved) {
             await revert(moved).catch(() => {
-              throw `No se han podido guardar las pestañas y «${fileName(from)}» se ha quedado en la ruta nueva.`;
+              throw new RelocateFailure('stuck', fileName(from));
             });
             throw this.store.hasDraftsUnder(project, moved)
-              ? `Hay cambios sin guardar en una pestaña que ya apuntaba a «${fileName(moved)}»: guárdala o ciérrala antes.`
-              : `No se han podido guardar las pestañas: «${fileName(from)}» sigue en su sitio.`;
+              ? new RelocateFailure('drafts', fileName(moved))
+              : new RelocateFailure('kept', fileName(from));
           }
           return moved;
         } finally {
@@ -89,7 +90,7 @@ export class EditorDocuments extends DocumentWatch {
       await document.loading;
       const { file, language, stamp } = await readDisk(path);
       if (file?.kind !== 'text') {
-        return { kind: 'failed', reason: formatUnreadableReason(file?.reason ?? 'failed') };
+        return { kind: 'unreadable', reason: file?.reason ?? 'failed' };
       }
       this.replace(document, file, language);
       document.stamp = stamp;
@@ -134,7 +135,8 @@ export class EditorDocuments extends DocumentWatch {
         loading: Promise.resolve(),
       };
       const extensions = this.extensions(document, languages.get(path) ?? []);
-      document.state = old.state.update({ effects: StateEffect.reconfigure.of(extensions) }).state;
+      const moved = old.state.update({ effects: StateEffect.reconfigure.of(extensions) }).state;
+      document.state = moved.update({ effects: editorTextEffects(path) }).state;
       old.view = null;
       if (view) {
         view.setState(document.state);
@@ -158,7 +160,7 @@ export class EditorDocuments extends DocumentWatch {
       }
     }
     if (!document.state) {
-      return { kind: 'failed', reason: formatUnreadableReason('failed') };
+      return { kind: 'unreadable', reason: 'failed' };
     }
     const doc = document.state.doc;
     const text = formatTextContents(doc.toString(), document.format);
@@ -171,7 +173,7 @@ export class EditorDocuments extends DocumentWatch {
       result = await send(path, text, document.fingerprint);
     } catch (error) {
       document.saved = previous;
-      return { kind: 'failed', reason: String(error) };
+      return { kind: 'failed', reason: error };
     }
     if (result.kind === 'conflict') {
       document.saved = previous;

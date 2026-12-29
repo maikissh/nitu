@@ -1,4 +1,4 @@
-import { signal } from '@angular/core';
+import { computed, signal } from '@angular/core';
 import { FitAddon } from '@xterm/addon-fit';
 import { UnicodeGraphemesAddon } from '@xterm/addon-unicode-graphemes';
 import { WebLinksAddon } from '@xterm/addon-web-links';
@@ -21,6 +21,8 @@ import { DEFAULT_TERMINAL_SETTINGS } from '../../../data/settings/terminals/term
 import { ProgramStatus, parseProgramStatus } from '../../../data/terminals/session/program-status';
 import { isWebLink, openWebLink } from '../../../data/terminals/session/web-links';
 import { isKeptInTerminal, systemFor } from '../../../shared/shortcuts/shortcuts';
+import { failureText } from '../../../texts/failures';
+import { texts } from '../../../texts/texts';
 import { bindClipboard } from './terminal-clipboard';
 import { bindComposition } from './terminal-composition';
 import { terminalFontFamily } from './terminal-font';
@@ -59,7 +61,15 @@ export type OpenProcess = (
 
 export class TerminalSession {
   readonly element = document.createElement('div');
-  readonly failure = signal<string | null>(null);
+  private readonly problem = signal<{ opening: boolean; error: unknown } | null>(null);
+  readonly failure = computed(() => {
+    const problem = this.problem();
+    if (!problem) {
+      return null;
+    }
+    const reason = failureText(problem.error);
+    return problem.opening ? texts().terminals.openFailed(reason) : reason;
+  });
   readonly link = signal<string | null>(null);
 
   outputSeen: () => void = () => undefined;
@@ -205,7 +215,7 @@ export class TerminalSession {
     open: OpenProcess,
     exited: () => void,
     watcher: AgentWatcher | null = null,
-  ): Promise<string | null> {
+  ): Promise<{ error: unknown } | null> {
     if (this.process !== null || this.starting || this.disposed) {
       return null;
     }
@@ -213,7 +223,7 @@ export class TerminalSession {
     this.reportedAt = null;
     this.outputAt = 0;
     this.watcher = watcher;
-    this.failure.set(null);
+    this.problem.set(null);
     try {
       const cwd = (await folderExists(folder).catch(() => false)) ? folder : fallback;
       const { cols, rows } = this.xterm;
@@ -263,8 +273,8 @@ export class TerminalSession {
       return null;
     } catch (error) {
       this.watcher = null;
-      this.failure.set(`No se ha podido abrir la terminal. ${String(error)}`);
-      return String(error);
+      this.problem.set({ opening: true, error });
+      return { error };
     } finally {
       this.starting = false;
     }
@@ -335,7 +345,7 @@ export class TerminalSession {
   private send(data: Uint8Array): void {
     if (this.process !== null) {
       void writeTerminalProcess(this.process, data).catch((error) =>
-        this.failure.set(String(error)),
+        this.problem.set({ opening: false, error }),
       );
     }
   }
@@ -416,7 +426,7 @@ export class TerminalSession {
 
   private follow(event: MouseEvent, url: string): void {
     if (event.ctrlKey) {
-      void openWebLink(url).catch((error) => this.failure.set(String(error)));
+      void openWebLink(url).catch((error) => this.problem.set({ opening: false, error }));
     }
   }
 }

@@ -60,7 +60,7 @@
     [style.--zone-grid-width]="border.width"
     [style.--zone-grid-height]="border.height"
     ntResizeHandle
-    [label]="border.across ? 'Ancho de las zonas' : 'Alto de las zonas'"
+    [label]="border.across ? texts().projects.zonesWidth : texts().projects.zonesHeight"
     [stacked]="!border.across"
     [span]="border.span"
     [size]="border.size"

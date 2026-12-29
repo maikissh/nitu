@@ -16,6 +16,7 @@ import { Button } from '../../../../shared/button/button';
 import { Dialog } from '../../../../shared/dialog/dialog';
 import { Icon } from '../../../../shared/icon/icon';
 import { AgentAvailability } from '../../../terminals/logic/agent-availability';
+import { texts } from '../../../../texts/texts';
 
 @Component({
   selector: 'nt-agents-choice',
@@ -25,6 +26,7 @@ import { AgentAvailability } from '../../../terminals/logic/agent-availability';
   host: { class: 'agents-choice' },
 })
 export class AgentsChoice {
+  protected readonly texts = texts;
   private readonly store = inject(DataStore);
   private readonly availability = inject(AgentAvailability);
 

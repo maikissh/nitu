@@ -10,6 +10,8 @@ import {
   removeLanguage,
 } from '../../../data/settings/languages/language-packages';
 import { LANGUAGES, Language } from '../../../data/settings/languages/languages';
+import { failureText } from '../../../texts/failures';
+import { texts } from '../../../texts/texts';
 
 export const LANGUAGE_CATALOG = new InjectionToken<readonly Language[]>('LANGUAGE_CATALOG', {
   providedIn: 'root',
@@ -22,7 +24,13 @@ export interface LanguageRow extends Language {
   failure: string | null;
 }
 
-const SAVE_FAILURE = 'No se ha podido guardar el ajuste.';
+type Failure = { kind: 'save' } | { kind: 'reported'; error: unknown };
+
+const SAVE_FAILURE: Failure = { kind: 'save' };
+
+function reasonOf(failure: Failure): string {
+  return failure.kind === 'save' ? texts().common.settingNotSaved : failureText(failure.error);
+}
 
 @Injectable({ providedIn: 'root' })
 export class LanguageInstalls {
@@ -30,12 +38,17 @@ export class LanguageInstalls {
   private readonly catalog = inject(LANGUAGE_CATALOG);
   private readonly states = signal<readonly PackageState[] | null>(null);
   private readonly running = signal<ReadonlyMap<string, ReadonlySet<LanguageId>>>(new Map());
-  private readonly failures = signal<ReadonlyMap<LanguageId, string>>(new Map());
-  private readonly unnoticed = signal<string | null>(null);
+  private readonly failures = signal<ReadonlyMap<LanguageId, Failure>>(new Map());
+  private readonly unnoticed = signal<readonly { name: string; failure: Failure }[]>([]);
   private readonly downloads = new Map<string, Promise<void>>();
 
   readonly offered = this.catalog.filter((language) => language.available);
-  readonly backgroundFailure = this.unnoticed.asReadonly();
+  readonly backgroundFailure = computed(() => {
+    const failed = this.unnoticed().map(({ name, failure }) =>
+      texts().languages.installFailed(name, reasonOf(failure)),
+    );
+    return failed.length ? failed.join(' ') : null;
+  });
   readonly installed = computed<ReadonlySet<LanguageId>>(
     () => new Set(this.store.languages().filter((id) => this.isUsable(id))),
     { equal: (first, second) => first.size === second.size && [...first].every((id) => second.has(id)) },
@@ -45,6 +58,7 @@ export class LanguageInstalls {
     return this.offered.map((language) => {
       const state = this.stateOf(language.id);
       const installed = this.installed().has(language.id);
+      const failure = this.failures().get(language.id);
       return {
         ...language,
         status: installing.has(language.id)
@@ -55,7 +69,7 @@ export class LanguageInstalls {
               ? 'installed'
               : 'missing',
         updatable: installed && state?.installed !== state?.version,
-        failure: this.failures().get(language.id) ?? null,
+        failure: failure ? reasonOf(failure) : null,
       };
     });
   });
@@ -70,13 +84,13 @@ export class LanguageInstalls {
   }
 
   async installInBackground(ids: readonly LanguageId[]): Promise<void> {
-    this.unnoticed.set(null);
+    this.unnoticed.set([]);
     await this.install(ids);
     const failed = this.offered.flatMap(({ id, name }) => {
       const failure = ids.includes(id) ? this.failures().get(id) : undefined;
-      return failure ? [`No se ha podido instalar ${name}. ${failure}`] : [];
+      return failure ? [{ name, failure }] : [];
     });
-    this.unnoticed.set(failed.length ? failed.join(' ') : null);
+    this.unnoticed.set(failed);
   }
 
   update(id: LanguageId): Promise<void> {
@@ -85,7 +99,7 @@ export class LanguageInstalls {
   }
 
   dismissBackgroundFailure(): void {
-    this.unnoticed.set(null);
+    this.unnoticed.set([]);
   }
 
   async cancel(id: LanguageId): Promise<void> {
@@ -105,7 +119,7 @@ export class LanguageInstalls {
       return;
     }
     for (const id of ids) {
-      await removeLanguage(id).catch((reason) => this.fail([id], String(reason)));
+      await removeLanguage(id).catch((error) => this.fail([id], { kind: 'reported', error }));
     }
     await this.refresh();
   }
@@ -133,18 +147,18 @@ export class LanguageInstalls {
 
   private async fetch(used: string, id: LanguageId): Promise<void> {
     let result: InstallResult | null = null;
-    let failure = '';
+    let failure: unknown = null;
     try {
       result = await installLanguage(id);
-    } catch (reason) {
-      failure = String(reason);
+    } catch (error) {
+      failure = error;
     }
     await this.refresh();
     const waiting = [...(this.running().get(used) ?? [])];
     if (result === 'installed') {
       await this.choose(waiting);
     } else if (result === null) {
-      this.fail(waiting, failure);
+      this.fail(waiting, { kind: 'reported', error: failure });
     }
     this.downloads.delete(used);
     this.running.update((running) => new Map([...running].filter(([key]) => key !== used)));
@@ -180,7 +194,7 @@ export class LanguageInstalls {
     return this.catalog.find((language) => language.id === id)!.package;
   }
 
-  private fail(ids: readonly LanguageId[], reason: string): void {
+  private fail(ids: readonly LanguageId[], reason: Failure): void {
     this.failures.update((failures) => {
       const next = new Map(failures);
       ids.forEach((id) => next.set(id, reason));

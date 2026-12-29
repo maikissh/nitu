@@ -13,6 +13,8 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { openPreview } from '../../../../data/files/contents/preview';
 import { fileName } from '../../../../data/values/paths/file-paths';
 import { Icon } from '../../../../shared/icon/icon';
+import { texts } from '../../../../texts/texts';
+import { failureText } from '../../../../texts/failures';
 import { EditorDocument } from '../../logic/documents/editor-document';
 import { EditorDocuments } from '../../logic/documents/editor-documents';
 import { ViewKind } from '../../logic/view/view-kind';
@@ -26,6 +28,7 @@ import { ImageView } from '../image-view/image-view';
   host: { class: 'file-preview' },
 })
 export class FilePreview {
+  protected readonly texts = texts;
   private readonly documents = inject(EditorDocuments);
   private readonly sanitizer = inject(DomSanitizer);
   private readonly address = signal<string | null>(null);
@@ -34,7 +37,11 @@ export class FilePreview {
   readonly kind = input.required<ViewKind>();
   readonly reloads = input.required<number>();
 
-  protected readonly failure = signal<string | null>(null);
+  private readonly failure = signal<{ error: unknown } | null>(null);
+  protected readonly errorMessage = computed(() => {
+    const failure = this.failure();
+    return failure ? failureText(failure.error) : null;
+  });
   private readonly url = computed(() => {
     const address = this.address();
     const version = `${this.reloads()}-${this.documents.writes()}-${this.document().revision()}`;
@@ -71,7 +78,7 @@ export class FilePreview {
         this.address.set(address);
       }
     } catch (error) {
-      this.failure.set(String(error));
+      this.failure.set({ error });
     }
   }
 }

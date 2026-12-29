@@ -1,14 +1,15 @@
+import { texts } from '../../texts/texts';
+
 export type System = 'linux' | 'windows';
 
 export type ShortcutId = 'find-file' | 'filter-files' | 'show-changes' | 'show-errors' | 'show-issues' | 'find-text' | 'save' | 'new-terminal' | 'close-tab' | 'go-to-tab' | 'go-to-project' | 'send-to-agent' | 'zoom-in' | 'zoom-out' | 'zoom-reset';
 
 export interface Shortcut {
   id: ShortcutId;
-  label: string;
   keys: Record<System, readonly string[]>;
 }
 
-const NUMBER_KEY = 'número';
+const NUMBER_KEY = 'number';
 const KEPT_IN_TERMINAL: readonly ShortcutId[] = [
   'new-terminal',
   'close-tab',
@@ -26,29 +27,27 @@ function sameKeys(...keys: string[]): Record<System, readonly string[]> {
 }
 
 export const SHORTCUTS: readonly Shortcut[] = [
-  { id: 'find-file', label: 'Buscar archivo', keys: sameKeys('Ctrl', 'P') },
-  { id: 'filter-files', label: 'Filtrar el árbol', keys: sameKeys('Ctrl', 'F') },
-  { id: 'show-changes', label: 'Mostrar los cambios', keys: sameKeys('Ctrl', 'Shift', 'G') },
-  { id: 'show-errors', label: 'Mostrar los errores', keys: sameKeys('Ctrl', 'Shift', 'M') },
-  { id: 'show-issues', label: 'Mostrar las issues', keys: sameKeys('Ctrl', 'Shift', 'Y') },
-  { id: 'save', label: 'Guardar', keys: sameKeys('Ctrl', 'S') },
-  { id: 'new-terminal', label: 'Nueva terminal', keys: sameKeys('Ctrl', 'T') },
-  { id: 'close-tab', label: 'Cerrar pestaña', keys: sameKeys('Ctrl', 'W') },
-  { id: 'send-to-agent', label: 'Enviar al agente', keys: sameKeys('Ctrl', 'L') },
-  { id: 'zoom-in', label: 'Acercar', keys: sameKeys('Ctrl', '+') },
-  { id: 'zoom-out', label: 'Alejar', keys: sameKeys('Ctrl', '-') },
-  { id: 'zoom-reset', label: 'Tamaño normal', keys: sameKeys('Ctrl', '0') },
+  { id: 'find-file', keys: sameKeys('Ctrl', 'P') },
+  { id: 'filter-files', keys: sameKeys('Ctrl', 'F') },
+  { id: 'show-changes', keys: sameKeys('Ctrl', 'Shift', 'G') },
+  { id: 'show-errors', keys: sameKeys('Ctrl', 'Shift', 'M') },
+  { id: 'show-issues', keys: sameKeys('Ctrl', 'Shift', 'Y') },
+  { id: 'save', keys: sameKeys('Ctrl', 'S') },
+  { id: 'new-terminal', keys: sameKeys('Ctrl', 'T') },
+  { id: 'close-tab', keys: sameKeys('Ctrl', 'W') },
+  { id: 'send-to-agent', keys: sameKeys('Ctrl', 'L') },
+  { id: 'zoom-in', keys: sameKeys('Ctrl', '+') },
+  { id: 'zoom-out', keys: sameKeys('Ctrl', '-') },
+  { id: 'zoom-reset', keys: sameKeys('Ctrl', '0') },
   {
     id: 'go-to-tab',
-    label: 'Ir a la pestaña 1, 2, 3…',
     keys: { linux: ['Alt', NUMBER_KEY], windows: ['Ctrl', NUMBER_KEY] },
   },
   {
     id: 'go-to-project',
-    label: 'Ir al proyecto 1, 2, 3…',
     keys: { linux: ['Ctrl', NUMBER_KEY], windows: ['Alt', NUMBER_KEY] },
   },
-  { id: 'find-text', label: 'Buscar texto', keys: sameKeys('Ctrl', 'Shift', 'F') },
+  { id: 'find-text', keys: sameKeys('Ctrl', 'Shift', 'F') },
 ];
 
 export function systemFor(userAgent: string): System {
@@ -56,7 +55,9 @@ export function systemFor(userAgent: string): System {
 }
 
 export function formatShortcut(shortcut: Shortcut, system: System): string {
-  return shortcut.keys[system].join(' + ');
+  return shortcut.keys[system]
+    .map((key) => (key === NUMBER_KEY ? texts().shortcuts.numberKey : key))
+    .join(' + ');
 }
 
 export interface KeyPress {

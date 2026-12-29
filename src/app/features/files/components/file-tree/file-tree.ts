@@ -32,6 +32,7 @@ import {
 import { ProjectChanges } from '../../../changes/logic/project-changes';
 import { FileMoving } from '../../logic/file-moving';
 import { ProjectErrors } from '../../../errors/logic/project-errors';
+import { Button } from '../../../../shared/button/button';
 import { ContextMenu } from '../../../../shared/context-menu/context-menu';
 import { Icon } from '../../../../shared/icon/icon';
 import { treeIcon } from './file-tree-icons';
@@ -48,15 +49,20 @@ import { markTreeEntry } from './file-tree-marks';
 import { FileTreeViewport } from './file-tree-viewport';
 import { runEntryAction } from './file-tree-entry-actions';
 import { closeTabsUnder, hasUnsavedUnder } from './file-tree-tabs';
+import { texts } from '../../../../texts/texts';
+import { failureText } from '../../../../texts/failures';
+
+type Failure = { kind: 'unsaved' } | { kind: 'error'; error: unknown };
 
 @Component({
   selector: 'nt-file-tree',
-  imports: [ContextMenu, Icon],
+  imports: [Button, ContextMenu, Icon],
   templateUrl: './file-tree.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'l-flex l-flex--column l-flex--fill', '(window:focus)': 'reread()' },
 })
 export class FileTree {
+  protected readonly texts = texts;
   private readonly store = inject(DataStore);
   private readonly editorReveal = inject(EditorReveal);
   private readonly changes = inject(ProjectChanges);
@@ -99,7 +105,14 @@ export class FileTree {
   });
   protected readonly draft = signal<TreeDraft | null>(null);
   protected readonly renaming = signal<Entry | null>(null);
-  protected readonly failure = signal<string | null>(null);
+  private readonly failure = signal<Failure | null>(null);
+  protected readonly errorMessage = computed(() => {
+    const failure = this.failure();
+    if (!failure) {
+      return null;
+    }
+    return failure.kind === 'unsaved' ? texts().files.unsaved : failureText(failure.error);
+  });
   private working = false;
   private refreshing = false;
   protected readonly rows = computed(() => {
@@ -141,7 +154,7 @@ export class FileTree {
   });
   protected readonly label = computed(() => {
     const root = this.root();
-    return root === null ? 'Archivos' : `Archivos de ${fileName(root)}`;
+    return root === null ? texts().projects.panels.files : texts().files.treeOf(fileName(root));
   });
 
   constructor() {
@@ -200,6 +213,10 @@ export class FileTree {
       const disconnect = this.viewport.observe();
       destroyRef.onDestroy(disconnect);
     });
+  }
+
+  protected dismissFailure(): void {
+    this.failure.set(null);
   }
 
   protected openMenu(event: MouseEvent): void {
@@ -268,7 +285,7 @@ export class FileTree {
         await this.rename(renamed, field.value);
       }
     } catch (error) {
-      this.failure.set(String(error));
+      this.failure.set({ kind: 'error', error });
     } finally {
       this.working = false;
     }
@@ -280,9 +297,26 @@ export class FileTree {
     this.tree().nativeElement.focus();
   }
 
-  protected leaveName(field: HTMLInputElement): void {
-    if (document.activeElement !== field && !this.working) {
+  protected async leaveName(field: HTMLInputElement): Promise<void> {
+    if (document.activeElement === field || this.working) {
+      return;
+    }
+    const draft = this.draft();
+    if (!draft || !field.value.trim()) {
       this.endNaming();
+      return;
+    }
+    this.working = true;
+    this.failure.set(null);
+    try {
+      const path = await createEntry(draft.folder, field.value, draft.isFolder);
+      this.draft.set(null);
+      await this.unfold(path);
+    } catch (error) {
+      this.draft.set(null);
+      this.failure.set({ kind: 'error', error });
+    } finally {
+      this.working = false;
     }
   }
 
@@ -306,7 +340,7 @@ export class FileTree {
   private canChange(entry: Entry): boolean {
     const unsaved = hasUnsavedUnder(this.store, entry.path);
     if (unsaved) {
-      this.failure.set('Hay cambios sin guardar: guárdalos o ciérralos antes.');
+      this.failure.set({ kind: 'unsaved' });
     }
     return !unsaved;
   }
@@ -376,7 +410,7 @@ export class FileTree {
       }
       await closeTabsUnder(this.store, entry.path);
     } catch (error) {
-      this.failure.set(String(error));
+      this.failure.set({ kind: 'error', error });
     }
     await this.refresh();
   }
@@ -395,12 +429,12 @@ export class FileTree {
       if (action === 'open') {
         await this.open(entry.path);
       } else if (action === 'duplicate') {
-        await this.show(await duplicateEntry(entry.path));
+        await this.show(await duplicateEntry(entry.path, texts().files.copyWord));
       } else {
         await runEntryAction(action, entry.path, root);
       }
     } catch (error) {
-      this.failure.set(String(error));
+      this.failure.set({ kind: 'error', error });
     }
   }
 
@@ -412,12 +446,16 @@ export class FileTree {
   }
 
   private async show(path: string): Promise<void> {
+    await this.unfold(path);
+    this.cursor.set(path);
+  }
+
+  private async unfold(path: string): Promise<void> {
     const root = this.root();
     for (let folder = parentFolder(path); root !== null && isPathInside(folder, root); folder = parentFolder(folder)) {
       this.setExpanded(folder, true);
     }
     await this.refresh();
-    this.cursor.set(path);
   }
 
   async refresh(): Promise<void> {

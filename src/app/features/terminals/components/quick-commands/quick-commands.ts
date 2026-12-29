@@ -15,6 +15,7 @@ import { visibleQuickCommands } from '../../../../data/terminals/session/quick-c
 import { Button } from '../../../../shared/button/button';
 import { menuStart } from '../../../../shared/context-menu/menu-position';
 import { Icon } from '../../../../shared/icon/icon';
+import { texts } from '../../../../texts/texts';
 import { TerminalSessions } from '../../logic/terminal-sessions';
 import { QuickCommandForm } from '../quick-command-form/quick-command-form';
 
@@ -35,6 +36,7 @@ export class QuickCommands {
   private readonly menu = viewChild<ElementRef<HTMLElement>>('menu');
   private readonly toggler = viewChild.required<ElementRef<HTMLElement>>('toggler');
 
+  protected readonly texts = texts;
   protected readonly position = signal<{ right: number; y: number } | null>(null);
   protected readonly editing = signal<QuickCommand | 'new' | null>(null);
   protected readonly failed = signal(false);

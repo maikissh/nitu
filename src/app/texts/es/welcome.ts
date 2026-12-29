@@ -1,0 +1,16 @@
+export const welcome = {
+  greeting: 'Bienvenido a',
+  start: 'Empezar',
+  agentsQuestion: '¿Qué agentes usas?',
+  noAgents: 'No tienes ningún agente instalado.',
+  installedAgents: 'Estos son los agentes que tienes instalados. Se podrán cambiar más adelante.',
+  openSettings: 'Abrir Ajustes',
+  languagesQuestion: '¿Con qué programas?',
+  languagesPurpose: 'Instalarlos te permite ver los errores del código en tiempo real.',
+  changeLater: 'Se podrán cambiar más adelante.',
+  showLess: 'Ver menos',
+  showAll: 'Ver todos',
+  skip: 'Saltar',
+  projectQuestion: '¿Quieres añadir un proyecto?',
+  notNow: 'Ahora no',
+};

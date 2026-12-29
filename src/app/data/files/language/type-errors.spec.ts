@@ -1,3 +1,4 @@
+import { useLocale } from '../../../texts/texts';
 import { CodeError } from '../../models';
 import { buildErrorMarks, errorCountAt, hasErrorsInside, mergeErrors } from './type-errors';
 
@@ -6,6 +7,17 @@ function error(path: string, line = 1, column = 1, message = 'Wrong'): CodeError
 }
 
 describe('mergeErrors', () => {
+  afterEach(() => useLocale('es'));
+
+  it('orders the files by the active language', () => {
+    const order = () =>
+      mergeErrors('/code', [[error('/code/nz.ts'), error('/code/ña.ts')]]).map((file) => file.relative);
+    expect(order()).toEqual(['nz.ts', 'ña.ts']);
+
+    useLocale('en');
+    expect(order()).toEqual(['ña.ts', 'nz.ts']);
+  });
+
   it('counts once an error found by two configurations and sorts by path and line', () => {
     const files = mergeErrors('/code', [
       [error('/code/src/b.ts', 9), error('/code/src/b.ts', 2, 8), error('/code/a.ts')],

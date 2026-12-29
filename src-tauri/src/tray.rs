@@ -4,8 +4,9 @@ use serde::Deserialize;
 use tauri::image::Image;
 use tauri::menu::{IconMenuItem, Menu, PredefinedMenuItem};
 use tauri::tray::TrayIconBuilder;
-use tauri::{App, AppHandle, Emitter};
+use tauri::{App, AppHandle, Emitter, Wry};
 
+use crate::failure::Failure;
 use crate::window_front;
 
 const ID: &str = "main";
@@ -16,39 +17,27 @@ const ICON_SIZE: u32 = 16;
 const SHOW_ICON: &[u8] = include_bytes!("../icons/menu/open.rgba");
 const QUIT_ICON: &[u8] = include_bytes!("../icons/menu/quit.rgba");
 const TRAY_ICON_SIZE: u32 = 66;
-const TRAY_INK_SIZE: u32 = 48;
+const NORMAL_ICON: &[u8] = include_bytes!("../icons/tray/normal.rgba");
 const LOGO_WHITE_ICON: &[u8] = include_bytes!("../icons/tray/logo-white.rgba");
-const LOGO_BLACK_ICON: &[u8] = include_bytes!("../icons/tray/logo-black.rgba");
+const LOGO_GREEN_ICON: &[u8] = include_bytes!("../icons/tray/logo-green.rgba");
 
 #[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum TrayIcon {
     Normal,
     LogoWhite,
-    LogoBlack,
+    LogoGreen,
 }
 
 impl TrayIcon {
-    fn image<'a>(self, normal: Option<&Image<'a>>) -> Option<Image<'a>> {
+    fn image(self) -> Image<'static> {
         let pixels = match self {
-            Self::Normal => return normal.map(with_margin),
+            Self::Normal => NORMAL_ICON,
             Self::LogoWhite => LOGO_WHITE_ICON,
-            Self::LogoBlack => LOGO_BLACK_ICON,
+            Self::LogoGreen => LOGO_GREEN_ICON,
         };
-        Some(Image::new(pixels, TRAY_ICON_SIZE, TRAY_ICON_SIZE))
+        Image::new(pixels, TRAY_ICON_SIZE, TRAY_ICON_SIZE)
     }
-}
-
-fn with_margin(icon: &Image<'_>) -> Image<'static> {
-    let (width, height) = (icon.width(), icon.height());
-    let side = width.max(height) * TRAY_ICON_SIZE / TRAY_INK_SIZE;
-    let (left, top) = ((side - width) / 2, (side - height) / 2);
-    let mut pixels = vec![0; (side * side * 4) as usize];
-    for (row, line) in icon.rgba().chunks(width as usize * 4).enumerate() {
-        let start = ((top as usize + row) * side as usize + left as usize) * 4;
-        pixels[start..start + line.len()].copy_from_slice(line);
-    }
-    Image::new_owned(pixels, side, side)
 }
 
 #[tauri::command]
@@ -57,28 +46,39 @@ pub fn has_tray(app: AppHandle) -> bool {
 }
 
 #[tauri::command]
-pub fn set_tray_icon(app: AppHandle, icon: TrayIcon) -> Result<(), String> {
+pub fn set_tray_icon(app: AppHandle, icon: TrayIcon) -> Result<(), Failure> {
     let Some(tray) = app.tray_by_id(ID) else {
         return Ok(());
     };
-    match icon.image(app.default_window_icon()) {
-        Some(image) => tray.set_icon(Some(image)).map_err(|error| error.to_string()),
-        None => Ok(()),
-    }
+    tray.set_icon(Some(icon.image())).map_err(Failure::system)
 }
 
-pub fn create(app: &App) -> tauri::Result<()> {
-    let name = app.package_info().name.clone();
+#[tauri::command]
+pub fn set_tray_menu(app: AppHandle, show: String, quit: String) -> Result<(), Failure> {
+    let Some(tray) = app.tray_by_id(ID) else {
+        return Ok(());
+    };
+    menu(&app, show, quit)
+        .and_then(|menu| tray.set_menu(Some(menu)))
+        .map_err(Failure::system)
+}
+
+fn menu(app: &AppHandle, show: String, quit: String) -> tauri::Result<Menu<Wry>> {
     let item = |id: &str, text: String, icon: &'static [u8]| {
         let icon = Image::new(icon, ICON_SIZE, ICON_SIZE);
         IconMenuItem::with_id(app, id, text, true, Some(icon), None::<&str>)
     };
-    let show = item(SHOW, format!("Abrir {name}"), SHOW_ICON)?;
-    let quit = item(QUIT, format!("Cerrar {name}"), QUIT_ICON)?;
+    let show = item(SHOW, show, SHOW_ICON)?;
+    let quit = item(QUIT, quit, QUIT_ICON)?;
     let separator = PredefinedMenuItem::separator(app)?;
+    Menu::with_items(app, &[&show, &separator, &quit])
+}
+
+pub fn create(app: &App) -> tauri::Result<()> {
+    let name = app.package_info().name.clone();
     let mut tray = TrayIconBuilder::with_id(ID)
         .tooltip(&name)
-        .menu(&Menu::with_items(app, &[&show, &separator, &quit])?)
+        .menu(&menu(app.handle(), format!("Open {name}"), format!("Quit {name}"))?)
         .on_menu_event(|app, event| {
             if event.id() == SHOW {
                 let app = app.clone();
@@ -87,9 +87,7 @@ pub fn create(app: &App) -> tauri::Result<()> {
                 let _ = app.emit(QUIT_EVENT, ());
             }
         });
-    if let Some(icon) = TrayIcon::LogoWhite.image(app.default_window_icon()) {
-        tray = tray.icon(icon);
-    }
+    tray = tray.icon(TrayIcon::Normal.image());
     tray.build(app)?;
     Ok(())
 }
@@ -110,7 +108,7 @@ mod tests {
         for (name, icon) in [
             ("normal", TrayIcon::Normal),
             ("logo-white", TrayIcon::LogoWhite),
-            ("logo-black", TrayIcon::LogoBlack),
+            ("logo-green", TrayIcon::LogoGreen),
         ] {
             assert_eq!(from_value::<TrayIcon>(json!(name)).unwrap(), icon);
         }
@@ -120,33 +118,14 @@ mod tests {
     }
 
     #[test]
-    fn normal_is_the_icon_of_the_app_with_the_same_margin_as_the_others() {
-        let pixels = vec![7; 48 * 48 * 4];
-        let app_icon = Image::new(&pixels, 48, 48);
-
-        let image = TrayIcon::Normal.image(Some(&app_icon)).unwrap();
-
-        assert_eq!((image.width(), image.height()), (66, 66));
-        assert_eq!(alpha(image.rgba(), MARGIN - 1, MARGIN), 0);
-        assert_eq!(alpha(image.rgba(), MARGIN, MARGIN), 7);
-        assert_eq!(alpha(image.rgba(), 66 - MARGIN - 1, 66 - MARGIN - 1), 7);
-        assert_eq!(alpha(image.rgba(), 66 - MARGIN, MARGIN), 0);
-        assert!(TrayIcon::Normal.image(None).is_none());
-    }
-
-    #[test]
-    fn icons_have_one_ink_and_fill_the_same_centered_square() {
+    fn icons_fill_the_same_centered_square_with_their_own_background() {
         let size = TRAY_ICON_SIZE as usize;
         let drawn = MARGIN..size - MARGIN;
-        for (icon, ink) in [(TrayIcon::LogoWhite, 255), (TrayIcon::LogoBlack, 0)] {
-            let image = icon.image(None).unwrap();
+        let background = |icon: TrayIcon| {
+            let image = icon.image();
             let pixels = image.rgba();
-
             assert_eq!((image.width(), image.height()), (66, 66));
             assert_eq!(pixels.len(), size * size * 4);
-            assert!(pixels
-                .chunks_exact(4)
-                .all(|pixel| pixel[3] == 0 || pixel[..3] == [ink; 3]));
             let visible: Vec<(usize, usize)> = (0..size * size)
                 .map(|index| (index % size, index / size))
                 .filter(|&(x, y)| alpha(pixels, x, y) > 0)
@@ -158,18 +137,12 @@ mod tests {
                 assert_eq!(side.iter().min(), Some(&drawn.start), "{icon:?}");
                 assert_eq!(side.iter().max(), Some(&(drawn.end - 1)), "{icon:?}");
             }
-        }
-    }
+            let start = (size / 2 * size + MARGIN + 2) * 4;
+            pixels[start..start + 3].to_vec()
+        };
 
-    #[test]
-    fn the_n_is_a_hole_in_both_logos_and_they_share_its_shape() {
-        let middle = TRAY_ICON_SIZE as usize / 2;
-
-        for (x, y) in [(22, middle), (middle, middle)] {
-            assert_eq!(alpha(LOGO_WHITE_ICON, x, y), 0);
-        }
-        assert_eq!(alpha(LOGO_WHITE_ICON, 12, middle), 255);
-        let shape = |pixels: &[u8]| pixels.iter().skip(3).step_by(4).copied().collect::<Vec<_>>();
-        assert_eq!(shape(LOGO_BLACK_ICON), shape(LOGO_WHITE_ICON));
+        assert_eq!(background(TrayIcon::Normal), [0x01, 0x19, 0x0d]);
+        assert_eq!(background(TrayIcon::LogoWhite), [255, 255, 255]);
+        assert_eq!(background(TrayIcon::LogoGreen), [0x9f, 0xf4, 0xe3]);
     }
 }

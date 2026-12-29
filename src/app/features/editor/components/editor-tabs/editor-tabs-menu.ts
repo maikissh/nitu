@@ -1,22 +1,23 @@
 import { MenuItem } from '../../../../shared/context-menu/context-menu';
-
-const SPLIT_ITEMS: readonly MenuItem[] = [
-  { id: 'right', label: 'Dividir a la derecha', icon: 'columns' },
-  { id: 'down', label: 'Dividir abajo', icon: 'rows' },
-];
-
-const MOVE_ITEM: MenuItem = { id: 'next', label: 'Mover a la zona siguiente', icon: 'arrow-right' };
-const RENAME_ITEM: MenuItem = { id: 'rename', label: 'Cambiar nombre', icon: 'pencil' };
-const PIN_ITEM: MenuItem = { id: 'pin', label: 'Fijar', icon: 'pin' };
-const UNPIN_ITEM: MenuItem = { id: 'unpin', label: 'Desfijar', icon: 'pin-off' };
+import { texts } from '../../../../texts/texts';
 
 export function tabMenuItems(
   tab: { terminal: boolean; pinned: boolean } | undefined,
   zones: number,
   full: boolean,
 ): MenuItem[] {
-  const own = tab?.terminal ? [RENAME_ITEM, tab.pinned ? UNPIN_ITEM : PIN_ITEM] : [];
-  const zoned = [...(zones > 1 ? [MOVE_ITEM] : []), ...(full ? [] : SPLIT_ITEMS)];
+  const { tabs } = texts().editor;
+  const split: MenuItem[] = [
+    { id: 'right', label: tabs.splitRight, icon: 'columns' },
+    { id: 'down', label: tabs.splitDown, icon: 'rows' },
+  ];
+  const move: MenuItem = { id: 'next', label: tabs.moveNext, icon: 'arrow-right' };
+  const rename: MenuItem = { id: 'rename', label: tabs.rename, icon: 'pencil' };
+  const pin: MenuItem = tab?.pinned
+    ? { id: 'unpin', label: tabs.unpin, icon: 'pin-off' }
+    : { id: 'pin', label: tabs.pin, icon: 'pin' };
+  const own = tab?.terminal ? [rename, pin] : [];
+  const zoned = [...(zones > 1 ? [move] : []), ...(full ? [] : split)];
   return [
     ...own,
     ...zoned.map((item, index) => (own.length && !index ? { ...item, separated: true } : item)),

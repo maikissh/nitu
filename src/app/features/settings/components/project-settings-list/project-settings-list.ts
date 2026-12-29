@@ -21,32 +21,9 @@ import { MAX_PROJECT_NAME, projectName } from '../../../../data/projects/list/pr
 import { fileName } from '../../../../data/values/paths/file-paths';
 import { Button } from '../../../../shared/button/button';
 import { Icon } from '../../../../shared/icon/icon';
+import { texts } from '../../../../texts/texts';
 import { readIssueBoard, stageIssueBoard } from '../../logic/issue-board-draft';
 import { SettingsDraft } from '../../logic/settings-draft';
-
-const COLOR_NAMES: Record<ProjectColor, string> = {
-  green: 'Verde',
-  blue: 'Azul',
-  cyan: 'Cian',
-  magenta: 'Magenta',
-  amber: 'Ámbar',
-  orange: 'Naranja',
-};
-
-const ICON_NAMES: Record<ProjectIcon, string> = {
-  code: 'Código',
-  folder: 'Carpeta',
-  terminal: 'Terminal',
-  braces: 'Llaves',
-  'git-branch': 'Rama de git',
-  globe: 'Globo',
-  server: 'Servidor',
-  database: 'Base de datos',
-  package: 'Paquete',
-  book: 'Libro',
-  rocket: 'Cohete',
-  star: 'Estrella',
-};
 
 @Component({
   selector: 'nt-project-settings-list',
@@ -66,14 +43,20 @@ export class ProjectSettingsList {
   readonly focused = input<string | null>(null);
   readonly boardRequested = output<string>();
 
+  protected readonly texts = texts;
   protected readonly usingKeyboard = signal(false);
   protected readonly maxName = MAX_PROJECT_NAME;
 
-  protected readonly colors = [
-    { id: null, name: 'Sin color', colorVar: null },
-    ...PROJECT_COLORS.map((id) => ({ id, name: COLOR_NAMES[id], colorVar: projectColorVar(id) })),
-  ];
-  protected readonly icons = PROJECT_ICONS.map((id) => ({ id, name: ICON_NAMES[id] }));
+  protected readonly colors = computed(() => {
+    const { noColor, colors } = texts().settings.projects;
+    return [
+      { id: null, name: noColor, colorVar: null },
+      ...PROJECT_COLORS.map((id) => ({ id, name: colors[id], colorVar: projectColorVar(id) })),
+    ];
+  });
+  protected readonly icons = computed(() =>
+    PROJECT_ICONS.map((id) => ({ id, name: texts().settings.projects.icons[id] })),
+  );
   protected readonly projects = computed(() =>
     this.store.projects().map((project) => {
       const { path, color: stored = null, icon: storedIcon = DEFAULT_PROJECT_ICON } = project;

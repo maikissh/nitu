@@ -18,6 +18,20 @@
   }
 }
 
+@keyframes dialog-step-enter {
+  from {
+    opacity: var(--nt-sys-opacity-0);
+    transform: translateY(var(--nt-sys-space-6));
+  }
+}
+
+@keyframes dialog-step-leave {
+  to {
+    opacity: var(--nt-sys-opacity-0);
+    transform: translateY(calc(-1 * var(--nt-sys-space-6)));
+  }
+}
+
 .dialog {
   --dialog-inline-size: var(--nt-sys-size-120);
   --dialog-inline-size-large: var(--nt-sys-size-160);
@@ -179,7 +193,7 @@
 
   &--onboarding[open] {
     gap: var(--nt-sys-space-8);
-    animation: dialog-enter var(--nt-sys-duration-6) var(--nt-sys-easing-gentle) var(--nt-sys-duration-4) backwards;
+    animation: dialog-step-enter var(--nt-sys-duration-5) var(--nt-sys-easing-gentle) var(--nt-sys-duration-2) backwards;
   }
 
   &--onboarding[open]::backdrop {
@@ -223,7 +237,11 @@
 
   &--onboarding.dialog--leaving[open] {
     box-shadow: none;
-    animation: dialog-leave var(--nt-sys-duration-4) var(--nt-sys-easing-standard) forwards;
+    animation: dialog-step-leave var(--nt-sys-duration-3) var(--nt-sys-easing-standard) forwards;
+  }
+
+  &--onboarding.dialog--leaving * {
+    animation: none;
   }
 
   &--medium[open],

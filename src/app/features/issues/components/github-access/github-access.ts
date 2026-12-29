@@ -4,26 +4,19 @@ import { GithubProblem } from '../../../../data/issues/github-issues';
 import { openWebLink } from '../../../../data/terminals/session/web-links';
 import { Button } from '../../../../shared/button/button';
 import { Icon } from '../../../../shared/icon/icon';
+import { texts } from '../../../../texts/texts';
 
 interface Help {
-  message: string;
   command?: string;
   install?: boolean;
 }
 
 const HELP: Record<GithubProblem, Help> = {
-  'no-repository': {
-    message: 'Esta carpeta no es un repositorio de git. Las issues necesitan uno con el remoto «origin» en GitHub.',
-  },
-  'no-remote': {
-    message: 'Este repositorio no tiene un remoto «origin» en GitHub. Añádelo con «git remote add origin <dirección>».',
-  },
-  'no-gh': { message: 'No se encuentra gh, la herramienta de GitHub. Instálala y vuelve a comprobar.', install: true },
-  'no-session': { message: 'No hay ninguna sesión de GitHub iniciada en gh.', command: 'gh auth login' },
-  'no-scope': {
-    message: 'A tu sesión de gh le falta el permiso «project», el de los tableros.',
-    command: 'gh auth refresh -s project',
-  },
+  'no-repository': {},
+  'no-remote': {},
+  'no-gh': { install: true },
+  'no-session': { command: 'gh auth login' },
+  'no-scope': { command: 'gh auth refresh -s project' },
 };
 
 export const GH_WEBSITE = 'https://cli.github.com';
@@ -41,8 +34,12 @@ export class GithubAccess {
   readonly commandChosen = output<string>();
   readonly rechecked = output<void>();
 
+  protected readonly texts = texts;
   protected readonly help = computed(() => HELP[this.problem()]);
   protected readonly website = GH_WEBSITE;
+  protected readonly shownCommand = computed(
+    () => this.help().command ?? (this.problem() === 'no-remote' ? texts().issues.addRemote : null),
+  );
 
   protected openWebsite(event: Event): void {
     event.preventDefault();

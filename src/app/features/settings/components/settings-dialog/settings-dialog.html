@@ -1,6 +1,6 @@
-<dialog ntDialog closeable class="dialog--medium dialog--flush" heading="Ajustes" (closed)="requestClose()">
+<dialog ntDialog closeable class="dialog--medium dialog--flush" [heading]="texts().settings.title" (closed)="requestClose()">
   <div class="settings-dialog">
-    <nav class="settings-dialog__sections" aria-label="Apartados de ajustes">
+    <nav class="settings-dialog__sections" [attr.aria-label]="texts().settings.sectionsLabel">
       @for (item of sections; track item.id) {
         <button
           ntButton
@@ -14,7 +14,7 @@
           (click)="section.set(item.id)"
         >
           <span class="settings-dialog__section-icon"><nt-icon [name]="item.icon" /></span>
-          {{ item.label }}
+          {{ texts().settings.sections[item.id] }}
         </button>
       }
     </nav>
@@ -24,35 +24,50 @@
         @if (saveFailed()) {
           <div class="c-notice" role="alert">
             <span class="c-notice__icon"><nt-icon name="triangle-alert" /></span>
-            <p class="c-notice__text">No se ha podido guardar el ajuste.</p>
+            <p class="c-notice__text">{{ texts().common.settingNotSaved }}</p>
           </div>
         }
         @switch (section()) {
           @case ('appearance') {
+            <div class="c-settings-group">
+              <div class="c-settings-group__card">
+                <label class="c-setting-row">
+                  <span class="c-setting-row__text">
+                    <span class="c-setting-row__name">{{ texts().common.language }}</span>
+                  </span>
+                  <nt-select
+                    [label]="texts().common.language"
+                    [options]="localeOptions"
+                    [value]="locale()"
+                    (valueChange)="chooseLocale($event)"
+                  />
+                </label>
+              </div>
+            </div>
             <div
               class="c-theme-picker"
               role="radiogroup"
-              aria-label="Tema"
+              [attr.aria-label]="texts().settings.appearance.theme"
               [class.c-theme-picker--keyboard]="themeByKeyboard()"
               (keydown)="themeByKeyboard.set(true)"
               (pointerdown)="themeByKeyboard.set(false)"
             >
-              @for (option of themeOptions; track option.id) {
-                <label class="c-theme-picker__option" [class.c-theme-picker__option--selected]="theme() === option.id">
+              @for (option of themes; track option) {
+                <label class="c-theme-picker__option" [class.c-theme-picker__option--selected]="theme() === option">
                   <input
                     type="radio"
                     class="g--sr-only"
                     name="theme"
-                    [value]="option.id"
-                    [checked]="theme() === option.id"
-                    (change)="chooseTheme(option.id, $any($event.target))"
+                    [value]="option"
+                    [checked]="theme() === option"
+                    (change)="chooseTheme(option, $any($event.target))"
                   />
-                  <span [class]="'c-theme-picker__preview c-theme-picker__preview--' + option.id" aria-hidden="true">
+                  <span [class]="'c-theme-picker__preview c-theme-picker__preview--' + option" aria-hidden="true">
                     <span class="c-theme-picker__block"></span>
                     <span class="c-theme-picker__block"></span>
                     <span class="c-theme-picker__block"></span>
                   </span>
-                  <span class="c-theme-picker__name">{{ option.label }}</span>
+                  <span class="c-theme-picker__name">{{ texts().settings.appearance.themes[option] }}</span>
                 </label>
               }
             </div>
@@ -60,17 +75,17 @@
               <div class="c-settings-group__card">
                 <div class="c-setting-row">
                   <span class="c-setting-row__text">
-                    <span class="c-setting-row__name">Zoom</span>
+                    <span class="c-setting-row__name">{{ texts().common.zoom }}</span>
                   </span>
                   <span class="c-setting-row__control">
                     <kbd class="c-key">Ctrl +</kbd>
                     <kbd class="c-key">Ctrl −</kbd>
-                    <span class="c-setting-row__value">{{ zoom() }} %</span>
+                    <span class="c-setting-row__value">{{ texts().common.percent(zoom()) }}</span>
                   </span>
                 </div>
                 <label class="c-setting-row">
                   <span class="c-setting-row__text">
-                    <span class="c-setting-row__name">Zoom con Ctrl y la rueda</span>
+                    <span class="c-setting-row__name">{{ texts().settings.appearance.wheelZoom }}</span>
                   </span>
                   <input
                     #wheel
@@ -83,7 +98,7 @@
                 </label>
                 <label class="c-setting-row">
                   <span class="c-setting-row__text">
-                    <span class="c-setting-row__name">Reducir animaciones</span>
+                    <span class="c-setting-row__name">{{ texts().settings.appearance.reduceMotion }}</span>
                   </span>
                   <input
                     #motion
@@ -95,7 +110,7 @@
                   />
                 </label>
                 <div class="c-setting-row c-setting-row--stacked" role="radiogroup" aria-labelledby="tray-icon-name">
-                  <span class="c-setting-row__name" id="tray-icon-name">Icono de la bandeja</span>
+                  <span class="c-setting-row__name" id="tray-icon-name">{{ texts().settings.appearance.trayIcon }}</span>
                   <span
                     class="c-tray-picker"
                     [class.c-tray-picker--keyboard]="trayByKeyboard()"
@@ -122,7 +137,6 @@
                     }
                   </span>
                 </div>
-                <button ntUpcomingSetting name="Idioma"></button>
               </div>
             </div>
           }
@@ -131,17 +145,17 @@
               <div class="c-settings-group__card">
                 <label class="c-setting-row">
                   <span class="c-setting-row__text">
-                    <span class="c-setting-row__name">Tamaño de letra</span>
+                    <span class="c-setting-row__name">{{ texts().settings.editor.fontSize }}</span>
                   </span>
                   <nt-select
-                    label="Tamaño de letra"
+                    [label]="texts().settings.editor.fontSize"
                     [options]="fontSizeOptions"
                     [value]="fontSize().toString()"
                     (valueChange)="chooseFontSize($event)"
                   />
                 </label>
-                <div ngPreserveWhitespaces class="c-code-sample" aria-hidden="true" [style.--code-sample-font-size]="sampleFontSize()"><span class="c-code-sample__keyword">export function</span> hola(nombre) {{ '{' }}
-  <span class="c-code-sample__keyword">return</span> `Hola, $&#123;nombre&#125;`;
+                <div ngPreserveWhitespaces class="c-code-sample" aria-hidden="true" [style.--code-sample-font-size]="sampleFontSize()"><span class="c-code-sample__keyword">export function</span> {{ texts().settings.editor.sample.name }}({{ texts().settings.editor.sample.parameter }}) {{ '{' }}
+  <span class="c-code-sample__keyword">return</span> `{{ texts().settings.editor.sample.greeting }}, {{ '${' + texts().settings.editor.sample.parameter + '}' }}`;
 {{ '}' }}</div>
               </div>
             </div>
@@ -149,7 +163,7 @@
               <div class="c-settings-group__card">
                 <label class="c-setting-row">
                   <span class="c-setting-row__text">
-                    <span class="c-setting-row__name">Ajuste de línea</span>
+                    <span class="c-setting-row__name">{{ texts().settings.editor.lineWrapping }}</span>
                   </span>
                   <input
                     #wrapping
@@ -162,11 +176,11 @@
                 </label>
                 <label class="c-setting-row">
                   <span class="c-setting-row__text">
-                    <span class="c-setting-row__name">Tabulación</span>
+                    <span class="c-setting-row__name">{{ texts().settings.editor.tabSize }}</span>
                   </span>
                   <nt-select
-                    label="Tabulación"
-                    [options]="tabSizeOptions"
+                    [label]="texts().settings.editor.tabSize"
+                    [options]="tabSizeOptions()"
                     [value]="tabSize()?.toString() ?? ''"
                     (valueChange)="chooseTabSize($event)"
                   />
@@ -179,7 +193,7 @@
               <div class="c-settings-group__card">
                 <label class="c-setting-row">
                   <span class="c-setting-row__text">
-                    <span class="c-setting-row__name">Preguntar antes de cerrar una pestaña fijada</span>
+                    <span class="c-setting-row__name">{{ texts().settings.terminals.askToClosePinned }}</span>
                   </span>
                   <input
                     #pinned
@@ -196,13 +210,13 @@
               <div class="c-settings-group__card">
                 <label class="c-setting-row">
                   <span class="c-setting-row__text">
-                    <span class="c-setting-row__name">Letra</span>
+                    <span class="c-setting-row__name">{{ texts().settings.terminals.font }}</span>
                     @if (fontsFailed()) {
-                      <span class="c-setting-row__help" role="alert">No se han podido leer las letras instaladas.</span>
+                      <span class="c-setting-row__help" role="alert">{{ texts().settings.terminals.fontsNotRead }}</span>
                     }
                   </span>
                   <nt-select
-                    label="Letra"
+                    [label]="texts().settings.terminals.font"
                     wide
                     [options]="fontOptions()"
                     [value]="terminalFont()"
@@ -211,10 +225,10 @@
                 </label>
                 <label class="c-setting-row">
                   <span class="c-setting-row__text">
-                    <span class="c-setting-row__name">Tamaño de letra</span>
+                    <span class="c-setting-row__name">{{ texts().settings.editor.fontSize }}</span>
                   </span>
                   <nt-select
-                    label="Tamaño de letra"
+                    [label]="texts().settings.editor.fontSize"
                     [options]="fontSizeOptions"
                     [value]="terminalFontSize().toString()"
                     (valueChange)="chooseTerminalFontSize($event)"
@@ -240,7 +254,7 @@
               <div class="c-settings-group__card">
                 <label class="c-setting-row">
                   <span class="c-setting-row__text">
-                    <span class="c-setting-row__name">Preguntar antes de quitar</span>
+                    <span class="c-setting-row__name">{{ texts().settings.projects.askToRemove }}</span>
                   </span>
                   <input
                     #asking
@@ -258,7 +272,7 @@
           @case ('shortcuts') {
             <div class="c-settings-group">
               <div class="c-settings-group__card">
-                <button ntUpcomingSetting name="Cambiar los atajos"></button>
+                <button ntUpcomingSetting [name]="texts().settings.shortcuts.change"></button>
               </div>
             </div>
             <div class="c-settings-group">
@@ -272,22 +286,22 @@
               <div class="c-settings-group__card">
                 <div class="c-setting-row">
                   <span class="c-setting-row__text">
-                    <span class="c-setting-row__name">{{ name() }}</span>
+                    <span class="c-setting-row__name">{{ name() ?? texts().settings.about.unavailable }}</span>
                     <span class="c-setting-row__help" lang="en">Native IDE for Terminal Users</span>
                   </span>
-                  <span class="c-setting-row__value"><span class="g--sr-only">Versión </span>{{ version() }}</span>
+                  <span class="c-setting-row__value"><span class="g--sr-only">{{ texts().settings.about.version }} </span>{{ version() ?? texts().settings.about.unavailable }}</span>
                 </div>
                 <div class="c-setting-row">
                   <span class="c-setting-row__text">
-                    <span class="c-setting-row__name">Licencia</span>
+                    <span class="c-setting-row__name">{{ texts().settings.about.license }}</span>
                   </span>
                   <span class="c-setting-row__value">MIT</span>
                 </div>
-                <button ntUpcomingSetting name="Buscar actualizaciones"></button>
+                <button ntUpcomingSetting [name]="texts().settings.about.checkForUpdates"></button>
               </div>
             </div>
             <p class="g--color-text-secondary">
-              Creado por <a [href]="authorUrl" (click)="openAuthor($event)">Daniel (@maikissh)</a>
+              {{ texts().settings.about.createdBy }} <a [href]="authorUrl" (click)="openAuthor($event)">Daniel (@maikissh)</a>
             </p>
           }
         }
@@ -302,11 +316,11 @@
       [disabled]="!draft.pending() || applying()"
       (click)="apply()"
     >
-      Aplicar
+      {{ texts().settings.apply }}
     </button>
   }
   <button ntButton ntDialogActions variant="primary" type="button" (click)="accept()">
-    Aceptar
+    {{ texts().settings.accept }}
   </button>
 </dialog>
 @if (boardProject(); as path) {
@@ -319,9 +333,9 @@
   />
 }
 @if (confirming()) {
-  <dialog ntDialog heading="Salir sin guardar" (closed)="confirming.set(false)">
-    <p>Hay cambios sin aplicar. ¿Quieres salir sin guardar?</p>
-    <button ntButton ntDialogActions type="button" (click)="confirming.set(false)">Seguir editando</button>
-    <button ntButton ntDialogActions variant="primary" type="button" (click)="discard()">Salir sin guardar</button>
+  <dialog ntDialog [heading]="texts().settings.discard.title" (closed)="confirming.set(false)">
+    <p>{{ texts().settings.discard.question }}</p>
+    <button ntButton ntDialogActions type="button" (click)="confirming.set(false)">{{ texts().settings.discard.keepEditing }}</button>
+    <button ntButton ntDialogActions variant="primary" type="button" (click)="discard()">{{ texts().settings.discard.title }}</button>
   </dialog>
 }

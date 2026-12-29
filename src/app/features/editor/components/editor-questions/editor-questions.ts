@@ -10,6 +10,7 @@ import {
 import { fileName } from '../../../../data/values/paths/file-paths';
 import { Button } from '../../../../shared/button/button';
 import { Dialog } from '../../../../shared/dialog/dialog';
+import { texts } from '../../../../texts/texts';
 import { DocumentSaving } from '../../logic/documents/document-saving';
 import { EditorDocuments } from '../../logic/documents/editor-documents';
 import { TabClosing } from '../../logic/tabs/tab-closing';
@@ -24,6 +25,7 @@ const CHECK_MS = 2000;
   host: { '(window:focus)': 'refresh()' },
 })
 export class EditorQuestions {
+  protected readonly texts = texts;
   private readonly documents = inject(EditorDocuments);
 
   protected readonly closing = inject(TabClosing);

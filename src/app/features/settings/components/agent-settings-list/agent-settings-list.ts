@@ -6,6 +6,7 @@ import { parseAgentArguments } from '../../../../data/terminals/agents/agent-arg
 import { AGENTS, agentCommand } from '../../../../data/terminals/agents/agents';
 import { openWebLink } from '../../../../data/terminals/session/web-links';
 import { Icon } from '../../../../shared/icon/icon';
+import { texts } from '../../../../texts/texts';
 import { AgentAvailability } from '../../../terminals/logic/agent-availability';
 import { SettingsDraft } from '../../logic/settings-draft';
 
@@ -20,10 +21,11 @@ export class AgentSettingsList {
   private readonly store = inject(DataStore);
   private readonly draft = inject(SettingsDraft);
   private readonly availability = inject(AgentAvailability);
-  private readonly errors = signal<Partial<Record<AgentId, string>>>({});
+  private readonly rejected = signal<Partial<Record<AgentId, string>>>({});
 
   private readonly advanced = signal<Partial<Record<AgentId, boolean>>>({});
 
+  protected readonly texts = texts;
   protected readonly issuesUrl = 'https://github.com/maikissh/nitu/issues';
   protected readonly contactUrl = 'https://x.com/ilymaiki';
   protected readonly checking = computed(() => this.availability.installed() === null);
@@ -37,7 +39,7 @@ export class AgentSettingsList {
       command: agentCommand(agent),
       shown: !this.draft.read(`agent.${agent.id}.hidden`, !!settings[agent.id]?.hidden),
       args: this.draft.read(`agent.${agent.id}.args`, settings[agent.id]?.args ?? ''),
-      error: this.errors()[agent.id] ?? null,
+      error: this.errorOf(agent.id),
       advanced: !!this.advanced()[agent.id],
     }));
   });
@@ -75,7 +77,7 @@ export class AgentSettingsList {
     if (!valid) {
       return;
     }
-    this.errors.update((errors) => ({ ...errors, [agent]: undefined }));
+    this.rejected.update((rejected) => ({ ...rejected, [agent]: undefined }));
     this.draft.stage(key, text, this.store.agentSettings()[agent]?.args ?? '', () =>
       this.store.setAgentSettings(agent, { args: text.trim() }),
     );
@@ -86,16 +88,22 @@ export class AgentSettingsList {
   }
 
   protected keepErrorInView(event: Event, agent: AgentId): void {
-    if (this.errors()[agent]) {
+    if (this.errorOf(agent) !== null) {
       event.preventDefault();
     }
   }
 
   protected showError(agent: AgentId, text: string): void {
     const parsed = parseAgentArguments(agent, text.trim());
-    this.errors.update((errors) => ({ ...errors, [agent]: 'error' in parsed ? parsed.error : undefined }));
+    this.rejected.update((rejected) => ({ ...rejected, [agent]: 'error' in parsed ? text.trim() : undefined }));
     if ('error' in parsed) {
       this.setAdvanced(agent, true);
     }
+  }
+
+  private errorOf(agent: AgentId): string | null {
+    const text = this.rejected()[agent];
+    const parsed = text === undefined ? null : parseAgentArguments(agent, text);
+    return parsed && 'error' in parsed ? parsed.error : null;
   }
 }

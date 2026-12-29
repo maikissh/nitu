@@ -1,5 +1,7 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 
+import { texts } from '../../../texts/texts';
+import { failureText } from '../../../texts/failures';
 import { moveEntry, renameEntry } from '../../../data/files/actions/file-actions';
 import {
   fileName,
@@ -22,6 +24,10 @@ export interface MoveNotice {
   undo: boolean;
 }
 
+type MoveOutcome =
+  | { kind: 'moved' | 'moved-back'; name: string; folder: string }
+  | { kind: 'error'; error: unknown };
+
 interface Undo {
   project: string;
   path: string;
@@ -31,13 +37,25 @@ interface Undo {
 @Injectable({ providedIn: 'root' })
 export class FileMoving {
   private readonly documents = inject(EditorDocuments);
-  private readonly noticeState = signal<MoveNotice | null>(null);
+  private readonly noticeState = signal<MoveOutcome | null>(null);
   private readonly relocatedState = signal<Relocation | null>(null);
   private readonly movingState = signal(false);
   private undoable: Undo | null = null;
   private noticeTimer: ReturnType<typeof setTimeout> | undefined;
 
-  readonly notice = this.noticeState.asReadonly();
+  readonly notice = computed<MoveNotice | null>(() => {
+    const outcome = this.noticeState();
+    if (!outcome) {
+      return null;
+    }
+    if (outcome.kind === 'error') {
+      return { message: failureText(outcome.error), failed: true, undo: false };
+    }
+    const { moved, movedBack } = texts().files;
+    const undo = outcome.kind === 'moved';
+    const message = (undo ? moved : movedBack)(outcome.name, outcome.folder);
+    return { message, failed: false, undo };
+  });
   readonly relocated = this.relocatedState.asReadonly();
   readonly moving = this.movingState.asReadonly();
 
@@ -45,7 +63,7 @@ export class FileMoving {
     const moved = await this.transfer(project, path, folder);
     if (moved !== null) {
       this.undoable = { project, path: moved, folder: parentFolder(path) };
-      this.tell(`«${fileName(path)}» se ha movido a ${folderLabel(project, folder)}`, false, true);
+      this.tell({ kind: 'moved', name: fileName(path), folder: folderLabel(project, folder) });
     }
     return moved;
   }
@@ -58,7 +76,7 @@ export class FileMoving {
     this.dismiss();
     const { project, path, folder } = undo;
     if ((await this.transfer(project, path, folder)) !== null) {
-      this.tell(`«${fileName(path)}» ha vuelto a ${folderLabel(project, folder)}`);
+      this.tell({ kind: 'moved-back', name: fileName(path), folder: folderLabel(project, folder) });
     }
   }
 
@@ -95,16 +113,16 @@ export class FileMoving {
       this.relocatedState.set({ project, from: path, to: moved });
       return moved;
     } catch (error) {
-      this.tell(String(error), true);
+      this.tell({ kind: 'error', error });
       return null;
     } finally {
       this.movingState.set(false);
     }
   }
 
-  private tell(message: string, failed = false, undo = false): void {
+  private tell(outcome: MoveOutcome): void {
     clearTimeout(this.noticeTimer);
-    this.noticeState.set({ message, failed, undo });
+    this.noticeState.set(outcome);
     this.noticeTimer = setTimeout(() => this.noticeState.set(null), MOVE_NOTICE_MS);
   }
 }

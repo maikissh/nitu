@@ -159,7 +159,7 @@ export abstract class DraftsStore extends TerminalsStore {
       }
     } catch (error) {
       this.canWriteDrafts = false;
-      this.loadProblemState.set({ kind: 'unreadableDrafts', reason: String(error) });
+      this.loadProblemState.set({ kind: 'unreadableDrafts', reason: error });
     }
   }
 }

@@ -21,6 +21,8 @@ import { EditorReveal } from '../../../editor/logic/view/editor-reveal';
 import { AgentAvailability } from '../../logic/agent-availability';
 import { TerminalSessions } from '../../logic/terminal-sessions';
 import { Button } from '../../../../shared/button/button';
+import { texts } from '../../../../texts/texts';
+import { failureCode, failureText } from '../../../../texts/failures';
 
 const MAX_NEW_FILES = 100;
 
@@ -68,8 +70,16 @@ export class NewTabMenu {
   readonly agentSettingsChosen = output<void>();
   readonly fileCreated = output<void>();
 
+  protected readonly texts = texts;
   protected readonly listId = `new-tab-menu-${++menuCount}`;
-  protected readonly failure = signal<string | null>(null);
+  protected readonly failure = signal<{ error?: unknown } | null>(null);
+  protected readonly failureText = computed(() => {
+    const failure = this.failure();
+    if (!failure) {
+      return null;
+    }
+    return failure.error === undefined ? texts().projects.notOpened : failureText(failure.error);
+  });
   protected readonly groups = computed(() => this.start());
   protected readonly options = computed(() => this.groups().flatMap((group) => group.options));
   protected readonly selected = signal(0);
@@ -127,29 +137,30 @@ export class NewTabMenu {
       if (await option.run()) {
         this.closed.emit();
       } else {
-        this.failure.set('No se ha podido abrir.');
+        this.failure.set({});
       }
     } catch (error) {
-      this.failure.set(String(error));
+      this.failure.set({ error });
     }
   }
 
   private start(): MenuGroup[] {
     const agents = offeredAgents(this.store.agentSettings(), this.availability.installed());
+    const { newTab } = texts().terminals;
     const groups: MenuGroup[] = [
       {
-        label: 'Acciones',
+        label: newTab.actions,
         kind: 'icons',
         options: [
-          this.option('terminal', 'Nueva terminal', 'terminal', () =>
+          this.option('terminal', texts().shortcuts.labels['new-terminal'], 'terminal', () =>
             this.sessions.openShell(this.project()),
           ),
-          this.option('file', 'Nuevo archivo Markdown', 'markdown', () => this.createFile()),
-          { ...this.settingsOption('settings', 'Ajustes de agentes'), end: true },
+          this.option('file', newTab.markdownFile, 'markdown', () => this.createFile()),
+          { ...this.settingsOption('settings', newTab.agentSettings), end: true },
         ],
       },
       {
-        label: 'Agentes',
+        label: texts().common.agents,
         kind: 'list',
         options: agents.map((agent) =>
           this.option(`agent-${agent.id}`, agent.name, agent.icon, async () =>
@@ -158,9 +169,9 @@ export class NewTabMenu {
         ),
       },
       {
-        label: 'Ajustes',
+        label: texts().settings.title,
         kind: 'list',
-        options: [this.settingsOption('agent-settings', 'Ajustes de agentes')],
+        options: [this.settingsOption('agent-settings', newTab.agentSettings)],
       },
     ];
     return groups.filter((group) => group.options.length > 0);
@@ -193,14 +204,14 @@ export class NewTabMenu {
   private async createFile(): Promise<boolean> {
     const project = this.project();
     for (let number = 1; number <= MAX_NEW_FILES; number++) {
-      const name = number === 1 ? 'sin-titulo.md' : `sin-titulo-${number}.md`;
+      const name = texts().terminals.newTab.untitled(number);
       try {
         const path = await createEntry(project, name, false);
         this.fileCreated.emit();
         await this.store.markNewFile(path);
         return await this.openFile(path);
       } catch (error) {
-        if (!String(error).startsWith('Ya existe')) {
+        if (failureCode(error) !== 'nameTaken') {
           throw error;
         }
       }

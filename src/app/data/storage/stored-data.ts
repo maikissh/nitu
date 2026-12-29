@@ -40,6 +40,7 @@ import { isAlertVolume, DEFAULT_ALERT_SETTINGS } from '../settings/alerts/alert-
 import { isTabSize } from '../settings/editor/editor-settings';
 import { DEFAULT_FONT_SIZE, isFontSize } from '../settings/appearance/font-sizes';
 import { DEFAULT_TERMINAL_FONT, isFontName } from '../settings/terminals/terminal-settings';
+import { UNSTORED_LOCALE, parseLocale } from '../settings/appearance/locale';
 import { isTheme } from '../settings/appearance/theme';
 import { DEFAULT_TRAY_ICON, parseTrayIcon } from '../settings/appearance/tray-icon';
 import { isZoom } from '../settings/appearance/zoom';
@@ -72,6 +73,8 @@ export function parseStoredData(stored: unknown): AppData | null {
   const motion = stored['reduceMotion'] === true ? { reduceMotion: true } : {};
   const trayIcon = parseTrayIcon(stored['trayIcon']);
   const tray = trayIcon !== DEFAULT_TRAY_ICON ? { trayIcon } : {};
+  const locale = parseLocale(stored['locale']);
+  const language = locale !== UNSTORED_LOCALE ? { locale } : {};
   const editor = parseEditorSettings(stored['editor']);
   const terminal = parseTerminalSettings(stored['terminal']);
   const agents = parseAgentSettings(stored['agents']);
@@ -89,7 +92,7 @@ export function parseStoredData(stored: unknown): AppData | null {
   const inCode = parseCodeFiles(stored['codeFiles']);
   const last = stored['lastQuickCommand'];
   const used = typeof last === 'string' ? { lastQuickCommand: last } : {};
-  const read = { ...data, ...panels, ...zoom, ...wheel, ...motion, ...tray, ...editor, ...terminal, ...agents, ...chosen, ...languages, ...welcomed, ...asking, ...unasked, ...pinned, ...alerts, ...usage, ...remaining, ...fresh, ...inCode, ...used, activeProject: parseActiveProject(stored['activeProject'], data.projects) };
+  const read = { ...data, ...panels, ...zoom, ...wheel, ...motion, ...tray, ...language, ...editor, ...terminal, ...agents, ...chosen, ...languages, ...welcomed, ...asking, ...unasked, ...pinned, ...alerts, ...usage, ...remaining, ...fresh, ...inCode, ...used, activeProject: parseActiveProject(stored['activeProject'], data.projects) };
   return parseQuickCommands(read, stored['quickCommands']);
 }
 

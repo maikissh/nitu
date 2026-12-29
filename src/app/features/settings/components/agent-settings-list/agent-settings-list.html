@@ -8,14 +8,14 @@
           <code class="c-setting-row__command">{{ agent.command }}</code>
         </span>
         @if (checking()) {
-          <span class="c-tag">Comprobando…</span>
+          <span class="c-tag">{{ texts().common.checking }}</span>
         }
         <input
           #shown
           type="checkbox"
           role="switch"
           class="c-switch"
-          [attr.aria-label]="'Activar ' + agent.name"
+          [attr.aria-label]="texts().settings.agents.enable(agent.name)"
           [checked]="agent.shown"
           (change)="chooseShown(agent.id, shown.checked)"
         />
@@ -23,13 +23,13 @@
       <details #advanced class="c-disclosure" [open]="agent.advanced" (toggle)="setAdvanced(agent.id, advanced.open)">
         <summary class="c-disclosure__summary" (click)="keepErrorInView($event, agent.id)">
           <span class="c-disclosure__arrow"><nt-icon name="chevron-down" small /></span>
-          Opciones avanzadas
+          {{ texts().settings.agents.advanced }}
         </summary>
         <div class="c-disclosure__content">
           <div class="c-setting-row">
             <span class="c-setting-row__text">
-              <label class="c-setting-row__name" [for]="'agent-args-' + agent.id">Argumentos extra</label>
-              <span class="c-setting-row__help" [id]="'agent-help-' + agent.id">Se aplican la próxima vez que se abra.</span>
+              <label class="c-setting-row__name" [for]="'agent-args-' + agent.id">{{ texts().settings.agents.extraArguments }}</label>
+              <span class="c-setting-row__help" [id]="'agent-help-' + agent.id">{{ texts().settings.agents.appliedNextTime }}</span>
               @if (agent.error; as error) {
                 <span class="c-setting-row__help" role="alert" [id]="'agent-error-' + agent.id">{{ error }}</span>
               }
@@ -56,8 +56,8 @@
   </section>
 }
 @if (missing().length) {
-  <section class="c-settings-group" aria-label="No instalados">
-    <h4 class="c-settings-group__title">No instalados</h4>
+  <section class="c-settings-group" [attr.aria-label]="texts().settings.agents.notInstalled">
+    <h4 class="c-settings-group__title">{{ texts().settings.agents.notInstalled }}</h4>
     <div class="c-settings-group__card">
       @for (agent of missing(); track agent.id) {
         <div class="c-setting-row">
@@ -69,17 +69,17 @@
           <a
             class="c-setting-row__value"
             [href]="agent.web"
-            [attr.aria-label]="'Abrir la web de ' + agent.name"
+            [attr.aria-label]="texts().settings.agents.openWebsiteOf(agent.name)"
             (click)="openWebsite($event, agent.web)"
-          >Abrir web</a>
+          >{{ texts().settings.agents.openWebsite }}</a>
         </div>
       }
     </div>
   </section>
 }
 <p class="c-footnote">
-  Solo Claude y OpenCode están probados. Si otro agente falla, avísame:
-  <a class="c-footnote__link" [href]="issuesUrl" (click)="openWebsite($event, issuesUrl)">Issues de Nitu</a>
+  {{ texts().settings.agents.tested }}
+  <a class="c-footnote__link" [href]="issuesUrl" (click)="openWebsite($event, issuesUrl)">{{ texts().settings.agents.issuesLink }}</a>
   ·
-  <a class="c-footnote__link" [href]="contactUrl" (click)="openWebsite($event, contactUrl)">&#64;ilymaiki en X</a>
+  <a class="c-footnote__link" [href]="contactUrl" (click)="openWebsite($event, contactUrl)">{{ texts().settings.agents.contactLink }}</a>
 </p>

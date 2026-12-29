@@ -13,6 +13,7 @@ use serde_json::{Value, json};
 use tauri::ipc::Channel;
 
 use crate::claude_usage;
+use crate::failure::Failure;
 use crate::hook_messenger;
 
 const EVENTS: [&str; 11] = [
@@ -208,7 +209,7 @@ fn launch_folder(folder: &Path, launch: u32) -> PathBuf {
 }
 
 fn closed() -> io::Error {
-    io::Error::new(io::ErrorKind::NotConnected, "el servidor de avisos está cerrado")
+    io::Error::new(io::ErrorKind::NotConnected, Failure::AlertServerClosed)
 }
 
 fn random() -> u64 {

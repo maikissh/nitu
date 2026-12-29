@@ -16,6 +16,7 @@ use serde_json::Value;
 use tauri::{AppHandle, Manager, State};
 
 use crate::data_file;
+use crate::failure::Failure;
 use crate::language_packages;
 use crate::programs;
 use crate::search;
@@ -30,7 +31,6 @@ const ANGULAR_SCRIPT: &str = include_str!("../scripts/angular-errors.mjs");
 pub(crate) const WEB_SCRIPT: &str = include_str!("../scripts/web-errors.mjs");
 const WEB_LANGUAGES: [&str; 3] = ["html", "css", "scss"];
 const WAIT_STEP: Duration = Duration::from_millis(25);
-pub(crate) const NOT_ALLOWED: &str = "No hay permiso para buscar errores en este proyecto";
 pub(crate) const LOW_MEMORY_FLAG: &str = "--max-semi-space-size=1";
 
 #[derive(Debug, PartialEq, Serialize)]
@@ -56,6 +56,8 @@ pub struct CodeError {
     column: u32,
     code: String,
     message: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    problem: Option<Value>,
     severity: &'static str,
     source: &'static str,
 }
@@ -78,7 +80,10 @@ struct Report {
     column: u32,
     #[serde(default)]
     code: String,
+    #[serde(default)]
     message: String,
+    #[serde(default)]
+    problem: Option<Value>,
     #[serde(default)]
     severity: String,
     #[serde(default)]
@@ -176,7 +181,7 @@ impl TypeChecks {
 pub async fn find_type_configs(
     checks: State<'_, TypeChecks>,
     project: PathBuf,
-) -> Result<TypeSetup, String> {
+) -> Result<TypeSetup, Failure> {
     let checks = checks.inner().clone();
     in_background(move || {
         let global = gitconfig_excludes_path();
@@ -192,13 +197,13 @@ pub async fn check_type_config(
     project: PathBuf,
     config: PathBuf,
     id: u64,
-) -> Result<TypeCheck, String> {
-    let cache = app.path().app_cache_dir().map_err(|error| error.to_string())?;
+) -> Result<TypeCheck, Failure> {
+    let cache = app.path().app_cache_dir().map_err(Failure::system)?;
     let data = data_file::data_dir(&app)?;
     let checks = checks.inner().clone();
     in_background(move || {
         if !is_allowed(&data, &project) {
-            return Err(NOT_ALLOWED.into());
+            return Err(Failure::CheckNotAllowed);
         }
         let angular = language_packages::is_ready(&data, "angular");
         check(&checks, &project, &config, &cache, id, angular)
@@ -212,13 +217,13 @@ pub async fn check_web_files(
     checks: State<'_, TypeChecks>,
     project: PathBuf,
     id: u64,
-) -> Result<TypeCheck, String> {
-    let cache = app.path().app_cache_dir().map_err(|error| error.to_string())?;
+) -> Result<TypeCheck, Failure> {
+    let cache = app.path().app_cache_dir().map_err(Failure::system)?;
     let data = data_file::data_dir(&app)?;
     let checks = checks.inner().clone();
     in_background(move || {
         if !is_allowed(&data, &project) {
-            return Err(NOT_ALLOWED.into());
+            return Err(Failure::CheckNotAllowed);
         }
         let global = gitconfig_excludes_path();
         check_web(&checks, &project, global.as_deref(), &data, &cache, id)
@@ -232,11 +237,19 @@ pub fn cancel_type_check(checks: State<'_, TypeChecks>, id: u64) {
 }
 
 pub(crate) async fn in_background<T: Send + 'static>(
-    work: impl FnOnce() -> Result<T, String> + Send + 'static,
-) -> Result<T, String> {
+    work: impl FnOnce() -> Result<T, Failure> + Send + 'static,
+) -> Result<T, Failure> {
     tauri::async_runtime::spawn_blocking(work)
         .await
-        .map_err(|error| format!("La comprobación ha fallado: {error}"))?
+        .map_err(|error| Failure::CheckFailed {
+            cause: Box::new(Failure::system(error)),
+        })?
+}
+
+pub(crate) fn node_missing() -> Failure {
+    Failure::ProgramMissing {
+        program: "Node".to_owned(),
+    }
 }
 
 pub(crate) fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -269,16 +282,15 @@ fn check(
     cache: &Path,
     id: u64,
     with_angular: bool,
-) -> Result<TypeCheck, String> {
+) -> Result<TypeCheck, Failure> {
     let project = normalize(project);
     let config = normalize(config);
     let folder = config
         .parent()
         .filter(|_| config.starts_with(&project) && config.is_file())
-        .ok_or("La configuración de TypeScript ya no está en el proyecto")?;
-    let typescript = installation(&project, folder)
-        .ok_or("No hay TypeScript instalado en este proyecto")?;
-    let (node, path) = checks.node().ok_or("No se encuentra Node")?;
+        .ok_or(Failure::TypeConfigGone)?;
+    let typescript = installation(&project, folder).ok_or(Failure::NoTypescript)?;
+    let (node, path) = checks.node().ok_or_else(node_missing)?;
     let mut command = Command::new(node);
     command
         .current_dir(folder)
@@ -290,7 +302,9 @@ fn check(
             .arg(&config);
         return check_angular(checks, id, &mut command);
     }
-    let failed = |error: io::Error| format!("No se ha podido ejecutar TypeScript: {error}");
+    let failed = |error: io::Error| Failure::TypescriptRunFailed {
+        cause: Box::new(error.into()),
+    };
     fs::create_dir_all(cache).map_err(failed)?;
     let build_info = build_info(cache, &config);
     command
@@ -309,22 +323,28 @@ fn check(
     let errors = parse_errors(folder, &config, &output);
     if errors.is_empty() && !status.success() {
         let _ = fs::remove_file(&build_info);
-        return Err(format!("TypeScript ha fallado: {}", first_line(&output)));
+        return Err(Failure::TypescriptFailed {
+            cause: Box::new(first_line(&output)),
+        });
     }
     Ok(TypeCheck::Ok { errors })
 }
 
-fn check_angular(checks: &TypeChecks, id: u64, command: &mut Command) -> Result<TypeCheck, String> {
+fn check_angular(checks: &TypeChecks, id: u64, command: &mut Command) -> Result<TypeCheck, Failure> {
     let ran = checks
         .run(id, command)
-        .map_err(|error| format!("No se ha podido ejecutar Angular: {error}"))?;
+        .map_err(|error| Failure::AngularRunFailed {
+            cause: Box::new(error.into()),
+        })?;
     let Some((status, output)) = ran else {
         return Ok(TypeCheck::Cancelled);
     };
     parse_angular(&output)
         .filter(|_| status.success())
         .map(|errors| TypeCheck::Ok { errors })
-        .ok_or_else(|| format!("Angular ha fallado: {}", first_line(&output)))
+        .ok_or_else(|| Failure::AngularFailed {
+            cause: Box::new(first_line(&output)),
+        })
 }
 
 fn parse_angular(output: &str) -> Option<Vec<CodeError>> {
@@ -345,6 +365,7 @@ fn parse_report(output: &str, source: fn(&str) -> &'static str) -> Option<Vec<Co
         column: report.column,
         code: report.code,
         message: report.message,
+        problem: report.problem,
         severity: if report.severity == "warning" {
             "warning"
         } else {
@@ -355,7 +376,7 @@ fn parse_report(output: &str, source: fn(&str) -> &'static str) -> Option<Vec<Co
     Some(errors.collect())
 }
 
-pub(crate) fn web_files(project: &Path, global: Option<&Path>) -> Result<Vec<String>, String> {
+pub(crate) fn web_files(project: &Path, global: Option<&Path>) -> Result<Vec<String>, Failure> {
     let (_, mut builder) = search::walker(project, global)?;
     builder.filter_entry(|entry| {
         entry.file_name() != OsStr::new(".git") && entry.file_name() != OsStr::new(DEPENDENCIES)
@@ -394,7 +415,7 @@ fn check_web(
     data: &Path,
     cache: &Path,
     id: u64,
-) -> Result<TypeCheck, String> {
+) -> Result<TypeCheck, Failure> {
     let project = normalize(project);
     let ready: Vec<&str> = WEB_LANGUAGES
         .into_iter()
@@ -408,8 +429,10 @@ fn check_web(
     if files.is_empty() {
         return Ok(TypeCheck::Ok { errors: Vec::new() });
     }
-    let (node, path) = checks.node().ok_or("No se encuentra Node")?;
-    let failed = |error: io::Error| format!("No se han podido revisar los estilos y el HTML: {error}");
+    let (node, path) = checks.node().ok_or_else(node_missing)?;
+    let failed = |error: io::Error| Failure::WebCheckFailed {
+        cause: Box::new(error.into()),
+    };
     fs::create_dir_all(cache).map_err(failed)?;
     let request = cache.join(format!("web-check-{id}.json"));
     let contents = serde_json::json!({
@@ -433,20 +456,17 @@ fn check_web(
     parse_report(&output, |_| "web")
         .filter(|_| status.success())
         .map(|errors| TypeCheck::Ok { errors })
-        .ok_or_else(|| {
-            format!(
-                "La revisión de estilos y HTML ha fallado: {}",
-                first_line(&output)
-            )
+        .ok_or_else(|| Failure::WebCheckCrashed {
+            cause: Box::new(first_line(&output)),
         })
 }
 
-fn first_line(output: &str) -> &str {
+fn first_line(output: &str) -> Failure {
     output
         .lines()
         .map(str::trim)
         .find(|line| !line.is_empty())
-        .unwrap_or("se ha cerrado sin decir por qué")
+        .map_or(Failure::NoReason, Failure::system)
 }
 
 fn build_info(cache: &Path, config: &Path) -> PathBuf {
@@ -485,7 +505,7 @@ fn setup(
     project: &Path,
     global: Option<&Path>,
     has_node: impl FnOnce() -> bool,
-) -> Result<TypeSetup, String> {
+) -> Result<TypeSetup, Failure> {
     let project = normalize(project);
     let mut configs = Vec::new();
     let mut missing = Vec::new();
@@ -516,7 +536,7 @@ fn setup(
     })
 }
 
-fn configs_in(project: &Path, global: Option<&Path>) -> Result<Vec<PathBuf>, String> {
+fn configs_in(project: &Path, global: Option<&Path>) -> Result<Vec<PathBuf>, Failure> {
     let (root, mut builder) = search::walker(project, global)?;
     builder.filter_entry(|entry| {
         entry.file_name() != OsStr::new(".git") && entry.file_name() != OsStr::new(DEPENDENCIES)
@@ -726,6 +746,7 @@ fn parse_errors(folder: &Path, config: &Path, output: &str) -> Vec<CodeError> {
                 column,
                 code: format!("TS{number}"),
                 message: message.to_owned(),
+                problem: None,
                 severity: "error",
                 source: "typescript",
             })
@@ -880,6 +901,7 @@ mod tests {
             column,
             code: code.to_owned(),
             message: message.to_owned(),
+            problem: None,
             severity: "error",
             source: "typescript",
         }
@@ -1062,7 +1084,9 @@ mod tests {
         assert_eq!(run(1, "echo; echo '[]'"), Ok(TypeCheck::Ok { errors: Vec::new() }));
         assert_eq!(
             run(2, "echo 'The Angular Compiler requires TypeScript' >&2; exit 1"),
-            Err("Angular ha fallado: The Angular Compiler requires TypeScript".to_owned())
+            Err(Failure::AngularFailed {
+                cause: Box::new(Failure::system("The Angular Compiler requires TypeScript"))
+            })
         );
         checks.cancel(3);
         assert_eq!(run(3, "echo '[]'"), Ok(TypeCheck::Cancelled));
@@ -1148,7 +1172,7 @@ mod tests {
         let found: Vec<_> = parse_report(&String::from_utf8_lossy(&output.stdout), |_| "web")
             .unwrap()
             .into_iter()
-            .map(|error| (error.path, error.line, error.message))
+            .map(|error| (error.path, error.line, error.problem.unwrap()))
             .collect();
         assert_eq!(
             found,
@@ -1156,12 +1180,12 @@ mod tests {
                 (
                     path(&project, "index.html"),
                     2,
-                    "Falta cerrar la etiqueta <span>.".to_owned()
+                    serde_json::json!({ "code": "unclosedTag", "tag": "span" })
                 ),
                 (
                     path(&project, "a.scss"),
                     2,
-                    "La variable no está definida.".to_owned()
+                    serde_json::json!({ "code": "undefinedVariable" })
                 ),
             ]
         );

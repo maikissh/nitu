@@ -8,6 +8,7 @@ import {
 import { findAgent } from '../../../../data/terminals/agents/agents';
 import { fileName, normalizePath } from '../../../../data/values/paths/file-paths';
 import { IconName } from '../../../../shared/icon/icon';
+import { texts } from '../../../../texts/texts';
 
 export interface TabLabel {
   path: string;
@@ -66,7 +67,7 @@ export function tabItems(
         key: DIFF_TAB_KEY,
         name: fileName(tab.path),
         folder: null,
-        title: `Cambios: ${tab.path}`,
+        title: texts().projects.changesCount(tab.path),
         terminal: false,
         diff: true,
         pinned: false,

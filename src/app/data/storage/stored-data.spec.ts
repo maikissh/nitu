@@ -138,18 +138,18 @@ describe('parseStoredData with the remove question', () => {
 });
 
 describe('parseStoredData with the tray icon', () => {
-  it.each(['normal', 'logo-black'])('brings back %s', (trayIcon) => {
+  it.each(['logo-white', 'logo-green'])('brings back %s', (trayIcon) => {
     const data = { ...createInitialData(), trayIcon };
 
     expect(parseStoredData(data)).toEqual(data);
   });
 
-  it('reads the black N saved before as the black logo', () => {
-    expect(parseStoredData({ ...createInitialData(), trayIcon: 'n-black' })).toHaveProperty('trayIcon', 'logo-black');
+  it('reads the white N saved before as the white logo', () => {
+    expect(parseStoredData({ ...createInitialData(), trayIcon: 'n-white' })).toHaveProperty('trayIcon', 'logo-white');
   });
 
   it('leaves out the initial icon and what is not valid', () => {
-    for (const trayIcon of ['logo-white', 'n-white', 'blue', '', null, 3]) {
+    for (const trayIcon of ['normal', 'blue', '', null, 3]) {
       expect(parseStoredData({ ...createInitialData(), trayIcon })).not.toHaveProperty('trayIcon');
     }
   });

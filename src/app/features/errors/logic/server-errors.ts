@@ -16,6 +16,8 @@ import { EditorDocuments } from '../../editor/logic/documents/editor-documents';
 import { EditorProblem } from '../../editor/logic/view/editor-problems';
 import { findTextChange } from '../../editor/logic/documents/text-change';
 import { LanguageInstalls } from '../../settings/logic/language-installs';
+import { failureText } from '../../../texts/failures';
+import { texts } from '../../../texts/texts';
 import { DiskChange, LanguageClient } from './language-client';
 import { Diagnostic, toCodeErrors } from './language-text';
 import { SERVER_KINDS, ServerKind } from './server-kinds';
@@ -50,6 +52,8 @@ interface Held extends OpenedErrors {
   change: number;
 }
 
+type Trouble = { kind: ServerKind } & ({ what: 'crashed' } | { what: 'failed'; reason: unknown });
+
 @Injectable({ providedIn: 'root' })
 export class ServerErrors {
   private readonly store = inject(DataStore);
@@ -57,7 +61,7 @@ export class ServerErrors {
   private readonly languages = inject(LanguageInstalls);
   private readonly kinds = inject(SERVER_KINDS);
   private readonly shown = signal<readonly OpenedErrors[]>([]);
-  private readonly troubles = signal<ReadonlyMap<ErrorSource, string>>(new Map());
+  private readonly troubles = signal<ReadonlyMap<ErrorSource, Trouble>>(new Map());
   private readonly files = new Map<string, OpenFile>();
   private readonly sessions = new Map<string, Session>();
   private readonly held = new Map<string, Held>();
@@ -70,7 +74,13 @@ export class ServerErrors {
   private pause: ReturnType<typeof setTimeout> | null = null;
 
   readonly errors = this.shown.asReadonly();
-  readonly failures = computed(() => [...this.troubles().values()]);
+  readonly failures = computed(() =>
+    [...this.troubles().values()].map((trouble) =>
+      trouble.what === 'crashed'
+        ? texts().errors.serverCrashed(trouble.kind.name)
+        : texts().errors.serverFailed(trouble.kind.name, failureText(trouble.reason)),
+    ),
+  );
 
   constructor() {
     const root = computed(() => {
@@ -267,10 +277,7 @@ export class ServerErrors {
       if (event.kind === 'message') {
         session.client.receive(event.message);
       } else {
-        this.lost(
-          session,
-          `El servidor de ${kind.name} se ha cerrado dos veces: los errores salen solo al comprobar el proyecto.`,
-        );
+        this.lost(session, { kind, what: 'crashed' });
       }
     };
     kind.start(this.root!, installation, listen).then(
@@ -282,12 +289,12 @@ export class ServerErrors {
         session.id = id;
         session.client.start(options);
       },
-      (reason) => this.lost(session, `El servidor de ${kind.name} no funciona. ${reason}`),
+      (reason) => this.lost(session, { kind, what: 'failed', reason }),
     );
     return session;
   }
 
-  private lost(session: Session, message: string): void {
+  private lost(session: Session, trouble: Trouble): void {
     const { key, kind, files } = session;
     if (this.sessions.get(key) !== session) {
       return;
@@ -296,7 +303,7 @@ export class ServerErrors {
     const crashes = (this.crashes.get(key) ?? 0) + 1;
     this.crashes.set(key, crashes);
     if (crashes >= MAX_CRASHES) {
-      this.troubles.update((troubles) => new Map(troubles).set(kind.source, message));
+      this.troubles.update((troubles) => new Map(troubles).set(kind.source, trouble));
     }
     for (const file of files) {
       const link = file.links.get(kind.source)!;
@@ -412,7 +419,7 @@ export class ServerErrors {
         if (source === 'angular' && checksHtml && isRepeatedByHtmlCheck(problem)) {
           continue;
         }
-        const same = JSON.stringify([from, to, code, message]);
+        const same = JSON.stringify([from, to, code, problem.problem ?? message]);
         if (problems.get(same)?.severity !== 'error') {
           problems.set(same, problem);
         }

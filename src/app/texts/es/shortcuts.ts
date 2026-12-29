@@ -1,0 +1,21 @@
+export const shortcuts = {
+  listLabel: 'Atajos de teclado',
+  numberKey: 'número',
+  labels: {
+    'find-file': 'Buscar archivo',
+    'filter-files': 'Filtrar el árbol',
+    'show-changes': 'Mostrar los cambios',
+    'show-errors': 'Mostrar los errores',
+    'show-issues': 'Mostrar las issues',
+    save: 'Guardar',
+    'new-terminal': 'Nueva terminal',
+    'close-tab': 'Cerrar pestaña',
+    'send-to-agent': 'Enviar al agente',
+    'zoom-in': 'Acercar',
+    'zoom-out': 'Alejar',
+    'zoom-reset': 'Tamaño normal',
+    'go-to-tab': 'Ir a la pestaña 1, 2, 3…',
+    'go-to-project': 'Ir al proyecto 1, 2, 3…',
+    'find-text': 'Buscar texto',
+  },
+};

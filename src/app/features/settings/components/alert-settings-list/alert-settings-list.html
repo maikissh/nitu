@@ -2,7 +2,7 @@
   <div class="c-settings-group__card">
     <label class="c-setting-row">
       <span class="c-setting-row__text">
-        <span class="c-setting-row__name">Sonidos</span>
+        <span class="c-setting-row__name">{{ texts().settings.alerts.sounds }}</span>
       </span>
       <input
         #sound
@@ -15,7 +15,7 @@
     </label>
     <label class="c-setting-row" [class.c-setting-row--disabled]="!alerts().sound">
       <span class="c-setting-row__text">
-        <span class="c-setting-row__name">Volumen</span>
+        <span class="c-setting-row__name">{{ texts().settings.alerts.volume }}</span>
       </span>
       <span class="c-range">
         <input
@@ -27,16 +27,16 @@
           [step]="volumeStep"
           [value]="volume()"
           [disabled]="!alerts().sound"
-          [attr.aria-valuetext]="volume() + ' %'"
+          [attr.aria-valuetext]="texts().common.percent(volume())"
           (input)="volume.set(+range.value)"
           (change)="chooseVolume(range.value)"
         />
-        <span class="c-range__value" aria-hidden="true">{{ volume() }} %</span>
+        <span class="c-range__value" aria-hidden="true">{{ texts().common.percent(volume()) }}</span>
       </span>
     </label>
     <label class="c-setting-row" [class.c-setting-row--disabled]="!alerts().sound">
       <span class="c-setting-row__text">
-        <span class="c-setting-row__name">El mismo sonido para todo</span>
+        <span class="c-setting-row__name">{{ texts().settings.alerts.sameSound }}</span>
       </span>
       <input
         #same
@@ -56,7 +56,7 @@
         <span class="c-setting-row__control">
           <nt-select
             [label]="row.label"
-            [options]="sounds"
+            [options]="sounds()"
             [value]="alerts()[row.sound]"
             [disabled]="!alerts().sound"
             (valueChange)="chooseCaseSound(row.sound, $event)"
@@ -65,8 +65,8 @@
             ntButton
             variant="icon"
             type="button"
-            title="Probar"
-            [attr.aria-label]="'Probar: ' + row.label"
+            [title]="texts().settings.alerts.try"
+            [attr.aria-label]="texts().settings.alerts.tryNamed(row.label)"
             [disabled]="!alerts().sound || alerts()[row.sound] === 'none'"
             (click)="play(alerts()[row.sound])"
           >
@@ -78,9 +78,9 @@
   </div>
 </div>
 <div class="c-settings-group" role="group" aria-labelledby="system-notification-title">
-  <h4 class="c-settings-group__title" id="system-notification-title">Notificación del sistema</h4>
+  <h4 class="c-settings-group__title" id="system-notification-title">{{ texts().settings.alerts.systemNotification }}</h4>
   <div class="c-settings-group__card">
-    @for (row of cases; track row.notification) {
+    @for (row of cases(); track row.notification) {
       <label class="c-setting-row">
         <span class="c-setting-row__text">
           <span class="c-setting-row__name">{{ row.label }}</span>

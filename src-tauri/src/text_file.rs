@@ -6,6 +6,8 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::Serialize;
 
+use crate::failure::Failure;
+
 const MAX_FILE_BYTES: u64 = 10 * 1024 * 1024;
 const BLOCK_BYTES: usize = 64 * 1024;
 const FNV_OFFSET: u64 = 0xcbf2_9ce4_8422_2325;
@@ -51,18 +53,20 @@ pub fn stat_files(paths: Vec<PathBuf>) -> Vec<FileStamp> {
 }
 
 #[tauri::command(async)]
-pub fn read_text_file(path: PathBuf) -> Result<FileContents, String> {
-    read(&path).map_err(|error| format!("No se ha podido leer el archivo: {error}"))
+pub fn read_text_file(path: PathBuf) -> Result<FileContents, Failure> {
+    read(&path).map_err(|error| Failure::ReadFileFailed {
+        cause: Box::new(error.into()),
+    })
 }
 
 #[tauri::command(async)]
-pub fn save_text_file(path: PathBuf, text: String, expected: String) -> Result<SaveResult, String> {
-    save(&path, &text, &expected).map_err(|error| describe(&error))
+pub fn save_text_file(path: PathBuf, text: String, expected: String) -> Result<SaveResult, Failure> {
+    save(&path, &text, &expected).map_err(describe)
 }
 
 #[tauri::command(async)]
-pub fn overwrite_text_file(path: PathBuf, text: String) -> Result<SaveResult, String> {
-    overwrite(&path, &text).map_err(|error| describe(&error))
+pub fn overwrite_text_file(path: PathBuf, text: String) -> Result<SaveResult, Failure> {
+    overwrite(&path, &text).map_err(describe)
 }
 
 fn stamp(path: &Path) -> FileStamp {
@@ -151,7 +155,7 @@ fn overwrite(path: &Path, text: &str) -> io::Result<SaveResult> {
 fn is_present(path: &Path) -> io::Result<bool> {
     match fs::metadata(path) {
         Ok(metadata) if metadata.is_file() => Ok(true),
-        Ok(_) => Err(io::Error::other("esto no es un archivo")),
+        Ok(_) => Err(Failure::NotAFile.into()),
         Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(false),
         Err(error) => Err(error),
     }
@@ -204,12 +208,14 @@ fn format_fingerprint(length: u64, hash: u64) -> String {
     format!("{length}-{hash:016x}")
 }
 
-fn describe(error: &io::Error) -> String {
+fn describe(error: io::Error) -> Failure {
     match error.kind() {
-        io::ErrorKind::PermissionDenied => "No hay permiso para guardar el archivo".to_owned(),
-        io::ErrorKind::ReadOnlyFilesystem => "El disco es de solo lectura".to_owned(),
-        io::ErrorKind::StorageFull => "No queda espacio en el disco".to_owned(),
-        _ => format!("No se ha podido guardar el archivo: {error}"),
+        io::ErrorKind::PermissionDenied => Failure::SaveDenied,
+        io::ErrorKind::ReadOnlyFilesystem => Failure::DiskReadOnly,
+        io::ErrorKind::StorageFull => Failure::DiskFull,
+        _ => Failure::SaveFailed {
+            cause: Box::new(error.into()),
+        },
     }
 }
 
@@ -432,8 +438,10 @@ mod tests {
 
         for result in [save(&dir.0, "text", "old"), overwrite(&dir.0, "text")] {
             assert_eq!(
-                describe(&result.unwrap_err()),
-                "No se ha podido guardar el archivo: esto no es un archivo"
+                describe(result.unwrap_err()),
+                Failure::SaveFailed {
+                    cause: Box::new(Failure::NotAFile)
+                }
             );
         }
     }
@@ -484,7 +492,7 @@ mod tests {
         fs::set_permissions(&path, fs::Permissions::from_mode(0o444)).unwrap();
         let error = overwrite(&path, "new").unwrap_err();
 
-        assert_eq!(describe(&error), "No hay permiso para guardar el archivo");
+        assert_eq!(describe(error), Failure::SaveDenied);
         assert_eq!(fs::read_to_string(&path).unwrap(), "old");
     }
 }

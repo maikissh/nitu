@@ -1,12 +1,18 @@
 <span class="c-empty__icon"><nt-icon name="circle-alert" /></span>
-<p class="c-empty__title" role="status">{{ help().message }}</p>
+<p class="c-empty__title" role="status">{{ texts().issues.access[problem()] }}</p>
 @if (help().install) {
   <a [href]="website" (click)="openWebsite($event)">cli.github.com</a>
 }
 @if (help().command; as command) {
   @if (canOpenTerminal()) {
-    <button ntButton variant="primary" type="button" (click)="commandChosen.emit(command)">Abrir terminal con la orden</button>
+    <button ntButton variant="primary" type="button" (click)="commandChosen.emit(command)">{{ texts().issues.openTerminal }}</button>
   }
-  <p class="c-empty__text">{{ command }}</p>
 }
-<button ntButton type="button" (click)="rechecked.emit()">Volver a comprobar</button>
+<div class="c-empty__actions">
+  @if (shownCommand(); as command) {
+    <code class="c-empty__command">{{ command }}</code>
+  }
+  <button ntButton variant="icon" type="button" [attr.aria-label]="texts().issues.recheck" [title]="texts().issues.recheck" (click)="rechecked.emit()">
+    <nt-icon name="refresh" />
+  </button>
+</div>

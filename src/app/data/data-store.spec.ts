@@ -103,12 +103,63 @@ describe('DataStore', () => {
 
   it('keeps the chosen tray icon after reloading, the white N at first', async () => {
     const store = await reload();
-    expect(store.trayIcon()).toBe('logo-white');
+    expect(store.trayIcon()).toBe('normal');
 
-    expect(await store.setTrayIcon('logo-black')).toBe(true);
+    expect(await store.setTrayIcon('logo-green')).toBe(true);
 
-    expect(store.trayIcon()).toBe('logo-black');
-    expect((await reload()).trayIcon()).toBe('logo-black');
+    expect(store.trayIcon()).toBe('logo-green');
+    expect((await reload()).trayIcon()).toBe('logo-green');
+  });
+
+  it('starts in English when nothing is saved', async () => {
+    expect((await reload()).locale()).toBe('en');
+  });
+
+  it.each(['en', 'es'])('keeps the saved language %s', async (locale) => {
+    stored = JSON.stringify({ version: 1, ...(locale === 'en' ? { locale } : {}) });
+    const store = await reload();
+    expect(store.locale()).toBe(locale);
+
+    expect(await store.setTheme('light')).toBe(true);
+
+    expect((await reload()).locale()).toBe(locale);
+  });
+
+  it('reads saved data without a language as Spanish', async () => {
+    stored = JSON.stringify({ version: 1, theme: 'light' });
+
+    expect((await reload()).locale()).toBe('es');
+  });
+
+  it('starts in English when the saved data is damaged', async () => {
+    stored = '{ "theme": ';
+
+    expect((await reload()).locale()).toBe('en');
+  });
+
+  it('starts in English when the saved data cannot be read', async () => {
+    stored = JSON.stringify({ version: 1 });
+    failing = 'read_data_file';
+
+    expect((await reload()).locale()).toBe('en');
+  });
+
+  it('stays in English when a new user only changes the zoom', async () => {
+    const store = await reload();
+
+    expect(await store.changeZoom('in')).toBe(true);
+
+    expect((await reload()).locale()).toBe('en');
+  });
+
+  it('keeps the chosen language after reloading', async () => {
+    const store = await reload();
+
+    expect(await store.setLocale('es')).toBe(true);
+    expect((await reload()).locale()).toBe('es');
+
+    expect(await (await reload()).setLocale('en')).toBe(true);
+    expect((await reload()).locale()).toBe('en');
   });
 
   it('saves in the order of the changes', async () => {

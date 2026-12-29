@@ -38,13 +38,7 @@ import { ProjectIssues } from '../../../issues/logic/project-issues';
 import { PanelView, PanelViewName } from '../../logic/panel-view';
 import { ProjectList } from '../../components/project-list/project-list';
 import { ZoneGrid } from '../../components/zone-grid/zone-grid';
-
-const PANEL_TITLES: Record<PanelViewName, string> = {
-  files: 'Archivos',
-  changes: 'Cambios',
-  errors: 'Errores',
-  issues: 'Issues',
-};
+import { texts } from '../../../../texts/texts';
 
 @Component({
   imports: [
@@ -69,6 +63,7 @@ const PANEL_TITLES: Record<PanelViewName, string> = {
   },
 })
 export class Workspace {
+  protected readonly texts = texts;
   private readonly store = inject(DataStore);
 
   private readonly changes = inject(ProjectChanges);
@@ -77,7 +72,7 @@ export class Workspace {
   protected readonly panel = inject(PanelView);
   protected readonly changeCount = computed(() => formatBadgeCount(this.changes.count()));
   protected readonly errorCount = computed(() => formatBadgeCount(this.errors.count()));
-  protected readonly panelTitle = computed(() => PANEL_TITLES[this.panel.view()]);
+  protected readonly panelTitle = computed(() => texts().projects.panels[this.panel.view()]);
   protected readonly sending = inject(AgentSending);
   protected readonly sendingNotice = this.sending.notice;
   protected readonly moving = inject(FileMoving);

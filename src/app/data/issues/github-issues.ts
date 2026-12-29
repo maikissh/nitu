@@ -28,7 +28,7 @@ export interface Board {
 
 export interface CreatedBoard {
   board: Board;
-  linkFailure: string | null;
+  linkFailure: unknown;
   public: boolean;
 }
 
@@ -69,16 +69,16 @@ export interface IssueDestination {
 
 export interface Placement {
   item: string | null;
-  failure: string | null;
+  failure: unknown;
 }
 
 export type Creation =
   | { result: 'created'; id: string; issue: Issue; placement: Placement }
-  | { result: 'unknown'; message: string };
+  | { result: 'unknown'; message: unknown };
 
 export interface Started {
   issue: Issue;
-  warning: string | null;
+  warning: unknown;
 }
 
 export function startGithubIssue(

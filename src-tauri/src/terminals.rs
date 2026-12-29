@@ -8,6 +8,7 @@ use tauri::{AppHandle, Manager, State};
 use crate::agent_folder;
 use crate::agent_hooks::{HookEvent, Hooks};
 use crate::claude_usage;
+use crate::failure::Failure;
 use crate::hook_messenger;
 use crate::launch_hooks::{self, Opening, Places};
 use crate::programs;
@@ -27,7 +28,7 @@ pub fn open_terminal(
     cols: u16,
     rows: u16,
     output: Channel<InvokeResponseBody>,
-) -> Result<u32, String> {
+) -> Result<u32, Failure> {
     let launch = Launch {
         program: None,
         args: Vec::new(),
@@ -53,17 +54,17 @@ pub fn open_agent_terminal(
     rows: u16,
     output: Channel<InvokeResponseBody>,
     events: Channel<HookEvent>,
-) -> Result<u32, String> {
+) -> Result<u32, Failure> {
     let mut names = launch_hooks::variables(&agent);
     names.push("PATH");
     let mut variables = programs::user_variables(&names);
     let path = variables.remove("PATH").unwrap_or_default();
-    let found = programs::find_first(&programs, &path).ok_or_else(|| {
-        let names = programs.join("» ni «");
-        format!("No se ha encontrado «{names}» en el PATH.")
-    })?;
-    let failed = |error| format!("No se pudieron preparar los hooks: {error}");
-    let data = app.path().app_data_dir().map_err(|error| error.to_string())?;
+    let found = programs::find_first(&programs, &path)
+        .ok_or(Failure::ProgramsNotFound { programs })?;
+    let failed = |error: std::io::Error| Failure::HooksFailed {
+        cause: Box::new(error.into()),
+    };
+    let data = app.path().app_data_dir().map_err(Failure::system)?;
     let mut opening = Opening {
         args,
         env: vec![("PATH".into(), path)],
@@ -78,7 +79,7 @@ pub fn open_agent_terminal(
     } else {
         let places = Places {
             data,
-            home: app.path().home_dir().map_err(|error| error.to_string())?,
+            home: app.path().home_dir().map_err(Failure::system)?,
             program: hook_messenger::program().map_err(failed)?,
             variables,
         };
@@ -115,11 +116,15 @@ fn own_status_line(app: &AppHandle, cwd: &str) -> Option<Value> {
 }
 
 #[tauri::command(async)]
-pub fn remove_agent_setup(app: AppHandle, agent: String) -> Result<(), String> {
-    let home = app.path().home_dir().map_err(|error| error.to_string())?;
+pub fn remove_agent_setup(app: AppHandle, agent: String) -> Result<(), Failure> {
+    let home = app.path().home_dir().map_err(Failure::system)?;
     let names: Vec<&str> = agent_folder::variable(&agent).into_iter().collect();
-    agent_folder::uninstall(&agent, &home, &programs::user_variables(&names))
-        .map_err(|error| format!("No se han podido quitar los avisos de «{agent}»: {error}"))
+    agent_folder::uninstall(&agent, &home, &programs::user_variables(&names)).map_err(|error| {
+        Failure::AgentAlertsNotRemoved {
+            agent,
+            cause: Box::new(error.into()),
+        }
+    })
 }
 
 #[tauri::command(async)]
@@ -143,16 +148,19 @@ fn send(output: &Channel<InvokeResponseBody>, message: Output) {
 pub fn write_terminal(
     terminals: State<'_, Terminals>,
     request: Request<'_>,
-) -> Result<(), String> {
+) -> Result<(), Failure> {
     let id = request
         .headers()
         .get("terminal-id")
         .and_then(|value| value.to_str().ok()?.parse().ok())
-        .ok_or("No se sabe en qué terminal escribir")?;
+        .ok_or(Failure::UnknownTerminal)?;
     let data = match request.body() {
         InvokeBody::Raw(bytes) => bytes.clone(),
-        InvokeBody::Json(value) => serde_json::from_value(value.clone())
-            .map_err(|error| format!("No se ha podido escribir en la terminal: {error}"))?,
+        InvokeBody::Json(value) => serde_json::from_value(value.clone()).map_err(|error| {
+            Failure::TerminalWriteFailed {
+                cause: Box::new(Failure::system(error)),
+            }
+        })?,
     };
     terminals.write(id, data)
 }
@@ -180,11 +188,11 @@ pub fn read_terminal_state(terminals: State<'_, Terminals>, id: u32) -> Terminal
 }
 
 #[tauri::command]
-pub async fn close_terminal(terminals: State<'_, Terminals>, id: u32) -> Result<(), String> {
+pub async fn close_terminal(terminals: State<'_, Terminals>, id: u32) -> Result<(), Failure> {
     let terminals = terminals.inner().clone();
     tauri::async_runtime::spawn_blocking(move || terminals.close(id))
         .await
-        .map_err(|error| error.to_string())?
+        .map_err(Failure::system)?
 }
 
 #[tauri::command]

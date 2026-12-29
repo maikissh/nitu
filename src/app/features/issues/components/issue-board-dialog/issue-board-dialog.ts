@@ -26,14 +26,12 @@ import { Dialog } from '../../../../shared/dialog/dialog';
 import { Icon } from '../../../../shared/icon/icon';
 import { Select } from '../../../../shared/select/select';
 import { SelectOption } from '../../../../shared/select/select-navigation';
+import { failureText } from '../../../../texts/failures';
+import { texts } from '../../../../texts/texts';
 import { GithubAccess } from '../github-access/github-access';
 import { NEW_BOARD, blockedReason, pickedColumns } from './issue-board-dialog-choice';
 
-const COLUMN_LABELS: Record<keyof IssueColumns, string> = {
-  todo: 'Por hacer',
-  doing: 'Haciendo',
-  done: 'Hecho',
-};
+type Failure = { kind: 'error'; error: unknown } | { kind: 'not-linked'; title: string; reason: unknown };
 
 @Component({
   selector: 'nt-issue-board-dialog',
@@ -49,14 +47,14 @@ export class IssueBoardDialog implements OnInit {
   readonly closed = output<void>();
 
   protected readonly columnKeys = ISSUE_COLUMN_KEYS;
-  protected readonly columnLabels = COLUMN_LABELS;
+  protected readonly texts = texts;
   protected readonly newBoard = NEW_BOARD;
   protected readonly blockedReason = blockedReason;
   protected readonly loading = signal(true);
   protected readonly working = signal(false);
   protected readonly problem = signal<GithubProblem | null>(null);
-  protected readonly failure = signal<string | null>(null);
-  protected readonly notice = signal<string | null>(null);
+  protected readonly failure = signal<Failure | null>(null);
+  protected readonly publicBoard = signal<string | null>(null);
   protected readonly unlinked = signal<string | null>(null);
   protected readonly repository = signal<Repository | null>(null);
   protected readonly boards = signal<Board[]>([]);
@@ -65,6 +63,15 @@ export class IssueBoardDialog implements OnInit {
   private readonly picked = signal<Partial<IssueColumns>>({});
   private destroyed = false;
 
+  protected readonly failureText = computed(() => {
+    const failure = this.failure();
+    if (!failure) {
+      return null;
+    }
+    return failure.kind === 'error'
+      ? failureText(failure.error)
+      : texts().issues.boardNotLinked(failure.title, failureText(failure.reason));
+  });
   protected readonly board = computed(() => this.boards().find(({ id }) => id === this.selected()) ?? null);
   protected readonly options = computed(() => this.board()?.field?.options ?? []);
   protected readonly asksColumns = computed(() => !!this.board() && !matchColumns(this.options()));
@@ -75,7 +82,7 @@ export class IssueBoardDialog implements OnInit {
         ISSUE_COLUMN_KEYS.map((key) => [
           key,
           [
-            { value: '', label: 'Elige una columna' },
+            { value: '', label: texts().issues.chooseColumn },
             ...this.options().map(({ id, name }) => ({ value: id, label: name, disabled: this.isTaken(key, id) })),
           ],
         ]),
@@ -94,13 +101,13 @@ export class IssueBoardDialog implements OnInit {
   });
   protected readonly action = computed(() => {
     if (this.selected() === NEW_BOARD) {
-      return 'Crear y elegir';
+      return texts().issues.createAndChoose;
     }
     const board = this.board();
     if (!board || board.linked) {
-      return 'Elegir';
+      return texts().settings.projects.choose;
     }
-    return this.unlinked() === board.id ? 'Reintentar el enlace' : 'Enlazar y elegir';
+    return this.unlinked() === board.id ? texts().issues.retryLink : texts().issues.linkAndChoose;
   });
 
   constructor() {
@@ -131,7 +138,7 @@ export class IssueBoardDialog implements OnInit {
         this.select(NEW_BOARD);
       }
     } catch (error) {
-      this.failure.set(String(error));
+      this.failure.set({ kind: 'error', error });
     } finally {
       this.loading.set(false);
     }
@@ -156,7 +163,7 @@ export class IssueBoardDialog implements OnInit {
     }
     this.working.set(true);
     this.failure.set(null);
-    this.notice.set(null);
+    this.publicBoard.set(null);
     try {
       if (this.selected() === NEW_BOARD) {
         await this.create();
@@ -164,7 +171,7 @@ export class IssueBoardDialog implements OnInit {
         await this.link();
       }
     } catch (error) {
-      this.failure.set(String(error));
+      this.failure.set({ kind: 'error', error });
     } finally {
       this.working.set(false);
     }
@@ -181,9 +188,9 @@ export class IssueBoardDialog implements OnInit {
     this.select(board.id);
     if (linkFailure !== null) {
       this.unlinked.set(board.id);
-      this.failure.set(`El tablero «${board.title}» se ha creado, pero no se ha podido enlazar. ${linkFailure}`);
+      this.failure.set({ kind: 'not-linked', title: board.title, reason: linkFailure });
     } else if (isPublic) {
-      this.notice.set(`El tablero «${board.title}» se ha creado, pero sigue público. Cámbialo en GitHub.`);
+      this.publicBoard.set(board.title);
     } else {
       this.emit(board);
     }

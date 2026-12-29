@@ -12,7 +12,7 @@
   <div class="c-stage" aria-hidden="true"></div>
 }
 @if (showIntro()) {
-  <nt-welcome-intro (finished)="step.set('agents')" />
+  <nt-welcome-intro (finished)="leaveIntro()" />
 }
 @if (settingUpAgents()) {
   @defer (on immediate) {
@@ -20,19 +20,19 @@
   }
 } @else if (askAgents()) {
   <nt-agents-choice
-    [canGoBack]="newcomer"
-    (back)="step.set('intro')"
+    [canGoBack]="true"
+    (back)="backToIntro()"
     (settingsRequested)="settingUpAgents.set(true)"
     (finished)="leaveAgents()"
   />
 }
 @if (askLanguages()) {
   <nt-languages-choice
-    [canGoBack]="newcomer"
+    [canGoBack]="true"
     [deferred]="newcomer"
     [selection]="pickedLanguages()"
     (picked)="pickedLanguages.set($event)"
-    (back)="step.set('agents')"
+    (back)="backToAgents()"
     (finished)="newcomer ? step.set('project') : languagesAsked.set(true)"
   />
 }
@@ -43,7 +43,7 @@
   <div class="c-notice c-notice--floating" role="alert">
     <span class="c-notice__icon"><nt-icon name="triangle-alert" /></span>
     <p class="c-notice__text">{{ message }}</p>
-    <button ntButton variant="icon" type="button" aria-label="Cerrar" title="Cerrar" (click)="languages.dismissBackgroundFailure()">
+    <button ntButton variant="icon" type="button" [attr.aria-label]="texts().common.close" [title]="texts().common.close" (click)="languages.dismissBackgroundFailure()">
       <nt-icon name="x" />
     </button>
   </div>
@@ -51,8 +51,8 @@
 <div role="status">
   @if (zoomBadge()) {
     <p class="c-zoom-badge" [style.--c-zoom-badge-scale]="1 / zoom()">
-      <span class="c-zoom-badge__label">Zoom</span>
-      <span class="c-zoom-badge__value">{{ zoomPercent() }} %</span>
+      <span class="c-zoom-badge__label">{{ texts().common.zoom }}</span>
+      <span class="c-zoom-badge__value">{{ texts().common.percent(zoomPercent()) }}</span>
     </p>
   }
 </div>

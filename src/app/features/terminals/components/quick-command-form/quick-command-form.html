@@ -1,51 +1,51 @@
 <dialog
   ntDialog
-  [heading]="command() ? 'Editar comando rápido' : 'Agregar comando rápido'"
+  [heading]="command() ? texts().terminals.quickCommands.editTitle : texts().terminals.quickCommands.addTitle"
   (closed)="closed.emit()"
   (keydown)="onKeydown($event)"
 >
   <div class="quick-command-form">
-    <p class="g--color-text-secondary">La barra de pestañas siempre ejecuta este comando en una terminal nueva.</p>
+    <p class="g--color-text-secondary">{{ texts().terminals.quickCommands.help }}</p>
     <label class="quick-command-form__field">
-      <span>Etiqueta</span>
-      <input class="c-field" type="text" placeholder="Iniciar el servidor de desarrollo" [value]="label()" (input)="label.set($any($event.target).value)" />
+      <span>{{ texts().terminals.quickCommands.label }}</span>
+      <input class="c-field" type="text" [placeholder]="texts().terminals.quickCommands.labelExample" [value]="label()" (input)="label.set($any($event.target).value)" />
     </label>
     <label class="quick-command-form__field">
-      <span>Comando</span>
+      <span>{{ texts().terminals.quickCommands.command }}</span>
       <span class="quick-command-form__command">
         <textarea class="c-field" rows="8" spellcheck="false" placeholder="npm run dev" [value]="text()" (input)="text.set($any($event.target).value)"></textarea>
       </span>
     </label>
     <label class="c-choice">
       <input class="c-choice__control" type="checkbox" [checked]="enter()" (change)="enter.set($any($event.target).checked)" />
-      <span>Agregar Enter</span>
-      <span class="c-choice__state">Ejecutar de inmediato</span>
+      <span>{{ texts().terminals.quickCommands.addEnter }}</span>
+      <span class="c-choice__state">{{ texts().terminals.quickCommands.runAtOnce }}</span>
     </label>
     <div>
       <button class="quick-command-form__toggle" type="button" aria-controls="quick-command-scope" [attr.aria-expanded]="advancedOpen()" (click)="advancedOpen.set(!advancedOpen())">
         <nt-icon name="chevron-right" />
-        <span>Avanzado</span>
-        <span class="g--color-text-secondary">{{ shared() ? 'Todos los proyectos' : projectName() }}</span>
+        <span>{{ texts().terminals.quickCommands.advanced }}</span>
+        <span class="g--color-text-secondary">{{ shared() ? texts().terminals.quickCommands.allProjects : projectName() }}</span>
       </button>
       <div id="quick-command-scope" class="quick-command-form__advanced" [class.quick-command-form__advanced--open]="advancedOpen()" [attr.inert]="advancedOpen() ? null : ''">
-        <div class="quick-command-form__scope" role="radiogroup" aria-label="Proyectos en los que sale">
+        <div class="quick-command-form__scope" role="radiogroup" [attr.aria-label]="texts().terminals.quickCommands.scope">
           <label class="c-choice">
             <input class="c-choice__control" type="radio" name="scope" [checked]="!shared()" (change)="shared.set(false)" />
-            <span>Solo {{ projectName() }}</span>
+            <span>{{ texts().terminals.quickCommands.onlyIn(projectName()) }}</span>
           </label>
           <label class="c-choice">
             <input class="c-choice__control" type="radio" name="scope" [checked]="shared()" (change)="shared.set(true)" />
-            <span>Todos los proyectos</span>
+            <span>{{ texts().terminals.quickCommands.allProjects }}</span>
           </label>
         </div>
       </div>
     </div>
     @if (saveFailed()) {
-      <p class="g--color-text-secondary" role="alert">No se ha podido guardar.</p>
+      <p class="g--color-text-secondary" role="alert">{{ texts().terminals.quickCommands.notSaved }}</p>
     }
   </div>
-  <button ntButton ntDialogActions type="button" (click)="closed.emit()">Cancelar</button>
+  <button ntButton ntDialogActions type="button" (click)="closed.emit()">{{ texts().common.cancel }}</button>
   <button ntButton ntDialogActions variant="primary" type="button" title="Ctrl + Enter" [attr.aria-disabled]="!complete()" (click)="save()">
-    Guardar
+    {{ texts().shortcuts.labels.save }}
   </button>
 </dialog>

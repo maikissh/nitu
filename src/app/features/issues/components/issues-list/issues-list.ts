@@ -21,9 +21,11 @@ import { Button } from '../../../../shared/button/button';
 import { ContextMenu, MenuItem } from '../../../../shared/context-menu/context-menu';
 import { Dialog } from '../../../../shared/dialog/dialog';
 import { Icon } from '../../../../shared/icon/icon';
+import { failureText } from '../../../../texts/failures';
+import { texts } from '../../../../texts/texts';
 import { TerminalSessions } from '../../../terminals/logic/terminal-sessions';
 import { IssueGroupKind, groupIssues } from '../../logic/issue-groups';
-import { IssueActions } from '../../logic/issue-actions';
+import { IssueActions, IssueProblem, issueProblemText } from '../../logic/issue-actions';
 import { ProjectIssues } from '../../logic/project-issues';
 import { GithubAccess } from '../github-access/github-access';
 import { IssueBoardDialog } from '../issue-board-dialog/issue-board-dialog';
@@ -64,10 +66,13 @@ export class IssuesList {
 
   readonly agentSettingsChosen = output<void>();
 
+  protected readonly texts = texts;
+  protected readonly problemText = issueProblemText;
+  protected readonly failureText = failureText;
   protected readonly working = this.actions.working;
   protected readonly menu = signal<AgentMenu | null>(null);
   protected readonly finishing = signal<Finishing | null>(null);
-  protected readonly finishFailure = signal<string | null>(null);
+  protected readonly finishFailure = signal<IssueProblem | null>(null);
   protected readonly root = this.issues.root;
   protected readonly stored = this.issues.stored;
   protected readonly state = this.issues.current;
@@ -103,7 +108,14 @@ export class IssuesList {
   });
   protected readonly notice = computed(() => {
     const notice = this.actions.notice();
-    return notice?.project === this.root() && notice.message !== this.state()?.failure ? notice : null;
+    if (notice?.project !== this.root()) {
+      return null;
+    }
+    const { problem } = notice;
+    const failure = this.state()?.failure;
+    return problem.kind === 'external' && failure && failureText(problem.error) === failureText(failure)
+      ? null
+      : notice;
   });
   private readonly chosen = linkedSignal<string | null, string | null>({
     source: this.root,

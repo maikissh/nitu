@@ -2,14 +2,16 @@ use std::fs::{self, OpenOptions};
 use std::io::{self, ErrorKind};
 use std::path::{Component, Path, PathBuf};
 
+use crate::failure::Failure;
+
 #[tauri::command(async)]
-pub fn create_entry(folder: PathBuf, name: String, is_folder: bool) -> Result<String, String> {
+pub fn create_entry(folder: PathBuf, name: String, is_folder: bool) -> Result<String, Failure> {
     let path = target(&folder, &name)?;
-    create(&path, is_folder).map_err(|error| describe(&error))?;
+    create(&path, is_folder).map_err(describe)?;
     Ok(path.to_string_lossy().into_owned())
 }
 
-fn target(folder: &Path, name: &str) -> Result<PathBuf, String> {
+fn target(folder: &Path, name: &str) -> Result<PathBuf, Failure> {
     let name = name.trim();
     let relative = Path::new(name);
     let valid = !name.is_empty()
@@ -18,10 +20,10 @@ fn target(folder: &Path, name: &str) -> Result<PathBuf, String> {
             _ => false,
         });
     if !valid {
-        return Err("Escribe un nombre válido, sin «..» ni rutas completas".to_owned());
+        return Err(Failure::NameWithPath);
     }
     if !folder.is_dir() {
-        return Err("La carpeta no existe".to_owned());
+        return Err(Failure::FolderMissing);
     }
     Ok(folder.join(relative).components().collect())
 }
@@ -44,11 +46,13 @@ fn create(path: &Path, is_folder: bool) -> io::Result<()> {
     }
 }
 
-fn describe(error: &io::Error) -> String {
+fn describe(error: io::Error) -> Failure {
     match error.kind() {
-        ErrorKind::AlreadyExists => "Ya existe algo con ese nombre".to_owned(),
-        ErrorKind::PermissionDenied => "No hay permiso para crear aquí".to_owned(),
-        _ => format!("No se ha podido crear: {error}"),
+        ErrorKind::AlreadyExists => Failure::NameTaken,
+        ErrorKind::PermissionDenied => Failure::CreateDenied,
+        _ => Failure::CreateFailed {
+            cause: Box::new(error.into()),
+        },
     }
 }
 

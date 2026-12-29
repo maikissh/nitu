@@ -19,6 +19,10 @@ import { sortFilesByQuery } from '../../../../data/search/file-name-search';
 import { fileName, joinPath } from '../../../../data/values/paths/file-paths';
 import { Icon } from '../../../../shared/icon/icon';
 import { EditorReveal } from '../../../editor/logic/view/editor-reveal';
+import { texts } from '../../../../texts/texts';
+import { failureText } from '../../../../texts/failures';
+
+type Failure = { kind: 'not-opened' } | { kind: 'error'; error: unknown };
 
 @Component({
   selector: 'nt-file-search',
@@ -28,6 +32,7 @@ import { EditorReveal } from '../../../editor/logic/view/editor-reveal';
   host: { class: 'file-search' },
 })
 export class FileSearch {
+  protected readonly texts = texts;
   private readonly store = inject(DataStore);
   private readonly reveal = inject(EditorReveal);
   private readonly field = viewChild.required<ElementRef<HTMLInputElement>>('field');
@@ -37,7 +42,14 @@ export class FileSearch {
   readonly typed = output<boolean>();
 
   protected readonly query = signal('');
-  protected readonly failure = signal<string | null>(null);
+  private readonly failure = signal<Failure | null>(null);
+  protected readonly errorMessage = computed(() => {
+    const failure = this.failure();
+    if (!failure) {
+      return null;
+    }
+    return failure.kind === 'not-opened' ? texts().files.notOpened : failureText(failure.error);
+  });
   protected readonly results = computed(() => {
     if (!this.query().trim()) {
       return [];
@@ -91,7 +103,7 @@ export class FileSearch {
     }
     const path = joinPath(project, relative);
     if (!(await this.store.openTab(project, path))) {
-      this.failure.set('No se ha podido abrir el archivo.');
+      this.failure.set({ kind: 'not-opened' });
       return;
     }
     this.write('');
@@ -109,7 +121,7 @@ export class FileSearch {
         this.files.set(files);
       }
     } catch (error) {
-      this.failure.set(String(error));
+      this.failure.set({ kind: 'error', error });
     }
   }
 }

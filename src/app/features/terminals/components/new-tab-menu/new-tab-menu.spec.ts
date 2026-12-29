@@ -1,8 +1,10 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
 
 import { DataStore } from '../../../../data/data-store';
 import { AgentId, AgentSettings } from '../../../../data/models';
+import { useLocale } from '../../../../texts/texts';
 import { AgentAvailability } from '../../logic/agent-availability';
 import { TerminalSessions } from '../../logic/terminal-sessions';
 import { NewTabMenu } from './new-tab-menu';
@@ -27,7 +29,12 @@ describe('NewTabMenu', () => {
       providers: [
         {
           provide: DataStore,
-          useValue: { agentSettings: settings, activeProject: signal({ path: '/p' }) },
+          useValue: {
+            agentSettings: settings,
+            activeProject: signal({ path: '/p' }),
+            markNewFile: () => Promise.resolve(),
+            openTab: () => Promise.resolve(true),
+          },
         },
         { provide: AgentAvailability, useValue: { installed, refresh: () => Promise.resolve() } },
         {
@@ -99,6 +106,51 @@ describe('NewTabMenu', () => {
     expect(opened).toEqual(['shell']);
     expect(closed).toBe(0);
     expect(element.querySelector('[role="alert"]')!.textContent).toContain('No se ha podido abrir');
+  });
+
+  describe('the new Markdown file', () => {
+    let asked: string[];
+
+    function answer(code: string): void {
+      mockIPC((_command, args) => {
+        const { name } = args as { name: string };
+        asked.push(name);
+        return name === 'untitled.md' ? Promise.reject({ code }) : Promise.resolve(`/p/${name}`);
+      });
+    }
+
+    beforeEach(() => {
+      asked = [];
+      useLocale('en');
+    });
+
+    afterEach(() => {
+      useLocale('es');
+      clearMocks();
+    });
+
+    it('takes the next name when one already exists', async () => {
+      answer('nameTaken');
+      const element = await render();
+
+      await press(element, 'ArrowDown', 'Enter');
+
+      expect(asked).toEqual(['untitled.md', 'untitled-2.md']);
+      expect(closed).toBe(1);
+    });
+
+    it('says any other failure instead of trying again', async () => {
+      answer('createDenied');
+      const element = await render();
+
+      await press(element, 'ArrowDown', 'Enter');
+
+      expect(asked).toEqual(['untitled.md']);
+      expect(closed).toBe(0);
+      expect(element.querySelector('[role="alert"]')!.textContent).toContain(
+        'You don’t have permission to create here',
+      );
+    });
   });
 
   it('closes with Escape without opening anything', async () => {

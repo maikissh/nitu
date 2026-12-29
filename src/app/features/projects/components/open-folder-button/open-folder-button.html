@@ -1,11 +1,11 @@
 @if (compact()) {
-  <button ntButton variant="icon" type="button" aria-label="Añadir carpeta" title="Añadir carpeta" (click)="open()">
+  <button ntButton variant="icon" type="button" [attr.aria-label]="texts().projects.addFolder" [title]="texts().projects.addFolder" (click)="open()">
     <nt-icon name="folder-plus" />
   </button>
 } @else {
   <button ntButton variant="primary" type="button" [class.button--large]="large()" [class.button--even]="even()" (click)="open()">
     <nt-icon name="folder-open" />
-    Abrir carpeta
+    {{ texts().projects.openFolder }}
   </button>
 }
 
@@ -17,9 +17,9 @@
 }
 
 @if (folderToConfirm(); as path) {
-  <dialog ntDialog heading="Abrir carpeta" (closed)="close()">
-    <p>Esta carpeta no es un repositorio de git. ¿Abrirla igualmente?</p>
-    <button ntButton ntDialogActions type="button" (click)="close()">Cancelar</button>
-    <button ntButton ntDialogActions variant="primary" type="button" (click)="confirm(path)">Abrir</button>
+  <dialog ntDialog [heading]="texts().projects.openFolder" (closed)="close()">
+    <p>{{ texts().projects.notARepository }}</p>
+    <button ntButton ntDialogActions type="button" (click)="close()">{{ texts().common.cancel }}</button>
+    <button ntButton ntDialogActions variant="primary" type="button" (click)="confirm(path)">{{ texts().projects.open }}</button>
   </dialog>
 }

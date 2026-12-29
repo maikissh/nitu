@@ -5,7 +5,9 @@ import { DataStore } from '../../../../data/data-store';
 import { isAtOrInside } from '../../../../data/projects/folders/moved-paths';
 import { hasTab } from '../../../../data/projects/workspace/tabs';
 import { isSamePath } from '../../../../data/values/paths/file-paths';
+import { locale } from '../../../../texts/texts';
 import { EditorBehaviour, editorBehaviourEffects } from '../view/editor-extensions';
+import { editorTextEffects } from '../view/editor-phrases';
 import { EditorProblem, problemsSpec } from '../view/editor-problems';
 import { EditorViews } from '../view/editor-views';
 import { ClosedDocument, EditorDocument, Move, OpenText, documentKey } from './editor-document';
@@ -46,6 +48,10 @@ export abstract class DocumentRegistry {
     effect(() => {
       const behaviour = this.behaviour();
       untracked(() => this.reconfigure(behaviour));
+    });
+    effect(() => {
+      locale();
+      untracked(() => this.retranslate());
     });
   }
 
@@ -111,6 +117,22 @@ export abstract class DocumentRegistry {
         document.view.dispatch({ effects });
       } else if (document.state) {
         document.state = document.state.update({ effects }).state;
+      }
+    }
+  }
+
+  protected retranslate(): void {
+    for (const document of this.documents.values()) {
+      const { view, state } = document;
+      if (!state) {
+        continue;
+      }
+      const transaction = state.update({ effects: editorTextEffects(document.path) });
+      document.state = transaction.state;
+      if (view) {
+        const scroll = view.scrollSnapshot();
+        view.dispatch(transaction);
+        view.dispatch({ effects: scroll });
       }
     }
   }

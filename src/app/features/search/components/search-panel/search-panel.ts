@@ -22,17 +22,13 @@ import { sortFilesByQuery } from '../../../../data/search/file-name-search';
 import { listProjectFiles, searchText } from '../../../../data/search/project-search';
 import { Icon } from '../../../../shared/icon/icon';
 import { scrollTopShowing, visibleIndexes } from '../../../../shared/list-window/list-window';
+import { SearchMode } from '../../logic/search-requests';
 import { searchKeyTarget } from './search-panel-keys';
 import { SearchRow, buildFileRows, buildTextRows } from './search-panel-rows';
 import { SearchPanelText } from './search-panel-text';
+import { texts } from '../../../../texts/texts';
+import { failureText } from '../../../../texts/failures';
 import { Button } from '../../../../shared/button/button';
-
-export type SearchMode = 'name' | 'text';
-
-const CUT_MESSAGES = {
-  matches: 'Resultados cortados: solo se enseñan los primeros 2.000.',
-  time: 'Resultados cortados: la búsqueda ha pasado de 15 segundos.',
-};
 
 @Component({
   selector: 'nt-search-panel',
@@ -51,17 +47,18 @@ export class SearchPanel {
   private readonly field = viewChild.required<ElementRef<HTMLInputElement>>('field');
   private readonly list = viewChild.required<ElementRef<HTMLElement>>('list');
   private readonly files = signal<string[] | null>(null);
-  private readonly filesFailure = signal<string | null>(null);
+  private readonly filesFailure = signal<{ error: unknown } | null>(null);
   private readonly text = new SearchPanelText((query) => searchText(this.root(), query));
   private readonly scrollTop = signal(0);
   private readonly viewportSize = signal(0);
   private readonly rowSize = signal(0);
   private listing = false;
 
-  protected readonly modes: readonly { id: SearchMode; label: string }[] = [
-    { id: 'name', label: 'Por nombre' },
-    { id: 'text', label: 'Por texto' },
-  ];
+  protected readonly texts = texts;
+  protected readonly modes = computed<readonly { id: SearchMode; label: string }[]>(() => [
+    { id: 'name', label: texts().search.byName },
+    { id: 'text', label: texts().search.byText },
+  ]);
   protected readonly query = signal('');
   private readonly fileMatches = computed(() => {
     const files = this.files();
@@ -94,13 +91,13 @@ export class SearchPanel {
   });
   protected readonly failure = computed(() => {
     const results = this.text.results();
-    const reason =
+    const failed =
       this.mode() === 'name'
         ? this.filesFailure()
         : results.kind === 'failed'
-          ? results.reason
+          ? { error: results.reason }
           : null;
-    return reason === null ? null : `No se ha podido buscar. ${reason}`;
+    return failed === null ? null : texts().search.failed(failureText(failed.error));
   });
   protected readonly message = computed(() => {
     if (this.failure() !== null) {
@@ -108,24 +105,24 @@ export class SearchPanel {
     }
     if (this.mode() === 'name') {
       if (this.files() === null) {
-        return 'Buscando…';
+        return texts().search.searching;
       }
-      return this.optionCount() ? null : 'Sin resultados';
+      return this.optionCount() ? null : texts().search.nothingFound;
     }
     const results = this.text.results();
     if (results.kind === 'short') {
-      return 'Escribe al menos 2 caracteres.';
+      return texts().search.tooShort;
     }
     if (results.kind === 'searching') {
-      return 'Buscando…';
+      return texts().search.searching;
     }
     if (results.kind !== 'done') {
       return null;
     }
     if (results.cut) {
-      return CUT_MESSAGES[results.cut];
+      return results.cut === 'matches' ? texts().search.tooManyMatches : texts().search.tookTooLong;
     }
-    return results.matches.length ? null : 'Sin resultados';
+    return results.matches.length ? null : texts().search.nothingFound;
   });
 
   constructor() {
@@ -226,7 +223,7 @@ export class SearchPanel {
     try {
       this.files.set(await listProjectFiles(this.root()));
     } catch (error) {
-      this.filesFailure.set(String(error));
+      this.filesFailure.set({ error });
     }
   }
 

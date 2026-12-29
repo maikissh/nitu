@@ -102,4 +102,12 @@ describe('language text', () => {
       text: '',
     });
   });
+
+  it('keeps the code and data of a web error instead of its message', () => {
+    const problem = { code: 'unclosedTag', tag: 'span' };
+    const found = toProblems(text, [{ range: range([0, 0], [0, 5]), message: 'unclosedTag', data: problem }]);
+
+    expect(found[0]).toMatchObject({ message: '', problem });
+    expect(toCodeErrors('/a.html', text, found, 'web')[0]).toMatchObject({ message: '', problem });
+  });
 });

@@ -1,6 +1,6 @@
 import { Injectable, signal } from '@angular/core';
 
-import { SearchMode } from '../components/search-panel/search-panel';
+export type SearchMode = 'name' | 'text';
 
 @Injectable({ providedIn: 'root' })
 export class SearchRequests {

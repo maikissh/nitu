@@ -13,7 +13,7 @@ import {
 } from '@angular/core';
 
 import { DataStore } from '../../../../data/data-store';
-import { IssueBoard, Theme, TrayIcon } from '../../../../data/models';
+import { IssueBoard, Locale, Theme, TrayIcon } from '../../../../data/models';
 import { findProject } from '../../../../data/projects/list/projects';
 import { readAppName } from '../../../../data/settings/about/app-name';
 import { readAppVersion } from '../../../../data/settings/about/app-version';
@@ -27,6 +27,7 @@ import { Dialog } from '../../../../shared/dialog/dialog';
 import { Icon, IconName } from '../../../../shared/icon/icon';
 import { Select } from '../../../../shared/select/select';
 import { ThemeApplier } from '../../../../shared/theme/theme-applier';
+import { LOCALE_OPTIONS, locale, texts } from '../../../../texts/texts';
 import { IssueBoardDialog } from '../../../issues/components/issue-board-dialog/issue-board-dialog';
 import { AgentSettingsList } from '../agent-settings-list/agent-settings-list';
 import { AlertSettingsList } from '../alert-settings-list/alert-settings-list';
@@ -40,29 +41,21 @@ import { terminalFontOptions } from './settings-dialog-fonts';
 
 export type SettingsSection = 'appearance' | 'editor' | 'terminals' | 'agents' | 'languages' | 'alerts' | 'projects' | 'shortcuts' | 'about';
 
-const SECTIONS: readonly { id: SettingsSection; label: string; icon: IconName }[] = [
-  { id: 'appearance', label: 'Apariencia', icon: 'palette' },
-  { id: 'editor', label: 'Editor', icon: 'code' },
-  { id: 'terminals', label: 'Terminales', icon: 'terminal' },
-  { id: 'agents', label: 'Agentes', icon: 'bot' },
-  { id: 'languages', label: 'Lenguajes', icon: 'package' },
-  { id: 'alerts', label: 'Notificaciones', icon: 'bell' },
-  { id: 'projects', label: 'Proyectos', icon: 'folder' },
-  { id: 'shortcuts', label: 'Atajos', icon: 'keyboard' },
-  { id: 'about', label: 'Acerca de', icon: 'info' },
+const SECTIONS: readonly { id: SettingsSection; icon: IconName }[] = [
+  { id: 'appearance', icon: 'palette' },
+  { id: 'editor', icon: 'code' },
+  { id: 'terminals', icon: 'terminal' },
+  { id: 'agents', icon: 'bot' },
+  { id: 'languages', icon: 'package' },
+  { id: 'alerts', icon: 'bell' },
+  { id: 'projects', icon: 'folder' },
+  { id: 'shortcuts', icon: 'keyboard' },
+  { id: 'about', icon: 'info' },
 ];
 
-const THEME_OPTIONS: readonly { id: Theme; label: string }[] = [
-  { id: 'dark', label: 'Oscuro' },
-  { id: 'light', label: 'Claro' },
-  { id: 'system', label: 'Sistema' },
-];
+const THEMES: readonly Theme[] = ['dark', 'light', 'system'];
 
-const TRAY_ICON_OPTIONS: readonly { id: TrayIcon; label: string }[] = [
-  { id: 'normal', label: 'Normal' },
-  { id: 'logo-white', label: 'Blanco' },
-  { id: 'logo-black', label: 'Negro' },
-];
+const TRAY_ICONS: readonly TrayIcon[] = ['normal', 'logo-white', 'logo-green'];
 
 @Component({
   selector: 'nt-settings-dialog',
@@ -81,16 +74,20 @@ export class SettingsDialog {
   private readonly injector = inject(Injector);
   protected readonly draft = inject(SettingsDraft);
 
+  protected readonly texts = texts;
+  protected readonly locale = locale;
+  protected readonly localeOptions = LOCALE_OPTIONS.map(({ id, name }) => ({ value: id, label: name }));
   protected readonly sections = SECTIONS;
-  protected readonly themeOptions = THEME_OPTIONS;
+  protected readonly themes = THEMES;
   protected readonly trayIconOptions = computed(() =>
-    TRAY_ICON_OPTIONS.map((option) => ({
-      ...option,
-      image: trayIconImage(option.id, this.name()),
+    TRAY_ICONS.map((id) => ({
+      id,
+      label: texts().settings.appearance.trayIcons[id],
+      image: trayIconImage(id),
     })),
   );
   protected readonly section = linkedSignal(() => this.initialSection());
-  protected readonly title = computed(() => SECTIONS.find(({ id }) => id === this.section())!.label);
+  protected readonly title = computed(() => texts().settings.sections[this.section()]);
   protected readonly theme = computed(() => this.store.theme());
   protected readonly themeByKeyboard = signal(false);
   protected readonly trayByKeyboard = signal(false);
@@ -99,10 +96,10 @@ export class SettingsDialog {
   protected readonly reduceMotion = computed(() => this.store.reduceMotion());
   protected readonly trayIcon = computed(() => this.store.trayIcon());
   protected readonly fontSizeOptions = FONT_SIZES.map((size) => ({ value: `${size}`, label: `${size} px` }));
-  protected readonly tabSizeOptions = [
-    { value: '', label: 'Predeterminada' },
+  protected readonly tabSizeOptions = computed(() => [
+    { value: '', label: texts().settings.editor.defaultTabSize },
     ...TAB_SIZES.map((size) => ({ value: `${size}`, label: `${size}` })),
-  ];
+  ]);
   protected readonly fontSize = computed(() =>
     this.draft.read('editor.fontSize', this.store.editorFontSize()),
   );
@@ -146,17 +143,17 @@ export class SettingsDialog {
   protected readonly applying = signal(false);
   protected readonly confirming = signal(false);
   protected readonly boardProject = signal<string | null>(null);
-  protected readonly name = signal('');
-  protected readonly version = signal('');
+  protected readonly name = signal<string | null>('');
+  protected readonly version = signal<string | null>('');
 
   constructor() {
     readAppName().then(
       (name) => this.name.set(name),
-      () => this.name.set('No disponible'),
+      () => this.name.set(null),
     );
     readAppVersion().then(
       (version) => this.version.set(version),
-      () => this.version.set('No disponible'),
+      () => this.version.set(null),
     );
   }
 
@@ -181,6 +178,10 @@ export class SettingsDialog {
     this.draft.stage('terminal.asksToClosePinned', asks, !this.store.closePinnedUnasked(), () =>
       this.store.setClosePinnedUnasked(!asks),
     );
+  }
+
+  protected async chooseLocale(chosen: string): Promise<void> {
+    this.saveFailed.set(!(await this.store.setLocale(chosen as Locale)));
   }
 
   protected async chooseReduceMotion(enabled: boolean): Promise<void> {

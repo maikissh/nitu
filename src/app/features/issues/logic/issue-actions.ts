@@ -10,15 +10,39 @@ import {
 import { AgentId } from '../../../data/models';
 import { formatIssueMessage } from '../../../data/terminals/agents/agent-message';
 import { Agent, offeredAgents } from '../../../data/terminals/agents/agents';
+import { failureText } from '../../../texts/failures';
+import { texts } from '../../../texts/texts';
 import { AgentAvailability } from '../../terminals/logic/agent-availability';
 import { AgentSending } from '../../terminals/logic/agent-sending';
 import { TerminalSessions } from '../../terminals/logic/terminal-sessions';
 import { ProjectIssues } from './project-issues';
 
+export type IssueProblem =
+  | { kind: 'no-agents' | 'agent-not-opened' | 'busy' }
+  | { kind: 'not-started' | 'not-finished'; number: number }
+  | { kind: 'external'; error: unknown };
+
 export interface IssueNotice {
   project: string;
-  message: string;
+  problem: IssueProblem;
   needsAgent?: boolean;
+}
+
+export function issueProblemText(problem: IssueProblem): string {
+  switch (problem.kind) {
+    case 'no-agents':
+      return texts().issues.noAgents;
+    case 'agent-not-opened':
+      return texts().issues.agentNotOpened;
+    case 'busy':
+      return texts().issues.busy;
+    case 'not-started':
+      return texts().issues.notStarted(problem.number);
+    case 'not-finished':
+      return texts().issues.notFinished(problem.number);
+    case 'external':
+      return failureText(problem.error);
+  }
 }
 
 @Injectable({ providedIn: 'root' })
@@ -42,7 +66,7 @@ export class IssueActions {
     if (found?.length === 0) {
       this.noticeState.set({
         project,
-        message: 'No hay ningún agente habilitado e instalado.',
+        problem: { kind: 'no-agents' },
         needsAgent: true,
       });
     }
@@ -59,16 +83,16 @@ export class IssueActions {
       try {
         const answer = await startGithubIssue(project, destination, issue.number);
         if (answer.status !== 'ready') {
-          this.warn(project, `No se ha podido empezar la issue #${issue.number}.`);
+          this.warn(project, { kind: 'not-started', number: issue.number });
         } else {
           const { issue: started, warning } = answer.value;
           if (warning !== null) {
-            this.warn(project, warning);
+            this.warn(project, { kind: 'external', error: warning });
           }
           await this.hand(project, started, agent);
         }
       } catch (error) {
-        this.warn(project, String(error));
+        this.warn(project, { kind: 'external', error });
       }
       void this.issues.reload();
     });
@@ -82,21 +106,21 @@ export class IssueActions {
     project: string,
     destination: IssueDestination,
     issue: Issue,
-  ): Promise<string | null> {
+  ): Promise<IssueProblem | null> {
     const failure = await this.run(issue, async () => {
-      let message: string | null = null;
+      let problem: IssueProblem | null = null;
       try {
         const answer = await finishGithubIssue(project, destination, issue.number);
         if (answer.status !== 'ready') {
-          message = `No se ha podido terminar la issue #${issue.number}. Cierra esta ventana para ver qué falta.`;
+          problem = { kind: 'not-finished', number: issue.number };
         }
       } catch (error) {
-        message = String(error);
+        problem = { kind: 'external', error };
       }
       void this.issues.reload();
-      return message;
+      return problem;
     });
-    return failure === undefined ? 'Hay otra acción en marcha.' : failure;
+    return failure === undefined ? { kind: 'busy' } : failure;
   }
 
   dismiss(): void {
@@ -106,14 +130,14 @@ export class IssueActions {
   private async hand(project: string, issue: Issue, agent: AgentId): Promise<void> {
     const tab = await this.sessions.openAgent(project, agent);
     if (tab === null) {
-      this.warn(project, 'No se ha podido abrir el agente.');
+      this.warn(project, { kind: 'agent-not-opened' });
       return;
     }
     void this.sending.sendToTab(project, tab, formatIssueMessage(issue));
   }
 
-  private warn(project: string, message: string): void {
-    this.noticeState.set({ project, message });
+  private warn(project: string, problem: IssueProblem): void {
+    this.noticeState.set({ project, problem });
   }
 
   private async run<T>(issue: Issue, work: () => Promise<T>): Promise<T | undefined> {

@@ -1,12 +1,13 @@
 import { AppData, TrayIcon } from '../../models';
 
-export const DEFAULT_TRAY_ICON: TrayIcon = 'logo-white';
+export const DEFAULT_TRAY_ICON: TrayIcon = 'normal';
 
-const TRAY_ICONS: readonly TrayIcon[] = ['normal', 'logo-white', 'logo-black'];
+const TRAY_ICONS: readonly TrayIcon[] = ['normal', 'logo-white', 'logo-green'];
 
 const RENAMED_TRAY_ICONS: Readonly<Record<string, TrayIcon>> = {
   'n-white': 'logo-white',
-  'n-black': 'logo-black',
+  'n-black': 'normal',
+  'logo-black': 'normal',
 };
 
 function isTrayIcon(value: unknown): value is TrayIcon {
@@ -18,9 +19,8 @@ export function parseTrayIcon(value: unknown): TrayIcon {
   return isTrayIcon(icon) ? icon : DEFAULT_TRAY_ICON;
 }
 
-export function trayIconImage(icon: TrayIcon, appName: string): string {
-  const variant = icon === 'normal' && appName.endsWith('Beta') ? '-beta' : '';
-  return `tray/${icon}${variant}.png`;
+export function trayIconImage(icon: TrayIcon): string {
+  return `tray/${icon}.png`;
 }
 
 export function setTrayIcon(data: AppData, trayIcon: TrayIcon): AppData | null {

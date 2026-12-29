@@ -10,6 +10,7 @@ import {
 import { ErrorSource, LanguageId } from '../../../data/models';
 import { languageOfPath } from '../../../data/settings/languages/languages';
 import { EditorProblem } from '../../editor/logic/view/editor-problems';
+import { texts } from '../../../texts/texts';
 import { Diagnostic, languageIdFor, toProblems } from './language-text';
 
 export interface ServerKind {
@@ -62,7 +63,9 @@ export const ANGULAR_SERVER: ServerKind = {
 
 export const WEB_SERVER: ServerKind = {
   source: 'web',
-  name: 'HTML y estilos',
+  get name() {
+    return texts().errors.webServerName;
+  },
   languageIdFor: (path, installed) => {
     const language = languageOfPath(path);
     return language && WEB_LANGUAGES.includes(language) && installed.has(language)

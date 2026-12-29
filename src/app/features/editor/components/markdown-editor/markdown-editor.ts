@@ -4,6 +4,8 @@ import {
   DestroyRef,
   ElementRef,
   afterRenderEffect,
+  computed,
+  effect,
   inject,
   input,
   signal,
@@ -14,6 +16,7 @@ import {
 import { fileName } from '../../../../data/values/paths/file-paths';
 import { Button } from '../../../../shared/button/button';
 import { Icon, IconName } from '../../../../shared/icon/icon';
+import { texts } from '../../../../texts/texts';
 import { EditorDocument } from '../../logic/documents/editor-document';
 import { EditorDocuments } from '../../logic/documents/editor-documents';
 import { splitFrontMatter } from '../../logic/markdown/front-matter';
@@ -25,26 +28,32 @@ import {
 
 interface Tool {
   action: FormatAction;
-  label: string;
-  text?: string;
+  glyph?: string;
   icon?: IconName;
   starts?: boolean;
 }
 
 const TOOLS: readonly Tool[] = [
-  { action: 'paragraph', label: 'Texto normal', text: '¶' },
-  { action: 'heading-1', label: 'Título 1', text: 'H1' },
-  { action: 'heading-2', label: 'Título 2', text: 'H2' },
-  { action: 'heading-3', label: 'Título 3', text: 'H3' },
-  { action: 'bold', label: 'Negrita', text: 'N', starts: true },
-  { action: 'italic', label: 'Cursiva', text: 'K' },
-  { action: 'strike', label: 'Tachado', text: 'S' },
-  { action: 'code', label: 'Código', icon: 'code' },
-  { action: 'bullet-list', label: 'Lista', icon: 'list', starts: true },
-  { action: 'ordered-list', label: 'Lista numerada', icon: 'list-ordered' },
-  { action: 'task-list', label: 'Lista de tareas', icon: 'list-checks' },
-  { action: 'quote', label: 'Cita', icon: 'quote', starts: true },
+  { action: 'paragraph', glyph: '¶' },
+  { action: 'heading-1', glyph: 'H1' },
+  { action: 'heading-2', glyph: 'H2' },
+  { action: 'heading-3', glyph: 'H3' },
+  { action: 'bold', starts: true },
+  { action: 'italic' },
+  { action: 'strike', glyph: 'S' },
+  { action: 'code', icon: 'code' },
+  { action: 'bullet-list', icon: 'list', starts: true },
+  { action: 'ordered-list', icon: 'list-ordered' },
+  { action: 'task-list', icon: 'list-checks' },
+  { action: 'quote', icon: 'quote', starts: true },
 ];
+
+function toolTexts(tool: Tool): Tool & { label: string; text?: string } {
+  const { code, tools, boldGlyph, italicGlyph } = texts().editor;
+  const label = tool.action === 'code' ? code : tools[tool.action];
+  const glyphs: Partial<Record<FormatAction, string>> = { bold: boldGlyph, italic: italicGlyph };
+  return { ...tool, label, text: tool.glyph ?? glyphs[tool.action] };
+}
 
 @Component({
   selector: 'nt-markdown-editor',
@@ -54,6 +63,7 @@ const TOOLS: readonly Tool[] = [
   host: { class: 'markdown-editor' },
 })
 export class MarkdownEditor {
+  protected readonly texts = texts;
   private readonly documents = inject(EditorDocuments);
   private readonly page = viewChild.required<ElementRef<HTMLElement>>('page');
   private view: MarkdownDocument | null = null;
@@ -62,7 +72,10 @@ export class MarkdownEditor {
 
   readonly document = input.required<EditorDocument>();
 
-  protected readonly tools = TOOLS;
+  protected readonly tools = computed(() => TOOLS.map(toolTexts));
+  private readonly label = computed(() =>
+    texts().editor.contentOf(fileName(this.document().path)),
+  );
   protected readonly failed = signal(false);
 
   constructor() {
@@ -70,6 +83,10 @@ export class MarkdownEditor {
       const document = this.document();
       document.revision();
       untracked(() => void this.render(document));
+    });
+    effect(() => {
+      const label = this.label();
+      untracked(() => this.view?.setLabel(label));
     });
     inject(DestroyRef).onDestroy(() => {
       this.build++;
@@ -109,7 +126,7 @@ export class MarkdownEditor {
       const view = await createMarkdownDocument(
         root,
         body,
-        `Contenido de ${fileName(document.path)}`,
+        untracked(this.label),
         (text) => {
           if (build === this.build) {
             this.documents.edit(document, head + text);
@@ -121,6 +138,7 @@ export class MarkdownEditor {
         return;
       }
       this.view = view;
+      view.setLabel(untracked(this.label));
       this.failed.set(false);
       page.scrollTop = document.formattedScroll;
       this.shown = document;

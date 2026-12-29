@@ -1,5 +1,6 @@
 import { DEFAULT_TERMINAL_FONT } from '../../../../data/settings/terminals/terminal-settings';
 import { SelectOption } from '../../../../shared/select/select-navigation';
+import { texts } from '../../../../texts/texts';
 
 export function terminalFontOptions(
   chosen: string,
@@ -11,7 +12,7 @@ export function terminalFontOptions(
   return [
     option(DEFAULT_TERMINAL_FONT),
     ...(missing
-      ? [{ value: chosen, label: installed ? `${chosen} (No instalada)` : chosen }]
+      ? [{ value: chosen, label: installed ? texts().settings.terminals.fontNotInstalled(chosen) : chosen }]
       : []),
     ...listed.map(option),
   ];

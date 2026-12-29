@@ -1,22 +1,22 @@
 @if (enabled() === false) {
   <div class="errors-card">
-    <p class="errors-card__title">Búsqueda apagada</p>
-    <p class="errors-card__text">En este proyecto no se buscan errores.</p>
-    <button ntButton type="button" (click)="check()">Volver a encenderla</button>
+    <p class="errors-card__title">{{ texts().errors.offTitle }}</p>
+    <p class="errors-card__text">{{ texts().errors.offText }}</p>
+    <button ntButton type="button" (click)="check()">{{ texts().errors.turnOn }}</button>
   </div>
 } @else if (enabled() !== true) {
   <div class="errors-card">
-    <p class="errors-card__title">Buscar errores</p>
+    <p class="errors-card__title">{{ texts().settings.projects.checkErrors }}</p>
     <p class="errors-card__text">{{ checkHelp() }}</p>
-    <button ntButton variant="primary" type="button" (click)="check()">Buscar errores</button>
-    <button ntButton type="button" title="Vale para todas las carpetas que abras" (click)="stopAsking()">
-      Dejar de preguntar
+    <button ntButton variant="primary" type="button" (click)="check()">{{ texts().settings.projects.checkErrors }}</button>
+    <button ntButton type="button" [title]="texts().errors.stopAskingHelp" (click)="stopAsking()">
+      {{ texts().errors.stopAsking }}
     </button>
   </div>
 }
 @if (offer().length) {
   <div class="errors-card errors-card--missing" role="status" animate.leave="errors-card--leaving">
-    <p class="errors-card__title">Te falta por instalar</p>
+    <p class="errors-card__title">{{ texts().errors.toInstall }}</p>
     <ul class="errors-card__languages">
       @for (language of offer(); track language.id) {
         <li class="errors-card__language" [class.errors-card__language--wide]="$last && $index % 2 === 0">
@@ -26,14 +26,14 @@
       }
     </ul>
     <button ntButton type="button" [disabled]="installing()" (click)="installMissing()">
-      {{ installing() ? 'Instalando…' : 'Instalar' }}
+      {{ installing() ? texts().languages.statuses.installing : texts().languages.install }}
     </button>
   </div>
 }
 @if (saveFailed()) {
   <div class="c-notice" role="alert">
     <span class="c-notice__icon"><nt-icon name="triangle-alert" /></span>
-    <p class="c-notice__text">No se ha podido guardar el ajuste.</p>
+    <p class="c-notice__text">{{ texts().common.settingNotSaved }}</p>
   </div>
 }
 @if (failure(); as text) {
@@ -70,7 +70,7 @@
   #list
   class="errors-list"
   role="tree"
-  aria-label="Errores del proyecto"
+  [attr.aria-label]="texts().errors.listLabel"
   [attr.tabindex]="rows().length ? 0 : -1"
   [attr.aria-activedescendant]="rows().length ? 'errors-list-row-' + cursorIndex() : null"
   (keydown)="onKeydown($event)"
@@ -115,7 +115,7 @@
           <span class="errors-list__message g--truncate" aria-hidden="true">{{ item.row.message }}</span>
           <span class="errors-list__line" aria-hidden="true">{{ item.row.line }}</span>
           <span class="g--sr-only">
-            {{ item.row.warning ? 'Aviso' : 'Error' }}, {{ item.row.name }}, línea {{ item.row.line }}: {{ item.row.message }}
+            {{ texts().errors.row(item.row.warning, item.row.name, item.row.line, item.row.message) }}
           </span>
         }
       </div>
@@ -126,7 +126,7 @@
   <nt-context-menu
     [x]="at.x"
     [y]="at.y"
-    [items]="menuItems"
+    [items]="menuItems()"
     (chosen)="chooseInMenu()"
     (closed)="menu.set(null)"
   />

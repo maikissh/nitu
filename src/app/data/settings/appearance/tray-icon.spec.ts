@@ -6,14 +6,15 @@ describe('parseTrayIcon', () => {
   it.each<[unknown, TrayIcon]>([
     ['normal', 'normal'],
     ['logo-white', 'logo-white'],
-    ['logo-black', 'logo-black'],
+    ['logo-green', 'logo-green'],
+    ['logo-black', 'normal'],
     ['n-white', 'logo-white'],
-    ['n-black', 'logo-black'],
-    ['blue', 'logo-white'],
-    ['toString', 'logo-white'],
-    ['', 'logo-white'],
-    [undefined, 'logo-white'],
-    [1, 'logo-white'],
+    ['n-black', 'normal'],
+    ['blue', 'normal'],
+    ['toString', 'normal'],
+    ['', 'normal'],
+    [undefined, 'normal'],
+    [1, 'normal'],
   ])('reads %s as %s', (stored, icon) => {
     expect(parseTrayIcon(stored)).toBe(icon);
   });
@@ -22,15 +23,15 @@ describe('parseTrayIcon', () => {
 describe('setTrayIcon', () => {
   const data = Object.freeze(createInitialData());
 
-  it.each<TrayIcon>(['normal', 'logo-black'])('keeps %s without changing the input', (icon) => {
+  it.each<TrayIcon>(['logo-white', 'logo-green'])('keeps %s without changing the input', (icon) => {
     expect(setTrayIcon(data, icon)).toEqual({ ...createInitialData(), trayIcon: icon });
     expect(data).toEqual(createInitialData());
   });
 
-  it('removes the field when going back to the white logo', () => {
+  it('removes the field when going back to the normal logo', () => {
     const changed = Object.freeze({ ...createInitialData(), trayIcon: 'normal' as const });
 
-    expect(setTrayIcon(changed, 'logo-white')).not.toHaveProperty('trayIcon');
+    expect(setTrayIcon(changed, 'normal')).not.toHaveProperty('trayIcon');
     expect(changed.trayIcon).toBe('normal');
   });
 
@@ -40,9 +41,7 @@ describe('setTrayIcon', () => {
 });
 
 describe('trayIconImage', () => {
-  it('shows the icon of the running app for «Normal», and the same others for both', () => {
-    expect(trayIconImage('normal', 'Nitu')).toBe('tray/normal.png');
-    expect(trayIconImage('normal', 'Nitu Beta')).toBe('tray/normal-beta.png');
-    expect(trayIconImage('logo-black', 'Nitu Beta')).toBe('tray/logo-black.png');
+  it.each<TrayIcon>(['normal', 'logo-white', 'logo-green'])('shows the preview of %s', (icon) => {
+    expect(trayIconImage(icon)).toBe(`tray/${icon}.png`);
   });
 });

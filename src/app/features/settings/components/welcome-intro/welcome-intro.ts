@@ -9,10 +9,14 @@ import {
   output,
   signal,
   viewChild,
+  viewChildren,
 } from '@angular/core';
 
 import { DataStore } from '../../../../data/data-store';
+import { Locale } from '../../../../data/models';
 import { Button } from '../../../../shared/button/button';
+import { Icon } from '../../../../shared/icon/icon';
+import { LOCALE_OPTIONS, locale, texts } from '../../../../texts/texts';
 
 const FONTS = ['display', 'fira', 'vt', 'cascadia', 'victor', 'plex', 'space', 'hack', 'source', 'ubuntu', 'inconsolata', 'numeric'] as const;
 const FONT_FAMILIES = ['Liberation Mono', 'Fira Code', 'VT323', 'Cascadia Code', 'Victor Mono', 'IBM Plex Mono', 'Space Mono', 'Hack', 'Source Code Pro', 'Ubuntu Mono', 'Inconsolata', 'JetBrains Mono'];
@@ -20,17 +24,22 @@ export const FONT_CHANGE_MS = 260;
 
 @Component({
   selector: 'nt-welcome-intro',
-  imports: [Button],
+  imports: [Button, Icon],
   templateUrl: './welcome-intro.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class WelcomeIntro {
   private readonly store = inject(DataStore);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+  private readonly localeRadios = viewChildren<ElementRef<HTMLInputElement>>('localeRadio');
   private readonly step = signal(0);
 
   readonly finished = output<void>();
   protected readonly leaving = signal(false);
+  protected readonly saveFailed = signal(false);
+  protected readonly texts = texts;
+  protected readonly locale = locale;
+  protected readonly localeOptions = LOCALE_OPTIONS;
 
   protected readonly font = computed(() => FONTS[this.step() % FONTS.length]);
 
@@ -45,6 +54,16 @@ export class WelcomeIntro {
     }, FONT_CHANGE_MS);
     inject(DestroyRef).onDestroy(() => clearInterval(timer));
     afterNextRender(() => this.dialog().nativeElement.showModal?.());
+  }
+
+  protected async chooseLocale(chosen: Locale): Promise<void> {
+    const saved = await this.store.setLocale(chosen);
+    this.saveFailed.set(!saved);
+    if (!saved) {
+      for (const radio of this.localeRadios()) {
+        radio.nativeElement.checked = radio.nativeElement.value === locale();
+      }
+    }
   }
 
   protected skip(event: Event): void {

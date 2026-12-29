@@ -8,6 +8,7 @@ use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
 
+use crate::failure::Failure;
 use crate::programs;
 use crate::type_errors::{in_own_group, kill_tree, lock};
 
@@ -29,20 +30,12 @@ const NETWORK_MARKS: [&str; 8] = [
     "i/o timeout",
 ];
 
-const OFFLINE: &str = "No se puede conectar con GitHub. Comprueba la conexión.";
-const TIMED_OUT: &str = "GitHub no ha respondido a tiempo.";
-const RATE_LIMITED: &str =
-    "Se ha agotado el límite de consultas de GitHub. Vuelve a intentarlo más tarde.";
-const UNAVAILABLE: &str = "GitHub no está disponible ahora mismo. Vuelve a intentarlo más tarde.";
-const OLD_VERSION: &str = "Tu versión de gh es antigua. Actualízala para ver las issues.";
-const UNREADABLE: &str = "gh ha dado una respuesta que no se entiende.";
-
 #[derive(Debug, PartialEq)]
-pub enum Failure {
+pub enum GhFailure {
     NoSession,
     NoScope,
     NotFound(Vec<String>),
-    Message(String),
+    Message(Failure),
 }
 
 #[derive(Debug)]
@@ -60,18 +53,27 @@ pub enum RunError {
     Io(io::Error),
 }
 
-impl Failure {
+impl GhFailure {
     pub fn leaves_doubt(&self) -> bool {
-        matches!(self, Failure::Message(message) if [OFFLINE, TIMED_OUT, UNAVAILABLE].contains(&message.as_str()))
+        matches!(
+            self,
+            GhFailure::Message(
+                Failure::GithubOffline | Failure::GithubTimedOut | Failure::GithubUnavailable
+            )
+        )
     }
 }
 
-impl From<RunError> for Failure {
+impl From<RunError> for GhFailure {
     fn from(error: RunError) -> Self {
-        Failure::Message(match error {
-            RunError::Missing => "No se encuentra gh.".to_owned(),
-            RunError::Timeout => TIMED_OUT.to_owned(),
-            RunError::Io(error) => format!("No se ha podido ejecutar gh: {error}"),
+        GhFailure::Message(match error {
+            RunError::Missing => Failure::ProgramNotFound {
+                program: PROGRAM.to_owned(),
+            },
+            RunError::Timeout => Failure::GithubTimedOut,
+            RunError::Io(error) => Failure::GhRunFailed {
+                cause: Box::new(error.into()),
+            },
         })
     }
 }
@@ -174,7 +176,7 @@ impl Gh {
         })
     }
 
-    pub fn session(&self) -> Result<(), Failure> {
+    pub fn session(&self) -> Result<(), GhFailure> {
         let output = self.run(
             &["auth", "status", "--json", "hosts", "--hostname", HOST],
             None,
@@ -186,11 +188,11 @@ impl Gh {
             .as_array()
             .and_then(|accounts| accounts.iter().find(|account| account["active"] == true))
         else {
-            return Err(Failure::NoSession);
+            return Err(GhFailure::NoSession);
         };
         match account["state"].as_str() {
             Some("success") => {}
-            Some("timeout") => return Err(Failure::Message(TIMED_OUT.to_owned())),
+            Some("timeout") => return Err(GhFailure::Message(Failure::GithubTimedOut)),
             _ => {
                 let error = account["error"].as_str().unwrap_or_default();
                 return Err(classify(error, None));
@@ -206,11 +208,11 @@ impl Gh {
         if scopes.is_empty() || scopes.contains(&PROJECT_SCOPE) {
             Ok(())
         } else {
-            Err(Failure::NoScope)
+            Err(GhFailure::NoScope)
         }
     }
 
-    pub fn post(&self, path: &str, body: Value) -> Result<(), Failure> {
+    pub fn post(&self, path: &str, body: Value) -> Result<(), GhFailure> {
         let output = self.run(
             &["api", "--method", "POST", "--hostname", HOST, path, "--input", "-"],
             Some(&body.to_string()),
@@ -222,7 +224,7 @@ impl Gh {
         }
     }
 
-    pub fn graphql(&self, query: &str, variables: Value) -> Result<Value, Failure> {
+    pub fn graphql(&self, query: &str, variables: Value) -> Result<Value, GhFailure> {
         let body = json!({ "query": query, "variables": variables }).to_string();
         let output = self.run(
             &["api", "graphql", "--hostname", HOST, "--input", "-"],
@@ -245,16 +247,16 @@ impl Gh {
     }
 }
 
-fn graphql_failure(errors: &[Value]) -> Failure {
+fn graphql_failure(errors: &[Value]) -> GhFailure {
     let kind = |error: &Value| error["type"].as_str().unwrap_or_default().to_owned();
     if errors.iter().any(|error| kind(error) == "INSUFFICIENT_SCOPES") {
-        return Failure::NoScope;
+        return GhFailure::NoScope;
     }
     if errors.iter().any(|error| kind(error).starts_with("RATE_LIMIT")) {
-        return Failure::Message(RATE_LIMITED.to_owned());
+        return GhFailure::Message(Failure::GithubRateLimited);
     }
     if errors.iter().all(|error| kind(error) == "NOT_FOUND") {
-        return Failure::NotFound(
+        return GhFailure::NotFound(
             errors
                 .iter()
                 .filter_map(|error| error["path"][0].as_str().map(str::to_owned))
@@ -264,29 +266,29 @@ fn graphql_failure(errors: &[Value]) -> Failure {
     classify(errors[0]["message"].as_str().unwrap_or_default(), None)
 }
 
-fn failed(output: &Output) -> Failure {
+fn failed(output: &Output) -> GhFailure {
     classify(&output.stderr, output.code)
 }
 
-fn classify(text: &str, code: Option<i32>) -> Failure {
+fn classify(text: &str, code: Option<i32>) -> GhFailure {
     let lower = text.to_lowercase();
     let has = |mark: &str| lower.contains(mark);
     if code == Some(4) || has("http 401") || has("401 unauthorized") || has("bad credentials") {
-        Failure::NoSession
+        GhFailure::NoSession
     } else if has("rate limit") {
-        Failure::Message(RATE_LIMITED.to_owned())
+        GhFailure::Message(Failure::GithubRateLimited)
     } else if NETWORK_MARKS.iter().any(|&mark| has(mark)) {
-        Failure::Message(OFFLINE.to_owned())
+        GhFailure::Message(Failure::GithubOffline)
     } else if has("http 502") || has("http 503") || has("http 504") {
-        Failure::Message(UNAVAILABLE.to_owned())
+        GhFailure::Message(Failure::GithubUnavailable)
     } else if has("unknown flag") {
-        Failure::Message(OLD_VERSION.to_owned())
+        GhFailure::Message(Failure::GhOutdated)
     } else {
-        Failure::Message(detail(text))
+        GhFailure::Message(detail(text))
     }
 }
 
-fn detail(text: &str) -> String {
+fn detail(text: &str) -> Failure {
     let line = text
         .lines()
         .map(str::trim)
@@ -308,9 +310,9 @@ fn detail(text: &str) -> String {
         .take(MAX_DETAIL)
         .collect();
     if clean.is_empty() {
-        UNREADABLE.to_owned()
+        Failure::GhUnreadable
     } else {
-        format!("GitHub ha respondido con un error: {clean}")
+        Failure::GithubError { detail: clean }
     }
 }
 
@@ -345,7 +347,7 @@ pub(crate) mod tests {
         }
     }
 
-    fn auth(account: &str) -> Result<(), Failure> {
+    fn auth(account: &str) -> Result<(), GhFailure> {
         let dir = TemporaryDir::new();
         fake_gh(
             &dir.0,
@@ -374,9 +376,9 @@ pub(crate) mod tests {
         let bad = fake_gh(&dir.0, "echo 'gh: Something broke ghp_secret123' >&2; exit 1\n");
         assert_eq!(
             bad.graphql("{ok}", json!({})),
-            Err(Failure::Message(
-                "GitHub ha respondido con un error: Something broke ***".to_owned()
-            ))
+            Err(GhFailure::Message(Failure::GithubError {
+                detail: "Something broke ***".to_owned()
+            }))
         );
     }
 
@@ -390,19 +392,19 @@ pub(crate) mod tests {
             ))
         };
 
-        assert_eq!(errors("INSUFFICIENT_SCOPES"), Err(Failure::NoScope));
-        assert_eq!(errors("RATE_LIMITED"), Err(Failure::Message(RATE_LIMITED.to_owned())));
-        assert_eq!(errors("NOT_FOUND"), Err(Failure::NotFound(vec!["node".to_owned()])));
+        assert_eq!(errors("INSUFFICIENT_SCOPES"), Err(GhFailure::NoScope));
+        assert_eq!(errors("RATE_LIMITED"), Err(GhFailure::Message(Failure::GithubRateLimited)));
+        assert_eq!(errors("NOT_FOUND"), Err(GhFailure::NotFound(vec!["node".to_owned()])));
         assert_eq!(
             answer("echo 'Post \"x\": dial tcp: lookup api.github.com: no such host' >&2; exit 1\n"),
-            Err(Failure::Message(OFFLINE.to_owned()))
+            Err(GhFailure::Message(Failure::GithubOffline))
         );
         assert_eq!(
             answer("echo 'gh: API rate limit exceeded (HTTP 403)' >&2; exit 1\n"),
-            Err(Failure::Message(RATE_LIMITED.to_owned()))
+            Err(GhFailure::Message(Failure::GithubRateLimited))
         );
-        assert_eq!(answer("echo 'log in' >&2; exit 4\n"), Err(Failure::NoSession));
-        assert_eq!(answer("echo 'gh: Bad credentials (HTTP 401)' >&2; exit 1\n"), Err(Failure::NoSession));
+        assert_eq!(answer("echo 'log in' >&2; exit 4\n"), Err(GhFailure::NoSession));
+        assert_eq!(answer("echo 'gh: Bad credentials (HTTP 401)' >&2; exit 1\n"), Err(GhFailure::NoSession));
     }
 
     #[test]
@@ -440,25 +442,25 @@ pub(crate) mod tests {
         let other = r#"{"active":false,"state":"success","scopes":"project"}"#;
 
         assert_eq!(auth(ok), Ok(()));
-        assert_eq!(auth(""), Err(Failure::NoSession));
-        assert_eq!(auth(other), Err(Failure::NoSession));
+        assert_eq!(auth(""), Err(GhFailure::NoSession));
+        assert_eq!(auth(other), Err(GhFailure::NoSession));
         assert_eq!(
             auth(&format!(r#"{other},{{"active":true,"state":"success","scopes":"repo, read:project"}}"#)),
-            Err(Failure::NoScope)
+            Err(GhFailure::NoScope)
         );
         assert_eq!(auth(r#"{"active":true,"state":"success","scopes":""}"#), Ok(()));
         assert_eq!(auth(r#"{"active":true,"state":"success"}"#), Ok(()));
         assert_eq!(
             auth(r#"{"active":true,"state":"error","error":"non-200 OK status code: 401 Unauthorized"}"#),
-            Err(Failure::NoSession)
+            Err(GhFailure::NoSession)
         );
         assert_eq!(
             auth(r#"{"active":true,"state":"error","error":"Get x: dial tcp: connection refused"}"#),
-            Err(Failure::Message(OFFLINE.to_owned()))
+            Err(GhFailure::Message(Failure::GithubOffline))
         );
         assert_eq!(
             auth(r#"{"active":true,"state":"timeout"}"#),
-            Err(Failure::Message(TIMED_OUT.to_owned()))
+            Err(GhFailure::Message(Failure::GithubTimedOut))
         );
     }
 }

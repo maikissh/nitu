@@ -23,6 +23,7 @@ import { isSamePath } from '../../../../data/values/paths/file-paths';
 import { ContextMenu, MenuItem } from '../../../../shared/context-menu/context-menu';
 import { Icon } from '../../../../shared/icon/icon';
 import { shortcutFor, systemFor } from '../../../../shared/shortcuts/shortcuts';
+import { texts } from '../../../../texts/texts';
 import { AgentSending } from '../../../terminals/logic/agent-sending';
 import { EditorDocument } from '../../logic/documents/editor-document';
 import { EditorDocuments } from '../../logic/documents/editor-documents';
@@ -31,12 +32,15 @@ import { EditorReveal, RevealTarget, revealOffset } from '../../logic/view/edito
 import { selectedPassage } from '../../logic/view/selected-passage';
 import { formatEditorProblem } from './code-editor-problem';
 
-const MENU_ITEMS: readonly MenuItem[] = [
-  { id: 'cut', label: 'Cortar', icon: 'cut', shortcut: 'Ctrl+X' },
-  { id: 'copy', label: 'Copiar', icon: 'copy', shortcut: 'Ctrl+C' },
-  { id: 'paste', label: 'Pegar', icon: 'paste', shortcut: 'Ctrl+V' },
-  { id: 'send', label: 'Enviar al agente', icon: 'bot', shortcut: 'Ctrl+L', separated: true },
-];
+function menuItems(): MenuItem[] {
+  const { files, editor, shortcuts } = texts();
+  return [
+    { id: 'cut', label: files.menu.cut, icon: 'cut', shortcut: 'Ctrl+X' },
+    { id: 'copy', label: editor.copy, icon: 'copy', shortcut: 'Ctrl+C' },
+    { id: 'paste', label: files.menu.paste, icon: 'paste', shortcut: 'Ctrl+V' },
+    { id: 'send', label: shortcuts.labels['send-to-agent'], icon: 'bot', shortcut: 'Ctrl+L', separated: true },
+  ];
+}
 
 @Component({
   selector: 'nt-code-editor',
@@ -67,7 +71,7 @@ export class CodeEditor {
   readonly project = input.required<string>();
   readonly path = input.required<string>();
 
-  protected readonly menuItems = MENU_ITEMS;
+  protected readonly menuItems = computed(menuItems);
   protected readonly menu = signal<{ x: number; y: number } | null>(null);
 
   protected readonly fontSize = computed(
@@ -121,10 +125,10 @@ export class CodeEditor {
     if (!view?.dom.isConnected) {
       return;
     }
-    const { from, to, code, message, severity } = (event as CustomEvent<EditorProblem>).detail;
+    const { from, to, ...problem } = (event as CustomEvent<EditorProblem>).detail;
     const { doc } = view.state;
     const project = this.project();
-    const error = { ...problemLines(doc, from, to), code, message, severity };
+    const error = { ...problemLines(doc, from, to), ...problem };
     view.focus();
     view.dispatch({ effects: closeHoverTooltips });
     void this.sending.send(

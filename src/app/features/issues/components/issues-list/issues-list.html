@@ -9,25 +9,25 @@
 @if (target(); as found) {
   <button ntButton type="button" (click)="creating.set(found)">
     <nt-icon name="plus" />
-    Nueva issue
+    {{ texts().issues.newIssue }}
   </button>
 }
 @if (saveFailed()) {
   <div class="c-notice" role="alert">
     <span class="c-notice__icon"><nt-icon name="triangle-alert" /></span>
-    <p class="c-notice__text">No se ha podido guardar el tablero.</p>
+    <p class="c-notice__text">{{ texts().issues.boardNotSaved }}</p>
   </div>
 }
 @if (notice(); as found) {
   <div class="c-notice" role="alert">
     <span class="c-notice__icon"><nt-icon name="triangle-alert" /></span>
     <div class="l-flex l-flex--column l-flex--fill l-flex--gap-2">
-      <p class="c-notice__text">{{ found.message }}</p>
+      <p class="c-notice__text">{{ problemText(found.problem) }}</p>
       <div class="l-flex l-flex--wrap l-flex--gap-2">
         @if (found.needsAgent) {
-          <button ntButton type="button" (click)="agentSettingsChosen.emit()">Ajustes de agentes</button>
+          <button ntButton type="button" (click)="agentSettingsChosen.emit()">{{ texts().issues.agentSettings }}</button>
         }
-        <button ntButton type="button" (click)="dismissNotice()">Cerrar</button>
+        <button ntButton type="button" (click)="dismissNotice()">{{ texts().common.close }}</button>
       </div>
     </div>
   </div>
@@ -35,7 +35,7 @@
 @if (state()?.failure; as failure) {
   <div class="c-notice" role="alert">
     <span class="c-notice__icon"><nt-icon name="triangle-alert" /></span>
-    <p class="c-notice__text">{{ failure }}</p>
+    <p class="c-notice__text">{{ failureText(failure) }}</p>
   </div>
 }
 @if (state()?.problem; as problem) {
@@ -43,25 +43,25 @@
 } @else if (state()?.repository && !stored()) {
   <div class="c-empty">
     <span class="c-empty__icon"><nt-icon name="circle-dot" /></span>
-    <p class="c-empty__title">Este proyecto todavía no tiene tablero de issues.</p>
-    <button ntButton variant="primary" type="button" (click)="chooseBoard()">Elegir tablero</button>
+    <p class="c-empty__title">{{ texts().issues.withoutBoard }}</p>
+    <button ntButton variant="primary" type="button" (click)="chooseBoard()">{{ texts().issues.chooseBoard }}</button>
   </div>
 } @else if (state()?.missing || columnsMissing()) {
   <div class="c-empty">
     <span class="c-empty__icon"><nt-icon name="circle-alert" /></span>
-    <p class="c-empty__title" role="status">{{ state()?.missing ? 'El tablero guardado ya no existe.' : 'Una columna guardada del tablero ya no existe.' }}</p>
-    <button ntButton type="button" (click)="chooseBoard()">Elegir otra vez</button>
+    <p class="c-empty__title" role="status">{{ state()?.missing ? texts().issues.missingBoard : texts().issues.missingColumn }}</p>
+    <button ntButton type="button" (click)="chooseBoard()">{{ texts().issues.chooseAgain }}</button>
   </div>
 }
 @if (loading() && !state()?.board) {
-  <p class="g--color-text-secondary" role="status">Cargando…</p>
+  <p class="g--color-text-secondary" role="status">{{ texts().common.loading }}</p>
 }
 @if (rows().length) {
   <div
     #list
     class="issues-list"
     role="tree"
-    aria-label="Issues del proyecto"
+    [attr.aria-label]="texts().issues.listLabel"
     tabindex="0"
     [attr.aria-activedescendant]="'issues-list-' + rows()[cursorIndex()].id"
     (keydown)="onKeydown($event)"
@@ -93,23 +93,23 @@
           </div>
           @if (row.expanded) {
             <div class="issues-list__detail">
-              <p class="issues-list__body" [class.g--color-text-secondary]="!row.issue.body.trim()">{{ row.issue.body.trim() ? row.issue.body : 'Sin descripción' }}</p>
-              <p class="issues-list__meta">{{ row.issue.assignees.length ? 'Asignada a ' + row.issue.assignees.join(', ') : 'Sin asignar' }}</p>
+              <p class="issues-list__body" [class.g--color-text-secondary]="!row.issue.body.trim()">{{ row.issue.body.trim() ? row.issue.body : texts().issues.noDescription }}</p>
+              <p class="issues-list__meta">{{ row.issue.assignees.length ? texts().issues.assignedTo(row.issue.assignees) : texts().issues.unassigned }}</p>
               <div class="l-flex l-flex--wrap l-flex--gap-2">
                 @if ((row.group === 'todo' || row.group === 'other') && target()) {
                   <button ntButton variant="primary" type="button" [attr.aria-disabled]="working() !== null" (click)="requestStart(row.issue, $event)">
-                    {{ working() === row.issue.url ? 'Un momento…' : 'Empezar' }}
+                    {{ working() === row.issue.url ? texts().issues.wait : texts().issues.start }}
                   </button>
                 }
                 @if (row.group === 'doing') {
                   <button ntButton variant="primary" type="button" [attr.aria-disabled]="working() !== null" (click)="requestAgent(row.issue, $event)">
-                    {{ working() === row.issue.url ? 'Un momento…' : 'Abrir agente' }}
+                    {{ working() === row.issue.url ? texts().issues.wait : texts().issues.openAgent }}
                   </button>
                 }
                 @if (row.group !== 'done' && target()) {
-                  <button ntButton type="button" [attr.aria-disabled]="working() !== null" (click)="requestFinish(row.issue)">Terminar</button>
+                  <button ntButton type="button" [attr.aria-disabled]="working() !== null" (click)="requestFinish(row.issue)">{{ texts().issues.finish }}</button>
                 }
-                <button ntButton type="button" (click)="view(row.issue)">Ver en GitHub</button>
+                <button ntButton type="button" (click)="view(row.issue)">{{ texts().issues.viewOnGithub }}</button>
               </div>
             </div>
           }
@@ -133,20 +133,20 @@
   <nt-context-menu [x]="open.x" [y]="open.y" [items]="open.items" (chosen)="chooseAgent($event)" (closed)="menu.set(null)" />
 }
 @if (finishing(); as found) {
-  <dialog ntDialog [heading]="'¿Terminar la issue #' + found.issue.number + '?'" (closed)="closeFinish()">
+  <dialog ntDialog [heading]="texts().issues.finishQuestion(found.issue.number)" (closed)="closeFinish()">
     <div class="l-flex l-flex--column l-flex--gap-2">
       <p>{{ found.issue.title }}</p>
-      <p class="g--color-text-secondary">Se cerrará en GitHub. Nitu no sube tus cambios.</p>
-      @if (finishFailure(); as text) {
+      <p class="g--color-text-secondary">{{ texts().issues.finishHelp }}</p>
+      @if (finishFailure(); as failure) {
         <div class="c-notice" role="alert">
           <span class="c-notice__icon"><nt-icon name="triangle-alert" /></span>
-          <p class="c-notice__text">{{ text }}</p>
+          <p class="c-notice__text">{{ problemText(failure) }}</p>
         </div>
       }
     </div>
-    <button ntButton ntDialogActions type="button" autofocus [attr.aria-disabled]="working() !== null" (click)="closeFinish()">Cancelar</button>
+    <button ntButton ntDialogActions type="button" autofocus [attr.aria-disabled]="working() !== null" (click)="closeFinish()">{{ texts().common.cancel }}</button>
     <button ntButton ntDialogActions variant="primary" type="button" [attr.aria-disabled]="working() !== null" (click)="confirmFinish()">
-      {{ working() !== null ? 'Terminando…' : 'Terminar' }}
+      {{ working() !== null ? texts().issues.finishing : texts().issues.finish }}
     </button>
   </dialog>
 }

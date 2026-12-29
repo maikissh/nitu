@@ -6,5 +6,5 @@
 }
 <div #host class="terminal-view__host"></div>
 @if (session()?.link(); as url) {
-  <p class="terminal-view__hint g--truncate">Ctrl + clic para abrir {{ url }}</p>
+  <p class="terminal-view__hint g--truncate">{{ texts().terminals.linkHint(url) }}</p>
 }

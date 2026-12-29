@@ -10,6 +10,7 @@ use ignore::gitignore::gitconfig_excludes_path;
 use ignore::{DirEntry, WalkBuilder, WalkState};
 use serde::Serialize;
 
+use crate::failure::Failure;
 use crate::folders;
 use crate::repository::repository_root;
 
@@ -51,12 +52,12 @@ pub struct TextMatch {
 }
 
 #[tauri::command]
-pub async fn list_project_files(root: PathBuf) -> Result<Vec<String>, String> {
+pub async fn list_project_files(root: PathBuf) -> Result<Vec<String>, Failure> {
     in_background(move || list_files(&root, gitconfig_excludes_path().as_deref())).await
 }
 
 #[tauri::command]
-pub async fn search_text(root: PathBuf, query: String, id: u64) -> Result<TextSearch, String> {
+pub async fn search_text(root: PathBuf, query: String, id: u64) -> Result<TextSearch, Failure> {
     let ticket = Ticket::take(&LATEST_SEARCH, id);
     in_background(move || {
         let deadline = Instant::now() + TIMEOUT;
@@ -69,11 +70,13 @@ pub async fn search_text(root: PathBuf, query: String, id: u64) -> Result<TextSe
 }
 
 async fn in_background<T: Send + 'static>(
-    work: impl FnOnce() -> Result<T, String> + Send + 'static,
-) -> Result<T, String> {
+    work: impl FnOnce() -> Result<T, Failure> + Send + 'static,
+) -> Result<T, Failure> {
     tauri::async_runtime::spawn_blocking(work)
         .await
-        .map_err(|error| format!("La búsqueda ha fallado: {error}"))?
+        .map_err(|error| Failure::SearchFailed {
+            cause: Box::new(Failure::system(error)),
+        })?
 }
 
 #[derive(Clone, Copy)]
@@ -93,7 +96,7 @@ impl<'a> Ticket<'a> {
     }
 }
 
-pub fn walker(root: &Path, global: Option<&Path>) -> Result<(PathBuf, WalkBuilder), String> {
+pub fn walker(root: &Path, global: Option<&Path>) -> Result<(PathBuf, WalkBuilder), Failure> {
     let root: PathBuf = root.components().collect();
     fs::read_dir(&root).map_err(|error| folders::describe(&error))?;
     let repository = repository_root(&root);
@@ -120,7 +123,7 @@ fn file_path<'a>(root: &Path, entry: &'a DirEntry) -> Option<&'a str> {
     entry.path().strip_prefix(root).ok()?.to_str()
 }
 
-fn list_files(root: &Path, global: Option<&Path>) -> Result<Vec<String>, String> {
+fn list_files(root: &Path, global: Option<&Path>) -> Result<Vec<String>, Failure> {
     let (root, builder) = walker(root, global)?;
     let files = Mutex::new(Vec::new());
     builder.build_parallel().run(|| {
@@ -153,7 +156,7 @@ fn search(
     query: &str,
     deadline: Instant,
     is_cancelled: &(dyn Fn() -> bool + Sync),
-) -> Result<TextSearch, String> {
+) -> Result<TextSearch, Failure> {
     let (root, builder) = walker(root, global)?;
     let needle = fold(query);
     let found = Mutex::new(Found::default());
@@ -463,11 +466,11 @@ mod tests {
 
         assert_eq!(
             list_files(&missing, None).unwrap_err(),
-            "La carpeta no existe"
+            Failure::FolderMissing
         );
         assert_eq!(
             search(&missing, None, "a", later(), &|| false).unwrap_err(),
-            "La carpeta no existe"
+            Failure::FolderMissing
         );
     }
 

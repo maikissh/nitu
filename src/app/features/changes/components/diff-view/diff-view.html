@@ -4,10 +4,10 @@
   </span>
   @if (counts(); as lines) {
     <span class="g--color-text-secondary" aria-hidden="true">+{{ lines.added }} −{{ lines.removed }}</span>
-    <span class="g--sr-only">{{ lines.added }} líneas añadidas, {{ lines.removed }} quitadas</span>
+    <span class="g--sr-only">{{ texts().changes.lineCounts(lines.added, lines.removed) }}</span>
   }
   @if (canOpen()) {
-    <button ntButton type="button" (click)="openFile()">Abrir archivo</button>
+    <button ntButton type="button" (click)="openFile()">{{ texts().changes.openFile }}</button>
   }
 </div>
 @if (message(); as text) {
@@ -17,7 +17,7 @@
   <nt-context-menu
     [x]="at.x"
     [y]="at.y"
-    [items]="menuItems"
+    [items]="menuItems()"
     (chosen)="chooseInMenu($event)"
     (closed)="menu.set(null)"
   />

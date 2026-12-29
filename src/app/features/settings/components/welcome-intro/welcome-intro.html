@@ -9,12 +9,36 @@
   <img class="welcome-intro__logo" src="/logo-n.svg" alt="" width="80" height="80">
   <div class="welcome-intro__heading">
     <h1 class="welcome-intro__title" id="welcome-intro-title">
-      Bienvenido a
+      {{ texts().welcome.greeting }}
       <span [class]="'welcome-intro__name welcome-intro__name--' + font()">Nitu</span>
     </h1>
     <p class="welcome-intro__motto" lang="en">Native IDE for Terminal Users</p>
   </div>
   <div class="welcome-intro__start">
-    <button ntButton variant="primary" class="button--large button--wide" type="button" autofocus (click)="leaving.set(true)">Empezar</button>
+    <div class="l-flex l-flex--column l-flex--align-items-center l-flex--gap-6">
+      <button ntButton variant="primary" class="button--large button--wide" type="button" autofocus (click)="leaving.set(true)">{{ texts().welcome.start }}</button>
+      <div class="l-flex l-flex--gap-6" role="radiogroup" [attr.aria-label]="texts().common.language">
+        @for (option of localeOptions; track option.id) {
+          <label class="c-choice">
+            <input
+              #localeRadio
+              type="radio"
+              class="c-choice__control"
+              name="welcome-locale"
+              [value]="option.id"
+              [checked]="option.id === locale()"
+              (change)="chooseLocale(option.id)"
+            />
+            <span [lang]="option.id">{{ option.name }}</span>
+          </label>
+        }
+      </div>
+      @if (saveFailed()) {
+        <div class="c-notice" role="alert">
+          <span class="c-notice__icon"><nt-icon name="triangle-alert" /></span>
+          <p class="c-notice__text">{{ texts().common.settingNotSaved }}</p>
+        </div>
+      }
+    </div>
   </div>
 </dialog>

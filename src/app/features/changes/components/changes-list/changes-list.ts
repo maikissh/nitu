@@ -24,6 +24,8 @@ import {
   scrollTopShowing,
   visibleIndexes,
 } from '../../../../shared/list-window/list-window';
+import { texts } from '../../../../texts/texts';
+import { failureText } from '../../../../texts/failures';
 import { fileIcon } from '../../../files/logic/file-icons';
 import { DiffViews } from '../../logic/diff-views';
 import { ProjectChanges } from '../../logic/project-changes';
@@ -48,6 +50,7 @@ export class ChangesList {
   private readonly rowSize = signal(0);
   private shownIds: string[] = [];
 
+  protected readonly texts = texts;
   protected readonly iconOf = fileIcon;
   protected readonly rows = computed(() => {
     const list = this.changes.list();
@@ -58,15 +61,15 @@ export class ChangesList {
     const list = this.changes.list();
     switch (list?.status) {
       case undefined:
-        return 'Cargando…';
+        return texts().common.loading;
       case 'ok':
-        return list.changes.length ? null : 'No hay cambios desde el último commit';
+        return list.changes.length ? null : texts().changes.none;
       case 'no-repository':
-        return 'Esta carpeta no es un repositorio de git';
+        return texts().changes.noRepository;
       case 'no-git':
-        return 'No se encuentra git';
+        return texts().changes.noGit;
       case 'failed':
-        return list.message;
+        return failureText(list.error);
     }
   });
   private readonly activeFile = computed(() => {

@@ -9,6 +9,8 @@ use std::time::{Duration, Instant};
 
 use portable_pty::{ChildKiller, CommandBuilder, MasterPty, PtySize, native_pty_system};
 
+use crate::failure::Failure;
+
 const READ_SIZE: usize = 16 * 1024;
 const QUEUE_LENGTH: usize = 16;
 const BLOCK_SIZE: usize = 64 * 1024;
@@ -133,8 +135,11 @@ pub struct State {
     pub folder: Option<PathBuf>,
 }
 
-fn fail(program: &str, error: impl std::fmt::Display) -> String {
-    format!("No se pudo abrir {program}: {error}")
+fn fail(program: &str, error: impl std::fmt::Display) -> Failure {
+    Failure::ProgramNotOpened {
+        program: program.to_owned(),
+        cause: Box::new(Failure::system(error)),
+    }
 }
 
 pub fn user_shell() -> String {
@@ -231,12 +236,11 @@ impl Terminals {
         &self,
         launch: Launch,
         sink: impl FnMut(Output) + Send + 'static,
-    ) -> Result<u32, String> {
+    ) -> Result<u32, Failure> {
         if !launch.cwd.is_absolute() || !launch.cwd.is_dir() {
-            return Err(format!(
-                "La carpeta de trabajo no existe o no es una ruta completa: {}",
-                launch.cwd.display()
-            ));
+            return Err(Failure::WorkingFolderInvalid {
+                path: launch.cwd.display().to_string(),
+            });
         }
 
         let program = launch.program.unwrap_or_else(user_shell);
@@ -304,7 +308,7 @@ impl Terminals {
         self.sessions.lock().unwrap().get(&id).cloned()
     }
 
-    pub fn write(&self, id: u32, data: Vec<u8>) -> Result<(), String> {
+    pub fn write(&self, id: u32, data: Vec<u8>) -> Result<(), Failure> {
         let Some(session) = self.get(id) else {
             return Ok(());
         };
@@ -314,7 +318,7 @@ impl Terminals {
         };
         let length = data.len();
         if session.pending_input.load(Ordering::SeqCst) + length > MAX_PENDING_INPUT {
-            return Err("La terminal no admite tanto texto de golpe".into());
+            return Err(Failure::TerminalTooMuchText);
         }
         session.pending_input.fetch_add(length, Ordering::SeqCst);
         let _ = input.send(data);
@@ -346,7 +350,7 @@ impl Terminals {
         }
     }
 
-    pub fn close(&self, id: u32) -> Result<(), String> {
+    pub fn close(&self, id: u32) -> Result<(), Failure> {
         match self.get(id) {
             Some(session) => session.close(),
             None => Ok(()),
@@ -414,7 +418,7 @@ impl Session {
         }
     }
 
-    fn close(&self) -> Result<(), String> {
+    fn close(&self) -> Result<(), Failure> {
         self.flow.close();
         self.hang_up();
         if self.done.wait(CLOSE_GRACE) {
@@ -424,7 +428,7 @@ impl Session {
         if self.done.wait(CLOSE_GRACE * 2) {
             Ok(())
         } else {
-            Err("El proceso no ha terminado".into())
+            Err(Failure::ProcessNotEnded)
         }
     }
 

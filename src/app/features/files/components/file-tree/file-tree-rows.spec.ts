@@ -69,7 +69,7 @@ describe('buildTreeRows', () => {
     };
 
     expect(under()).toMatchObject({ kind: 'message', name: 'Cargando…', level: 2 });
-    expect(under({ kind: 'loaded', entries: [] }).name).toBe('Carpeta vacía');
+    expect(under({ kind: 'loaded', entries: [] }).level).toBe(1);
     expect(under({ kind: 'failed', reason: 'Sin permiso' }).name).toBe('Sin permiso');
   });
 

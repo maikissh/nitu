@@ -10,7 +10,10 @@ import {
   searchPanelOpen,
   setSearchQuery,
 } from '@codemirror/search';
+import { StateEffect, StateField } from '@codemirror/state';
 import { EditorView, Panel, runScopeHandlers } from '@codemirror/view';
+
+import { texts } from '../../../../texts/texts';
 
 type Option = 'caseSensitive' | 'wholeWord' | 'regexp';
 
@@ -30,11 +33,19 @@ const ICONS = {
     'M17 3v10m-4.33-7.5 8.66 5m-8.66 0 8.66-5M9 17a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v2a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2z',
 };
 
-const OPTIONS: readonly { option: Option; label: string }[] = [
-  { option: 'caseSensitive', label: 'Distinguir mayúsculas' },
-  { option: 'wholeWord', label: 'Palabra completa' },
-  { option: 'regexp', label: 'Expresión regular' },
-];
+const OPTIONS: readonly Option[] = ['caseSensitive', 'wholeWord', 'regexp'];
+
+const showReplaceRow = StateEffect.define<boolean>();
+
+export const replaceRowShown = StateField.define<boolean>({
+  create: () => false,
+  update(shown, transaction) {
+    if (!searchPanelOpen(transaction.state)) {
+      return false;
+    }
+    return transaction.effects.reduce((value, effect) => (effect.is(showReplaceRow) ? effect.value : value), shown);
+  },
+});
 
 function icon(document: Document, path: string): SVGSVGElement {
   const namespace = 'http://www.w3.org/2000/svg';
@@ -80,9 +91,9 @@ export function editorSearchPanel(view: EditorView): Panel {
     return created;
   };
 
-  const find = input('Buscar', query.search);
+  const find = input(texts().common.search, query.search);
   find.setAttribute('main-field', 'true');
-  const replacement = input('Sustituir', query.replace);
+  const replacement = input(texts().editor.findReplace.replace, query.replace);
 
   const commit = (change: Partial<Record<Option, boolean>> = {}) => {
     const next = new SearchQuery({
@@ -101,8 +112,8 @@ export function editorSearchPanel(view: EditorView): Panel {
   find.addEventListener('input', () => commit());
   replacement.addEventListener('input', () => commit());
 
-  const toggles = OPTIONS.map(({ option, label }) => {
-    const toggle = iconButton(option, label, () => {
+  const toggles = OPTIONS.map((option) => {
+    const toggle = iconButton(option, texts().editor.findReplace[option], () => {
       commit({ [option]: !query[option] });
       paint();
     }, 'cm-search__toggle');
@@ -119,27 +130,28 @@ export function editorSearchPanel(view: EditorView): Panel {
   const replaceBox = element('div', 'cm-search__box');
   replaceBox.append(replacement);
   const replaceRow = element('div', 'cm-search__row cm-search__row--replace');
-  replaceRow.hidden = true;
+  replaceRow.hidden = !view.state.field(replaceRowShown, false);
   const replaceActions = element('div', 'cm-search__actions');
   replaceActions.append(
-    iconButton('replace', 'Sustituir', () => replaceNext(view)),
-    iconButton('replaceAll', 'Sustituir todo', () => replaceAll(view)),
+    iconButton('replace', texts().editor.findReplace.replace, () => replaceNext(view)),
+    iconButton('replaceAll', texts().editor.findReplace.replaceAll, () => replaceAll(view)),
   );
   replaceRow.append(replaceBox, replaceActions);
 
-  const expand = iconButton('expand', 'Mostrar sustituir', () => {
+  const expand = iconButton('expand', texts().editor.findReplace.showReplace, () => {
     replaceRow.hidden = !replaceRow.hidden;
+    view.dispatch({ effects: showReplaceRow.of(!replaceRow.hidden) });
     expand.setAttribute('aria-expanded', String(!replaceRow.hidden));
     (replaceRow.hidden ? find : replacement).focus();
   }, 'cm-search__button cm-search__expand');
-  expand.setAttribute('aria-expanded', 'false');
+  expand.setAttribute('aria-expanded', String(!replaceRow.hidden));
 
   const findRow = element('div', 'cm-search__row');
   const findActions = element('div', 'cm-search__actions');
   findActions.append(
-    iconButton('previous', 'Anterior', () => findPrevious(view)),
-    iconButton('next', 'Siguiente', () => findNext(view)),
-    iconButton('close', 'Cerrar', () => closeSearchPanel(view)),
+    iconButton('previous', texts().editor.findReplace.previous, () => findPrevious(view)),
+    iconButton('next', texts().editor.findReplace.next, () => findNext(view)),
+    iconButton('close', texts().common.close, () => closeSearchPanel(view)),
   );
   findRow.append(findBox, findActions);
 

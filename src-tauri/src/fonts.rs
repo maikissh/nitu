@@ -1,9 +1,11 @@
+use crate::failure::Failure;
+
 #[tauri::command(async)]
-pub fn list_monospace_fonts() -> Result<Vec<String>, String> {
+pub fn list_monospace_fonts() -> Result<Vec<String>, Failure> {
     let mut database = fontdb::Database::new();
     database.load_system_fonts();
     if database.is_empty() {
-        return Err("No se ha encontrado ninguna letra en el sistema.".into());
+        return Err(Failure::NoFonts);
     }
     Ok(monospace_families(database.faces().filter_map(|face| {
         let (family, _) = face.families.first()?;

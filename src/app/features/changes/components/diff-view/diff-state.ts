@@ -1,5 +1,7 @@
+import { untracked } from '@angular/core';
 import { Language } from '@codemirror/language';
 import {
+  Compartment,
   EditorState,
   Extension,
   Prec,
@@ -18,6 +20,7 @@ import {
 } from '@codemirror/view';
 
 import { DiffLine } from '../../../../data/files/git/diff-text';
+import { texts } from '../../../../texts/texts';
 import { Mark, highlightDiff } from './diff-highlight';
 import { DiffRow, buildDiffRows, passageRows, rowChanges } from './diff-rows';
 
@@ -32,6 +35,7 @@ const SIGNS = { same: '', added: '+', removed: '−' };
 const EMPTY: DiffModel = { lines: [], marks: new Map(), expanded: new Set(), rows: [] };
 
 const setModel = StateEffect.define<DiffModel>();
+const label = new Compartment();
 
 const diffModel = StateField.define<DiffModel>({
   create: () => EMPTY,
@@ -64,7 +68,7 @@ function decorate({ rows, marks }: DiffModel): DecorationSet {
       type === undefined
         ? Decoration.line({
             class: 'cm-diff-fold',
-            attributes: { title: 'Intro o clic para desplegar' },
+            attributes: { title: untracked(texts).changes.unfoldHint },
           })
         : type === 'same'
           ? null
@@ -158,6 +162,22 @@ const unfolding: Extension = [
     },
   }),
 ];
+
+function labelFor(name: string): Extension {
+  const text = untracked(texts).changes.diffOf(name);
+  return EditorView.contentAttributes.of({ 'aria-label': text });
+}
+
+export function diffLabel(name: string): Extension {
+  return label.of(labelFor(name));
+}
+
+export function diffRelabel(state: EditorState, name: string): TransactionSpec {
+  const model = state.field(diffModel);
+  const next = { ...model, rows: buildDiffRows(model.lines, model.expanded) };
+  const { changes } = rebuild(state, next);
+  return { changes, effects: [setModel.of(next), label.reconfigure(labelFor(name))] };
+}
 
 export function createDiffState(
   lines: readonly DiffLine[],

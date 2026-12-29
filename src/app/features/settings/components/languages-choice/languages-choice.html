@@ -1,9 +1,10 @@
-<dialog ntDialog class="dialog--onboarding" heading="¿Con qué programas?" (closed)="dismiss()">
+<dialog ntDialog class="dialog--onboarding" [heading]="texts().welcome.languagesQuestion" (closed)="dismiss()">
   <div class="l-flex l-flex--column l-flex--gap-6">
+    <p class="g--color-text-secondary g--text-align-center g--font-size-2">{{ texts().welcome.languagesPurpose }}</p>
     @if (saveFailed()) {
       <div class="c-notice" role="alert">
         <span class="c-notice__icon"><nt-icon name="triangle-alert" /></span>
-        <p class="c-notice__text">No se ha podido guardar el ajuste.</p>
+        <p class="c-notice__text">{{ texts().common.settingNotSaved }}</p>
       </div>
     }
     @for (section of sections(); track section.id) {
@@ -40,8 +41,8 @@
         </div>
       </div>
     }
-    <p class="g--color-text-secondary g--text-align-center g--font-size-2">Se podrán cambiar más adelante.</p>
-    @if (question(); as asked) {
+    <p class="g--color-text-secondary g--text-align-center g--font-size-2">{{ texts().welcome.changeLater }}</p>
+    @if (asked(); as asked) {
       <nt-language-question
         animate.leave="language-question--leaving"
         [text]="asked.text"
@@ -52,7 +53,7 @@
     }
   </div>
   @if (canGoBack()) {
-    <button ntButton class="dialog__back" type="button" (click)="back.emit()">Atrás</button>
+    <button ntButton class="dialog__back" type="button" (click)="back.emit()">{{ texts().common.back }}</button>
   }
   @if (hasMore()) {
     <button
@@ -64,9 +65,9 @@
       [attr.aria-expanded]="expanded()"
       (click)="expanded.set(!expanded())"
     >
-      {{ expanded() ? 'Ver menos' : 'Ver todos' }}
+      {{ expanded() ? texts().welcome.showLess : texts().welcome.showAll }}
     </button>
   }
-  <button ntButton ntDialogActions class="button--large" type="button" (click)="dismiss()">Saltar</button>
-  <button ntButton ntDialogActions class="button--large" variant="primary" type="button" (click)="accept()">Continuar</button>
+  <button ntButton ntDialogActions class="button--large" type="button" (click)="dismiss()">{{ texts().welcome.skip }}</button>
+  <button ntButton ntDialogActions class="button--large" variant="primary" type="button" (click)="accept()">{{ texts().common.continue }}</button>
 </dialog>

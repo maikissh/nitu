@@ -7,7 +7,7 @@ import { Issue } from '../../../data/issues/github-issues';
 import { AgentAvailability } from '../../terminals/logic/agent-availability';
 import { AgentSending } from '../../terminals/logic/agent-sending';
 import { TerminalSessions } from '../../terminals/logic/terminal-sessions';
-import { IssueActions } from './issue-actions';
+import { IssueActions, issueProblemText } from './issue-actions';
 import { ProjectIssues } from './project-issues';
 
 const issue: Issue = {
@@ -93,13 +93,13 @@ describe('IssueActions', () => {
     await actions.start('/p', destination, issue, 'claude');
 
     expect(steps).toEqual(['start_github_issue', 'reload']);
-    expect(actions.notice()).toEqual({ project: '/p', message: 'GitHub no ha respondido a tiempo.' });
+    expect(actions.notice()).toEqual({ project: '/p', problem: { kind: 'external', error: 'GitHub no ha respondido a tiempo.' } });
 
     answer = () => ({ status: 'no-session' });
     await actions.start('/p', destination, issue, 'claude');
 
     expect(steps).not.toContain('open claude in /p');
-    expect(actions.notice()!.message).toContain('No se ha podido empezar');
+    expect(issueProblemText(actions.notice()!.problem)).toContain('No se ha podido empezar');
   });
 
   it('says the warning of a start and still opens the agent', async () => {
@@ -108,7 +108,7 @@ describe('IssueActions', () => {
     await actions.start('/p', destination, issue, 'opencode');
 
     expect(steps).toContain('open opencode in /p');
-    expect(actions.notice()!.message).toBe('No se te ha podido asignar.');
+    expect(issueProblemText(actions.notice()!.problem)).toBe('No se te ha podido asignar.');
   });
 
   it('opens the agent again without touching GitHub', async () => {
@@ -119,7 +119,7 @@ describe('IssueActions', () => {
     tabId = null;
     await actions.openAgent('/p', issue, 'claude');
 
-    expect(actions.notice()!.message).toBe('No se ha podido abrir el agente.');
+    expect(issueProblemText(actions.notice()!.problem)).toBe('No se ha podido abrir el agente.');
   });
 
   it('does not run two actions at once', async () => {
@@ -146,7 +146,7 @@ describe('IssueActions', () => {
       throw 'No se ha podido cerrar.';
     };
 
-    expect(await actions.finish('/p', destination, issue)).toBe('No se ha podido cerrar.');
+    expect(await actions.finish('/p', destination, issue)).toEqual({ kind: 'external', error: 'No se ha podido cerrar.' });
     expect(steps).toEqual(['finish_github_issue', 'reload', 'finish_github_issue', 'reload']);
   });
 });

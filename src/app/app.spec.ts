@@ -3,9 +3,13 @@ import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
 
 import { App } from './app';
 import { DataStore } from './data/data-store';
+import { useLocale } from './texts/texts';
 
 describe('App', () => {
-  afterEach(() => clearMocks());
+  afterEach(() => {
+    clearMocks();
+    useLocale('es');
+  });
 
   it('renders the router outlet', async () => {
     const fixture = TestBed.createComponent(App);
@@ -35,20 +39,92 @@ describe('App', () => {
     return { fixture, icons, store };
   }
 
-  it('starts with the white logo in the tray', async () => {
+  it('starts with the black logo in the tray', async () => {
     const { icons } = await trayIcons({});
 
-    expect(icons).toEqual(['logo-white']);
+    expect(icons).toEqual(['normal']);
   });
 
   it('applies the saved tray icon on start and each change at once', async () => {
-    const { fixture, icons, store } = await trayIcons({ trayIcon: 'logo-black' });
-    expect(icons).toEqual(['logo-black']);
+    const { fixture, icons, store } = await trayIcons({ trayIcon: 'logo-green' });
+    expect(icons).toEqual(['logo-green']);
 
     expect(await store.setTrayIcon('normal')).toBe(true);
     await fixture.whenStable();
 
-    expect(icons).toEqual(['logo-black', 'normal']);
+    expect(icons).toEqual(['logo-green', 'normal']);
+  });
+
+  it('sends the tray menu texts on start and on each language change', async () => {
+    const menus: unknown[] = [];
+    mockIPC((command, args) => {
+      if (command === 'plugin:app|name') {
+        return 'Nitu';
+      }
+      if (command === 'set_tray_menu') {
+        menus.push(args);
+      }
+      return null;
+    });
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    await vi.waitFor(() => expect(menus).toEqual([{ show: 'Abrir Nitu', quit: 'Cerrar Nitu' }]));
+
+    useLocale('en');
+    await fixture.whenStable();
+
+    await vi.waitFor(() => expect(menus[1]).toEqual({ show: 'Open Nitu', quit: 'Quit Nitu' }));
+    expect(menus).toHaveLength(2);
+  });
+
+  it('shows the damaged data notice instead of the welcome', async () => {
+    mockIPC((command) => {
+      if (command === 'read_data_file') {
+        return { kind: 'damaged' };
+      }
+      if (command === 'set_aside_data_file') {
+        return '/data/copy.json';
+      }
+      return command === 'read_drafts' ? { drafts: [], damaged: [] } : null;
+    });
+    await TestBed.inject(DataStore).load();
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(element.querySelector('[role="alert"]')!.textContent).toContain('/data/copy.json');
+    expect(element.querySelector('.c-stage, nt-welcome-intro, nt-agents-choice')).toBeNull();
+  });
+
+  it('goes back to the agents from the languages also without the welcome', async () => {
+    HTMLDialogElement.prototype.showModal = () => undefined;
+    mockIPC((command) => {
+      if (command === 'read_data_file') {
+        return { kind: 'found', data: { version: 1, agentsChosen: true } };
+      }
+      if (command === 'read_drafts') {
+        return { drafts: [], damaged: [] };
+      }
+      return command === 'find_programs' ? [] : null;
+    });
+    await TestBed.inject(DataStore).load();
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const element = fixture.nativeElement as HTMLElement;
+
+    element.querySelector<HTMLButtonElement>('nt-languages-choice .dialog__back')!.click();
+    await fixture.whenStable();
+
+    await vi.waitFor(() => expect(element.querySelector('nt-agents-choice')).not.toBeNull());
+    expect(element.querySelector('nt-languages-choice')).toBeNull();
+
+    const back = () => element.querySelector<HTMLButtonElement>('nt-agents-choice .dialog__back');
+    await vi.waitFor(() => expect(back()).not.toBeNull());
+    back()!.click();
+    await fixture.whenStable();
+
+    expect(element.querySelector('nt-welcome-intro')).not.toBeNull();
+    expect(element.querySelector('nt-agents-choice')).toBeNull();
   });
 
   it('opens Settings on Agents when none is installed, and moves on after closing them', async () => {

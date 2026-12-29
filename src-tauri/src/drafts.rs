@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 use tauri::AppHandle;
 
 use crate::data_file::{data_dir, replace_file, set_aside};
+use crate::failure::Failure;
 use crate::text_file::fingerprint;
 
 const FOLDER_NAME: &str = "drafts";
@@ -25,24 +26,27 @@ pub struct Drafts {
 }
 
 #[tauri::command(async)]
-pub fn read_drafts(app: AppHandle) -> Result<Drafts, String> {
-    read(&drafts_dir(&app)?)
-        .map_err(|error| format!("No se han podido leer los textos sin guardar: {error}"))
+pub fn read_drafts(app: AppHandle) -> Result<Drafts, Failure> {
+    read(&drafts_dir(&app)?).map_err(|error| Failure::ReadDraftsFailed {
+        cause: Box::new(error.into()),
+    })
 }
 
 #[tauri::command(async)]
-pub fn write_draft(app: AppHandle, draft: Draft) -> Result<(), String> {
-    write(&drafts_dir(&app)?, &draft)
-        .map_err(|error| format!("No se ha podido conservar el texto sin guardar: {error}"))
+pub fn write_draft(app: AppHandle, draft: Draft) -> Result<(), Failure> {
+    write(&drafts_dir(&app)?, &draft).map_err(|error| Failure::WriteDraftFailed {
+        cause: Box::new(error.into()),
+    })
 }
 
 #[tauri::command(async)]
-pub fn delete_draft(app: AppHandle, project: String, path: String) -> Result<(), String> {
-    delete(&drafts_dir(&app)?, &project, &path)
-        .map_err(|error| format!("No se ha podido borrar el texto sin guardar: {error}"))
+pub fn delete_draft(app: AppHandle, project: String, path: String) -> Result<(), Failure> {
+    delete(&drafts_dir(&app)?, &project, &path).map_err(|error| Failure::DeleteDraftFailed {
+        cause: Box::new(error.into()),
+    })
 }
 
-fn drafts_dir(app: &AppHandle) -> Result<PathBuf, String> {
+fn drafts_dir(app: &AppHandle) -> Result<PathBuf, Failure> {
     Ok(data_dir(app)?.join(FOLDER_NAME))
 }
 

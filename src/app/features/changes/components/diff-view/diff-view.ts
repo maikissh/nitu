@@ -26,6 +26,8 @@ import { fileName } from '../../../../data/values/paths/file-paths';
 import { Button } from '../../../../shared/button/button';
 import { ContextMenu, MenuItem } from '../../../../shared/context-menu/context-menu';
 import { shortcutFor, systemFor } from '../../../../shared/shortcuts/shortcuts';
+import { texts } from '../../../../texts/texts';
+import { failureText } from '../../../../texts/failures';
 import {
   EditorBehaviour,
   editorBehaviourEffects,
@@ -36,18 +38,7 @@ import { EditorReveal } from '../../../editor/logic/view/editor-reveal';
 import { AgentSending } from '../../../terminals/logic/agent-sending';
 import { DiffResult, DiffViews } from '../../logic/diff-views';
 import { ProjectChanges } from '../../logic/project-changes';
-import { createDiffState, diffPassage, diffUpdate } from './diff-state';
-
-const MENU_ITEMS: readonly MenuItem[] = [
-  { id: 'copy', label: 'Copiar', icon: 'copy', shortcut: 'Ctrl+C' },
-  { id: 'send', label: 'Enviar al agente', icon: 'bot', shortcut: 'Ctrl+L', separated: true },
-];
-
-const MESSAGES = {
-  unchanged: 'Sin cambios desde el último commit',
-  'not-text': 'No es texto: no se puede enseñar su diff',
-  'too-large': 'Demasiado grande para enseñar su diff: pasa de 10 MiB',
-};
+import { createDiffState, diffLabel, diffPassage, diffRelabel, diffUpdate } from './diff-state';
 
 interface Target {
   key: string;
@@ -105,7 +96,17 @@ export class DiffView {
   readonly panelId = input.required<string>();
   readonly labelledBy = input.required<string | null>();
 
-  protected readonly menuItems = MENU_ITEMS;
+  protected readonly texts = texts;
+  protected readonly menuItems = computed<readonly MenuItem[]>(() => [
+    { id: 'copy', label: texts().editor.copy, icon: 'copy', shortcut: 'Ctrl+C' },
+    {
+      id: 'send',
+      label: texts().shortcuts.labels['send-to-agent'],
+      icon: 'bot',
+      shortcut: 'Ctrl+L',
+      separated: true,
+    },
+  ]);
   protected readonly menu = signal<{ x: number; y: number } | null>(null);
   private readonly result = signal<DiffResult | null>(null);
   protected readonly counts = signal<{ added: number; removed: number } | null>(null);
@@ -113,15 +114,15 @@ export class DiffView {
   protected readonly message = computed(() => {
     const result = this.result();
     if (!result) {
-      return 'Cargando…';
+      return texts().common.loading;
     }
     switch (result.status) {
       case 'diff':
         return null;
       case 'failed':
-        return result.message;
+        return failureText(result.error);
       default:
-        return MESSAGES[result.status];
+        return texts().changes.diffMessages[result.status];
     }
   });
   protected readonly fontSize = computed(
@@ -136,6 +137,10 @@ export class DiffView {
     effect(() => {
       this.changes.reads();
       untracked(() => void this.load());
+    });
+    effect(() => {
+      texts();
+      untracked(() => this.relabel());
     });
     effect(() => {
       const behaviour = this.behaviour();
@@ -235,12 +240,23 @@ export class DiffView {
       this.attach(kept.state);
       this.view!.dispatch({ effects: editorBehaviourEffects(this.behaviour()) });
       this.scroll = kept.scroll;
-      if (kept.scroll) {
-        this.view!.dispatch({ effects: kept.scroll });
+      this.relabel();
+      if (this.scroll) {
+        this.view!.dispatch({ effects: this.scroll });
       }
       this.count(kept.result);
     }
     void this.load();
+  }
+
+  private relabel(): void {
+    if (!this.view || !this.shown || this.result()?.status !== 'diff') {
+      return;
+    }
+    const spec = diffRelabel(this.view.state, fileName(this.shown.path));
+    const transaction = this.view.state.update(spec);
+    this.scroll = this.scroll?.map(transaction.changes) ?? null;
+    this.view.dispatch(transaction);
   }
 
   private keep(): void {
@@ -283,7 +299,7 @@ export class DiffView {
     do {
       this.again = false;
       const result = await readFileDiff(target.project, target.path, target.previousPath).catch(
-        (error): DiffResult => ({ status: 'failed', message: String(error), deleted: false }),
+        (error): DiffResult => ({ status: 'failed', error, deleted: false }),
       );
       if (this.shown !== target) {
         break;
@@ -312,11 +328,10 @@ export class DiffView {
       if (this.view?.dom.isConnected && this.result()?.status === 'diff') {
         this.view.dispatch(diffUpdate(this.view.state, lines, language));
       } else {
-        const name = fileName(target.path);
         this.attach(
           createDiffState(lines, language, [
             viewerExtensions(this.behaviour()),
-            EditorView.contentAttributes.of({ 'aria-label': `Cambios de ${name}` }),
+            diffLabel(fileName(target.path)),
           ]),
         );
       }

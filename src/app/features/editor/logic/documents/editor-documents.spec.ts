@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { undo } from '@codemirror/commands';
 import { language } from '@codemirror/language';
-import { openSearchPanel } from '@codemirror/search';
+import { closeSearchPanel, openSearchPanel } from '@codemirror/search';
 import { EditorView } from '@codemirror/view';
 import { clearMocks, mockIPC, mockWindows } from '@tauri-apps/api/mocks';
 
@@ -11,6 +11,7 @@ import { Draft, FileContents, FileStamp } from '../../../../data/models';
 import { ClosedDocument, EditorDocument } from './editor-document';
 import { EditorDocuments } from './editor-documents';
 import { shownProblems } from '../view/editor-problems';
+import { useLocale } from '../../../../texts/texts';
 
 describe('EditorDocuments', () => {
   let files: Map<string, FileContents>;
@@ -82,6 +83,7 @@ describe('EditorDocuments', () => {
 
   afterEach(() => {
     views.forEach((editor) => editor.destroy());
+    useLocale('es');
     clearMocks();
   });
 
@@ -191,6 +193,46 @@ describe('EditorDocuments', () => {
     editor.dispatch({ changes: { from: 0, to: 1 } });
 
     expect(store.hasDraft('/p', '/p/a.ts')).toBe(false);
+  });
+
+  it('changes language without losing the text, the selection or the undo history', async () => {
+    const { document, editor } = await edit();
+    editor.dispatch({ selection: { anchor: 2, head: 5 } });
+    openSearchPanel(editor);
+    const panel = () => editor.dom.querySelector('.cm-search')!;
+    TestBed.tick();
+
+    useLocale('en');
+    TestBed.tick();
+
+    expect(editor.contentDOM.getAttribute('aria-label')).toBe('Contents of a.ts');
+    expect(panel().querySelector('input')!.placeholder).toBe('Search');
+    expect(document.state).toBe(editor.state);
+    expect(editor.state.doc.toString()).toBe('uno\ndos mío');
+    expect(editor.state.selection.main).toMatchObject({ anchor: 2, head: 5 });
+    expect(store.hasDraft('/p', '/p/a.ts')).toBe(true);
+    type(editor, '!');
+    expect(document.state).toBe(editor.state);
+    expect(store.draftFor('/p', '/p/a.ts')?.text).toBe('\uFEFFuno\r\ndos mío!');
+    undo(editor);
+    undo(editor);
+    expect(editor.state.doc.toString()).toBe('uno\ndos');
+  });
+
+  it('keeps the replace row open when the language changes, and folds it on the next search', async () => {
+    const { editor } = await edit();
+    const row = () => editor.dom.querySelector<HTMLElement>('.cm-search__row--replace')!;
+    openSearchPanel(editor);
+    editor.dom.querySelector<HTMLButtonElement>('.cm-search__expand')!.click();
+    TestBed.tick();
+
+    useLocale('en');
+    TestBed.tick();
+
+    expect(row().hidden).toBe(false);
+    closeSearchPanel(editor);
+    openSearchPanel(editor);
+    expect(row().hidden).toBe(true);
   });
 
   it('returns the same document with its changes while the tab is open', async () => {
@@ -466,8 +508,8 @@ describe('EditorDocuments', () => {
       files.set('/p/a.ts', { kind: 'unreadable', reason: 'notText' });
 
       expect(await documents.loadFromDisk('/p', '/p/a.ts')).toEqual({
-        kind: 'failed',
-        reason: 'No es un archivo de texto.',
+        kind: 'unreadable',
+        reason: 'notText',
       });
       expect(editor.state.doc.toString()).toBe('uno\ndos mío');
       expect(store.hasDraft('/p', '/p/a.ts')).toBe(true);
@@ -829,7 +871,7 @@ describe('EditorDocuments', () => {
         async (moved) => reverted.push(moved),
       );
 
-      await expect(moving).rejects.toContain('sigue en su sitio');
+      await expect(moving.catch(String)).resolves.toContain('sigue en su sitio');
       expect(reverted).toEqual(['/p/b.ts']);
     });
 
@@ -846,7 +888,7 @@ describe('EditorDocuments', () => {
         async (moved) => reverted.push(moved),
       );
 
-      await expect(moving).rejects.toContain('cambios sin guardar');
+      await expect(moving.catch(String)).resolves.toContain('cambios sin guardar');
       expect(reverted).toEqual(['/p/b.ts']);
       expect(store.draftFor('/p', '/p/b.ts')?.text).toBe('mío');
     });

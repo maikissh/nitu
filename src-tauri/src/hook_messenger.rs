@@ -77,7 +77,7 @@ mod tests {
 
     impl Read for Unreadable {
         fn read(&mut self, _: &mut [u8]) -> io::Result<usize> {
-            panic!("fuera de Nitu no se lee nada");
+            panic!("nothing is read outside Nitu");
         }
     }
 

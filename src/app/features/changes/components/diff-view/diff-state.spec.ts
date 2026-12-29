@@ -2,7 +2,15 @@ import { EditorState } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 
 import { parseDiff } from '../../../../data/files/git/diff-text';
-import { createDiffState, diffPassage, diffUpdate, unfoldAt } from './diff-state';
+import { useLocale } from '../../../../texts/texts';
+import {
+  createDiffState,
+  diffLabel,
+  diffPassage,
+  diffRelabel,
+  diffUpdate,
+  unfoldAt,
+} from './diff-state';
 
 function lines(count: number, added: Record<number, string> = {}) {
   const body = Array.from({ length: count }, (_, index) => [
@@ -65,6 +73,25 @@ describe('createDiffState', () => {
     expect(view.state.sliceDoc(from, to)).toBe('line 18\nline 19\nnew');
     expect(shown(view.state).slice(0, 3)).toEqual(['line 1', 'early', 'line 2']);
     view.destroy();
+  });
+
+  it('rewrites the folds in the new language and keeps what is marked and unfolded', () => {
+    const view = new EditorView({
+      state: createDiffState(lines(30, { 20: 'new' }), null, diffLabel('a.ts')),
+    });
+    unfoldAt(view, 0);
+    view.setState(select(view.state, 'line 18', 'new'));
+
+    useLocale('en');
+    view.dispatch(diffRelabel(view.state, 'a.ts'));
+
+    const { from, to } = view.state.selection.main;
+    expect(view.state.sliceDoc(from, to)).toBe('line 18\nline 19\nnew');
+    expect(shown(view.state)).toHaveLength(24);
+    expect(shown(view.state).at(-1)).toBe('8 unchanged lines');
+    expect(view.contentDOM.getAttribute('aria-label')).toBe('Changes in a.ts');
+    view.destroy();
+    useLocale('es');
   });
 
   it('gives the marked lines, or the change nearest to the cursor', () => {

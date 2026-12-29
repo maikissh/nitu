@@ -4,7 +4,7 @@
       @if (openFailed()) {
         <div class="c-notice" role="alert">
           <span class="c-notice__icon"><nt-icon name="triangle-alert" /></span>
-          <p class="c-notice__text">No se ha podido abrir el archivo.</p>
+          <p class="c-notice__text">{{ texts().files.notOpened }}</p>
         </div>
       }
       <nt-search-panel

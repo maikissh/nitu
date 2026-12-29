@@ -3,11 +3,12 @@ use std::io;
 use std::path::{Component, Path, PathBuf};
 use std::process::Command;
 
+use crate::failure::Failure;
 #[cfg(windows)]
 use crate::windows::moving::rename_without_replacing;
 
 #[tauri::command(async)]
-pub fn rename_entry(path: PathBuf, name: String) -> Result<String, String> {
+pub fn rename_entry(path: PathBuf, name: String) -> Result<String, Failure> {
     let name = name.trim();
     let mut parts = Path::new(name).components();
     let single = matches!(
@@ -15,49 +16,53 @@ pub fn rename_entry(path: PathBuf, name: String) -> Result<String, String> {
         (Some(Component::Normal(part)), None) if !part.eq_ignore_ascii_case(".git")
     );
     if !single || name.contains(['/', '\\']) {
-        return Err("Escribe solo un nombre válido".to_owned());
+        return Err(Failure::NameInvalid);
     }
     let target = path.with_file_name(name);
     if target.symlink_metadata().is_ok() {
-        return Err("Ya existe algo con ese nombre".to_owned());
+        return Err(Failure::NameTaken);
     }
-    fs::rename(&path, &target).map_err(|error| format!("No se ha podido renombrar: {error}"))?;
+    fs::rename(&path, &target).map_err(|error| Failure::RenameFailed {
+        cause: Box::new(error.into()),
+    })?;
     Ok(target.to_string_lossy().into_owned())
 }
 
 #[tauri::command(async)]
-pub fn move_entry(root: PathBuf, path: PathBuf, folder: PathBuf) -> Result<String, String> {
-    let root = root
-        .canonicalize()
-        .map_err(|_| "No se encuentra el proyecto".to_owned())?;
+pub fn move_entry(root: PathBuf, path: PathBuf, folder: PathBuf) -> Result<String, Failure> {
+    let root = root.canonicalize().map_err(|_| Failure::ProjectMissing)?;
     let (Some(name), Some(parent)) = (path.file_name(), path.parent()) else {
-        return Err("Eso no se puede mover".to_owned());
+        return Err(Failure::CannotMove);
     };
     let shown = name.to_string_lossy();
-    let missing = || format!("«{shown}» ya no existe");
+    let missing = || Failure::EntryGone {
+        name: shown.clone().into_owned(),
+    };
     let source = parent.canonicalize().map_err(|_| missing())?.join(name);
     let kind = source.symlink_metadata().map_err(|_| missing())?.file_type();
     let destination = folder
         .canonicalize()
         .ok()
         .filter(|destination| destination.is_dir())
-        .ok_or("La carpeta de destino ya no existe")?;
+        .ok_or(Failure::DestinationGone)?;
     let inside = |entry: &Path| {
         entry
             .strip_prefix(&root)
             .map(Path::to_path_buf)
-            .map_err(|_| "Solo se puede mover dentro del proyecto".to_owned())
+            .map_err(|_| Failure::MoveOutsideProject)
     };
     let from = inside(&source)?;
     let into = inside(&destination)?;
     if from.as_os_str().is_empty() {
-        return Err("La carpeta del proyecto no se puede mover".to_owned());
+        return Err(Failure::MoveProjectFolder);
     }
     if is_of_git(&from) || is_of_git(&into) {
-        return Err("Lo que hay en «.git» no se puede mover".to_owned());
+        return Err(Failure::MoveGit);
     }
     if kind.is_dir() && destination.starts_with(&source) {
-        return Err(format!("«{shown}» no se puede mover dentro de sí misma"));
+        return Err(Failure::MoveIntoItself {
+            name: shown.into_owned(),
+        });
     }
     rename_without_replacing(&source, &destination.join(name)).map_err(|error| {
         let place = if into.as_os_str().is_empty() {
@@ -65,43 +70,49 @@ pub fn move_entry(root: PathBuf, path: PathBuf, folder: PathBuf) -> Result<Strin
         } else {
             into.to_string_lossy().into_owned()
         };
-        describe_move(&error, &shown, &place)
+        describe_move(error, &shown, &place)
     })?;
     Ok(folder.join(name).to_string_lossy().into_owned())
 }
 
 #[tauri::command(async)]
-pub fn duplicate_entry(path: PathBuf) -> Result<String, String> {
-    let target = free_copy_name(&path);
-    copy(&path, &target).map_err(|error| format!("No se ha podido duplicar: {error}"))?;
+pub fn duplicate_entry(path: PathBuf, copy_word: String) -> Result<String, Failure> {
+    let target = free_copy_name(&path, &copy_word);
+    copy(&path, &target).map_err(|error| Failure::DuplicateFailed {
+        cause: Box::new(error.into()),
+    })?;
     Ok(target.to_string_lossy().into_owned())
 }
 
 #[tauri::command(async)]
-pub fn trash_entry(path: PathBuf) -> Result<(), String> {
+pub fn trash_entry(path: PathBuf) -> Result<(), Failure> {
     if cfg!(windows) {
-        return Err("Eliminar todavía no está disponible en Windows".to_owned());
+        return Err(Failure::TrashUnavailable);
     }
     let status = Command::new("gio")
         .args(["trash", "--"])
         .arg(&path)
         .status()
-        .map_err(|error| format!("No se ha podido usar la papelera: {error}"))?;
+        .map_err(|error| Failure::TrashFailed {
+            cause: Box::new(error.into()),
+        })?;
     if status.success() {
         Ok(())
     } else {
-        Err("No se ha podido mover a la papelera".to_owned())
+        Err(Failure::NotTrashed)
     }
 }
 
 #[tauri::command(async)]
-pub fn open_containing_folder(path: PathBuf) -> Result<(), String> {
-    let folder = path.parent().ok_or("No tiene carpeta contenedora")?;
+pub fn open_containing_folder(path: PathBuf) -> Result<(), Failure> {
+    let folder = path.parent().ok_or(Failure::NoContainingFolder)?;
     let program = if cfg!(windows) { "explorer" } else { "xdg-open" };
     let mut child = Command::new(program)
         .arg(folder)
         .spawn()
-        .map_err(|error| format!("No se ha podido abrir la carpeta: {error}"))?;
+        .map_err(|error| Failure::OpenFolderFailed {
+            cause: Box::new(error.into()),
+        })?;
     std::thread::spawn(move || child.wait());
     Ok(())
 }
@@ -111,16 +122,19 @@ fn is_of_git(path: &Path) -> bool {
         .any(|part| part.as_os_str().eq_ignore_ascii_case(".git"))
 }
 
-fn describe_move(error: &io::Error, name: &str, place: &str) -> String {
+fn describe_move(error: io::Error, name: &str, place: &str) -> Failure {
+    let name = name.to_owned();
     match error.kind() {
-        io::ErrorKind::AlreadyExists | io::ErrorKind::DirectoryNotEmpty => {
-            format!("Ya hay un «{name}» en {place}")
-        }
-        io::ErrorKind::CrossesDevices => {
-            format!("«{name}» no se puede mover a otro disco")
-        }
-        io::ErrorKind::PermissionDenied => format!("No hay permiso para mover «{name}»"),
-        _ => format!("No se ha podido mover «{name}»: {error}"),
+        io::ErrorKind::AlreadyExists | io::ErrorKind::DirectoryNotEmpty => Failure::NameTakenIn {
+            name,
+            place: place.to_owned(),
+        },
+        io::ErrorKind::CrossesDevices => Failure::MoveAcrossDisks { name },
+        io::ErrorKind::PermissionDenied => Failure::MoveDenied { name },
+        _ => Failure::MoveFailed {
+            name,
+            cause: Box::new(error.into()),
+        },
     }
 }
 
@@ -164,7 +178,7 @@ fn rename_after_checking(from: &Path, to: &Path) -> io::Result<()> {
     fs::rename(from, to)
 }
 
-fn free_copy_name(path: &Path) -> PathBuf {
+fn free_copy_name(path: &Path, word: &str) -> PathBuf {
     let stem = path.file_stem().unwrap_or_default().to_string_lossy();
     let extension = path
         .extension()
@@ -173,9 +187,9 @@ fn free_copy_name(path: &Path) -> PathBuf {
     (1..)
         .map(|number| {
             let suffix = if number == 1 {
-                " copia".to_owned()
+                format!(" {word}")
             } else {
-                format!(" copia {number}")
+                format!(" {word} {number}")
             };
             path.with_file_name(format!("{stem}{suffix}{extension}"))
         })
@@ -230,13 +244,26 @@ mod tests {
         fs::write(dir.0.join("src/app/a.ts"), "a").unwrap();
         fs::write(dir.0.join("b.ts"), "b").unwrap();
 
-        duplicate_entry(dir.0.join("src")).unwrap();
-        duplicate_entry(dir.0.join("b.ts")).unwrap();
-        duplicate_entry(dir.0.join("b.ts")).unwrap();
+        let duplicate = |name: &str| duplicate_entry(dir.0.join(name), "copia".to_owned()).unwrap();
+        duplicate("src");
+        duplicate("b.ts");
+        duplicate("b.ts");
 
         assert!(dir.0.join("src copia/app/a.ts").is_file());
         assert!(dir.0.join("b copia.ts").is_file());
         assert!(dir.0.join("b copia 2.ts").is_file());
+    }
+
+    #[test]
+    fn names_the_copy_with_the_word_it_is_given() {
+        let dir = TemporaryDir::new();
+        fs::write(dir.0.join("informe.md"), "a").unwrap();
+        fs::write(dir.0.join("informe copia.md"), "b").unwrap();
+
+        duplicate_entry(dir.0.join("informe.md"), "copy".to_owned()).unwrap();
+
+        assert_eq!(fs::read_to_string(dir.0.join("informe copy.md")).unwrap(), "a");
+        assert_eq!(fs::read_to_string(dir.0.join("informe copia.md")).unwrap(), "b");
     }
 
     fn project() -> (TemporaryDir, PathBuf) {
@@ -248,7 +275,7 @@ mod tests {
         (dir, root)
     }
 
-    fn move_in(root: &Path, path: &str, folder: &str) -> Result<String, String> {
+    fn move_in(root: &Path, path: &str, folder: &str) -> Result<String, Failure> {
         move_entry(root.to_path_buf(), root.join(path), root.join(folder))
     }
 
@@ -271,11 +298,15 @@ mod tests {
         fs::write(root.join("raw/a.ts"), "keep").unwrap();
         fs::create_dir(root.join("raw/app")).unwrap();
 
-        assert_eq!(move_in(&root, "src/a.ts", "raw").unwrap_err(), "Ya hay un «a.ts» en raw");
+        let taken = |place: &str| Failure::NameTakenIn {
+            name: "a.ts".to_owned(),
+            place: place.to_owned(),
+        };
+        assert_eq!(move_in(&root, "src/a.ts", "raw").unwrap_err(), taken("raw"));
         assert!(move_in(&root, "src/app", "raw").is_err());
         assert_eq!(fs::read_to_string(root.join("raw/a.ts")).unwrap(), "keep");
         assert_eq!(fs::read_to_string(root.join("src/a.ts")).unwrap(), "a");
-        assert_eq!(move_in(&root, "src/a.ts", "src").unwrap_err(), "Ya hay un «a.ts» en src");
+        assert_eq!(move_in(&root, "src/a.ts", "src").unwrap_err(), taken("src"));
     }
 
     #[cfg(unix)]
@@ -360,8 +391,10 @@ mod tests {
 
         assert_eq!(error.kind(), io::ErrorKind::CrossesDevices);
         assert_eq!(
-            describe_move(&error, "a.ts", "raw"),
-            "«a.ts» no se puede mover a otro disco"
+            describe_move(error, "a.ts", "raw"),
+            Failure::MoveAcrossDisks {
+                name: "a.ts".to_owned()
+            }
         );
         assert!(root.join("src/a.ts").is_file());
         assert!(!target.exists());

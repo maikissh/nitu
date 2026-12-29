@@ -43,19 +43,23 @@ import { declaresAngular } from './errors-list-manifest';
 import { declaresSpringBoot, isJavaBuildFile } from '../../logic/java-diagnostics';
 import { ErrorRow, ErrorsListRow, buildErrorRows } from './errors-list-rows';
 import { LanguageId } from '../../../../data/models';
+import { failureText } from '../../../../texts/failures';
+import { texts } from '../../../../texts/texts';
 
-const NO_ERRORS_AT_ALL = 'No hay errores';
-const NO_ERRORS = 'No hay errores de TypeScript';
-const NO_SCRIPT_ERRORS = 'No hay errores de JavaScript';
-const NOTHING_TO_CHECK = 'No hay nada que revisar';
-const PREPARING_JAVA = 'Preparando el proyecto de Java…';
-const CHECK_HELP = 'Se ejecuta código de esta carpeta.';
-const JAVA_CHECK_HELP =
-  'Se ejecuta su construcción y puede descargar dependencias.';
 const NO_USED: ReadonlySet<LanguageId> = new Set();
-const INSTALL_HINT = 'ejecuta «npm install»';
 const WEB_LANGUAGES: readonly LanguageId[] = ['html', 'css', 'scss'];
-const MENU_ITEMS: readonly MenuItem[] = [{ id: 'send', label: 'Enviar al agente', icon: 'bot', shortcut: 'Ctrl+L' }];
+
+type ListState =
+  | 'checking'
+  | 'noneAtAll'
+  | 'noTypeScriptErrors'
+  | 'noJavaScriptErrors'
+  | 'nothingToCheck'
+  | 'noTypeScriptConfig'
+  | 'noTypeScript'
+  | 'noNode';
+
+const CLEAN_STATES: readonly ListState[] = ['noneAtAll', 'noTypeScriptErrors', 'noJavaScriptErrors'];
 
 interface RowMenu {
   x: number;
@@ -91,20 +95,26 @@ export class ErrorsList {
 
 
   protected readonly iconOf = fileIcon;
-  protected readonly menuItems = MENU_ITEMS;
+  protected readonly texts = texts;
+  protected readonly menuItems = computed<readonly MenuItem[]>(() => [
+    { id: 'send', label: texts().shortcuts.labels['send-to-agent'], icon: 'bot', shortcut: 'Ctrl+L' },
+  ]);
   protected readonly menu = signal<RowMenu | null>(null);
   protected readonly enabled = this.errors.enabled;
   protected readonly root = this.errors.root;
   protected readonly saveFailed = linkedSignal({ source: this.root, computation: () => false });
   protected readonly rows = computed(() => buildErrorRows(this.errors.files(), this.collapsed()));
-  protected readonly failure = computed(() => this.errors.current()?.failure ?? null);
+  protected readonly failure = computed(() => {
+    const failure = this.errors.current()?.failure;
+    return failure ? failureText(failure) : null;
+  });
   protected readonly serverFailures = this.errors.serverFailures;
   protected readonly checkHelp = computed(() =>
-    this.builds() === this.root() ? JAVA_CHECK_HELP : CHECK_HELP,
+    this.builds() === this.root() ? texts().errors.javaCheckHelp : texts().errors.checkHelp,
   );
   protected readonly preparing = computed(() =>
     this.enabled() === true && this.errors.preparingJava()
-      ? PREPARING_JAVA
+      ? texts().errors.preparingJava
       : null,
   );
   private readonly absent = computed(() => {
@@ -129,7 +139,7 @@ export class ErrorsList {
       ? this.formatMissing('Angular', current.angularMissing)
       : null;
   });
-  protected readonly message = computed(() => {
+  private readonly state = computed((): ListState | null => {
     if (this.enabled() !== true) {
       return null;
     }
@@ -141,18 +151,18 @@ export class ErrorsList {
     const checksJava = this.errors.javaActive();
     if (![...WEB_LANGUAGES, 'typescript' as const, 'javascript' as const].some((id) => installed.has(id))) {
       if (this.languages.rows().some(({ status }) => status === 'unknown')) {
-        return 'Comprobando…';
+        return 'checking';
       }
       if (this.errors.files().length || this.offer().length) {
         return null;
       }
       if (this.errors.checking()) {
-        return 'Comprobando…';
+        return 'checking';
       }
       if (checksJava) {
-        return this.errors.serverFailures().length ? null : NO_ERRORS_AT_ALL;
+        return this.errors.serverFailures().length ? null : 'noneAtAll';
       }
-      return NOTHING_TO_CHECK;
+      return 'nothingToCheck';
     }
     const checksWeb = WEB_LANGUAGES.some((language) => installed.has(language));
     const checksOther = checksWeb || checksJava;
@@ -161,32 +171,40 @@ export class ErrorsList {
         if (checksOther) {
           break;
         }
-        return 'Este proyecto no tiene configuración de TypeScript';
+        return 'noTypeScriptConfig';
       case 'no-typescript':
         if (checksJava || (checksWeb && this.errors.files().length)) {
           break;
         }
-        return `No hay TypeScript instalado en este proyecto: ${INSTALL_HINT}`;
+        return 'noTypeScript';
       case 'no-node':
-        return 'No se encuentra Node';
+        return 'noNode';
     }
     if (this.errors.files().length) {
       return null;
     }
     if (this.errors.checking()) {
-      return 'Comprobando…';
+      return 'checking';
     }
     if (current?.failure || (checksJava && this.errors.serverFailures().length)) {
       return null;
     }
     if (installed.has('angular') || checksOther) {
-      return NO_ERRORS_AT_ALL;
+      return 'noneAtAll';
     }
-    return installed.has('typescript') ? NO_ERRORS : NO_SCRIPT_ERRORS;
+    return installed.has('typescript') ? 'noTypeScriptErrors' : 'noJavaScriptErrors';
   });
-  protected readonly clean = computed(() =>
-    [NO_ERRORS_AT_ALL, NO_ERRORS, NO_SCRIPT_ERRORS].includes(this.message() ?? ''),
-  );
+  protected readonly message = computed(() => {
+    const state = this.state();
+    if (state === null) {
+      return null;
+    }
+    return state === 'checking' ? texts().common.checking : texts().errors[state];
+  });
+  protected readonly clean = computed(() => {
+    const state = this.state();
+    return state !== null && CLEAN_STATES.includes(state);
+  });
   private readonly chosen = linkedSignal<string | null, string | null>({
     source: this.root,
     computation: () => null,
@@ -312,9 +330,9 @@ export class ErrorsList {
     }
     const folders = configs.map((config) => {
       const folder = parentFolder(config);
-      return `«${isSamePath(folder, root) ? fileName(root) : fileName(folder)}»`;
+      return isSamePath(folder, root) ? fileName(root) : fileName(folder);
     });
-    return `No hay ${name} instalado en ${[...new Set(folders)].join(', ')}: ${INSTALL_HINT}.`;
+    return texts().errors.notInstalledIn(name, [...new Set(folders)]);
   }
 
   focus(): void {

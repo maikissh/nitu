@@ -22,12 +22,13 @@ import { Dialog } from '../../../../shared/dialog/dialog';
 import { Icon } from '../../../../shared/icon/icon';
 import { LANGUAGE_CATALOG, LanguageInstalls } from '../../logic/language-installs';
 import { LanguageQuestion } from '../language-question/language-question';
+import { texts } from '../../../../texts/texts';
 
 const FEATURED: readonly LanguageId[] = ['java', 'javascript', 'typescript'];
 
 interface Question {
-  text: string;
-  action: string;
+  ids: readonly LanguageId[];
+  adding: boolean;
   chosen: ReadonlySet<LanguageId>;
 }
 
@@ -38,6 +39,7 @@ interface Question {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LanguagesChoice {
+  protected readonly texts = texts;
   private readonly store = inject(DataStore);
   private readonly catalog = inject(LANGUAGE_CATALOG);
   private readonly installs = inject(LanguageInstalls);
@@ -56,6 +58,17 @@ export class LanguagesChoice {
   protected readonly hasMore = computed(() =>
     this.installs.offered.some(({ id }) => !FEATURED.includes(id)),
   );
+  protected readonly asked = computed(() => {
+    const question = this.question();
+    if (!question) {
+      return null;
+    }
+    const { activate, activateToo, removeBoth } = texts().languages;
+    const dependency = formatDependency(question.ids, this.catalog);
+    return question.adding
+      ? { text: activateToo(dependency), action: activate }
+      : { text: removeBoth(dependency), action: texts().common.remove };
+  });
   protected readonly sections = computed(() => {
     const offered = this.installs.offered.map((language) => ({
       ...language,
@@ -63,17 +76,18 @@ export class LanguagesChoice {
     }));
     const featured = FEATURED.flatMap((id) => offered.filter((language) => language.id === id));
     const others = LANGUAGE_GROUPS.map((group) => ({
-      ...group,
+      id: group,
+      name: texts().languages.groups[group],
       languages: offered.filter(
-        (language) => language.group === group.id && !FEATURED.includes(language.id),
+        (language) => language.group === group && !FEATURED.includes(language.id),
       ),
     })).filter((group) => group.languages.length);
     const first = LANGUAGE_GROUPS[0];
     return [
-      { id: 'featured', name: first.name, titled: this.expanded(), extra: false, joined: false, languages: featured },
+      { id: 'featured', name: texts().languages.groups[first], titled: this.expanded(), extra: false, joined: false, languages: featured },
       ...(this.expanded()
         ? others.map((group) => {
-            const joined = group.id === first.id;
+            const joined = group.id === first;
             return { ...group, id: `more-${group.id}`, titled: !joined, extra: true, joined };
           })
         : []),
@@ -94,9 +108,7 @@ export class LanguagesChoice {
       return;
     }
     check.checked = !isAdded;
-    const ask = isAdded ? '¿Activarlo también?' : '¿Quitar los dos?';
-    const text = `${formatDependency(ids, this.catalog)} ${ask}`;
-    this.question.set({ text, action: isAdded ? 'Activar' : 'Quitar', chosen: next });
+    this.question.set({ ids, adding: isAdded, chosen: next });
   }
 
   protected answer(): void {

@@ -140,11 +140,12 @@ describe('IssueForm', () => {
 
   it('only checks the access when asked to check again', async () => {
     answers.push({ status: 'no-gh' }, ready(null));
-    const { element, write, press } = await render();
+    const { element, write, press, settle } = await render();
     await write('input[type="text"]', 'One');
     await press('Crear');
 
-    await press('Volver a comprobar');
+    element.querySelector<HTMLButtonElement>('[aria-label="Volver a comprobar"]')!.click();
+    await settle();
 
     expect(calls[1]).toEqual({ command: 'github_access', args: { project: '/code', searchAgain: true } });
     expect(calls).toHaveLength(2);

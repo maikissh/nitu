@@ -15,6 +15,8 @@ import { openWebLink } from '../../../../data/terminals/session/web-links';
 import { Button } from '../../../../shared/button/button';
 import { Dialog } from '../../../../shared/dialog/dialog';
 import { Icon } from '../../../../shared/icon/icon';
+import { failureText } from '../../../../texts/failures';
+import { texts } from '../../../../texts/texts';
 import { GithubAccess } from '../github-access/github-access';
 import { validateIssueForm } from './issue-form-validation';
 
@@ -28,8 +30,10 @@ interface Unplaced {
   id: string;
   issue: Issue;
   item: string | null;
-  failure: string;
+  failure: unknown;
 }
+
+type Failure = { kind: 'error'; error: unknown } | { kind: 'unsure'; reason: unknown };
 
 const KINDS: readonly IssueKind[] = ['feature', 'bug'];
 
@@ -44,6 +48,8 @@ export class IssueForm {
   readonly created = output<Issue>();
   readonly closed = output<void>();
 
+  protected readonly texts = texts;
+  protected readonly reasonText = failureText;
   protected readonly kinds = KINDS;
   protected readonly title = signal('');
   protected readonly body = signal('');
@@ -51,7 +57,7 @@ export class IssueForm {
   protected readonly working = signal(false);
   protected readonly discarding = signal(false);
   protected readonly problem = signal<GithubProblem | null>(null);
-  protected readonly failure = signal<string | null>(null);
+  protected readonly failure = signal<Failure | null>(null);
   protected readonly unplaced = signal<Unplaced | null>(null);
   private readonly submitted = signal(false);
   private doubtful = false;
@@ -62,6 +68,16 @@ export class IssueForm {
   protected readonly titleError = computed(() =>
     this.submitted() || this.title().trim() ? this.validation().titleError : null,
   );
+
+  protected readonly failureText = computed(() => {
+    const failure = this.failure();
+    if (!failure) {
+      return null;
+    }
+    return failure.kind === 'error'
+      ? failureText(failure.error)
+      : texts().issues.unsureCreation(failureText(failure.reason));
+  });
 
   constructor() {
     inject(DestroyRef).onDestroy(() => (this.destroyed = true));
@@ -109,7 +125,7 @@ export class IssueForm {
       const creation = answer.value;
       if (creation.result === 'unknown') {
         this.doubtful = true;
-        this.failure.set(`${creation.message} No se sabe si la issue se ha creado: al volver a crear, se comprueba antes.`);
+        this.failure.set({ kind: 'unsure', reason: creation.message });
         return;
       }
       this.settle(creation.id, creation.issue, creation.placement);
@@ -161,7 +177,7 @@ export class IssueForm {
     try {
       await work();
     } catch (error) {
-      this.failure.set(String(error));
+      this.failure.set({ kind: 'error', error });
     } finally {
       this.working.set(false);
     }

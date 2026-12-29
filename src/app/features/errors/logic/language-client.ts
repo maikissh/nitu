@@ -1,6 +1,7 @@
 import { Text } from '@codemirror/state';
 
 import { pathToUri, uriToPath } from '../../../data/values/paths/file-uris';
+import { texts } from '../../../texts/texts';
 import { Diagnostic, contentChange } from './language-text';
 
 export type DiskChangeKind = 'created' | 'changed' | 'deleted';
@@ -192,7 +193,7 @@ export class LanguageClient {
     this.write(
       ACCEPTED_REQUESTS.includes(method)
         ? { id, result: null }
-        : { id, error: { code: -32601, message: 'No admitido' } },
+        : { id, error: { code: -32601, message: texts().errors.requestNotSupported } },
     );
     if (method === 'workspace/diagnostic/refresh') {
       this.pull();

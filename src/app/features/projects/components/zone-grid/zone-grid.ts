@@ -28,6 +28,7 @@ import { EditorView } from '../../../editor/components/editor-view/editor-view';
 import { editorPanelId, editorTabId } from '../../../editor/logic/tabs/editor-panel-ids';
 import { TabDrag } from '../../../editor/logic/tabs/tab-drag';
 import { TerminalView } from '../../../terminals/components/terminal-view/terminal-view';
+import { texts } from '../../../../texts/texts';
 
 const EMPTY_ZONE: ZoneNode = { id: MAIN_ZONE, tabs: [], active: null };
 
@@ -39,6 +40,7 @@ const EMPTY_ZONE: ZoneNode = { id: MAIN_ZONE, tabs: [], active: null };
   host: { class: 'zone-grid' },
 })
 export class ZoneGrid {
+  protected readonly texts = texts;
   private readonly store = inject(DataStore);
   private readonly drag = inject(TabDrag);
 
@@ -89,7 +91,7 @@ export class ZoneGrid {
         diff,
         file: terminal || diff ? null : zone.active,
         active: areas.length > 1 && zone.id === active,
-        label: areas.length > 1 ? `Zona ${index + 1}` : 'Editor',
+        label: areas.length > 1 ? texts().projects.zone(index + 1) : texts().settings.sections.editor,
         panelId: editorPanelId(zone.id),
         labelledBy:
           zone.active === null ? null : editorTabId(zone.id, zone.tabs.indexOf(zone.active)),

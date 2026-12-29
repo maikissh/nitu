@@ -6,6 +6,7 @@ pub mod codex_hooks;
 mod create;
 mod data_file;
 mod drafts;
+mod failure;
 mod file_actions;
 mod folders;
 mod fonts;
@@ -71,7 +72,7 @@ pub fn run() {
                 window_size::restore(&window);
             }
             if let Err(error) = tray::create(app) {
-                eprintln!("No se ha podido poner el icono de la bandeja: {error}");
+                eprintln!("Could not add the tray icon: {error}");
             }
             Ok(())
         })
@@ -137,6 +138,7 @@ pub fn run() {
             language_packages::remove_language,
             tray::has_tray,
             tray::set_tray_icon,
+            tray::set_tray_menu,
             issues::github_access,
             issues::github_boards,
             issues::github_board_issues,
@@ -148,7 +150,7 @@ pub fn run() {
             issues::finish_github_issue
         ])
         .build(tauri::generate_context!())
-        .expect("no se ha podido arrancar Nitu")
+        .expect("could not start Nitu")
         .run(|app, event| {
             if let RunEvent::Exit = event {
                 app.state::<pty::Terminals>().close_all();

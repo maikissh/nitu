@@ -10,6 +10,7 @@ import {
   output,
 } from '@angular/core';
 
+import { texts } from '../../texts/texts';
 import { Button } from '../button/button';
 import { Icon } from '../icon/icon';
 
@@ -30,6 +31,7 @@ let dialogCount = 0;
   },
 })
 export class Dialog {
+  protected readonly texts = texts;
   readonly heading = input.required<string>();
   readonly closeable = input(false, { transform: booleanAttribute });
   readonly closed = output<void>();
@@ -62,6 +64,8 @@ export class Dialog {
     const ghost = this.element.cloneNode(true) as HTMLDialogElement;
     ghost.inert = true;
     ghost.classList.add('dialog--leaving');
+    const copies = ghost.querySelectorAll('input');
+    this.element.querySelectorAll('input').forEach((input, index) => (copies[index].checked = input.checked));
     ghost.addEventListener('animationend', () => ghost.remove());
     setTimeout(() => ghost.remove(), LEAVE_LIMIT_MS);
     document.body.append(ghost);

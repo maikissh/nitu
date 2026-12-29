@@ -12,7 +12,8 @@ import { TextMatch } from '../../../../data/models';
 import { joinPath } from '../../../../data/values/paths/file-paths';
 import { Dialog } from '../../../../shared/dialog/dialog';
 import { Icon } from '../../../../shared/icon/icon';
-import { SHORTCUTS, belongsToTerminal, shortcutFor, systemFor } from '../../../../shared/shortcuts/shortcuts';
+import { belongsToTerminal, shortcutFor, systemFor } from '../../../../shared/shortcuts/shortcuts';
+import { texts } from '../../../../texts/texts';
 import { EditorReveal, FilePosition } from '../../../editor/logic/view/editor-reveal';
 import { SearchRequests } from '../../logic/search-requests';
 import { SearchPanel } from '../search-panel/search-panel';
@@ -29,12 +30,13 @@ export class SearchWindow {
   private readonly system = systemFor(navigator.userAgent);
   private opening = false;
 
+  protected readonly texts = texts;
   protected readonly mode = inject(SearchRequests).mode;
   protected readonly root = computed(() => this.store.activeProject()?.path ?? null);
   protected readonly openFailed = signal(false);
   protected readonly heading = computed(() => {
     const id = this.mode() === 'text' ? 'find-text' : 'find-file';
-    return SHORTCUTS.find((shortcut) => shortcut.id === id)!.label;
+    return texts().shortcuts.labels[id];
   });
 
   constructor() {

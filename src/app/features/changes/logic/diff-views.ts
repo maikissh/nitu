@@ -3,7 +3,7 @@ import { EditorState, StateEffect } from '@codemirror/state';
 
 import { FileDiff } from '../../../data/models';
 
-export type DiffResult = FileDiff | { status: 'failed'; message: string; deleted: boolean };
+export type DiffResult = FileDiff | { status: 'failed'; error: unknown; deleted: boolean };
 
 export interface KeptDiff {
   target: string;

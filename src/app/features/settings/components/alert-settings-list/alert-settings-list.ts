@@ -14,20 +14,12 @@ import { ALERT_SOUND_CHOICES } from '../../../../data/terminals/alerts/alert-sou
 import { Button } from '../../../../shared/button/button';
 import { Icon } from '../../../../shared/icon/icon';
 import { Select } from '../../../../shared/select/select';
+import { texts } from '../../../../texts/texts';
 import { SettingsDraft } from '../../logic/settings-draft';
 
-const SOUND_NAMES: Record<AlertSoundChoice, string> = {
-  classic: 'Clásico',
-  bell: 'Campana',
-  drop: 'Gota',
-  rise: 'Ascenso',
-  soft: 'Suave',
-  none: 'Ninguno',
-};
-
 const CASES = [
-  { sound: 'doneSound', notification: 'doneNotification', label: 'Ha terminado' },
-  { sound: 'askingSound', notification: 'askingNotification', label: 'Tiene una pregunta' },
+  { id: 'done', sound: 'doneSound', notification: 'doneNotification' },
+  { id: 'asking', sound: 'askingSound', notification: 'askingNotification' },
 ] as const;
 
 @Component({
@@ -41,8 +33,13 @@ export class AlertSettingsList {
   private readonly store = inject(DataStore);
   private readonly draft = inject(SettingsDraft);
 
-  protected readonly cases = CASES;
-  protected readonly sounds = ALERT_SOUND_CHOICES.map((id) => ({ value: id, label: SOUND_NAMES[id] }));
+  protected readonly texts = texts;
+  protected readonly cases = computed(() =>
+    CASES.map((row) => ({ ...row, label: texts().settings.alerts.cases[row.id] })),
+  );
+  protected readonly sounds = computed(() =>
+    ALERT_SOUND_CHOICES.map((id) => ({ value: id, label: texts().settings.alerts.soundNames[id] })),
+  );
   protected readonly volumeStep = ALERT_VOLUME_STEP;
   protected readonly alerts = computed(() => {
     const stored = this.store.alerts();
@@ -53,7 +50,7 @@ export class AlertSettingsList {
   });
   protected readonly volume = linkedSignal(() => this.alerts().volume);
   protected readonly soundRows = computed(() =>
-    this.alerts().sameSound ? [{ ...CASES[0], label: 'Sonido' }] : CASES,
+    this.alerts().sameSound ? [{ ...CASES[0], label: texts().settings.alerts.sound }] : this.cases(),
   );
 
   protected play(sound: AlertSoundChoice): void {

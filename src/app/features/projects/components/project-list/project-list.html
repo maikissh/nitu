@@ -1,7 +1,7 @@
 @if (saveFailed()) {
   <div class="c-notice" role="alert">
     <span class="c-notice__icon"><nt-icon name="triangle-alert" /></span>
-    <p class="c-notice__text">No se ha podido guardar el cambio.</p>
+    <p class="c-notice__text">{{ texts().projects.changeNotSaved }}</p>
   </div>
 }
 
@@ -12,8 +12,8 @@
       <input
         class="c-search-field__input"
         type="search"
-        placeholder="Buscar"
-        aria-label="Buscar proyecto"
+        [placeholder]="texts().common.search"
+        [attr.aria-label]="texts().projects.search"
         autocomplete="off"
         spellcheck="false"
         [value]="query()"
@@ -25,8 +25,8 @@
     ntButton
     variant="icon"
     type="button"
-    aria-label="Ocultar proyectos"
-    title="Ocultar proyectos"
+    [attr.aria-label]="texts().projects.hide"
+    [title]="texts().projects.hide"
     (click)="hide.emit()"
   >
     <nt-icon name="panel-left" />
@@ -34,14 +34,14 @@
 </div>
 
 <div class="l-flex l-flex--align-items-center l-flex--justify-content-space-between">
-  <h2 class="c-panel__title" id="projects-panel-title">Proyectos</h2>
+  <h2 class="c-panel__title" id="projects-panel-title">{{ texts().settings.sections.projects }}</h2>
   <div class="l-flex l-flex--align-items-center">
     <button
       ntButton
       variant="icon"
       type="button"
-      aria-label="Ajustes"
-      title="Ajustes"
+      [attr.aria-label]="texts().settings.title"
+      [title]="texts().settings.title"
       aria-haspopup="dialog"
       (click)="settings.emit()"
     >
@@ -52,9 +52,9 @@
       ntButton
       variant="icon"
       type="button"
-      aria-label="Nuevo worktree"
+      [attr.aria-label]="texts().projects.newWorktree"
       aria-haspopup="dialog"
-      title="Nuevo worktree"
+      [title]="texts().projects.newWorktree"
       (click)="worktreesOpen.set(true)"
     >
       <nt-icon name="plus" />
@@ -121,11 +121,11 @@
             >
               <span class="g--sr-only">{{ project.name }}, </span>
               @if (project.missing) {
-                <span class="g--truncate">No se encuentra</span>
+                <span class="g--truncate">{{ texts().projects.missing }}</span>
               } @else {
                 <span class="g--truncate">
                   @if (project.branch) {
-                    <span class="g--sr-only">rama </span>
+                    <span class="g--sr-only">{{ texts().projects.branch }} </span>
                   }
                   {{ project.branch ?? project.folder }}
                 </span>
@@ -144,8 +144,8 @@
           variant="icon"
           class="project-list__remove"
           type="button"
-          [attr.aria-label]="'Quitar ' + project.name"
-          title="Quitar de la lista"
+          [attr.aria-label]="texts().projects.removeNamed(project.name)"
+          [title]="texts().projects.removeFromList"
           (click)="requestRemove(project.path)"
         >
           <nt-icon name="x" />
@@ -155,25 +155,25 @@
   }
 </ul>
 @if (!rows().length) {
-  <p class="g--color-text-secondary" role="status">Ningún proyecto coincide.</p>
+  <p class="g--color-text-secondary" role="status">{{ texts().projects.noMatch }}</p>
 }
 
 @if (menu(); as at) {
-  <nt-context-menu [x]="at.x" [y]="at.y" [items]="menuItems" (chosen)="chooseMenuItem($event)" (closed)="menu.set(null)" />
+  <nt-context-menu [x]="at.x" [y]="at.y" [items]="menuItems()" (chosen)="chooseMenuItem($event)" (closed)="menu.set(null)" />
 }
 
 @if (worktreesOpen()) {
-  <dialog ntDialog closeable heading="Worktrees" (closed)="worktreesOpen.set(false)">
-    <p>Todavía no está disponible.</p>
+  <dialog ntDialog closeable [heading]="texts().projects.worktrees" (closed)="worktreesOpen.set(false)">
+    <p>{{ texts().projects.worktreesUnavailable }}</p>
   </dialog>
 }
 
 @if (projectToRemoveName(); as name) {
-  <dialog ntDialog heading="Quitar proyecto" (closed)="closeRemove()">
+  <dialog ntDialog [heading]="texts().projects.removeTitle" (closed)="closeRemove()">
     @if (projectToRemove()?.drafts) {
-      <p>{{ name }} tiene textos sin guardar. Si lo quitas, se pierden.</p>
+      <p>{{ texts().projects.removeWithDrafts(name) }}</p>
     } @else {
-      <p>¿Quitar {{ name }} de Nitu? La carpeta no se borra.</p>
+      <p>{{ texts().projects.removeQuestion(name) }}</p>
     }
     @if (!projectToRemove()?.drafts) {
       <label ntDialogActions class="dialog__option">
@@ -184,12 +184,12 @@
           [checked]="stopAsking()"
           (change)="stopAsking.set($any($event.target).checked)"
         />
-        Dejar de preguntar
+        {{ texts().projects.stopAsking }}
       </label>
     }
-    <button ntButton ntDialogActions type="button" autofocus (click)="closeRemove()">Cancelar</button>
+    <button ntButton ntDialogActions type="button" autofocus (click)="closeRemove()">{{ texts().common.cancel }}</button>
     <button ntButton ntDialogActions variant="primary" type="button" (click)="confirmRemove()">
-      {{ projectToRemove()?.drafts ? 'Quitar y descartar' : 'Quitar' }}
+      {{ projectToRemove()?.drafts ? texts().projects.removeAndDiscard : texts().common.remove }}
     </button>
   </dialog>
 }
