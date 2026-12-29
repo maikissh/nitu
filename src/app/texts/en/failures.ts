@@ -131,4 +131,11 @@ export const failures: typeof base = {
   angularFailed: ({ cause }) => `Angular failed: ${cause}`,
   webCheckFailed: ({ cause }) => `Couldn’t check the styles and HTML: ${cause}`,
   webCheckCrashed: ({ cause }) => `The styles and HTML check failed: ${cause}`,
+
+  updateCheckFailed: ({ cause }) => `Couldn’t check for updates: ${cause}`,
+  updateDownloadFailed: ({ cause }) => `Couldn’t download the update: ${cause}`,
+  updateInstallFailed: ({ cause }) => `Couldn’t install the update: ${cause}`,
+  updateUntrusted: 'The update’s signature isn’t valid',
+  updateNotAllowed: 'This copy of Nitu doesn’t update itself',
+  updateNotFound: 'There is no update ready',
 };

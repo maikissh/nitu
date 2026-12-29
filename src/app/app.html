@@ -8,7 +8,7 @@
 }
 <router-outlet />
 <nt-search-window />
-@if (showIntro() || askAgents() || askLanguages() || askProject()) {
+@if (onboarding()) {
   <div class="c-stage" aria-hidden="true"></div>
 }
 @if (showIntro()) {
@@ -47,6 +47,14 @@
       <nt-icon name="x" />
     </button>
   </div>
+}
+@if (!onboarding()) {
+  <nt-update-notice (aboutRequested)="showingAbout.set(true)" />
+}
+@if (showingAbout()) {
+  @defer (on immediate) {
+    <nt-settings-dialog initialSection="about" (closed)="showingAbout.set(false)" />
+  }
 }
 <div role="status">
   @if (zoomBadge()) {

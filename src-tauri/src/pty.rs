@@ -57,6 +57,7 @@ struct Session {
 struct Flow {
     state: Mutex<(usize, bool)>,
     changed: Condvar,
+    muted: AtomicBool,
 }
 
 impl Flow {
@@ -358,7 +359,11 @@ impl Terminals {
     }
 
     pub fn close_all(&self) {
-        close_together(self.open_sessions());
+        let sessions = self.open_sessions();
+        for session in &sessions {
+            session.flow.muted.store(true, Ordering::SeqCst);
+        }
+        close_together(sessions);
     }
 
     pub fn close_all_in_background(&self) {
@@ -529,7 +534,9 @@ fn send_output(queue: Receiver<Output>, flow: &Flow, mut sink: impl FnMut(Output
             }
         }
         if let Some(code) = exit {
-            sink(Output::Exit(code));
+            if !flow.muted.load(Ordering::SeqCst) {
+                sink(Output::Exit(code));
+            }
             break;
         }
     }

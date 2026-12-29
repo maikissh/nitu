@@ -119,6 +119,10 @@
   }
 }
 
+@mixin logo-glow {
+  filter: drop-shadow(0 0 var(--nt-sys-size-10) color-mix(in srgb, var(--nt-sys-color-accent) var(--nt-sys-tint-10), transparent));
+}
+
 @mixin focus-ring {
   outline: var(--nt-sys-border-width-2) solid var(--nt-sys-color-accent);
   outline-offset: var(--nt-sys-border-width-2);

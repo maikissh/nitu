@@ -1,0 +1,48 @@
+@use '../../s01_utilities' as u;
+
+.about-settings {
+  &__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--nt-sys-space-6);
+    padding-inline: var(--nt-sys-space-6);
+    overflow-wrap: anywhere;
+  }
+
+  &__logo {
+    flex: none;
+    inline-size: var(--nt-sys-size-24);
+    block-size: var(--nt-sys-size-24);
+
+    @include u.logo-glow;
+  }
+
+  &__heading {
+    display: flex;
+    flex-direction: column;
+    gap: var(--nt-sys-space-2);
+    min-inline-size: 0;
+  }
+
+  &__stack {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--nt-sys-space-4);
+  }
+
+  &__technology {
+    display: flex;
+    align-items: center;
+    gap: var(--nt-sys-space-2);
+  }
+
+  &__avatar {
+    flex: none;
+    object-fit: cover;
+    inline-size: var(--nt-sys-size-10);
+    block-size: var(--nt-sys-size-10);
+    border-radius: var(--nt-sys-radius-full);
+  }
+}

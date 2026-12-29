@@ -261,6 +261,30 @@ describe('SettingsDialog', () => {
     expect(closed).toBe(1);
   });
 
+  it('has no «Aplicar» in «Acerca de» and keeps the pending changes for «Aceptar»', async () => {
+    const { action, choose, fixture, switches, editor } = await render('editor');
+    let closed = 0;
+    fixture.componentInstance.closed.subscribe(() => closed++);
+
+    await choose(switches()[0]);
+    await choose(action('Acerca de'));
+
+    expect(action('Aplicar')).toBeUndefined();
+    expect(editor).toEqual([]);
+
+    await choose(action('Aceptar'));
+
+    expect(editor).toEqual([{ lineWrapping: false }]);
+    expect(closed).toBe(1);
+  });
+
+  it.each<SettingsSection>(['appearance', 'about'])('has no buttons below %s with nothing to accept', async (section) => {
+    const { action } = await render(section);
+
+    expect(action('Aceptar')).toBeUndefined();
+    expect(action('Aplicar')).toBeUndefined();
+  });
+
   it('saves the reduced animations at once', async () => {
     const { choose, motion, switches } = await render('appearance');
 
@@ -387,7 +411,6 @@ describe('SettingsDialog', () => {
 
   it.each<[SettingsSection, string[]]>([
     ['shortcuts', ['Cambiar los atajos']],
-    ['about', ['Buscar actualizaciones']],
   ])('disables what is still to come in %s', async (section, names) => {
     const { upcoming } = await render(section);
 

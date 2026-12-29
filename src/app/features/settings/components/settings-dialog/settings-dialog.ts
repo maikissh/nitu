@@ -15,13 +15,10 @@ import {
 import { DataStore } from '../../../../data/data-store';
 import { IssueBoard, Locale, Theme, TrayIcon } from '../../../../data/models';
 import { findProject } from '../../../../data/projects/list/projects';
-import { readAppName } from '../../../../data/settings/about/app-name';
-import { readAppVersion } from '../../../../data/settings/about/app-version';
 import { trayIconImage } from '../../../../data/settings/appearance/tray-icon';
 import { TAB_SIZES } from '../../../../data/settings/editor/editor-settings';
 import { FONT_SIZES, fontSizeKey } from '../../../../data/settings/appearance/font-sizes';
 import { readMonospaceFonts } from '../../../../data/settings/terminals/installed-fonts';
-import { openWebLink } from '../../../../data/terminals/session/web-links';
 import { Button } from '../../../../shared/button/button';
 import { Dialog } from '../../../../shared/dialog/dialog';
 import { Icon, IconName } from '../../../../shared/icon/icon';
@@ -29,6 +26,8 @@ import { Select } from '../../../../shared/select/select';
 import { ThemeApplier } from '../../../../shared/theme/theme-applier';
 import { LOCALE_OPTIONS, locale, texts } from '../../../../texts/texts';
 import { IssueBoardDialog } from '../../../issues/components/issue-board-dialog/issue-board-dialog';
+import { AboutSettings } from '../about-settings/about-settings';
+import { LicenseDialog } from '../license-dialog/license-dialog';
 import { AgentSettingsList } from '../agent-settings-list/agent-settings-list';
 import { AlertSettingsList } from '../alert-settings-list/alert-settings-list';
 import { LanguageSettingsList } from '../language-settings-list/language-settings-list';
@@ -59,7 +58,7 @@ const TRAY_ICONS: readonly TrayIcon[] = ['normal', 'logo-white', 'logo-green'];
 
 @Component({
   selector: 'nt-settings-dialog',
-  imports: [AgentSettingsList, AlertSettingsList, Button, Dialog, Icon, IssueBoardDialog, LanguageSettingsList, ProjectSettingsList, Select, ShortcutList, UpcomingSetting],
+  imports: [AboutSettings, LicenseDialog, AgentSettingsList, AlertSettingsList, Button, Dialog, Icon, IssueBoardDialog, LanguageSettingsList, ProjectSettingsList, Select, ShortcutList, UpcomingSetting],
   templateUrl: './settings-dialog.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [SettingsDraft],
@@ -142,27 +141,14 @@ export class SettingsDialog {
   protected readonly saveFailed = linkedSignal({ source: this.section, computation: () => false });
   protected readonly applying = signal(false);
   protected readonly confirming = signal(false);
+  protected readonly showingLicense = signal(false);
+  protected readonly showsActions = computed(
+    () =>
+      (this.section() !== 'appearance' && this.section() !== 'about') ||
+      this.draft.pending() ||
+      this.draft.blocked(),
+  );
   protected readonly boardProject = signal<string | null>(null);
-  protected readonly name = signal<string | null>('');
-  protected readonly version = signal<string | null>('');
-
-  constructor() {
-    readAppName().then(
-      (name) => this.name.set(name),
-      () => this.name.set(null),
-    );
-    readAppVersion().then(
-      (version) => this.version.set(version),
-      () => this.version.set(null),
-    );
-  }
-
-  protected readonly authorUrl = 'https://github.com/maikissh';
-
-  protected openAuthor(event: Event): void {
-    event.preventDefault();
-    void openWebLink(this.authorUrl).catch(() => undefined);
-  }
 
   protected async chooseWheelZoom(enabled: boolean): Promise<void> {
     this.saveFailed.set(!(await this.store.setWheelZoom(enabled)));

@@ -74,6 +74,10 @@ fn menu(app: &AppHandle, show: String, quit: String) -> tauri::Result<Menu<Wry>>
     Menu::with_items(app, &[&show, &separator, &quit])
 }
 
+pub fn request_quit(app: &AppHandle) -> tauri::Result<()> {
+    app.emit(QUIT_EVENT, ())
+}
+
 pub fn create(app: &App) -> tauri::Result<()> {
     let name = app.package_info().name.clone();
     let mut tray = TrayIconBuilder::with_id(ID)
@@ -84,7 +88,7 @@ pub fn create(app: &App) -> tauri::Result<()> {
                 let app = app.clone();
                 thread::spawn(move || window_front::bring_to_front(&app, Vec::new(), String::new()));
             } else if event.id() == QUIT {
-                let _ = app.emit(QUIT_EVENT, ());
+                let _ = request_quit(app);
             }
         });
     tray = tray.icon(TrayIcon::Normal.image());

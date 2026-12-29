@@ -144,6 +144,13 @@ failures! {
     AngularFailed { cause: Box<Failure> },
     WebCheckFailed { cause: Box<Failure> },
     WebCheckCrashed { cause: Box<Failure> },
+
+    UpdateCheckFailed { cause: Box<Failure> },
+    UpdateDownloadFailed { cause: Box<Failure> },
+    UpdateInstallFailed { cause: Box<Failure> },
+    UpdateUntrusted,
+    UpdateNotAllowed,
+    UpdateNotFound,
 }
 
 impl Failure {

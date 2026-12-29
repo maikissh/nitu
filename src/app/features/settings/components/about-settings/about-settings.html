@@ -1,0 +1,74 @@
+<div class="about-settings__header">
+  <img class="about-settings__logo" src="/logo-n.svg" alt="" width="96" height="96">
+  <div class="about-settings__heading">
+    <p class="c-title">{{ title() }}</p>
+    <p class="about-settings__motto g--color-text-secondary" lang="en">Native IDE for Terminal Users</p>
+  </div>
+</div>
+<div class="c-settings-group">
+  <div class="c-settings-group__card">
+    <div class="c-setting-row about-settings__update">
+      <nt-icon name="refresh" />
+      <span class="c-setting-row__text">
+        <span class="c-setting-row__name" id="about-updates">{{ texts().settings.about.updates }}</span>
+        <span class="c-setting-row__help c-setting-row__help--reserved" role="status">{{ update().status }}</span>
+      </span>
+      <button
+        ntButton
+        type="button"
+        aria-describedby="about-updates"
+        [attr.aria-disabled]="update().busy || null"
+        [attr.aria-label]="update().spokenButton ?? null"
+        (click)="runUpdate()"
+      >{{ update().button }}</button>
+    </div>
+  </div>
+</div>
+<div class="c-settings-group">
+  <div class="c-settings-group__card">
+    <a class="c-setting-row" [href]="newIssueUrl" (click)="open($event, newIssueUrl)">
+      <span class="c-setting-row__text">
+        <span class="c-setting-row__name">{{ texts().settings.about.reportProblem }}</span>
+      </span>
+      <nt-icon name="external-link" />
+    </a>
+    <a class="c-setting-row" [href]="repositoryUrl" (click)="open($event, repositoryUrl)">
+      <span class="c-setting-row__text">
+        <span class="c-setting-row__name">{{ texts().settings.about.sourceCode }}</span>
+      </span>
+      <nt-icon name="external-link" />
+    </a>
+    <div class="c-setting-row">
+      <span class="c-setting-row__text">
+        <span class="c-setting-row__name">{{ texts().settings.about.stack }}</span>
+      </span>
+      <ul class="about-settings__stack c-setting-row__value">
+        @for (technology of stack; track technology.name) {
+          <li class="about-settings__technology">
+            <nt-icon [name]="technology.icon" />
+            {{ technology.name }}
+          </li>
+        }
+      </ul>
+    </div>
+    <button class="c-setting-row" type="button" aria-haspopup="dialog" (click)="licenseRequested.emit()">
+      <span class="c-setting-row__text">
+        <span class="c-setting-row__name">{{ texts().settings.about.license }}</span>
+      </span>
+      <span class="c-setting-row__value">MIT</span>
+      <nt-icon name="chevron-right" />
+    </button>
+  </div>
+</div>
+<div class="c-settings-group">
+  <div class="c-settings-group__card">
+    <a class="c-setting-row" [href]="authorUrl" (click)="open($event, authorUrl)">
+      <img class="about-settings__avatar" src="/author.jpg" alt="" width="40" height="40">
+      <span class="c-setting-row__text">
+        <span class="c-setting-row__name">Daniel</span>
+        <span class="c-setting-row__help">@maikissh</span>
+      </span>
+      <nt-icon name="external-link" />
+    </a>
+  </div>
+</div>

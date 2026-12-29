@@ -19,9 +19,11 @@ import { LanguageId } from './data/models';
 import { AgentsChoice } from './features/settings/components/agents-choice/agents-choice';
 import { LanguagesChoice } from './features/settings/components/languages-choice/languages-choice';
 import { SettingsDialog } from './features/settings/components/settings-dialog/settings-dialog';
+import { UpdateNotice } from './features/settings/components/update-notice/update-notice';
 import { WelcomeIntro } from './features/settings/components/welcome-intro/welcome-intro';
 import { ProjectQuestion } from './features/projects/components/project-question/project-question';
 import { LanguageInstalls } from './features/settings/logic/language-installs';
+import { UpdateState } from './features/settings/logic/update-state';
 import { SearchWindow } from './features/search/components/search-window/search-window';
 import { keepsNativeMenu } from './shared/context-menu/native-menu';
 import { showFocusOnlyWithKeyboard } from './shared/focus/keyboard-focus';
@@ -51,6 +53,7 @@ const ZOOM_SHORTCUTS: Partial<Record<ShortcutId, ZoomChange>> = {
     RouterOutlet,
     SearchWindow,
     SettingsDialog,
+    UpdateNotice,
     WelcomeIntro,
   ],
   templateUrl: './app.html',
@@ -104,6 +107,10 @@ export class App {
   protected readonly askProject = computed(
     () => this.newcomer && this.step() === 'project' && this.store.projects().length === 0,
   );
+  protected readonly onboarding = computed(
+    () => this.showIntro() || this.askAgents() || this.askLanguages() || this.askProject(),
+  );
+  protected readonly showingAbout = signal(false);
   protected readonly pickedLanguages = signal<readonly LanguageId[]>([]);
   protected readonly zoomPercent = computed(() => Math.round(this.zoom() * 100));
 
@@ -116,6 +123,7 @@ export class App {
   });
 
   constructor() {
+    inject(UpdateState).start();
     effect(() => {
       const picked = this.pickedLanguages();
       const over = this.step() === 'done' || this.store.projects().length > 0;

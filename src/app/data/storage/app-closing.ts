@@ -29,7 +29,7 @@ function hasTray(): Promise<boolean> {
   );
 }
 
-function withinLimit(task: Promise<unknown>): Promise<void> {
+export function withinLimit(task: Promise<unknown>): Promise<void> {
   return new Promise((resolve) => {
     const limit = setTimeout(resolve, CLOSE_LIMIT_MS);
     const finish = () => {

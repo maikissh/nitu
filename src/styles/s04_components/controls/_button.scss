@@ -46,7 +46,8 @@
     cursor: default;
   }
 
-  &:disabled:hover {
+  &:disabled:hover,
+  &[aria-disabled='true']:hover {
     --button-privateState-background: var(--button-background);
   }
 

@@ -156,4 +156,65 @@ describe('App', () => {
     expect(element.querySelector('nt-agents-choice')).toBeNull();
     expect(store.agentsChosen()).toBe(false);
   });
+
+  async function renderWithUpdate(check: object) {
+    HTMLDialogElement.prototype.showModal = () => undefined;
+    mockIPC((command) => {
+      if (command === 'read_data_file') {
+        return { kind: 'found', data: { version: 1, agentsChosen: true, languagesChosen: true } };
+      }
+      if (command === 'read_drafts') {
+        return { drafts: [], damaged: [] };
+      }
+      if (command === 'check_for_update') {
+        return check;
+      }
+      return command === 'find_programs' ? [] : null;
+    });
+    await TestBed.inject(DataStore).load();
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    return { fixture, element: fixture.nativeElement as HTMLElement };
+  }
+
+  const newer = { status: 'available', version: '1.0.1', selfUpdate: true };
+  const notice = (element: HTMLElement) => element.querySelector('nt-update-notice .c-notice');
+
+  it('announces a new version in both languages and can be closed', async () => {
+    const { fixture, element } = await renderWithUpdate(newer);
+    await vi.waitFor(() => expect(notice(element)).not.toBeNull());
+    expect(notice(element)!.textContent).toContain('Hay una versión nueva: 1.0.1');
+
+    useLocale('en');
+    await fixture.whenStable();
+    expect(notice(element)!.textContent).toContain('There is a new version: 1.0.1');
+
+    element.querySelector<HTMLButtonElement>('[aria-label="Dismiss notice"]')!.click();
+    await fixture.whenStable();
+
+    expect(notice(element)).toBeNull();
+    expect(element.querySelector('nt-settings-dialog')).toBeNull();
+  });
+
+  it('leads from the new version notice to About', async () => {
+    const { fixture, element } = await renderWithUpdate(newer);
+    await vi.waitFor(() => expect(notice(element)).not.toBeNull());
+
+    notice(element)!.querySelector('button')!.click();
+    await fixture.whenStable();
+
+    await vi.waitFor(() => expect(element.querySelector('nt-about-settings')).not.toBeNull());
+    expect(notice(element)).toBeNull();
+
+    element.querySelector('nt-settings-dialog dialog')!.dispatchEvent(new Event('cancel'));
+    await vi.waitFor(() => expect(element.querySelector('nt-settings-dialog')).toBeNull());
+  });
+
+  it('shows no notice without a new version', async () => {
+    const { element } = await renderWithUpdate({ status: 'upToDate' });
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(element.querySelector('nt-update-notice')).not.toBeNull();
+    expect(notice(element)).toBeNull();
+  });
 });

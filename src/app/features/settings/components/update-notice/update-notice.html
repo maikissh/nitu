@@ -1,0 +1,12 @@
+<div role="status">
+  @if (version(); as newVersion) {
+    <div class="c-notice c-notice--floating c-notice--corner c-notice--neutral">
+      <span class="c-notice__icon"><nt-icon name="refresh" /></span>
+      <p class="c-notice__text">{{ texts().settings.about.newVersion(newVersion) }}</p>
+      <button ntButton type="button" aria-haspopup="dialog" (click)="openAbout()">{{ texts().settings.about.viewNewVersion }}</button>
+      <button ntButton variant="icon" type="button" [attr.aria-label]="texts().common.closeNotice" [title]="texts().common.close" (click)="dismiss()">
+        <nt-icon name="x" />
+      </button>
+    </div>
+  }
+</div>

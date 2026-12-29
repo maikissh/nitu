@@ -4,6 +4,9 @@ import { AgentId } from '../../data/models';
 
 export type IconName =
   | 'arrow-right'
+  | 'tauri'
+  | 'angular'
+  | 'rust'
   | 'bell'
   | 'info'
   | 'keyboard'

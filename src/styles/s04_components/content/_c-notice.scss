@@ -34,6 +34,11 @@
     animation: floating-menu-enter var(--nt-sys-duration-3) var(--nt-sys-easing-standard);
   }
 
+  &--corner {
+    inset-inline: auto var(--nt-sys-space-8);
+    translate: none;
+  }
+
   &--strip {
     flex-wrap: wrap;
     align-items: center;

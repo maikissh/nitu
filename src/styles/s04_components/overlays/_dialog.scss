@@ -150,11 +150,6 @@
     gap: var(--nt-sys-space-0);
   }
 
-  &--flush &__actions {
-    padding: var(--nt-sys-space-3) var(--nt-sys-space-4);
-    border-block-start: var(--nt-sys-border-width-1) solid var(--nt-sys-color-border);
-  }
-
   &--flush &__header {
     position: absolute;
     z-index: var(--nt-sys-layer-1);

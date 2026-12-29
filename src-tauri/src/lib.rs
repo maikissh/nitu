@@ -2,6 +2,7 @@ pub mod agent_hooks;
 pub mod agent_folder;
 mod changes;
 mod claude_usage;
+mod closing;
 pub mod codex_hooks;
 mod create;
 mod data_file;
@@ -29,6 +30,8 @@ mod text_file;
 mod window_front;
 mod tray;
 mod type_errors;
+mod update_download;
+mod updates;
 mod window_size;
 #[cfg(windows)]
 mod windows;
@@ -46,12 +49,15 @@ pub fn run() {
                 .open_js_links_on_click(false)
                 .build(),
         )
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(pty::Terminals::default())
         .manage(agent_hooks::Hooks::default())
         .manage(type_errors::TypeChecks::default())
         .manage(github_cli::GithubCli::default())
         .manage(language_server::LanguageServers::default())
         .manage(language_packages::Installs::default())
+        .manage(update_download::Downloads::<tauri_plugin_updater::Update>::default())
+        .manage(updates::Restart::default())
         .on_page_load(|webview, payload| {
             if payload.event() == PageLoadEvent::Started {
                 webview.state::<pty::Terminals>().close_all_in_background();
@@ -147,17 +153,19 @@ pub fn run() {
             issues::create_github_issue,
             issues::place_github_issue,
             issues::start_github_issue,
-            issues::finish_github_issue
+            issues::finish_github_issue,
+            updates::check_for_update,
+            updates::download_update,
+            updates::read_update_download,
+            updates::install_update
         ])
         .build(tauri::generate_context!())
         .expect("could not start Nitu")
         .run(|app, event| {
             if let RunEvent::Exit = event {
-                app.state::<pty::Terminals>().close_all();
-                app.state::<agent_hooks::Hooks>().clean_up();
-                app.state::<type_errors::TypeChecks>().close();
-                app.state::<language_server::LanguageServers>().close_all();
-                app.state::<language_packages::Installs>().close();
+                closing::close_everything(app);
+                updates::install_on_quit(app);
+                updates::restart_if_installed(app);
             }
         });
 }

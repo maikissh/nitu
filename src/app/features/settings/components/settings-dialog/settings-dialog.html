@@ -282,46 +282,24 @@
             </div>
           }
           @case ('about') {
-            <div class="c-settings-group">
-              <div class="c-settings-group__card">
-                <div class="c-setting-row">
-                  <span class="c-setting-row__text">
-                    <span class="c-setting-row__name">{{ name() ?? texts().settings.about.unavailable }}</span>
-                    <span class="c-setting-row__help" lang="en">Native IDE for Terminal Users</span>
-                  </span>
-                  <span class="c-setting-row__value"><span class="g--sr-only">{{ texts().settings.about.version }} </span>{{ version() ?? texts().settings.about.unavailable }}</span>
-                </div>
-                <div class="c-setting-row">
-                  <span class="c-setting-row__text">
-                    <span class="c-setting-row__name">{{ texts().settings.about.license }}</span>
-                  </span>
-                  <span class="c-setting-row__value">MIT</span>
-                </div>
-                <button ntUpcomingSetting [name]="texts().settings.about.checkForUpdates"></button>
-              </div>
-            </div>
-            <p class="g--color-text-secondary">
-              {{ texts().settings.about.createdBy }} <a [href]="authorUrl" (click)="openAuthor($event)">Daniel (@maikissh)</a>
-            </p>
+            <nt-about-settings (licenseRequested)="showingLicense.set(true)" />
           }
         }
       </div>
     </div>
+    @if (showsActions()) {
+      <div class="settings-dialog__actions">
+        @if (section() !== 'languages' && section() !== 'appearance' && section() !== 'about') {
+          <button ntButton type="button" [disabled]="!draft.pending() || applying()" (click)="apply()">
+            {{ texts().settings.apply }}
+          </button>
+        }
+        <button ntButton variant="primary" type="button" (click)="accept()">
+          {{ texts().settings.accept }}
+        </button>
+      </div>
+    }
   </div>
-  @if (section() !== 'languages' && section() !== 'appearance') {
-    <button
-      ntButton
-      ntDialogActions
-      type="button"
-      [disabled]="!draft.pending() || applying()"
-      (click)="apply()"
-    >
-      {{ texts().settings.apply }}
-    </button>
-  }
-  <button ntButton ntDialogActions variant="primary" type="button" (click)="accept()">
-    {{ texts().settings.accept }}
-  </button>
 </dialog>
 @if (boardProject(); as path) {
   <nt-issue-board-dialog
@@ -331,6 +309,9 @@
     (chosen)="chooseIssueBoard(path, $event)"
     (closed)="boardProject.set(null)"
   />
+}
+@if (showingLicense()) {
+  <nt-license-dialog (closed)="showingLicense.set(false)" />
 }
 @if (confirming()) {
   <dialog ntDialog [heading]="texts().settings.discard.title" (closed)="confirming.set(false)">

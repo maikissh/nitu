@@ -13,11 +13,12 @@
   display: grid;
   flex: 1;
   grid-template-columns: min(var(--settings-dialog-sections-inline-size), 35%) minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
   min-block-size: 0;
 
   &__sections {
     display: flex;
+    grid-row: 1 / -1;
     flex-direction: column;
     gap: var(--nt-sys-space-1);
     overflow: auto;
@@ -50,15 +51,26 @@
   }
 
   &__scroll {
+    grid-column: 2;
     overflow: auto;
     min-block-size: 0;
     padding: var(--nt-sys-space-8) min(var(--nt-sys-space-8), 4%);
+  }
+
+  &__actions {
+    display: flex;
+    grid-column: 2;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--nt-sys-space-2);
+    padding: var(--nt-sys-space-3) var(--nt-sys-space-6) var(--nt-sys-space-4);
   }
 
   &__page {
     display: flex;
     flex-direction: column;
     gap: var(--nt-sys-space-8);
+    min-block-size: 100%;
     max-inline-size: var(--settings-dialog-page-inline-size);
     margin-inline: auto;
   }

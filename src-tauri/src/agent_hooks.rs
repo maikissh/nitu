@@ -163,6 +163,10 @@ impl Hooks {
         }
     }
 
+    pub fn mute(&self) {
+        self.listeners.lock().unwrap().clear();
+    }
+
     pub fn clean_up(&self) {
         if let Some(server) = self.server.lock().unwrap().take() {
             let _ = fs::remove_dir_all(server.folder);

@@ -3,7 +3,7 @@ import { Injectable } from '@angular/core';
 import { removeDraft } from './files/contents/drafts';
 import { hasTab } from './projects/workspace/tabs';
 import { NEW_USER_LOCALE } from './settings/appearance/locale';
-import { runBeforeClosing } from './storage/app-closing';
+import { runBeforeClosing, withinLimit } from './storage/app-closing';
 import {
   copyDataFileAside,
   hasSetAsideData,
@@ -48,6 +48,10 @@ export class DataStore extends DraftsStore {
 
   beforeClosing(task: () => Promise<unknown>): void {
     this.closingTasks.push(task);
+  }
+
+  saveBeforeClosing(): Promise<void> {
+    return withinLimit(this.finishWriting());
   }
 
   private async readStored(): Promise<StoredState> {

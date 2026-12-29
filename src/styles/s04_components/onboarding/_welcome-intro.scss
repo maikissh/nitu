@@ -1,3 +1,5 @@
+@use '../../s01_utilities' as u;
+
 @keyframes welcome-intro-enter {
   from {
     opacity: var(--nt-sys-opacity-0);
@@ -47,7 +49,8 @@
   &__logo {
     inline-size: var(--nt-sys-size-20);
     block-size: var(--nt-sys-size-20);
-    filter: drop-shadow(0 0 var(--nt-sys-size-10) color-mix(in srgb, var(--nt-sys-color-accent) var(--nt-sys-tint-10), transparent));
+
+    @include u.logo-glow;
   }
 
   &__heading {

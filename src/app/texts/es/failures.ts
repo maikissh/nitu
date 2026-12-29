@@ -133,4 +133,11 @@ export const failures = {
   angularFailed: ({ cause }: { cause: string }) => `Angular ha fallado: ${cause}`,
   webCheckFailed: ({ cause }: { cause: string }) => `No se han podido revisar los estilos y el HTML: ${cause}`,
   webCheckCrashed: ({ cause }: { cause: string }) => `La revisión de estilos y HTML ha fallado: ${cause}`,
+
+  updateCheckFailed: ({ cause }: { cause: string }) => `No se ha podido buscar actualizaciones: ${cause}`,
+  updateDownloadFailed: ({ cause }: { cause: string }) => `No se ha podido descargar la actualización: ${cause}`,
+  updateInstallFailed: ({ cause }: { cause: string }) => `No se ha podido instalar la actualización: ${cause}`,
+  updateUntrusted: 'La firma de la actualización no es válida',
+  updateNotAllowed: 'Esta copia de Nitu no se actualiza sola',
+  updateNotFound: 'No hay ninguna actualización preparada',
 };

@@ -1,0 +1,7 @@
+<dialog ntDialog closeable [heading]="texts().settings.about.licenseTitle" (closed)="closed.emit()">
+  <div class="l-flex l-flex--column l-flex--gap-3" lang="en">
+    @for (paragraph of paragraphs; track $index) {
+      <p>{{ paragraph }}</p>
+    }
+  </div>
+</dialog>
