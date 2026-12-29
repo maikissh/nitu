@@ -15,6 +15,9 @@ En `src/app/features/settings/`. Datos: [ajustes](../../data/settings/index.md).
 | `language-settings-list` | `nt-language-settings-list`: el apartado «Lenguajes». |
 | `alert-settings-list` | `nt-alert-settings-list`: el apartado «Notificaciones». |
 | `project-settings-list` | `nt-project-settings-list`: el apartado «Proyectos». |
+| `about-settings` | `nt-about-settings`: el apartado [«Acerca de»](ventana.md#acerca-de). |
+| `license-dialog` | `nt-license-dialog`: la ventana con la licencia. |
+| `update-notice` | `nt-update-notice`: el [aviso de versión nueva](actualizaciones.md#buscar-sola-y-el-aviso). Lo pone `App`, que también empieza las búsquedas. |
 | `upcoming-setting` | `button[ntUpcomingSetting]`: una opción «Próximamente». |
 | `welcome-intro` | `nt-welcome-intro`: la intro de la primera apertura, con la elección de idioma. |
 | `agents-choice` | `nt-agents-choice`: elegir agentes, o el aviso de que no hay ninguno. |
@@ -28,3 +31,4 @@ En `src/app/features/settings/`. Datos: [ajustes](../../data/settings/index.md).
 | `settings-draft` | `SettingsDraft`: cambios pendientes de «Aplicar». |
 | `language-installs` | `LanguageInstalls`: instalar, cancelar y quitar lenguajes. |
 | `issue-board-draft` | El tablero de issues dentro del borrador de Ajustes. |
+| `update-state` | `UpdateState`: en qué momento está la [actualización](actualizaciones.md), buscar cada 24 horas, descargar y reiniciar. |

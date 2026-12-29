@@ -13,14 +13,14 @@ description: "Bloques c- sin componente Angular."
 | `c-zoom-badge` | Aviso translúcido con el porcentaje del zoom (`__label`, `__value`) | |
 | `c-field` | Campo de texto a todo el ancho | |
 | `c-key` | Una tecla o combinación | |
-| `c-notice` | Aviso | `__icon`, `__text`, `--floating` (flota sobre la pantalla), `--strip` (franja baja dentro de una vista; en poco ancho salta de línea), `--done` (icono en `accent`, para lo que ha salido bien), `--neutral` (borde normal e icono en apoyo, para lo que solo informa) |
+| `c-notice` | Aviso | `__icon`, `__text`, `--floating` (flota sobre la pantalla), `--strip` (franja baja dentro de una vista; en poco ancho salta de línea), `--corner` (con `--floating`, abajo a la derecha en vez de centrado), `--done` (icono en `accent`, para lo que ha salido bien), `--neutral` (borde normal e icono en apoyo, para lo que solo informa) |
 | `c-onboarding-card` | Envuelve una tarjeta de los pasos de la primera apertura: icono grande | |
 | `c-panel` | Tarjeta de un bloque del espacio de trabajo | `__header`, `__body`, `__title`, `--column`, `--active` (borde con detalle `accent`) |
 | `c-range` | Barra: `input` `range` nativo con su valor al lado | `__control`, `__value` |
 | `c-search-field` | Campo de búsqueda con lupa | `__icon`, `__input` |
 | `c-disclosure` | Apartado plegable sobre `details`, cerrado al empezar y con la flecha que gira | `__summary`, `__arrow`, `__content`. La animación se anula al reducir animaciones |
 | `c-footnote` | Aviso breve y discreto, centrado, con enlaces sin subrayar | `__link` |
-| `c-setting-row` | Fila de un ajuste: nombre (y explicación) a la izquierda y control a la derecha | `__text`, `__name`, `__help`, `__command` (letra de código), `__control` (`--field`, para un campo), `__value`, `--stacked` (el control debajo del nombre), `--disabled` |
+| `c-setting-row` | Fila de un ajuste: nombre (y explicación) a la izquierda y control a la derecha | `__text`, `__name`, `__help` (`--reserved`, guarda su línea aunque esté vacía), `__command` (letra de código), `__control` (`--field`, para un campo), `__value`, `--stacked` (el control debajo del nombre), `--disabled`. Si la fila es un enlace o un botón, va sin subrayar y cambia de fondo al pasar |
 | `c-settings-group` | Tarjeta de filas de ajuste, con título opcional | `__title`, `__card` |
 | `c-stage` | Fondo de la primera apertura, como el de la web: rejilla y brillo de acento | |
 | `c-switch` | Interruptor: `input` `checkbox` nativo con `role="switch"`. Solo en Ajustes; el resto usa la casilla | `--always-moves` (se anima aunque las animaciones estén reducidas). Con `disabled` se atenúa |

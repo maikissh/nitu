@@ -10,7 +10,8 @@ Una ventana modal de 1024 × 760 px, o lo que quepa, que se abre con el engranaj
 
 Los apartados, cada uno con su icono, van a la izquierda; el elegido lleva fondo y el icono en verde. A la derecha,
 centrado y con 864 px de ancho como mucho, su nombre y su contenido. Con el engranaje se abre en «Apariencia»;
-desde el [menú «+»](../terminals/abrir.md#menú-), en «Agentes».
+desde el [menú «+»](../terminals/abrir.md#menú-), en «Agentes», y con «Ver» del
+[aviso de versión nueva](actualizaciones.md#buscar-sola-y-el-aviso), en «Acerca de».
 
 | Apartado | Qué funciona | [«Próximamente»](#próximamente) |
 | --- | --- | --- |
@@ -22,21 +23,21 @@ desde el [menú «+»](../terminals/abrir.md#menú-), en «Agentes».
 | Notificaciones | Sonidos, volumen, probarlos y la notificación del sistema según el caso: [notificaciones](notificaciones-y-proyectos.md#notificaciones) | |
 | Proyectos | El nombre, el color y el icono de cada proyecto, su tablero de issues y si se buscan sus errores: [proyectos](notificaciones-y-proyectos.md#proyectos) | |
 | Atajos | La lista de [atajos](../../shared/index.md), con las teclas del sistema. Solo se ven | Cambiar los atajos |
-| Acerca de | Nombre de la app, «Nitu» o «Nitu Beta» ([las dos apps](../../general/apps-y-plataformas.md#las-dos-apps)), lema, versión, licencia MIT y «Creado por Daniel (@maikissh)», con el nombre enlazado a su GitHub | Buscar actualizaciones |
+| Acerca de | Qué es la app, sus actualizaciones, los enlaces al proyecto, la licencia y el autor: [Acerca de](#acerca-de) | |
 
 - Se cierra con «Aceptar», con la X de arriba a la derecha o con `Esc`, no al pulsar fuera, y el foco vuelve a quien
   la abrió.
   Al abrirla, el foco está en el apartado elegido.
 - Con la ventana abierta no actúan los atajos de las pestañas, los proyectos, los cambios, los errores, las issues
   ni las búsquedas.
-- El enlace de «Acerca de» va subrayado, se alcanza con `Tab` y se abre en el navegador predeterminado. Que se abra,
-  sin probar en la app.
 - Cada opción es una fila, con el nombre a la izquierda y el control a la derecha, agrupadas en tarjetas. Las de
   sí o no son interruptores.
 - Los cambios quedan pendientes hasta pulsar «Aplicar» o «Aceptar», abajo a la derecha; entonces se aplican
-  también en lo que ya está abierto. Las excepciones son «Apariencia», que se guarda y se aplica al momento y no tiene
-  «Aplicar», y [«Lenguajes»](agentes-y-lenguajes.md#lenguajes). «Aplicar» deja la ventana abierta y solo está activo si hay algo pendiente.
+  también en lo que ya está abierto. Las excepciones son «Apariencia», que se guarda y se aplica al momento, y
+  [«Lenguajes»](agentes-y-lenguajes.md#lenguajes); ninguna de las dos tiene «Aplicar». «Aplicar» deja la ventana abierta y solo está activo si hay algo pendiente.
   Volver al valor guardado lo quita de pendientes (`logic/settings-draft.ts`).
+- Los botones van abajo del contenido, sobre el mismo fondo y sin línea; la lista de apartados llega hasta abajo.
+  En «Apariencia» y «Acerca de» no hay botones, salvo «Aceptar» si quedan cambios pendientes de otro apartado.
 - Con cambios pendientes, la X y `Esc` preguntan «¿Quieres salir sin guardar?»: «Seguir editando» o «Salir sin
   guardar».
 - Con «Argumentos extra» no válidos, «Aceptar» no cierra y lleva a «Agentes».
@@ -46,6 +47,32 @@ desde el [menú «+»](../terminals/abrir.md#menú-), en «Agentes».
 Toda la ventana está en los dos [idiomas](../../general/idiomas.md). Al cambiarlo con ella abierta cambia todo,
 también el título, los apartados, los desplegables y los avisos que ya estén a la vista.
 
+## Acerca de
+
+En una columna que llena la ventana (`about-settings/`):
+
+1. La cabecera: el logo en grande a la izquierda y, al lado, el nombre de la app con su versión («Nitu 1.0.0», o
+   «Nitu Beta 1.0.0» en [la de desarrollo](../../general/apps-y-plataformas.md#las-dos-apps)) y el lema, en inglés en
+   los dos idiomas.
+2. La tarjeta «Actualizaciones», con [su botón](actualizaciones.md#el-botón).
+3. Una tarjeta de filas:
+
+| Fila | A la derecha |
+| --- | --- |
+| Informar de un problema | Toda la fila es un enlace a `https://github.com/maikissh/nitu/issues/new` |
+| Código en GitHub | Toda la fila es un enlace a `https://github.com/maikissh/nitu` |
+| Stack | Tauri, Angular y Rust, cada uno con su logo |
+| Licencia | «MIT». Toda la fila abre la licencia en una ventana |
+
+4. El perfil del autor: su foto de GitHub (`public/author.jpg`, va dentro de la app), «Daniel» y «@maikissh»,
+   enlazado entero a su GitHub.
+
+- Los enlaces se abren en el navegador predeterminado.
+- El logo y la foto son decorativos: el lector de pantalla no los lee.
+- Con la ventana a su tamaño de inicio (1280 × 800) cabe entero, sin desplazarse.
+- La ventana de la licencia (`license-dialog/`) muestra el archivo `LICENSE` de la raíz, en inglés en los dos
+  idiomas. `Esc` y la X la cierran sin cerrar los ajustes.
+
 ## Próximamente
 
 Filas desactivadas, con la etiqueta «Próximamente» (`upcoming-setting/`): no se activan ni guardan nada.
@@ -53,4 +80,4 @@ Filas desactivadas, con la etiqueta «Próximamente» (`upcoming-setting/`): no 
 ## Versión
 
 Solo se escribe en `package.json`. `tauri.conf.json` la lee de ahí y la app la pide a Tauri. Si no se puede
-leer, sale «No disponible».
+leer el nombre de la app, en su sitio sale «No disponible»; si falta la versión, sale solo el nombre.

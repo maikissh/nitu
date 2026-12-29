@@ -4,6 +4,35 @@ description: "Cómo se han probado los ajustes y lo que falta por probar."
 
 # Pruebas
 
+## Acerca de
+
+Probado el 29/12/2026 en Linux, con `Nitu Beta` en pantalla virtual (Xvfb):
+
+- En claro y en oscuro, en español: la pantalla, la licencia (`Esc` la cierra sin cerrar los ajustes) y los ajustes
+  sin botones en «Apariencia» y «Acerca de».
+- En inglés, con la ventana al mínimo y con el zoom al máximo, antes de cambiar las filas; no se ha repetido.
+
+Visto y sin arreglar:
+
+- Con el zoom al máximo y la ventana al mínimo, toda la ventana de Ajustes se ve mal: palabras partidas y el menú
+  sobre el título.
+
+A 1280 × 800 y en claro, la pantalla cabe entera.
+
+Sin probar: Windows, un escritorio real y el lector de pantalla.
+
+## Actualizaciones
+
+Probado el 29/12/2026 en Linux, con `Nitu Beta` en pantalla virtual y versiones simuladas en un servidor local:
+
+- Sin versiones, al día, versión nueva que abre GitHub y sin conexión.
+- El aviso y «Ver»; en claro y en oscuro, en español y en inglés, y con la ventana de 900 × 500.
+- Con la dirección real, «Todavía no hay versiones publicadas».
+
+La búsqueda cada 24 horas solo está probada en los tests.
+
+Sin probar: descargar, instalar, reiniciar e instalar al cerrar de verdad, Windows y el lector de pantalla.
+
 ## Inglés y español
 
 Probado el 29/12/2026 en Linux, con `Nitu Beta` aislada y en pantalla virtual:

@@ -19,6 +19,11 @@ En `src-tauri/src/`. Cómo encajan los avisos: [conexion.md](../features/termina
 | `agent_folder.rs` | Poner y quitar lo de Nitu en la carpeta de un agente. |
 | `claude_usage.rs` | El uso de Claude. |
 
+## Al cerrar todo
+
+Con [`close_everything`](app.md#al-cerrar), `Hooks::mute` calla los avisos antes de cerrar y `close_all` (`pty.rs`)
+no manda la salida de cada terminal. Cerrar una pestaña o recargar la página no cambia.
+
 ## `agent_folder.rs`
 
 Escribe en la carpeta de Cursor, Grok, Antigravity, Kimi, ZCode, Muse, Gemini y Qwen Code

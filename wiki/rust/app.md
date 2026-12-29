@@ -1,5 +1,5 @@
 ---
-description: "Arranque, ventana, bandeja, datos y letras."
+description: "Arranque, cierre, ventana, bandeja, datos y letras."
 ---
 
 # app
@@ -8,13 +8,23 @@ En `src-tauri/src/`.
 | Fichero | Qué hace |
 | --- | --- |
 | `main.rs` | Entrada del programa. Con `--nitu-hook`, solo [el mensajero](../features/terminals/conexion.md#el-mensajero), antes de cargar Tauri. |
-| `lib.rs` | `run`: plugins y comandos registrados. |
+| `lib.rs` | `run`: plugins, comandos registrados y lo que se hace al salir. |
+| `closing.rs` | `close_everything`: lo que se cierra al salir o antes de instalar. |
 | `tray.rs` | El icono de la bandeja, el que se elige en Ajustes (`set_tray_icon`), y su menú. |
 | `window_size.rs` | Recuerda el tamaño de la ventana. |
 | `window_front.rs` | Trae la ventana al frente. |
 | `fonts.rs` | Las letras de ancho fijo instaladas. |
 | `data_file.rs` | El JSON de datos. |
 | `temporary_dir.rs` | Carpetas temporales para las pruebas. |
+
+## Al cerrar
+
+`close_everything` cierra las terminales, los avisos de los agentes, la revisión de errores, los servidores de
+lenguaje y las instalaciones de lenguajes. Antes calla los avisos, y las terminales no cuentan que han terminado:
+si no, la ventana cerraría sus pestañas y no volverían al reabrir.
+
+Lo usan la salida de la app y el instalador de [Windows](actualizaciones.md#en-windows). Al salir, después se
+[instala](actualizaciones.md#reiniciar-y-salir) lo descargado.
 
 ## La bandeja
 

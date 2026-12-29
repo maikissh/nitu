@@ -6,3 +6,10 @@ description: "Decisiones vigentes y su porqué."
 
 - **2026-12-28** · Rust no escribe frases: devuelve un código y sus datos, y Angular pone el texto.
   *Por qué:* todos los textos están en un sitio y un error en pantalla cambia de idioma al momento.
+- **2026-12-29** · Angular usa el actualizador con comandos de Nitu, sin sus paquetes de npm ni el plugin de
+  reinicio.
+  *Por qué:* bastan unos comandos, y la única dependencia nueva queda en Rust.
+- **2026-12-29** · Reiniciar para actualizar sale por la ventana, como «Cerrar», y no directamente desde Rust.
+  *Por qué:* un reinicio directo se saltaría el guardado de Angular.
+- **2026-12-29** · Al cerrarlo todo, las terminales no avisan de su salida y los avisos de los agentes se callan.
+  *Por qué:* la ventana puede seguir viva y cerraría las pestañas, que se perderían.

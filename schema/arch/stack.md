@@ -42,6 +42,7 @@ Las tecnologías de Nitu y su estado. Es el único sitio donde se detallan: el r
 | `@codemirror/lang-json`, `lang-markdown`, `lang-xml`, `lang-yaml` | 6.0.2, 6.5.3, 6.1.0, 6.1.4 | JSON, Markdown, XML y YAML | Decidido |
 | `tauri-plugin-dialog` y `@tauri-apps/plugin-dialog` | 2.9.0 | Elegir carpeta | Decidido |
 | `tauri-plugin-single-instance` (Rust) | 2.5.5 | Una sola instancia de Nitu y de Nitu Beta | Decidido |
+| `tauri-plugin-updater` (Rust) | 2.14.1 | Buscar, descargar e instalar versiones nuevas. Angular lo usa con comandos de Nitu | Decidido |
 | `ignore` (Rust) | 0.4.35 | Recorrer el proyecto respetando `.gitignore` | Decidido |
 | `serde`, `serde_json` (Rust) | 1.0.230, 1.0.157 | Leer y escribir JSON | Decidido |
 | `fontdb` (Rust) | 0.24.0 | Listar las letras de ancho fijo instaladas | Decidido |
@@ -49,4 +50,4 @@ Las tecnologías de Nitu y su estado. Es el único sitio donde se detallan: el r
 
 Requisitos para compilar: Rust 1.94 o posterior (Tauri) y Node `^22.22.3`, `^24.15.0` o `>=26` (Angular).
 
-Las versiones son las consultadas entre el 23/12/2026 y el 27/12/2026. Tauri 3 está en alfa y no se usa.
+Las versiones son las consultadas entre el 23/12/2026 y el 29/12/2026. Tauri 3 está en alfa y no se usa.

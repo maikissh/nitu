@@ -1,0 +1,48 @@
+---
+description: "Buscar, descargar e instalar versiones nuevas."
+---
+
+# actualizaciones
+
+En `src-tauri/src/`, con `tauri-plugin-updater`. Qué se ve: [actualizaciones](../features/settings/actualizaciones.md).
+
+| Fichero | Qué hace |
+| --- | --- |
+| `updates.rs` | Los comandos, qué copia se puede actualizar sola, instalar, reiniciar e instalar al cerrar. |
+| `update_download.rs` | `Downloads`: en qué punto está la descarga, y sus bytes, en memoria. |
+
+| Comando | Qué hace |
+| --- | --- |
+| `check_for_update` | Responde al día, sin versiones o versión nueva, con su número y si esta copia se actualiza sola (`selfUpdate`). |
+| `download_update` | Descarga la versión encontrada y comprueba su firma. Una segunda llamada no descarga otra vez. |
+| `read_update_download` | Por dónde va: parada, descargando, lista o fallida. |
+| `install_update` | Instala lo descargado y reinicia. |
+
+El avance llega a Angular con el evento `update-download`.
+
+- La dirección de `latest.json` y la clave pública que comprueba las firmas van en `tauri.conf.json`, en
+  `plugins.updater`. Angular no tiene permisos del plugin.
+- Buscar tiene 15 s de tiempo límite, y la descarga se corta tras 30 s sin recibir datos.
+- `ReleaseNotFound`, que es también cualquier respuesta de error del servidor, es «sin versiones».
+- `download_update` se niega en las copias que no se actualizan solas.
+- Se actualiza sola la copia del instalador NSIS y la de un AppImage (`bundle_type`). En el AppImage se exige además
+  que `APPIMAGE` sea un archivo y que el ejecutable esté dentro de `APPDIR`: esas variables se heredan de otros
+  AppImage.
+
+## Reiniciar y salir
+
+1. Angular guarda lo pendiente y llama a `install_update`.
+2. Tras instalar, Rust pide salir como «Cerrar» en la bandeja (`quit-requested`), y la ventana guarda otra vez.
+3. Al salir se [cierra todo](app.md#al-cerrar) y se reinicia.
+
+Al salir, una versión descargada se instala sin reabrir. En Linux, si se está instalando, se espera hasta 60 s.
+
+## En Windows
+
+El instalador termina la app desde la propia instalación (`on_before_exit`), en modo `passive`.
+
+- Lo pendiente ya está guardado, porque Angular guarda antes de llamar.
+- Las terminales y los servidores se cierran antes de arrancar el instalador. Si este no arranca, se reinicia la
+  versión actual.
+
+Sin compilar ni probar en Windows.

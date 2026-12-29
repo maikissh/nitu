@@ -14,6 +14,7 @@ En `s01_utilities/_mixins.scss`, para lo que comparten varios bloques.
 | `control-radius` | El redondeo de botones, campos, buscadores, desplegables y pestañas |
 | `floating-menu($x, $y, $padding)` | Caja flotante de un menú, en su posición: `context-menu`, `new-tab-menu` y la lista de `select` |
 | `inset-outline` | Mete el contorno de foco hacia dentro |
+| `logo-glow` | El resplandor de acento del logo: `welcome-intro` y `about-settings` |
 | `focus-ring` | El contorno de foco, en la pieza que envuelve un control escondido |
 | `icon-button($size)` | Botón cuadrado con el icono centrado |
 | `virtual-content($count, $row-size)` | Contenedor con la altura de todas las filas de una lista virtualizada |

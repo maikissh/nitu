@@ -51,6 +51,8 @@ La app está en la raíz del repositorio (`src/` y `src-tauri/`). Cómo arrancar
 - Los atajos salen de una sola lista, `SHORTCUTS` (`shared/shortcuts/`), con las teclas de cada sistema.
 - Temas oscuro, claro y el del sistema. El inicial es el oscuro.
 - [Inglés (al empezar) y español](idiomas.md).
+- Busca versiones nuevas, avisa y, desde un instalador, se
+  [actualiza](../features/settings/actualizaciones.md). Todavía no hay ninguna publicada.
 - Zoom de la interfaz ([Ajustes](../features/settings/apariencia.md#zoom)).
 - El tamaño de la ventana y si estaba maximizada se guardan al cerrarla, en `window.json` junto a `data.json`
   (`window_size.rs`).

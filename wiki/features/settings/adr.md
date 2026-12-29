@@ -24,3 +24,13 @@ description: "Decisiones vigentes y su porqué."
 - **2026-12-28** · Nitu sale en inglés y se puede poner en español. Unos datos guardados sin idioma son de antes y
   siguen en español.
   *Por qué:* es open source, y a quien ya la usaba no se le cambia nada.
+- **2026-12-29** · Actualizar son dos clics: uno descarga y otro reinicia, sin ventana que pregunte.
+  *Por qué:* reiniciar cierra las terminales y los agentes que estén trabajando; la persona elige cuándo.
+- **2026-12-29** · Nitu busca actualizaciones al abrirse y una vez al día.
+  *Por qué:* la persona quiere enterarse sin ir a buscarlo.
+- **2026-12-29** · Lo descargado se instala al cerrar Nitu.
+  *Por qué:* ya se pidió, y así no hay que descargarlo otra vez.
+- **2026-12-29** · Solo se actualizan solas las copias del AppImage y del instalador `.exe`; las demás, como Nitu
+  Beta y la de `install:local`, enseñan el botón y abren la página de la versión.
+  *Por qué:* el actualizador podría sobrescribir un binario que no viene de un instalador. Ocultar el botón haría
+  que la persona no viera la versión nueva.

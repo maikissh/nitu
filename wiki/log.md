@@ -1,5 +1,17 @@
 # Registro
 
+## [2026-12-29] update | settings: buscar y actualizar
+- Creadas `features/settings/actualizaciones.md` y `rust/actualizaciones.md`: el botón, el aviso, qué copias se actualizan solas e instalar. ADR en `settings` y `rust`.
+- Al día `ventana`, `codigo`, `pruebas` y `pendiente` de `settings`, `rust/app.md` (qué se cierra al salir), `rust/terminales.md`, `data`, `general/app.md`, `design-system` y los iconos del stack en `shared/icon.md`.
+
+## [2026-12-29] update | settings: cambios en «Acerca de» tras revisarlo
+- Versión 1.0.0, archivo `LICENSE` y su ventana, «Stack» con logos y el perfil del autor con su foto, «Nitu 1.0.0» en una línea, logo al lado del nombre y «Actualizaciones» en su tarjeta, sin desplazarse; fuera los datos técnicos y `read_platform`.
+- Ajustes: botones sin línea ni panel propio, y ninguno en «Apariencia» y «Acerca de» si no hay nada pendiente.
+
+## [2026-12-29] update | settings: «Acerca de» nuevo
+- `settings`: pantalla con logo y enlaces al proyecto, sin «Aplicar»; «Buscar actualizaciones» sigue en «Próximamente», ahora como botón. Componente `about-settings` y lo probado.
+- Al día `data/settings/about.md` y `design-system` (`about-settings`, filas enlace, `--gap-8`, `logo-glow`).
+
 ## [2026-12-29] update | arreglos tras revisar los dos idiomas
 - Un archivo o carpeta nuevos se crean al pulsar fuera, una carpeta vacía se despliega sin texto y el menú del clic derecho no se sale al moverlo.
 - El tema se abre en círculo como antes, sin el retraso, el foco solo se pinta al usar el teclado, bandeja con tres iconos a color (negro de inicio, blanco y verde), sin rótulo «Nombre» en Proyectos y el paso entre pantallas de la primera apertura en un solo movimiento.
