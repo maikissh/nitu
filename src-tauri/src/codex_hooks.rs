@@ -6,7 +6,7 @@ const EVENTS: [(&str, u8); 6] = [
     ("Stop", 5),
     ("Interrupt", 3),
 ];
-const COMMAND: &str = r#""$NITU_HOOK_PROGRAM" --nitu-hook"#;
+pub const COMMAND: &str = r#""$NITU_HOOK_PROGRAM" --nitu-hook"#;
 const WINDOWS_COMMAND: &str = r#""%NITU_HOOK_PROGRAM%" --nitu-hook"#;
 
 pub fn args() -> Vec<String> {

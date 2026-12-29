@@ -275,8 +275,14 @@ export class TerminalSessions {
       () => leave(null),
       this.watch(project, id, tab.agent, launch),
     );
-    if (failure !== null) {
-      leave(texts().terminals.agentOpenFailed(agent.name, failureText(failure.error)));
+    if (failure === null) {
+      return;
+    }
+    const message = texts().terminals.agentOpenFailed(agent.name, failureText(failure.error));
+    if (tab.hasMessages && tab.conversation) {
+      session.reportKeptAgent(message);
+    } else {
+      leave(message);
     }
   }
 
@@ -372,7 +378,14 @@ export class TerminalSessions {
       agent,
       (activity) => launch.hook?.(activity, event) ?? activity,
     );
-    if (event.name !== 'SessionEnd') {
+    if (event.name === 'SessionStart') {
+      if (event.reason === 'resume' && isConversationId(event.sessionId)) {
+        void this.store.updateAgent(project, id, {
+          conversation: event.sessionId,
+          hasMessages: true,
+        });
+      }
+    } else if (event.name !== 'SessionEnd') {
       if (!event.subagent && isConversationId(event.sessionId)) {
         void this.store.updateAgent(project, id, {
           conversation: event.sessionId,

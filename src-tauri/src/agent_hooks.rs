@@ -13,6 +13,7 @@ use serde_json::{Value, json};
 use tauri::ipc::Channel;
 
 use crate::claude_usage;
+use crate::codex_hooks;
 use crate::failure::Failure;
 use crate::hook_messenger;
 
@@ -81,9 +82,10 @@ impl Hooks {
     pub fn prepare(
         &self,
         data: &Path,
+        program: &Path,
         events: Channel<HookEvent>,
         own_status_line: Option<Value>,
-    ) -> io::Result<(PathBuf, u32)> {
+    ) -> io::Result<(PathBuf, Vec<(String, String)>, u32)> {
         let mut server = self.server.lock().unwrap();
         let server = self.started(&mut server, data)?;
         server.launches += 1;
@@ -94,10 +96,16 @@ impl Hooks {
             "headers": { "Authorization": format!("Bearer {}", server.key) },
             "timeout": 5,
         });
-        let hooks: serde_json::Map<String, Value> = EVENTS
+        let mut hooks: serde_json::Map<String, Value> = EVENTS
             .iter()
             .map(|event| ((*event).into(), json!([{ "hooks": [hook] }])))
             .collect();
+        let resumed = json!({ "type": "command", "command": codex_hooks::COMMAND, "timeout": 5 });
+        hooks.insert(
+            "SessionStart".into(),
+            json!([{ "matcher": "resume", "hooks": [resumed] }]),
+        );
+        let env = messenger_variables(server, program, launch);
         let path = settings_path(&server.folder, launch);
         let mut settings = json!({ "hooks": hooks });
         if cfg!(unix) {
@@ -106,7 +114,7 @@ impl Hooks {
         }
         write_private(&path, &settings.to_string())?;
         self.listeners.lock().unwrap().insert(launch, events);
-        Ok((path, launch))
+        Ok((path, env, launch))
     }
 
     pub fn listen(
@@ -119,11 +127,7 @@ impl Hooks {
         let server = self.started(&mut server, data)?;
         server.launches += 1;
         let launch = server.launches;
-        let env = vec![
-            (hook_messenger::PROGRAM.into(), program.display().to_string()),
-            (hook_messenger::ADDRESS.into(), format!("127.0.0.1:{}/hook/{launch}", server.port)),
-            (hook_messenger::AUTH.into(), server.key.clone()),
-        ];
+        let env = messenger_variables(server, program, launch);
         self.listeners.lock().unwrap().insert(launch, events);
         Ok((env, launch))
     }
@@ -172,6 +176,15 @@ impl Hooks {
             let _ = fs::remove_dir_all(server.folder);
         }
     }
+}
+
+fn messenger_variables(server: &Server, program: &Path, launch: u32) -> Vec<(String, String)> {
+    let address = format!("127.0.0.1:{}/hook/{launch}", server.port);
+    vec![
+        (hook_messenger::PROGRAM.into(), program.display().to_string()),
+        (hook_messenger::ADDRESS.into(), address),
+        (hook_messenger::AUTH.into(), server.key.clone()),
+    ]
 }
 
 impl Server {
@@ -296,7 +309,7 @@ fn event_from(input: &Value) -> HookEvent {
         session_id: first(&CONVERSATION_FIELDS).unwrap_or_default(),
         tool: first(&["tool_name", "toolName"])
             .or_else(|| input["toolCall"]["name"].as_str().map(String::from)),
-        reason: first(&["reason", "terminationReason"]),
+        reason: first(&["reason", "terminationReason"]).or_else(|| session_source(input)),
         kind: first(&["notification_type", "notificationType"]),
         status: text("status"),
         interrupted: input["is_interrupt"].as_bool().unwrap_or(false),
@@ -304,6 +317,11 @@ fn event_from(input: &Value) -> HookEvent {
         background: has_running_subagent(input),
         subagent: is_from_subagent(input),
     }
+}
+
+fn session_source(input: &Value) -> Option<String> {
+    let started = input["hook_event_name"] == "SessionStart";
+    input["source"].as_str().filter(|_| started).map(String::from)
 }
 
 fn is_from_subagent(input: &Value) -> bool {
@@ -375,7 +393,7 @@ mod tests {
         let dir = TemporaryDir::new();
         let hooks = Hooks::default();
         let (events, received) = listener();
-        let (path, _) = hooks.prepare(&dir.0, events, None).unwrap();
+        let (path, ..) = hooks.prepare(&dir.0, &dir.0, events, None).unwrap();
         let (url, authorization) = settings(&path);
         let body = r#"{"hook_event_name":"Stop","session_id":"s1"}"#;
 
@@ -399,9 +417,9 @@ mod tests {
         let hooks = Hooks::default();
         let (old_events, old) = listener();
         let (new_events, new) = listener();
-        let (old_path, old_number) = hooks.prepare(&dir.0, old_events, None).unwrap();
+        let (old_path, _, old_number) = hooks.prepare(&dir.0, &dir.0, old_events, None).unwrap();
         let (old_url, authorization) = settings(&old_path);
-        let (new_path, _) = hooks.prepare(&dir.0, new_events, None).unwrap();
+        let (new_path, ..) = hooks.prepare(&dir.0, &dir.0, new_events, None).unwrap();
 
         hooks.forget(old_number);
 
@@ -414,10 +432,27 @@ mod tests {
     }
 
     #[test]
+    fn tells_where_a_session_started_from_and_asks_claude_for_it() {
+        let started = json!({ "hook_event_name": "SessionStart", "source": "resume" });
+        let other = json!({ "hook_event_name": "Stop", "source": "resume" });
+        let dir = TemporaryDir::new();
+        let hooks = Hooks::default();
+        let (path, env, _) = hooks.prepare(&dir.0, &dir.0, listener().0, None).unwrap();
+        let file: Value = serde_json::from_str(&fs::read_to_string(path).unwrap()).unwrap();
+
+        assert_eq!(event_from(&started).reason.as_deref(), Some("resume"));
+        assert_eq!(event_from(&other).reason, None);
+        assert_eq!(file["hooks"]["SessionStart"][0]["matcher"], "resume");
+        assert_eq!(file["hooks"]["SessionStart"][0]["hooks"][0]["type"], "command");
+        assert!(env.iter().any(|(name, _)| name == hook_messenger::ADDRESS));
+        hooks.clean_up();
+    }
+
+    #[test]
     fn rejects_a_body_that_is_too_large() {
         let dir = TemporaryDir::new();
         let hooks = Hooks::default();
-        let (path, _) = hooks.prepare(&dir.0, listener().0, None).unwrap();
+        let (path, ..) = hooks.prepare(&dir.0, &dir.0, listener().0, None).unwrap();
         let (url, authorization) = settings(&path);
         let large = format!(
             "Authorization: {authorization}\r\nContent-Length: {}\r\n",
@@ -434,7 +469,7 @@ mod tests {
         use std::os::unix::fs::PermissionsExt;
         let dir = TemporaryDir::new();
         let hooks = Hooks::default();
-        let (path, _) = hooks.prepare(&dir.0, listener().0, None).unwrap();
+        let (path, ..) = hooks.prepare(&dir.0, &dir.0, listener().0, None).unwrap();
         let mode = |path: &Path| path.metadata().unwrap().permissions().mode() & 0o777;
 
         assert_eq!(mode(&path), 0o600);

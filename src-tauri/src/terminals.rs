@@ -70,9 +70,11 @@ pub fn open_agent_terminal(
         env: vec![("PATH".into(), path)],
     };
     let launch_number = if agent == "claude" {
-        let (settings, number) = hooks
-            .prepare(&data, events, own_status_line(&app, &cwd))
+        let program = hook_messenger::program().map_err(failed)?;
+        let (settings, env, number) = hooks
+            .prepare(&data, &program, events, own_status_line(&app, &cwd))
             .map_err(failed)?;
+        opening.env.extend(env);
         opening.args.push("--settings".into());
         opening.args.push(settings.display().to_string());
         Some(number)

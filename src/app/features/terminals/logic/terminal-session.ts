@@ -289,6 +289,11 @@ export class TerminalSession {
     });
   }
 
+  reportKeptAgent(message: string): void {
+    this.problem.set(null);
+    this.leaveAgent(message);
+  }
+
   paste(text: string): boolean {
     const ready =
       this.watcher !== null &&
@@ -344,8 +349,9 @@ export class TerminalSession {
 
   private send(data: Uint8Array): void {
     if (this.process !== null) {
-      void writeTerminalProcess(this.process, data).catch((error) =>
-        this.problem.set({ opening: false, error }),
+      void writeTerminalProcess(this.process, data).then(
+        () => this.problem.set(null),
+        (error) => this.problem.set({ opening: false, error }),
       );
     }
   }

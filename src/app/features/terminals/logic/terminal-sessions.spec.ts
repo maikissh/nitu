@@ -210,6 +210,30 @@ describe('TerminalSessions', () => {
     expect(tab('a')).toEqual({ kind: 'terminal', id: 'a', cwd: '/p' });
   });
 
+  it('keeps the agent and its conversation when it cannot be opened again', async () => {
+    failing = true;
+    await store.openAgent('/p', 'a', '/p', { agent: 'claude', conversation: 'before' });
+    await store.updateAgent('/p', 'a', { hasMessages: true });
+
+    await sessions.show('/p', 'a', document.createElement('div'));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    expect(opened).toEqual([]);
+    expect(tab('a')).toMatchObject({ agent: 'claude', conversation: 'before' });
+  });
+
+  it('keeps the conversation resumed inside Claude, not one that just started', async () => {
+    await openAgent('claude');
+
+    hook('SessionStart', 'ignored', 'startup');
+    hook('SessionEnd', 'x', 'resume');
+    hook('SessionStart', 'older', 'resume');
+
+    await vi.waitFor(() =>
+      expect(tab('a')).toMatchObject({ conversation: 'older', hasMessages: true }),
+    );
+  });
+
   it('tells which tab it opens for an agent', async () => {
     const id = await sessions.openAgent('/p', 'opencode');
 
