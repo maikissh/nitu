@@ -10,6 +10,7 @@ use tauri::utils::platform::bundle_type;
 use tauri_plugin_updater::{Error, Update, UpdaterExt};
 
 use crate::closing::close_everything;
+use crate::environment;
 use crate::failure::Failure;
 use crate::tray;
 use crate::update_download::{Download, Downloads};
@@ -132,7 +133,7 @@ fn install_and_restart(app: &AppHandle) -> Result<(), Failure> {
         Ok(false) => Ok(()),
         Err(failure) => {
             if restart.closed_to_install.load(Ordering::SeqCst) {
-                tauri::process::restart(&app.env());
+                restart_nitu(app);
             }
             Err(failure)
         }
@@ -171,8 +172,18 @@ fn quit_to_restart(app: &AppHandle) {
 pub fn restart_if_installed(app: &AppHandle) {
     if app.state::<Restart>().after_exit.swap(false, Ordering::SeqCst) {
         app.cleanup_before_exit();
-        tauri::process::restart(&app.env());
+        restart_nitu(app);
     }
+}
+
+fn restart_nitu(app: &AppHandle) -> ! {
+    let Some(appimage) = environment::appimage() else {
+        tauri::process::restart(&app.env());
+    };
+    if let Err(error) = environment::command(appimage).args(env::args_os().skip(1)).spawn() {
+        eprintln!("Could not restart Nitu: {error}");
+    }
+    std::process::exit(0)
 }
 
 async fn download(app: AppHandle, update: Update) {

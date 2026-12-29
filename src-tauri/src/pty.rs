@@ -9,6 +9,7 @@ use std::time::{Duration, Instant};
 
 use portable_pty::{ChildKiller, CommandBuilder, MasterPty, PtySize, native_pty_system};
 
+use crate::environment;
 use crate::failure::Failure;
 
 const READ_SIZE: usize = 16 * 1024;
@@ -248,6 +249,7 @@ impl Terminals {
         let mut command = CommandBuilder::new(&program);
         command.args(&launch.args);
         command.cwd(&launch.cwd);
+        environment::restore_terminal(&mut command);
         for name in inherited_agent_variables() {
             command.env_remove(name);
         }

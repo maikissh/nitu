@@ -7,6 +7,7 @@ pub mod codex_hooks;
 mod create;
 mod data_file;
 mod drafts;
+mod environment;
 mod failure;
 mod file_actions;
 mod folders;
@@ -40,15 +41,12 @@ use tauri::webview::PageLoadEvent;
 use tauri::{Manager, RunEvent};
 
 pub fn run() {
+    #[cfg(target_os = "linux")]
+    environment::keep_appimage_descriptors();
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(window_front::bring_to_front))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
-        .plugin(
-            tauri_plugin_opener::Builder::new()
-                .open_js_links_on_click(false)
-                .build(),
-        )
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(pty::Terminals::default())
         .manage(agent_hooks::Hooks::default())
@@ -110,6 +108,7 @@ pub fn run() {
             file_actions::duplicate_entry,
             file_actions::trash_entry,
             file_actions::open_containing_folder,
+            file_actions::open_link,
             search::list_project_files,
             search::search_text,
             text_file::stat_files,

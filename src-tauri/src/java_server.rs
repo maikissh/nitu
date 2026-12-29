@@ -10,6 +10,7 @@ use ignore::gitignore::gitconfig_excludes_path;
 use serde::Serialize;
 use tauri::{AppHandle, Manager};
 
+use crate::environment;
 use crate::failure::Failure;
 use crate::language_packages;
 use crate::programs;
@@ -173,7 +174,7 @@ fn java_version(output: &str) -> Option<u32> {
 
 fn checked_java(java: Option<PathBuf>) -> Result<PathBuf, Failure> {
     let java = java.ok_or(NO_JAVA)?;
-    let mut command = Command::new(&java);
+    let mut command = environment::command(&java);
     command.arg("-version");
     type_errors::in_own_group(&mut command);
     let output = command.output().map_err(|_| NO_JAVA)?;
@@ -249,7 +250,7 @@ pub(crate) fn launch(app: &AppHandle, data_dir: &Path, project: &Path) -> Result
         option.push(value);
         option
     };
-    let mut command = Command::new(java);
+    let mut command = environment::command(java);
     command.args([
         "-Declipse.application=org.eclipse.jdt.ls.core.id1",
         "-Dosgi.bundles.defaultStartLevel=4",

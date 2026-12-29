@@ -1,6 +1,8 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
+use crate::environment;
+
 pub fn find(program: &str, path: &str) -> Option<PathBuf> {
     if program.is_empty() || program.contains(['/', '\\']) {
         return None;
@@ -59,7 +61,7 @@ pub fn user_variables(names: &[&str]) -> HashMap<String, String> {
     names
         .iter()
         .filter_map(|name| {
-            let value = shell.remove(*name).or_else(|| std::env::var(name).ok())?;
+            let value = shell.remove(*name).or_else(|| environment::var(name))?;
             (!value.is_empty()).then(|| ((*name).to_owned(), value))
         })
         .collect()
@@ -69,7 +71,7 @@ pub fn user_variables(names: &[&str]) -> HashMap<String, String> {
 fn shell_variables(names: &[&str]) -> HashMap<String, String> {
     use std::io::{BufRead, BufReader};
     use std::os::unix::process::CommandExt;
-    use std::process::{Command, Stdio};
+    use std::process::Stdio;
     use std::sync::mpsc::channel;
     use std::thread;
     use std::time::Duration;
@@ -83,7 +85,7 @@ fn shell_variables(names: &[&str]) -> HashMap<String, String> {
         fn kill(pid: i32, signal: i32) -> i32;
     }
 
-    let mut command = Command::new(crate::pty::user_shell());
+    let mut command = crate::environment::command(crate::pty::user_shell());
     command
         .args(["-i", "-l", "-c"])
         .arg(format!("echo {MARK}; command env; echo {MARK}"))

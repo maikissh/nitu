@@ -15,6 +15,7 @@ use tauri::ipc::Channel;
 use tauri::{AppHandle, State};
 
 use crate::data_file;
+use crate::environment;
 use crate::failure::Failure;
 use crate::java_server;
 use crate::language_packages;
@@ -286,7 +287,7 @@ pub async fn start_language_server(
             ServerName::Web => launch_web(&project, &data)?,
             ServerName::Java => return Err(Failure::ServerGone),
         };
-        let mut command = Command::new(node);
+        let mut command = environment::command(node);
         command
             .current_dir(&installation)
             .env("PATH", path)

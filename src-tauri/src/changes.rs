@@ -6,6 +6,7 @@ use std::process::{Command, Output, Stdio};
 
 use serde::Serialize;
 
+use crate::environment;
 use crate::failure::Failure;
 use crate::repository::repository_root;
 
@@ -279,7 +280,7 @@ fn no_index_diff(
 }
 
 fn git(program: &str, folder: &Path) -> Command {
-    let mut command = Command::new(program);
+    let mut command = environment::command(program);
     command
         .arg("-C")
         .arg(folder)

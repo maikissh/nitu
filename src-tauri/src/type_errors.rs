@@ -16,6 +16,7 @@ use serde_json::Value;
 use tauri::{AppHandle, Manager, State};
 
 use crate::data_file;
+use crate::environment;
 use crate::failure::Failure;
 use crate::language_packages;
 use crate::programs;
@@ -291,7 +292,7 @@ fn check(
         .ok_or(Failure::TypeConfigGone)?;
     let typescript = installation(&project, folder).ok_or(Failure::NoTypescript)?;
     let (node, path) = checks.node().ok_or_else(node_missing)?;
-    let mut command = Command::new(node);
+    let mut command = environment::command(node);
     command
         .current_dir(folder)
         .env("PATH", path)
@@ -441,7 +442,7 @@ fn check_web(
         "packages": web_packages(data),
     });
     fs::write(&request, contents.to_string()).map_err(failed)?;
-    let mut command = Command::new(node);
+    let mut command = environment::command(node);
     command
         .current_dir(&project)
         .env("PATH", path)

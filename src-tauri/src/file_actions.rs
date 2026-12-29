@@ -1,8 +1,8 @@
 use std::fs;
 use std::io;
 use std::path::{Component, Path, PathBuf};
-use std::process::Command;
 
+use crate::environment;
 use crate::failure::Failure;
 #[cfg(windows)]
 use crate::windows::moving::rename_without_replacing;
@@ -89,7 +89,7 @@ pub fn trash_entry(path: PathBuf) -> Result<(), Failure> {
     if cfg!(windows) {
         return Err(Failure::TrashUnavailable);
     }
-    let status = Command::new("gio")
+    let status = environment::command("gio")
         .args(["trash", "--"])
         .arg(&path)
         .status()
@@ -107,7 +107,7 @@ pub fn trash_entry(path: PathBuf) -> Result<(), Failure> {
 pub fn open_containing_folder(path: PathBuf) -> Result<(), Failure> {
     let folder = path.parent().ok_or(Failure::NoContainingFolder)?;
     let program = if cfg!(windows) { "explorer" } else { "xdg-open" };
-    let mut child = Command::new(program)
+    let mut child = environment::command(program)
         .arg(folder)
         .spawn()
         .map_err(|error| Failure::OpenFolderFailed {
@@ -115,6 +115,31 @@ pub fn open_containing_folder(path: PathBuf) -> Result<(), Failure> {
         })?;
     std::thread::spawn(move || child.wait());
     Ok(())
+}
+
+#[tauri::command(async)]
+pub fn open_link(url: String) -> Result<(), Failure> {
+    let failed = |cause| Failure::ProgramNotOpened {
+        program: "xdg-open".to_owned(),
+        cause: Box::new(cause),
+    };
+    if !is_web_link(&url) {
+        return Err(failed(Failure::system("not a web link")));
+    }
+    if environment::appimage().is_none() {
+        return tauri_plugin_opener::open_url(url, None::<&str>).map_err(|error| failed(Failure::system(error)));
+    }
+    let mut child = environment::command("xdg-open")
+        .arg(url)
+        .spawn()
+        .map_err(|error| failed(error.into()))?;
+    std::thread::spawn(move || child.wait());
+    Ok(())
+}
+
+fn is_web_link(url: &str) -> bool {
+    let url = url.to_ascii_lowercase();
+    (url.starts_with("http://") || url.starts_with("https://")) && !url.contains(char::is_whitespace)
 }
 
 fn is_of_git(path: &Path) -> bool {
@@ -220,6 +245,14 @@ fn copy(from: &Path, to: &Path) -> io::Result<()> {
 mod tests {
     use super::*;
     use crate::temporary_dir::TemporaryDir;
+
+    #[test]
+    fn opens_only_web_links() {
+        assert!(is_web_link("https://github.com/maikissh/nitu") && is_web_link("HTTP://localhost:4200/a"));
+        for url in ["file:///etc/passwd", "/bin/sh", "-a", "https://a b", "mailto:a@b.c"] {
+            assert!(!is_web_link(url) && open_link(url.to_owned()).is_err(), "{url}");
+        }
+    }
 
     #[test]
     fn renames_without_overwriting_or_leaving_the_folder() {

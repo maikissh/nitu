@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use std::fs;
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, ExitStatus, Stdio};
+use std::process::{Child, ExitStatus, Stdio};
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::Duration;
@@ -12,6 +12,7 @@ use serde_json::Value;
 use tauri::{AppHandle, State};
 
 use crate::data_file;
+use crate::environment;
 use crate::failure::Failure;
 use crate::java_server;
 use crate::programs;
@@ -311,7 +312,7 @@ impl Installs {
         })?;
         let args = args.iter().map(|&arg| arg.to_owned()).collect();
         let (executable, args) = programs::command_line(&found, args);
-        let mut command = Command::new(executable);
+        let mut command = environment::command(executable);
         command
             .args(args)
             .current_dir(folder)

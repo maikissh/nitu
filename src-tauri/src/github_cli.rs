@@ -1,6 +1,6 @@
 use std::io::{self, Read, Write};
 use std::path::PathBuf;
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 use std::sync::mpsc::{Receiver, channel};
 use std::sync::{Arc, Mutex};
 use std::thread;
@@ -8,6 +8,7 @@ use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
 
+use crate::environment;
 use crate::failure::Failure;
 use crate::programs;
 use crate::type_errors::{in_own_group, kill_tree, lock};
@@ -119,7 +120,7 @@ impl Gh {
             .chain(args.iter().map(|&arg| arg.to_owned()))
             .collect();
         let (program, args) = programs::command_line(&self.program, args);
-        let mut command = Command::new(program);
+        let mut command = environment::command(program);
         command
             .args(args)
             .current_dir(std::env::temp_dir())
