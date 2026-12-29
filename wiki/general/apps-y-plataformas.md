@@ -50,7 +50,6 @@ macOS es la fase 14.
   clave.
 - Los publica `.github/workflows/release.yml`: se lanza a mano, solo desde `main`, pasa los tests en Linux y en
   Windows y deja un borrador en las releases de GitHub. Se para si la versión de `package.json` ya está publicada.
-  Los pasos, en [publicar.md](../../docs/publicar.md).
 - El repositorio es público. `main` es su rama principal y está vacía hasta la primera versión; se desarrolla en
   `develop`.
 - Todavía no hay versiones publicadas ni README. Sin probar: el proceso en GitHub Actions y una actualización con
