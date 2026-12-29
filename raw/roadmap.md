@@ -1,57 +1,11 @@
 # Nitu — Roadmap
 
-## Objetivo
-
-Un IDE propio para usarlo a diario, que compañeros y gente cercana también puedan usar.  
-Nativo (instalable) para **Windows y Linux**.
-
-**Regla principal:** nada innecesario, todo útil.
-
-## Lo que lo hace destacar
-
-- Solo lo que se usa: archivos, terminales, cambios, errores e issues.
-- Los errores se ven dentro del mismo sitio donde trabajan los agentes.
-- Va rápido.
-- Pensado para TypeScript, Angular y Java (Spring Boot).
-
-## Pantalla
-
-
-| Izquierda                                      | Centro                                               | Derecha                     |
-| ---------------------------------------------- | ---------------------------------------------------- | --------------------------- |
-| Proyectos, cada uno con su rama, y un buscador | Pestañas, como en Orca: terminales, archivos y diffs | Árbol de archivos y cambios |
-
-
-Atajos:
-
-
-| Acción                   | Linux          | Windows         |
-| ------------------------ | -------------- | --------------- |
-| Ir a la pestaña 1, 2, 3… | `Alt + número` | `Ctrl + número` |
-| Abrir pestaña            | `Ctrl + T`     | `Ctrl + T`      |
-| Cerrar pestaña           | `Ctrl + W`     | `Ctrl + W`      |
-
-
-Estilo: cada apartado es un bloque propio (rectángulo redondeado, separado de los demás), no paneles pegados como en Orca.
-
-## Marca
-
-- Nombre: **Nitu**, siglas de **Native IDE for Terminal Users**.
-- Sobria y técnica.
-- **La app va en blanco y negro.** El verde solo para detalles pequeños (pestaña activa, avisos, botón principal), no para fondos.
-- Paleta de verdes (se puede cambiar): `#01190D` `#09492C` `#166F4A` `#26976D` `#32BD8F` (central) `#54D4B0` `#77E4C9` `#9FF4E3` `#C8FEF5`.
-- El rojo se reserva para errores y borrados.
-- Logo: la N de bloques, en [marca/logo-n.svg](marca/logo-n.svg).
-- Paletas completas en [marca/paletas.md](marca/paletas.md).
-- Letra del título: Liberation Mono, solo para el título (incluirla en la app, porque Windows no la trae).
-- Letra del código y las terminales: JetBrains Mono (en las terminales se puede cambiar).
-- Letra de la interfaz: Figtree.
-- Colores y letras definidos con tokens desde el principio, para poder cambiarlos en un solo sitio. Normas en [schema/arch/styles.md](../schema/arch/styles.md).
-- Lema: "Native IDE for Terminal Users".
+Qué es la app y su marca: [statement.md](statement.md).
 
 ## Fases
 
-Cada fase se hace y se prueba en Linux. Windows se adapta y se prueba en la fase 8, con la app ya completa.
+Cada fase se hace y se prueba en Linux. Windows se adapta y se probará en la fase que lo requiera, con la app ya completa.\
+Sin firma de pago en Windows ni en Mac.
 
 ### 0. Prueba rápida
 
@@ -142,21 +96,49 @@ Usa `gh`, la herramienta oficial de GitHub, con la sesión de cada persona.
 - [x] También en proyectos Spring Boot y con Lombok.
 - [x] Sin Java 25, decirlo y explicar cómo instalarlo. Nitu no lo descarga.
 
-### Inglés y español
+### 8. Inglés y español
 
 - [x] Inglés por defecto y español, elegidos en la bienvenida y en Ajustes, con esas dos pantallas en los dos idiomas.
 - [x] El resto de pantallas en los dos idiomas.
 - [x] Errores de Rust, errores web y bandeja en los dos idiomas.
 
-### Acerca de y actualizaciones
+### 9. Acerca de, actualizaciones y publicación
+
+La primera release y el README esperan a que Nitu esté en Linux, Windows y macOS (si se puede).
 
 - [ ] «Buscar actualizaciones» y actualizar desde «Acerca de», con el aviso dentro de Nitu cuando hay versión nueva.
+- [x] Revisar todo lo subido, también el historial, antes de hacer público el repositorio.
+- [x] Hacer público el repositorio.
+- [x] Rama `main` sin código, como futura rama estable.
+- [ ] Instaladores para Windows y Linux, publicados en las releases de GitHub.
+- [x] Licencia GPL 3.0, con la autoría y el nombre y el logo reservados.
 
-### 8. Windows
+### 10. Fallos pendientes
 
-- [ ] Adaptar a Windows lo hecho en las fases 1 a 7 y probarlo.
+- [ ] Revisar los fallos menores apuntados en la wiki y arreglarlos.
 
-### 9. macOS
+### 11. Worktrees
+
+- [ ] El botón «+» del panel de proyectos, hoy con la ventana vacía, con los worktrees como referencia de Orca.
+
+### 12. Derivados sobrantes.
+
+- [ ] Si la carpeta no es un repositorio de Git, ofrecer convertirlo en uno (con opción a dejar de preguntar).
+- [ ] Cambiar los atajos al gusto del usuario, dentro de la sección de Opciones en "Atajos".
+- [ ] Integrar al hacer click derecho en un .md un panel con opciones de negrita, cursiva y demás opciones.
+- [ ] En un .md, corregir los tamaños de los títulos, # no se suma con ## para hacer ###, sino que se queda en #.
+- [ ] Los textos expresados con `comillas de código` son el doble de grandes que la fuente por defecto, a modificar.
+- [ ] Al darle a Enter a una línea que contiene una checkbox, este debe salir de la casilla y borrarla, no mantenerla.
+  - [ ] Además, al darle a Enter el texto debe iniciar desde el principio, no con la sangría por defecto que viene ahora. No tiene sentido.
+- [ ] Se deben de poder revisar los errores de letra dentro de un .md dependiendo del Idiona y la opción de preguntar por ellos en Ajustes.
+
+### 13. Windows
+
+Este plan debe partir del plan actual que se encuentra en `agents-plan`, para no repetir las 4 primeras tareas, ya hechas.
+
+- [ ] Adaptar a Windows lo hecho en las fases 1 a 12 y probarlo. Las terminales y las rutas se comportan distinto.
+
+### 14. macOS
 
 Fase aparte. Sin cuenta de pago de Apple: todo en GitHub.
 
@@ -166,34 +148,13 @@ Fase aparte. Sin cuenta de pago de Apple: todo en GitHub.
 - [ ] Explicar en el README cómo abrir la app con Gatekeeper, que avisa de una app sin firmar.
 - [ ] Probarla en un Mac de alguien: la persona no tiene Mac.
 
-### 10. Distribución oficial
-
-- [ ] Instaladores para Windows y Linux.
-- [ ] Actualizaciones desde las releases de GitHub: aviso «Actualización nueva», actualizar con un clic y «Buscar actualizaciones» en Ajustes. Necesita que el repositorio sea público.
-- [ ] README corto y licencia MIT.
-- [ ] "Creado por Daniel (@maikissh)" en el README y en la pantalla "Acerca de".
-
 ## Fuera
 
 - Hacer commits, push o PR desde la interfaz.
-- Navegador integrado.
 
-## A tener en cuenta
+## Ideas para más adelante:
 
-- Con Tauri, la interfaz usa la vista web del sistema: WebView2 en Windows y WebKitGTK en Linux. Probar las dos pronto.
-- Las terminales y las rutas se comportan distinto en Windows.
-- `jdtls` tarda en arrancar y gasta bastante memoria.
-
-## Decidido
-
-- Licencia: MIT.
-- Sin firma de pago en Windows ni en Mac: el proyecto es open source y todo va en GitHub.
-
-## Ideas para más adelante
-
-- Más agentes además de Claude y OpenCode: ChatGPT, Copilot, GLM y los que vengan, también con los avisos y retomar la conversación. Que no parezca que Nitu solo sirve para dos.
-- Si la carpeta no es un repo de git, ofrecer convertirla en uno.
-- Ver solo los errores nuevos que ha metido un agente.
-- Worktrees: el botón «+» del panel de proyectos abre su ventana, todavía vacía.
-- Ver un agente como chat además de en la terminal, como en Orca: cambiar de vista sin perder la conversación, con permisos, modelo, `@` y `/`. Se integra agente por agente, y es bastante más trabajo que la terminal.
-- Cambiar los atajos.
+- [ ] Integrar un navegador dentro de Nitu.
+- [ ] Ver un agente como chat además de en la terminal:
+  - Cambiar de vista sin perder la conversación, con permisos, modelo, `@` y `/`.
+  - Se integra agente por agente, y es bastante más trabajo que la terminal.
