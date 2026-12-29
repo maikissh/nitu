@@ -14,6 +14,10 @@
     margin-block-start: var(--nt-sys-space-3);
   }
 
+  [data-type='html'][data-value^='<!--'] {
+    color: var(--nt-sys-color-syntax-keyword);
+  }
+
   h1,
   h2,
   h3,

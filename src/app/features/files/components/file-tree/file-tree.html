@@ -91,6 +91,9 @@
           @if (item.warned) {
             <span class="g--sr-only">, {{ texts().files.withWarnings }}</span>
           }
+          @if (item.row.ignored) {
+            <span class="file-tree__change" aria-hidden="true">I</span>
+          }
           @if (item.change) {
             <span class="file-tree__change" aria-hidden="true">{{ item.change === 'new' ? 'U' : 'M' }}</span>
             <span class="g--sr-only">, {{ item.change === 'new' ? texts().files.untracked : texts().files.modified }}</span>

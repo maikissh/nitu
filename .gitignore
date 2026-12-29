@@ -1,9 +1,42 @@
+# Dependencias
 node_modules/
+
+# Compilado y cachés
 dist/
 .angular/
+coverage/
 src-tauri/target/
+src-tauri/gen/schemas/
 __pycache__/
+
+# Claves, contraseñas y secretos
 .env
 .env.*
+*.key
+*.key.pub
+*.pem
+*.p12
+*.pfx
+clave*.md
 .claude/settings.local.json
-src-tauri/gen/schemas/
+
+# Instaladores y sus firmas
+*.AppImage
+*.AppImage.sig
+*-setup.exe
+*-setup.exe.sig
+*.dmg
+
+# Pruebas y registros
+playwright-report/
+test-results/
+.playwright-mcp/
+*.log
+
+# Editores y sistema
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+Thumbs.db

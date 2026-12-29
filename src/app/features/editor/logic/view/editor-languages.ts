@@ -42,6 +42,20 @@ const EXTENSIONS = new Map<string, LanguageId>([
   ['yml', 'yaml'],
 ]);
 
+const HASH_COMMENT_FILES =
+  /^(\.(git|docker|npm|prettier|eslint)ignore|\.gitattributes|\.editorconfig|\.env(\..+)?|dockerfile|makefile|.+\.(sh|bash|zsh|fish|toml|properties|conf))$/i;
+
+async function hashComments(): Promise<Extension> {
+  const { StreamLanguage } = await import('@codemirror/language');
+  return StreamLanguage.define({
+    token: (stream) => {
+      const comment = stream.sol() && stream.match(/^\s*#/);
+      stream.skipToEnd();
+      return comment ? 'comment' : null;
+    },
+  });
+}
+
 export function languageOf(path: string): LanguageId | null {
   const name = fileName(path);
   const dot = name.lastIndexOf('.');
@@ -50,5 +64,8 @@ export function languageOf(path: string): LanguageId | null {
 
 export async function loadLanguage(path: string): Promise<Extension> {
   const id = languageOf(path);
-  return id ? LOADERS[id]() : [];
+  if (id) {
+    return LOADERS[id]();
+  }
+  return HASH_COMMENT_FILES.test(fileName(path)) ? hashComments() : [];
 }

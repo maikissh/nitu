@@ -334,18 +334,20 @@
     color: var(--nt-sys-color-syntax-property);
   }
 
-  .tok-comment,
   .tok-meta,
   .tok-punctuation {
     color: var(--nt-sys-color-syntax-comment);
   }
 
   .cm-activeLine {
-    .tok-comment,
     .tok-meta,
     .tok-punctuation {
       color: var(--nt-sys-color-syntax-comment-raised);
     }
+  }
+
+  .tok-comment {
+    color: var(--nt-sys-color-syntax-keyword);
   }
 
   .tok-heading {

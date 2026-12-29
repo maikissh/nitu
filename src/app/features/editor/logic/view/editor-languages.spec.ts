@@ -1,4 +1,5 @@
 import { Language } from '@codemirror/language';
+import { classHighlighter, highlightTree } from '@lezer/highlight';
 
 import { LanguageId, languageOf, loadLanguage } from './editor-languages';
 
@@ -42,4 +43,20 @@ describe('loadLanguage', () => {
   it('loads nothing for plain text', async () => {
     expect(await loadLanguage('/p/a.txt')).toEqual([]);
   });
+
+  it.each(['.gitignore', '.env.local', 'Dockerfile', 'run.sh', 'Cargo.toml'])(
+    'marks the lines of %s that start with # as comments',
+    async (name) => {
+      const language = (await loadLanguage(`/p/${name}`)) as Language;
+      const comments: string[] = [];
+      const text = '# note\nvalue # not this\n  # indented';
+      highlightTree(language.parser.parse(text), classHighlighter, (from, to, classes) => {
+        if (classes === 'tok-comment') {
+          comments.push(text.slice(from, to).trim());
+        }
+      });
+
+      expect(comments).toEqual(['# note', '# indented']);
+    },
+  );
 });

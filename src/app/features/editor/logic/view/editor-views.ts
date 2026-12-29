@@ -14,17 +14,19 @@ export class EditorViews {
 
   isRendered(project: string, path: string): boolean {
     const key = viewKey(project, path);
-    if (viewKindOf(path) === 'markdown') {
+    const kind = viewKindOf(path);
+    if (kind === 'markdown') {
       return !isFileInCode(this.store.codeFiles(), path) && !this.inCode().has(key);
     }
-    return this.rendered().has(key);
+    return kind === 'svg' ? !this.inCode().has(key) : this.rendered().has(key);
   }
 
   show(project: string, path: string, rendered: boolean): void {
     const key = viewKey(project, path);
     this.rendered.update((keys) => withKey(keys, key, rendered));
-    this.inCode.update((keys) => withKey(keys, key, false));
-    if (viewKindOf(path) === 'markdown') {
+    const kind = viewKindOf(path);
+    this.inCode.update((keys) => withKey(keys, key, !rendered && kind === 'svg'));
+    if (kind === 'markdown') {
       void this.store.setFileInCode(path, !rendered);
     }
   }

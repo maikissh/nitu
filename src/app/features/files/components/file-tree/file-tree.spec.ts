@@ -54,6 +54,13 @@ describe('FileTree', () => {
     return { element, fixture, rows, startFile };
   }
 
+  it('marks what git ignores with an I', async () => {
+    entries = [{ name: 'vacia', path: '/p/vacia', isFolder: true, ignored: true, empty: true }];
+    const { rows } = await render();
+
+    expect(rows()[0].querySelector('.file-tree__change')!.textContent).toBe('I');
+  });
+
   it('creates the new file when the person clicks somewhere else', async () => {
     const { element, fixture, startFile } = await render();
     const field = await startFile();
