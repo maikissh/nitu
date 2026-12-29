@@ -1,5 +1,8 @@
 # Registro
 
+## [2026-12-29] update | settings: la licencia se lee mejor
+- Ventana mediana con columna de lectura, `NOTICE` y apartados separados por líneas, listas sangradas y plantillas con sus saltos de línea.
+
 ## [2026-12-29] update | instaladores, publicación y entorno del AppImage
 - AppImage y `.exe` firmados y proceso de publicación en `general/apps-y-plataformas.md`. `environment.rs` y `open_link` en `rust`; fuera el plugin `opener` de Angular.
 - Probada la actualización completa con AppImage de prueba (`settings`). ADR en `general` y `rust`.

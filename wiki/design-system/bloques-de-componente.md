@@ -10,7 +10,7 @@ description: "Bloques de estilo de los componentes."
 | `button` | El aspecto de todos los botones. `--primary`, `--icon` (solo un icono, sin fondo ni borde), `--row` (fila de un menú o una lista), `--tab` (dentro de una pestaña), `--mode` (opción de un grupo), `--selected`, `--large`, `--wide`, `--even` (mismo ancho para dos botones juntos). Con `disabled` o `aria-disabled` se ve desactivado y no cambia de fondo al pasar. `__badge` es un número en la esquina | `--button-background` (`-hover`, `-selected`, `-primary`, `-primary-hover`), `--button-color` (`-hover`, `-selected`, `-primary`), `--button-border-color` (`-selected`), `--button-padding`, `--button-gap` |
 | `empty-zone` | Botones de una zona sin pestañas, en una columna del mismo ancho, centrada; si no caben, empieza arriba y se desplaza | |
 | `about-settings` | `__header` (logo y nombre en fila), `__logo` (con resplandor), `__heading`, `__stack`, `__technology` (logo y nombre), `__avatar` (la foto del autor) | |
-| `license-text` | La licencia: `__heading` (título) e `__item` (punto de una lista, sangrado) | |
+| `license-text` | La licencia: `__document` (cada archivo, separados por una línea), `__heading` (título centrado), `__section` (apartado), `__item` (punto de una lista) y `__code` (plantilla) | |
 | `welcome-intro` | `__logo`, `__heading`, `__title`, `__name` (un modificador por letra), `__motto`, `__start` | |
 | `editor-view` | `__modes` | |
 | `markdown-editor` | `__toolbar`, `__separator`, `__page` | |

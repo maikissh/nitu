@@ -72,7 +72,9 @@ En una columna que llena la ventana (`about-settings/`):
 - Con la ventana a su tamaño de inicio (1280 × 800) cabe entero, sin desplazarse.
 - La ventana de la licencia (`license-dialog/`) muestra los archivos `NOTICE` y `LICENSE` de la raíz, en inglés en
   los dos idiomas; solo cambia su título. `Esc` y la X la cierran sin cerrar los ajustes.
-- Los títulos van destacados y los puntos de las listas, sangrados.
+- El texto va en una columna estrecha, en una ventana mediana. Todo va sobre el mismo fondo: una línea separa el aviso
+  de Nitu (`NOTICE`) de la GPL, los títulos centrados, cada apartado de la GPL separado por una línea, los puntos de las listas sangrados y las
+  plantillas de texto con sus saltos de línea.
 
 ## Próximamente
 
