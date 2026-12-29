@@ -1,11 +1,27 @@
-<dialog ntDialog closeable [heading]="texts().settings.about.licenseTitle" (closed)="closed.emit()">
-  <div class="license-text" lang="en">
-    @for (block of blocks; track $index) {
-      @if (block.kind === 'heading') {
-        <h3 class="license-text__heading">{{ block.text }}</h3>
-      } @else {
-        <p [class.license-text__item]="block.kind === 'item'">{{ block.text }}</p>
-      }
+<dialog ntDialog class="dialog--medium" closeable [heading]="texts().settings.about.licenseTitle" (closed)="closed.emit()">
+  <div class="license-text" lang="en" tabindex="0">
+    @for (blocks of documents; track $index) {
+      <section class="license-text__document">
+        @for (block of blocks; track $index) {
+          @switch (block.kind) {
+            @case ('heading') {
+              <h3 class="license-text__heading">{{ block.text }}</h3>
+            }
+            @case ('section') {
+              <h3 class="license-text__section">{{ block.text }}</h3>
+            }
+            @case ('item') {
+              <p class="license-text__item"><span>{{ block.marker }}</span>&ngsp;<span>{{ block.text }}</span></p>
+            }
+            @case ('code') {
+              <pre class="license-text__code">{{ block.text }}</pre>
+            }
+            @default {
+              <p class="license-text__paragraph">{{ block.text }}</p>
+            }
+          }
+        }
+      </section>
     }
   </div>
 </dialog>

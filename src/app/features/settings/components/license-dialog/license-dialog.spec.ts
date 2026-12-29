@@ -27,5 +27,8 @@ describe('LicenseDialog', () => {
     expect(headings).toContain('TERMS AND CONDITIONS');
     const items = [...element.querySelectorAll('.license-text__item')].map((item) => item.textContent!.trim());
     expect(items.some((item) => item.startsWith('a) The work must carry'))).toBe(true);
+    expect(items.some((item) => item.startsWith('1. Attribution (section 7b).'))).toBe(true);
+    const code = [...element.querySelectorAll('pre')].map((block) => block.textContent);
+    expect(code.some((block) => block!.includes('does.>\nCopyright (C) <year>'))).toBe(true);
   });
 });
