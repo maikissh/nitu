@@ -39,6 +39,7 @@ En `src/app/features/errors/`. Datos: [lenguaje](../../data/files/language.md). 
 | Buscar las configuraciones y ejecutar `tsc` o el guion de Angular | `src-tauri/src/type_errors.rs` |
 | Errores de Angular de todo el proyecto | `src-tauri/scripts/angular-errors.mjs`, incluido en el binario |
 | Revisar HTML, CSS y SCSS, en el proyecto y en lo abierto | `src-tauri/scripts/web-errors.mjs`, incluido en el binario |
+| [Frases de esos errores](../../rust/errores.md#errores-de-html-css-y-scss) | `src/app/texts/web-problems.ts` |
 | Saber si un `package.json` usa Angular | `errors-list-manifest.ts`, junto a la lista |
 | Errores de lo abierto, y cliente LSP propio, sin librería | `src/app/features/errors/logic/`: `server-errors.ts`, `server-kinds.ts`, `language-client.ts`, `language-text.ts` y `disk-changes.ts` |
 | Llamadas del servidor y rutas `file://` | `src/app/data/files/language/language-server.ts` y `data/values/paths/file-uris.ts` |

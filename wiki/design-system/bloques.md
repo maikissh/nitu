@@ -9,12 +9,12 @@ description: "Bloques c- sin componente Angular."
 | `c-choice` | Casilla o radio nativo con su texto | `__control`, `__state` (al final, en apoyo), `--card` (tarjeta con borde), `--large` (grande, y se eleva al pasar) |
 | `c-code-sample` | Muestra de código o de terminal. Sin indicar letra, la `numeric` | `__keyword` |
 | `c-detail-row` | Fila de un nombre y su dato, en los extremos | `--separated` (línea debajo y más alto) |
-| `c-empty` | Estado vacío o aviso de una lista: icono en un círculo, título, texto y botón, centrados | `__icon`, `__title`, `__text`, `--done` (icono en acento) |
+| `c-empty` | Estado vacío o aviso de una lista: icono en un círculo, título, texto y botón, centrados | `__icon`, `__title`, `__text`, `__actions` (orden y botón en fila), `__command` (orden en un recuadro), `--done` (icono en acento) |
 | `c-zoom-badge` | Aviso translúcido con el porcentaje del zoom (`__label`, `__value`) | |
 | `c-field` | Campo de texto a todo el ancho | |
 | `c-key` | Una tecla o combinación | |
 | `c-notice` | Aviso | `__icon`, `__text`, `--floating` (flota sobre la pantalla), `--strip` (franja baja dentro de una vista; en poco ancho salta de línea), `--done` (icono en `accent`, para lo que ha salido bien), `--neutral` (borde normal e icono en apoyo, para lo que solo informa) |
-| `c-onboarding-card` | Envuelve una tarjeta de los pasos de la primera apertura: icono grande y entrada escalonada | |
+| `c-onboarding-card` | Envuelve una tarjeta de los pasos de la primera apertura: icono grande | |
 | `c-panel` | Tarjeta de un bloque del espacio de trabajo | `__header`, `__body`, `__title`, `--column`, `--active` (borde con detalle `accent`) |
 | `c-range` | Barra: `input` `range` nativo con su valor al lado | `__control`, `__value` |
 | `c-search-field` | Campo de búsqueda con lupa | `__icon`, `__input` |

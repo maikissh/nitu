@@ -17,8 +17,8 @@ y `data/projects/folders/moved-paths.ts`. No tiene ruta propia.
 - Queda marcado el archivo de la pestaña activa de la [zona activa](../projects/espacio-de-trabajo.md#zonas), si su carpeta está
   desplegada.
 - Un clic en el hueco libre del árbol no marca nada y le quita el foco.
-- Primero las carpetas y luego los archivos, por orden alfabético (los números, por su valor).
-- Cada carpeta se lee al desplegarla. Mientras, «Cargando…»; si no tiene nada, «Carpeta vacía»; si falla,
+- Primero las carpetas y luego los archivos, por el orden alfabético del [idioma](../../general/idiomas.md#qué-cambia-con-el-idioma) (los números, por su valor).
+- Cada carpeta se lee al desplegarla. Mientras, «Cargando…»; si no tiene nada, se ve abierta sin nada debajo; si falla,
   el error sale en su sitio.
 - Los enlaces simbólicos se muestran, y uno a una carpeta solo se sigue al desplegarlo.
 - Se actualiza cada 2 s con la ventana delante y al volver a ella, conservando lo desplegado, lo elegido y la
@@ -43,14 +43,14 @@ flecha solo sale en las carpetas con algo dentro.
 
 El clic derecho en el árbol (o la tecla de menú) abre «Nuevo archivo» y «Nueva carpeta». El nombre se escribe en
 una fila nueva del propio árbol, sin ventana: debajo del archivo pulsado, la primera dentro de la carpeta pulsada
-o, en el hueco, al final de la raíz. `Intro` crea; `Esc` o pulsar fuera cancela. Si el nombre no vale, la fila
+o, en el hueco, al final de la raíz. `Intro` o pulsar fuera crean (sin nombre, se descarta) y `Esc` cancela. Si el nombre no vale, la fila
 sigue y el motivo sale bajo el árbol. Admite subcarpetas (`a/b.ts`), nunca
 pisa lo que existe y rechaza `..`, rutas completas y `.git` (`create.rs`). El archivo nuevo se abre.
 
 ## Menú de cada archivo o carpeta
 
 Con clic derecho: además de crear, «Abrir» (archivos), «Cortar» y «Pegar» ([mover](mover.md#cortar-y-pegar)), «Copiar ruta», «Copiar ruta relativa», «Duplicar» (nunca
-pisa: `nombre copia`), «Abrir carpeta contenedora», «Renombrar» y «Eliminar». En el hueco libre, «Nuevo archivo»,
+pisa: `nombre copia`, o `nombre copy` en inglés), «Abrir carpeta contenedora», «Renombrar» y «Eliminar». En el hueco libre, «Nuevo archivo»,
 «Nueva carpeta» y «Pegar».
 
 - «Eliminar» manda a la papelera con `gio trash`, sin preguntar. No borra del todo. En Windows aún no está.

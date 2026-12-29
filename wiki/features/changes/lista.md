@@ -29,7 +29,7 @@ el [diff](diff.md#diff) de cada archivo, en una pestaña del centro. No tiene ru
 
 ## La lista
 
-- Una sola, sin separar lo preparado de lo no preparado, con una fila por archivo, ordenada por ruta.
+- Una sola, sin separar lo preparado de lo no preparado, con una fila por archivo, ordenada por ruta según el [idioma](../../general/idiomas.md#qué-cambia-con-el-idioma).
 - Cada fila: icono del archivo, nombre, carpeta en gris (se recorta antes que el nombre), líneas (`+8 −2`, en gris) y
   letra **M** (modificado), **U** (nuevo) o **D** (borrado). El nombre y la letra toman el color: ámbar, verde o rojo.
 - Al pasar el ratón sale la ruta desde el proyecto; en un renombrado, «Antes: » y la ruta anterior. Los lectores de

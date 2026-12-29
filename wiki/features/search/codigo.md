@@ -17,7 +17,7 @@ En `src/app/features/search/`. Datos: [búsquedas](../../data/search.md). Rust: 
 
 | Fichero | Qué hace |
 | --- | --- |
-| `search-requests` | `SearchRequests`: peticiones de abrir la búsqueda. |
+| `search-requests` | `SearchRequests`: peticiones de abrir la búsqueda, y su tipo `SearchMode`. |
 
 ## Por parte
 

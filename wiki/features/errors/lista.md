@@ -31,7 +31,7 @@ description: "La lista de errores, sus mensajes y el envío al agente."
 
 ## Enviar al agente
 
-Se manda un error o un aviso cada vez, y se pega sin mandar el mensaje. El
+Se manda un error o un aviso cada vez, en el [idioma](../../general/idiomas.md) activo, y se pega sin mandar el mensaje. El
 [formato y a qué agente va](../terminals/enviar.md#enviar-al-agente), en terminales.
 
 | Desde | Cómo |

@@ -13,7 +13,7 @@ La app está en la raíz del repositorio (`src/` y `src-tauri/`). Cómo arrancar
 [linux.md](../../docs/linux.md) y [windows.md](../../docs/windows.md). Sus estilos y piezas comunes, en el
 [catálogo](../design-system/index.md).
 
-- Pone un icono en la bandeja del sistema con «Abrir» y «Cerrar», cada uno con su icono y separados por una línea (`tray.rs`). El icono se [elige](../features/settings/apariencia.md#icono-de-la-bandeja). La ✕ de la ventana la
+- Pone un icono en la bandeja del sistema con «Abrir» y «Cerrar» en el [idioma](idiomas.md) activo, cada uno con su icono y separados por una línea (`tray.rs`). El icono se [elige](../features/settings/apariencia.md#icono-de-la-bandeja). La ✕ de la ventana la
   esconde ahí, con las terminales y los agentes en marcha; para salir, «Cerrar». Sin icono, la ✕ cierra la app.
 - Abre una ventana de 1280 × 800 (mínimo 900 × 500), con la barra del sistema.
 - Sin proyectos se ve el inicio; con alguno, el espacio de trabajo. Se abren y se quitan carpetas y se cambia
@@ -42,7 +42,7 @@ La app está en la raíz del repositorio (`src/` y `src-tauri/`). Cómo arrancar
 - Enseña si trabajan, preguntan o han terminado, y avisa con sonido y notificación
   ([estado y avisos](../features/terminals/agentes.md#estado-y-avisos)).
 - Busca en el proyecto archivos por nombre y texto ([búsquedas](../features/search/index.md)).
-- En [Ajustes](../features/settings/index.md) se elige el tema, se reducen las animaciones, se ajustan el editor, las
+- En [Ajustes](../features/settings/index.md) se elige el idioma y el tema, se reducen las animaciones, se ajustan el editor, las
   terminales, los agentes, los [lenguajes](../features/settings/agentes-y-lenguajes.md#lenguajes), las notificaciones y, de cada proyecto, su color, icono y tablero de issues, y se ven los atajos y la versión.
 - Al reabrirla vuelven los proyectos, las pestañas (las terminales, sin su texto) y los textos sin guardar
   ([cómo](../features/editor/guardado.md#al-cerrar-y-reabrir)).
@@ -50,6 +50,7 @@ La app está en la raíz del repositorio (`src/` y `src-tauri/`). Cómo arrancar
   marcado): el resto lo ofrecía «Recargar», que corta las terminales y los agentes.
 - Los atajos salen de una sola lista, `SHORTCUTS` (`shared/shortcuts/`), con las teclas de cada sistema.
 - Temas oscuro, claro y el del sistema. El inicial es el oscuro.
+- [Inglés (al empezar) y español](idiomas.md).
 - Zoom de la interfaz ([Ajustes](../features/settings/apariencia.md#zoom)).
 - El tamaño de la ventana y si estaba maximizada se guardan al cerrarla, en `window.json` junto a `data.json`
   (`window_size.rs`).

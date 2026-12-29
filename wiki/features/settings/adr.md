@@ -21,3 +21,6 @@ description: "Decisiones vigentes y su porqué."
   *Por qué:* el texto de sobra no aporta y quita sitio.
 - **2026-12-26** · «Reducir animaciones» solo reduce: si el sistema ya lo pide, apagarla no reactiva el movimiento.
   *Por qué:* la preferencia del sistema es una necesidad de accesibilidad.
+- **2026-12-28** · Nitu sale en inglés y se puede poner en español. Unos datos guardados sin idioma son de antes y
+  siguen en español.
+  *Por qué:* es open source, y a quien ya la usaba no se le cambia nada.

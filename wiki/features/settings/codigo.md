@@ -16,7 +16,7 @@ En `src/app/features/settings/`. Datos: [ajustes](../../data/settings/index.md).
 | `alert-settings-list` | `nt-alert-settings-list`: el apartado «Notificaciones». |
 | `project-settings-list` | `nt-project-settings-list`: el apartado «Proyectos». |
 | `upcoming-setting` | `button[ntUpcomingSetting]`: una opción «Próximamente». |
-| `welcome-intro` | `nt-welcome-intro`: la intro de la primera apertura. |
+| `welcome-intro` | `nt-welcome-intro`: la intro de la primera apertura, con la elección de idioma. |
 | `agents-choice` | `nt-agents-choice`: elegir agentes, o el aviso de que no hay ninguno. |
 | `languages-choice` | `nt-languages-choice`: elegir lenguajes. |
 | `language-question` | `nt-language-question`: pregunta por los lenguajes de un proyecto. |

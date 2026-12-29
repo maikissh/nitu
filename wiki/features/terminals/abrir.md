@@ -29,7 +29,7 @@ Está junto a las pestañas, también sin ninguna; sin proyecto, desactivado.
 | Opción | Qué hace |
 | --- | --- |
 | «Nueva terminal» (icono) | Abre una shell |
-| «Nuevo archivo» (icono) | Crea `sin-titulo.md` (o `sin-titulo-2.md`…) en la carpeta del proyecto y lo abre |
+| «Nuevo archivo» (icono) | Crea `sin-titulo.md` (o `sin-titulo-2.md`…; en inglés, `untitled.md`) en la carpeta del proyecto y lo abre |
 | «Ajustes de agentes» (icono) y «Ajustes de agentes…» | Abren [Ajustes](../settings/agentes-y-lenguajes.md#agentes) en «Agentes» |
 | [Los agentes](catalogo.md) | Abren uno en una pestaña. Solo salen los habilitados e instalados; mientras no se sabe cuáles lo están, todos los habilitados |
 

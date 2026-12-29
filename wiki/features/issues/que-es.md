@@ -18,17 +18,19 @@ ramas ni push al hacerlo. No tiene ruta propia.
 
 ## Avisos
 
-Cuando falta algo, la lista dice qué y tiene «Volver a comprobar».
+Si la carpeta del proyecto se ha borrado, la lista dice «La carpeta no existe». Cuando falta algo, dice qué y tiene un botón con el icono de actualizar («Volver a comprobar»).
 
 | Qué falta | Qué dice | Además |
 | --- | --- | --- |
-| Repositorio de git | «Esta carpeta no es un repositorio de git. Las issues necesitan uno con el remoto «origin» en GitHub.» | |
-| `origin` en GitHub | «Este repositorio no tiene un remoto «origin» en GitHub. Añádelo con «git remote add origin <dirección>».» | |
-| `gh` | «No se encuentra gh, la herramienta de GitHub. Instálala y vuelve a comprobar.» | Enlace a `cli.github.com` |
-| Sesión | «No hay ninguna sesión de GitHub iniciada en gh.» | La orden `gh auth login` |
-| Permiso | «A tu sesión de gh le falta el permiso «project», el de los tableros.» | La orden `gh auth refresh -s project` |
+| Repositorio de git | «Esta carpeta no es un repositorio de git.» | |
+| `origin` en GitHub | «Falta el remoto «origin» en GitHub.» | La orden `git remote add origin <dirección>` |
+| `gh` | «Falta gh, la herramienta de GitHub.» | Enlace a `cli.github.com` |
+| Sesión | «No has iniciado sesión en gh.» | La orden `gh auth login` |
+| Permiso | «A gh le falta el permiso «project».» | La orden `gh auth refresh -s project` |
 
-- En la lista, «Abrir terminal con la orden» abre una terminal del proyecto con la orden escrita, sin pulsar `Intro`.
+La orden va en un recuadro, con el icono de actualizar al lado.
+
+- En la lista, «Abrir terminal» abre una terminal del proyecto con la orden escrita, sin pulsar `Intro`.
 - En la [ventana del tablero](tablero.md#tablero) y en la de [crear](acciones.md#crear) salen la orden, sin ese botón.
 
 ## Mensajes

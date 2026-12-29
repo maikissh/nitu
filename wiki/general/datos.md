@@ -15,6 +15,7 @@ trabajo de Java van en la carpeta de caché de la app ([Java](../features/errors
 | --- | --- |
 | Versión del formato | `version` (1) |
 | Tema | `theme`: `dark`, `light` o `system` |
+| Idioma | `locale`: `en` o `es`. Si falta, español, así que `en` siempre se escribe |
 | Zoom | `zoom` y `wheelZoom` |
 | Animaciones reducidas | `reduceMotion` |
 | Editor | `editor`: `fontSize`, `lineWrapping` y `tabSize` |
@@ -37,4 +38,6 @@ Las reglas de los proyectos, las pestañas y los anchos, en [proyectos](../featu
 - Un archivo está dañado si no es JSON en UTF-8, no es un objeto o su `version` no es 1 (también si es más
   nueva). Se aparta como `data.damaged-<milisegundos>.json`, se avisa y se empieza de cero.
 - Si no se puede leer o apartar, se avisa y no se guarda nada en esa sesión.
-- Un `theme` desconocido toma el inicial. Los campos desconocidos se descartan.
+- Un `theme` desconocido toma el inicial, y un `locale` desconocido, el español. Sin `data.json`, o dañado o
+  ilegible, el [idioma](idiomas.md#cuál-toca-al-abrir) es el inglés.
+- Los campos desconocidos se descartan.

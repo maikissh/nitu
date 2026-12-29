@@ -14,7 +14,7 @@ desde el [menú «+»](../terminals/abrir.md#menú-), en «Agentes».
 
 | Apartado | Qué funciona | [«Próximamente»](#próximamente) |
 | --- | --- | --- |
-| Apariencia | El [tema](apariencia.md#tema), el [zoom](apariencia.md#zoom), [reducir animaciones](apariencia.md#reducir-animaciones) y el [icono de la bandeja](apariencia.md#icono-de-la-bandeja) | Idioma |
+| Apariencia | El [idioma](apariencia.md#idioma), el [tema](apariencia.md#tema), el [zoom](apariencia.md#zoom), [reducir animaciones](apariencia.md#reducir-animaciones) y el [icono de la bandeja](apariencia.md#icono-de-la-bandeja) | |
 | Editor | Tamaño de letra, ajuste de línea y tabulación: [editor](editor-y-terminales.md#editor) | |
 | Terminales | Letra y tamaño de letra: [terminales](editor-y-terminales.md#terminales) | |
 | Agentes | Los instalados, con [sus ajustes](agentes-y-lenguajes.md#agentes), y los no instalados, con su web | |
@@ -42,6 +42,9 @@ desde el [menú «+»](../terminals/abrir.md#menú-), en «Agentes».
 - Con «Argumentos extra» no válidos, «Aceptar» no cierra y lleva a «Agentes».
 - Si algo no se puede guardar, sale «No se ha podido guardar el ajuste.» arriba del apartado, hasta que se cambia
   de apartado o se guarda bien. El cambio sigue pendiente.
+
+Toda la ventana está en los dos [idiomas](../../general/idiomas.md). Al cambiarlo con ella abierta cambia todo,
+también el título, los apartados, los desplegables y los avisos que ya estén a la vista.
 
 ## Próximamente
 

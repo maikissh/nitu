@@ -22,10 +22,11 @@ El catálogo de lo que existe en `src/styles/` y `src/app/shared/`. Las reglas p
 - Con «reducir movimiento», del sistema o de [Ajustes](../features/settings/apariencia.md#reducir-animaciones)
   (`:root.reduce-motion`), `duration-*` vale 0 y `scale-*` vale 1 (mixin `u.reduce-motion`). `duration-kept-*` no
   cambia.
+- Al navegar con `Tab` o las flechas, lo que recibe el foco lleva un contorno `accent` (`s03_base/_reset.scss`;
+  `shared/focus/`). Con el ratón, o cuando la app pone el foco sola, no sale, salvo en los campos de texto.
 - El cambio de tema elegido en Ajustes abre el nuevo en un círculo: animación global `nt-theme-reveal`
   (`s03_base/_motion.scss`), con `duration-6` y `easing-gentle`. El centro y el radio llegan en `--theme-reveal-x`,
   `--theme-reveal-y` y `--theme-reveal-radius`.
-- Todo lo que recibe el foco por teclado lleva un contorno `accent` (`s03_base/_reset.scss`).
 
 ## Funciones de color
 

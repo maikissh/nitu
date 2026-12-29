@@ -40,4 +40,4 @@ description: "Decisiones vigentes y su porqué."
 - **2026-12-27** · Al agente se le envía un error cada vez, no todos los de un archivo juntos.
   *Por qué:* se ofreció y la persona no lo eligió.
 - **2026-12-27** · El botón del cuadro del editor es propio, no una `action` de `@codemirror/lint`.
-  *Por qué:* la de la librería añade para los lectores de pantalla una etiqueta en inglés.
+  *Por qué:* la de la librería añade para los lectores de pantalla una etiqueta siempre en inglés.

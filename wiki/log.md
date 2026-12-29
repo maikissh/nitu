@@ -1,5 +1,23 @@
 # Registro
 
+## [2026-12-29] update | arreglos tras revisar los dos idiomas
+- Un archivo o carpeta nuevos se crean al pulsar fuera, una carpeta vacía se despliega sin texto y el menú del clic derecho no se sale al moverlo.
+- El tema se abre en círculo como antes, sin el retraso, el foco solo se pinta al usar el teclado, bandeja con tres iconos a color (negro de inicio, blanco y verde), sin rótulo «Nombre» en Proyectos y el paso entre pantallas de la primera apertura en un solo movimiento.
+- «Atrás» en agentes y lenguajes también sin la intro; con datos dañados no sale la primera apertura; lenguajes dice para qué son.
+- El selector de carpetas sigue el tema, Issues avisa de la carpeta borrada, «Sustituir» no se pliega al cambiar de idioma y los avisos de GitHub llevan «Abrir terminal» y un icono de actualizar.
+
+## [2026-12-29] update | inglés y español: Rust, errores web y bandeja
+- Nuevas `rust/errores.md` y `rust/adr.md` (Rust devuelve códigos y Angular pone la frase); la bandeja en `rust/app.md`.
+- `general/idiomas.md` queda con lo que no se traduce. Al día `app.md`, `pruebas.md`, `errors`, `files` y un límite en `issues`.
+
+## [2026-12-29] update | inglés y español: el resto de pantallas
+- Toda la interfaz de Angular en los dos idiomas: `general/idiomas.md` recoge qué cambia al momento y lo que sigue en español.
+- Al día `general/app.md` y `pruebas.md`, y las páginas de `editor`, `files`, `changes`, `search`, `terminals` y `settings` afectadas.
+
+## [2026-12-29] update | inglés y español: textos, bienvenida y Ajustes
+- Nuevas `general/idiomas.md`, `shared/locale.md` y `features/settings/pruebas.md`. Idioma guardado (`locale`), elegido en la primera apertura y en «Apariencia».
+- ADR nueva en `settings`: inglés por defecto y español para los datos sin idioma. El resto de pantallas sigue en español.
+
 ## [2026-12-28] update | shared: desplegable propio y ajustes de agentes
 - `shared/select.md` nueva: `nt-select` sustituye a todos los `select`. Catálogo: `select`, `c-disclosure` y `c-footnote`; fuera `c-select`.
 - `settings`: icono de la bandeja con tres opciones («Normal», «Blanco», «Negro») sin texto; fuera las N sin fondo.

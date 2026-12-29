@@ -31,6 +31,7 @@ En `src/app/features/editor/`. Datos: [contenido de archivos](../../data/files/c
 | `document-saving` | `DocumentSaving`: guardar con sus preguntas. |
 | `text-change` | Calcula el cambio mínimo entre dos textos. |
 | `unreadable-reasons` | Texto de por qué no se puede abrir un archivo. |
+| `relocate-failure` | `RelocateFailure`: por qué no se ha podido mover, con la frase en el idioma activo. |
 
 ## logic/tabs
 
@@ -56,7 +57,7 @@ En `src/app/features/editor/`. Datos: [contenido de archivos](../../data/files/c
 | `editor-views` | `EditorViews`: la vista de CodeMirror de cada zona. |
 | `editor-extensions` | Extensiones de CodeMirror del editor y del visor. |
 | `editor-languages` | Qué lenguaje es cada archivo y cómo se carga. |
-| `editor-phrases` | Textos de CodeMirror en español. |
+| `editor-phrases` | Los textos de CodeMirror y su etiqueta, que se reconfiguran al cambiar de [idioma](../../general/idiomas.md#qué-cambia-con-el-idioma). |
 | `editor-problems` | Subrayados, cuadro de error y su botón. |
 | `editor-reveal` | `EditorReveal`: ir a una línea de un archivo. |
 | `editor-search-panel` | El panel de buscar dentro del archivo. |

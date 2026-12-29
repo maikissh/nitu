@@ -1,18 +1,26 @@
 ---
-description: "Tema, zoom, reducir animaciones e icono de la bandeja."
+description: "Idioma, tema, zoom, reducir animaciones e icono de la bandeja."
 ---
 
-# Tema, zoom, reducir animaciones e icono de la bandeja
+# Idioma, tema, zoom, reducir animaciones e icono de la bandeja
+
+## Idioma
+
+La primera fila del apartado, antes del tema: un [desplegable](../../shared/select.md) con «English» y «Español», cada
+uno escrito en el suyo. Al elegirlo cambia al momento toda la [interfaz](../../general/idiomas.md#qué-cambia-con-el-idioma), también la
+ventana abierta. Se guarda sin «Aplicar»; si no se puede, lo avisa y sigue el anterior.
 
 ## Tema
 
 - «Oscuro», «Claro» o «Sistema», cada uno con su miniatura (son radios).
 - Cambia también el editor y las terminales.
 - Al elegirlo, el nuevo se abre en un círculo desde su tarjeta hasta cubrir la ventana (600 ms,
-  con View Transitions). Cambia de golpe si los colores no cambian, con las animaciones reducidas (por la opción o
-  por el sistema) o si la vista web no tiene la API o falla. Tampoco se anima al arrancar ni cuando cambia el tema
-  del sistema.
+  con View Transitions). Cambia de golpe si los colores no cambian, con las animaciones
+  reducidas (por la opción o por el sistema) o si la vista web no tiene la API o falla. Tampoco se anima al arrancar
+  ni cuando cambia el tema del sistema.
 - El inicial es «Oscuro». «Sistema» sigue a `prefers-color-scheme`.
+- El selector de carpetas del sistema sale con el tema de Nitu: se le pone a la ventana solo mientras está abierto
+  (`window-theme.ts`).
 - Con `gtk-application-prefer-dark-theme=true` en la configuración de GTK, WebKitGTK puede quedarse en oscuro
   con «Sistema». Sin comprobar en una sesión Wayland de KDE.
 - El dato es `theme` de `data.json` ([datos](../../general/datos.md#datos)); la regla, en `data/settings/appearance/theme.ts`.
@@ -42,14 +50,13 @@ negro en los dos temas. Su nombre es la etiqueta accesible y sale al pasar el ra
 
 | Opción | Qué pone |
 | --- | --- |
-| «Normal» | El icono de la app. |
-| «Blanco» (al empezar) | El cuadrado blanco con la N recortada. |
-| «Negro» | El mismo cuadrado, en negro. |
+| «Negro» (al empezar) | La N verde sobre fondo negro, el icono de Nitu. |
+| «Blanco» | La misma N sobre blanco, con la barra derecha oscura. |
+| «Verde» | La N sobre fondo verde, el icono de `Nitu Beta`. |
 
-- Cambia al momento. Se guarda como `trayIcon` en `data.json`, solo si no es «Blanco». Lo guardado antes como
-  `n-white` se lee como «Blanco», y `n-black`, como «Negro».
-- Los tres ocupan 16 de 22 px, como los iconos del sistema: a «Normal» se le añade ese margen al ponerlo en la
-  bandeja. Los otros dos van en una sola tinta, son de 66×66 px y están en `src-tauri/icons/tray/`.
-- El blanco casi no se ve en un panel claro, ni el negro en uno oscuro.
-- Las imágenes del selector son copias en PNG, en `public/tray/`: si cambia un icono, se rehace la suya. La de
-  «Normal» es la de `Nitu Beta` cuando el nombre de la app acaba en «Beta».
+- Son los mismos en las dos apps.
+- Cambia al momento. Se guarda como `trayIcon` en `data.json` (`normal`, `logo-white` o `logo-green`), solo si no es
+  «Negro». El antiguo icono en una tinta negra se lee como «Negro», y el blanco, como «Blanco».
+- Los tres son de 66×66 px, con el dibujo de 48 px como los iconos del sistema, y están en `src-tauri/icons/tray/`.
+- Las imágenes del selector son PNG en `public/tray/`: si cambia un icono, se rehace la suya.
+

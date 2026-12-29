@@ -7,9 +7,9 @@ description: "`DataStore`: el estado, su carga y su guardado."
 En `src/app/data/`.
 | Fichero | Qué hace |
 | --- | --- |
-| `data-store.ts` | `DataStore`: carga al arrancar, textos huérfanos y escribir antes de cerrar. |
+| `data-store.ts` | `DataStore`: carga al arrancar (sin datos que leer, con el [idioma](../general/idiomas.md#cuál-toca-al-abrir) en inglés), textos huérfanos y escribir antes de cerrar. |
 | `store/store-base.ts` | El estado, la cola y `commit` (guardar y después actualizar). |
-| `store/settings-store.ts` | Ajustes: tema, zoom, editor, terminales, agentes, lenguajes y avisos. |
+| `store/settings-store.ts` | Ajustes: tema, idioma, zoom, editor, terminales, agentes, lenguajes y avisos. |
 | `store/projects-store.ts` | Proyectos, paneles y tablero de issues. |
 | `store/tabs-store.ts` | Pestañas (nombre y fijadas), zonas y archivos nuevos o formateados. |
 | `store/terminals-store.ts` | Terminales, agentes, comandos rápidos y uso. |

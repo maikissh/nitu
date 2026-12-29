@@ -43,6 +43,9 @@ Se revisan en cualquier proyecto, sea o no de Angular y tenga o no `tsconfig.jso
   con el de Nitu, y con los `includePaths` de `angular.json`. El error sale en el archivo donde está, aunque sea
   importado. Se traducen el import que no se encuentra, la variable, el mixin o la función sin definir y lo que
   falta; el resto sale con «Sass:» y el texto de Sass.
+- **Idioma:** los mensajes salen en el [idioma](../../general/idiomas.md) activo y cambian al momento, en la lista y
+  en el editor. Lo de otros programas va tal cual: el texto de Sass, y lo del analizador de HTML que Nitu no
+  reconoce, tras «HTML mal escrito:».
 - **Avisos:** en el `.scss` señalan su línea, y el que sale de un mixin usado muchas veces sale una vez. Ante la duda
   se calla: variables, funciones como `var()`, prefijos de navegador y lo que `css-tree` no conoce con seguridad.
 

@@ -52,5 +52,15 @@ En Windows no se tomaron cifras.
 - Las medidas del editor y de las búsquedas, en sus páginas ([editor](../features/editor/pruebas.md#medidas-y-pruebas),
   [búsquedas](../features/search/pruebas.md#medidas-y-pruebas)).
 - Traer al frente la ventana con la instancia única se probó en un KWin virtual, no en la sesión de la persona.
+- Inglés y español fuera de la primera apertura y de Ajustes, probado el 29/12/2026 en Linux con la app aislada:
+  - Menús y diálogos en los dos idiomas, y cambiar de idioma con un archivo sin guardar, el panel de buscar, errores
+    de TypeScript, un aviso a la vista, un diff y una terminal con un agente simulado.
+  - Errores reales, que cambian al momento: crear un archivo que ya existe, mover donde ya está, abrir una carpeta
+    borrada, guardar sin permiso, un agente fuera del `PATH`, `gh` sin sesión y sin conexión, y HTML, CSS y SCSS rotos.
+  - Enviar al agente, duplicar y, por D-Bus, el menú de la bandeja y sus dos opciones.
+  - Sin probar: issues con una sesión real de GitHub (lista, tablero y formulario), las notificaciones del sistema,
+    la bandeja a la vista en un escritorio real, el uso del agente, los errores de TypeScript con los textos de Rust,
+    los de Angular y Java, los fallos al instalar lenguajes, los pliegues al cambiar, el tema claro, el diálogo de
+    carpeta del sistema y Windows.
 - La ventana tiene fondo negro para evitar un destello blanco al abrir. Con el tema claro se ve un instante
   oscuro.
