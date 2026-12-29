@@ -25,7 +25,7 @@ describe('AboutSettings', () => {
     useLocale(locale);
     const opened: unknown[] = [];
     mockIPC((command, args) => {
-      if (command === 'plugin:opener|open_url') {
+      if (command === 'open_link') {
         opened.push((args as { url: string }).url);
       }
       return null;
@@ -50,8 +50,8 @@ describe('AboutSettings', () => {
         ['Informar de un problema', 'https://github.com/maikissh/nitu/issues/new'],
         ['Código en GitHub', 'https://github.com/maikissh/nitu'],
         ['Stack', 'Tauri Angular Rust'],
-        ['Licencia', 'MIT'],
-        ['Daniel', 'https://github.com/maikissh'],
+        ['Licencia', 'GPL 3.0'],
+        ['Daniel (@maikissh)', 'https://github.com/maikissh'],
       ],
     ],
     [
@@ -61,8 +61,8 @@ describe('AboutSettings', () => {
         ['Report a problem', 'https://github.com/maikissh/nitu/issues/new'],
         ['Code on GitHub', 'https://github.com/maikissh/nitu'],
         ['Stack', 'Tauri Angular Rust'],
-        ['License', 'MIT'],
-        ['Daniel', 'https://github.com/maikissh'],
+        ['License', 'GPL 3.0'],
+        ['Daniel (@maikissh)', 'https://github.com/maikissh'],
       ],
     ],
   ])('shows the app and every row in %s', async (locale, expected) => {

@@ -129,6 +129,7 @@ export const settings = {
     downloading: 'Descargando…',
     downloadingPercent: (percent: number) => `Descargando… ${percent} %`,
     restart: 'Reiniciar ahora',
+    createdBy: 'Creado por',
     upToDate: 'Tienes la última versión',
     noReleases: 'Todavía no hay versiones publicadas',
     installsOnClose: 'Se instalará al cerrar Nitu',
@@ -140,6 +141,6 @@ export const settings = {
     stack: 'Stack',
     newVersion: (version: string) => `Hay una versión nueva: ${version}`,
     viewNewVersion: 'Ver',
-    licenseTitle: 'Licencia MIT',
+    licenseTitle: 'Licencia GPL 3.0',
   },
 };

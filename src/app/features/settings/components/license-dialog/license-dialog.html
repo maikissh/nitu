@@ -1,7 +1,11 @@
 <dialog ntDialog closeable [heading]="texts().settings.about.licenseTitle" (closed)="closed.emit()">
-  <div class="l-flex l-flex--column l-flex--gap-3" lang="en">
-    @for (paragraph of paragraphs; track $index) {
-      <p>{{ paragraph }}</p>
+  <div class="license-text" lang="en">
+    @for (block of blocks; track $index) {
+      @if (block.kind === 'heading') {
+        <h3 class="license-text__heading">{{ block.text }}</h3>
+      } @else {
+        <p [class.license-text__item]="block.kind === 'item'">{{ block.text }}</p>
+      }
     }
   </div>
 </dialog>

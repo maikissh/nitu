@@ -2,7 +2,7 @@
   "name": "nitu",
   "version": "1.0.0",
   "private": true,
-  "license": "MIT",
+  "license": "GPL-3.0-only",
   "packageManager": "npm@12.2.3",
   "engines": {
     "node": "^22.22.3 || ^24.15.0 || >=26.0.0"
@@ -42,7 +42,6 @@
     "@tauri-apps/api": "2.13.0",
     "@tauri-apps/plugin-dialog": "2.9.0",
     "@tauri-apps/plugin-notification": "2.8.1",
-    "@tauri-apps/plugin-opener": "2.7.3",
     "@xterm/addon-fit": "0.11.0",
     "@xterm/addon-unicode-graphemes": "0.4.0",
     "@xterm/addon-web-links": "0.12.0",

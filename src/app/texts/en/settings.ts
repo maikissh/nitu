@@ -130,6 +130,7 @@ export const settings: typeof base = {
     downloading: 'Downloading…',
     downloadingPercent: (percent: number) => `Downloading… ${percent}%`,
     restart: 'Restart now',
+    createdBy: 'Created by',
     upToDate: 'You have the latest version',
     noReleases: 'No versions have been published yet',
     installsOnClose: 'It will be installed when you close Nitu',
@@ -141,6 +142,6 @@ export const settings: typeof base = {
     stack: 'Stack',
     newVersion: (version: string) => `There is a new version: ${version}`,
     viewNewVersion: 'View',
-    licenseTitle: 'MIT License',
+    licenseTitle: 'GPL 3.0 License',
   },
 };

@@ -1,0 +1,16 @@
+.license-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nt-sys-space-4);
+  line-height: var(--nt-sys-line-height-7);
+
+  &__heading {
+    margin-block-start: var(--nt-sys-space-4);
+    font-size: var(--nt-sys-font-size-3);
+    font-weight: var(--nt-sys-font-weight-semibold);
+  }
+
+  &__item {
+    padding-inline-start: var(--nt-sys-space-6);
+  }
+}

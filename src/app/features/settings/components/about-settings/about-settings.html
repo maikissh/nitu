@@ -55,7 +55,7 @@
       <span class="c-setting-row__text">
         <span class="c-setting-row__name">{{ texts().settings.about.license }}</span>
       </span>
-      <span class="c-setting-row__value">MIT</span>
+      <span class="c-setting-row__value">GPL 3.0</span>
       <nt-icon name="chevron-right" />
     </button>
   </div>
@@ -65,8 +65,8 @@
     <a class="c-setting-row" [href]="authorUrl" (click)="open($event, authorUrl)">
       <img class="about-settings__avatar" src="/author.jpg" alt="" width="40" height="40">
       <span class="c-setting-row__text">
-        <span class="c-setting-row__name">Daniel</span>
-        <span class="c-setting-row__help">@maikissh</span>
+        <span class="c-setting-row__help">{{ texts().settings.about.createdBy }}</span>
+        <span class="c-setting-row__name">Daniel (@maikissh)</span>
       </span>
       <nt-icon name="external-link" />
     </a>

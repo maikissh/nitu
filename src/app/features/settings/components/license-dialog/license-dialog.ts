@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, output } from '@angular/core';
 
-import { LICENSE_PARAGRAPHS } from '../../../../data/settings/about/license';
+import { LICENSE_BLOCKS } from '../../../../data/settings/about/license';
 import { Dialog } from '../../../../shared/dialog/dialog';
 import { texts } from '../../../../texts/texts';
 
@@ -12,6 +12,6 @@ import { texts } from '../../../../texts/texts';
 })
 export class LicenseDialog {
   protected readonly texts = texts;
-  protected readonly paragraphs = LICENSE_PARAGRAPHS;
+  protected readonly blocks = LICENSE_BLOCKS;
   readonly closed = output<void>();
 }
