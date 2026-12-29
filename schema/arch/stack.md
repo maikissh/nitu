@@ -24,7 +24,7 @@ Las tecnologías de Nitu y su estado. Es el único sitio donde se detallan: el r
 | `@xterm/addon-web-links` | 0.12.0 | Enlaces en la terminal | Decidido |
 | `@xterm/addon-unicode-graphemes` | 0.4.0 | Ancho de los emojis en la terminal | Decidido |
 | `tauri-plugin-notification` y `@tauri-apps/plugin-notification` | 2.8.1 | Notificaciones del sistema | Decidido |
-| `tauri-plugin-opener` y `@tauri-apps/plugin-opener` | 2.7.3 | Abrir un enlace en el navegador | Decidido |
+| `tauri-plugin-opener` (Rust) | 2.7.3 | Abrir un enlace en el navegador | Decidido |
 | CodeMirror 6: `@codemirror/state`, `view`, `language` | 6.7.6, 6.44.5, 6.13.1 | Módulos base del editor | Decidido |
 | `@codemirror/commands`, `search` | 6.11.2, 6.7.3 | Teclas del editor y buscar en el archivo | Decidido |
 | `@codemirror/lint` | 6.9.8 | Errores subrayados en el editor, con su cuadro | Decidido |

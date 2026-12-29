@@ -15,7 +15,7 @@ Los ejemplos usan un dominio inventado (`orders`, `products`). Se sustituye por 
 | Qué                 | Para qué se usa                                                              | Valor en este proyecto |
 | ------------------- | ---------------------------------------------------------------------------- | ---------------------- |
 | Prefijo             | Selectores, tokens `--<prefijo>-sys-*` y `@keyframes` globales. Corto, en minúsculas | `nt` |
-| Paleta              | Gamas de `$palette` y qué tono usa cada [función](styles.md#paleta-y-temas) en cada tema | `raw/marca/paletas.md`: blanco y negro, verde solo en detalles |
+| Paleta              | Gamas de `$palette` y qué tono usa cada [función](styles.md#paleta-y-temas) en cada tema | «Marca» en `raw/statement.md`: blanco y negro, verde solo en detalles |
 | Fuentes             | Las de texto, títulos y cifras (`body`, `display`, `numeric`) y su ancho     | Figtree (texto), JetBrains Mono (código y terminales), Liberation Mono (solo el título) |
 | Features            | Las partes de la app: una carpeta en `features/` cada una                    | projects, files, editor, search, terminals, changes, errors, issues, settings |
 | Dominios            | Las partes de los datos: una carpeta en `data/` cada una                     | projects, files, search, settings, terminals, issues |

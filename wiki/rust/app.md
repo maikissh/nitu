@@ -8,7 +8,7 @@ En `src-tauri/src/`.
 | Fichero | Qué hace |
 | --- | --- |
 | `main.rs` | Entrada del programa. Con `--nitu-hook`, solo [el mensajero](../features/terminals/conexion.md#el-mensajero), antes de cargar Tauri. |
-| `lib.rs` | `run`: plugins, comandos registrados y lo que se hace al salir. |
+| `lib.rs` | `run`: plugins, comandos registrados y lo que se hace al salir. En un AppImage, antes [protege sus archivos abiertos](terminales.md#el-entorno-dentro-del-appimage). |
 | `closing.rs` | `close_everything`: lo que se cierra al salir o antes de instalar. |
 | `tray.rs` | El icono de la bandeja, el que se elige en Ajustes (`set_tray_icon`), y su menú. |
 | `window_size.rs` | Recuerda el tamaño de la ventana. |

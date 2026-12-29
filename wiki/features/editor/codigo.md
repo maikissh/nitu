@@ -54,9 +54,9 @@ En `src/app/features/editor/`. Datos: [contenido de archivos](../../data/files/c
 
 | Fichero | Qué hace |
 | --- | --- |
-| `editor-views` | `EditorViews`: la vista de CodeMirror de cada zona. |
+| `editor-views` | `EditorViews`: si cada archivo se ve como código o con su otra vista. |
 | `editor-extensions` | Extensiones de CodeMirror del editor y del visor. |
-| `editor-languages` | Qué lenguaje es cada archivo y cómo se carga. |
+| `editor-languages` | Qué lenguaje es cada archivo y cómo se carga. En los de comentarios con `#` sin lenguaje propio (`.gitignore`, `.env`, shell, `.toml`…), solo marca esas líneas. |
 | `editor-phrases` | Los textos de CodeMirror y su etiqueta, que se reconfiguran al cambiar de [idioma](../../general/idiomas.md#qué-cambia-con-el-idioma). |
 | `editor-problems` | Subrayados, cuadro de error y su botón. |
 | `editor-reveal` | `EditorReveal`: ir a una línea de un archivo. |

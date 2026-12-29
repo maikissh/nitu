@@ -1,8 +1,8 @@
 ---
-description: "Nitu y Nitu Beta, una sola instancia y plataformas."
+description: "Nitu y Nitu Beta, una sola instancia, plataformas, instaladores y publicación."
 ---
 
-# Nitu y Nitu Beta, una sola instancia y plataformas
+# Nitu y Nitu Beta, una sola instancia, plataformas, instaladores y publicación
 
 ## Las dos apps
 
@@ -34,4 +34,30 @@ la ventana que ya había (`src-tauri/src/window_front.rs`).
 
 ## Plataformas
 
-Se desarrolla y se prueba primero en Linux. Windows se adapta en la fase 8 del [roadmap](../../raw/roadmap.md), con la app ya completa.
+Se desarrolla y se prueba primero en Linux. Windows se adapta en la fase 13 del [roadmap](../../raw/roadmap.md), con la app ya completa.
+macOS es la fase 14.
+
+## Instaladores y publicación
+
+| Sistema | Instalador | Estado |
+| --- | --- | --- |
+| Linux | AppImage | Probado con uno de prueba |
+| Windows | `.exe` (NSIS), solo para el usuario, sin permisos de administrador ni pantalla de licencia | Sin probar |
+| macOS | Todavía no se compila | |
+
+- Se crean con `src-tauri/tauri.release.conf.json` encima de `tauri.daily.conf.json`, firmados para el
+  [actualizador](../rust/actualizaciones.md). `npm run tauri dev` y `npm run install:local` no lo usan ni piden la
+  clave.
+- Los publica `.github/workflows/release.yml`: se lanza a mano, solo desde `main`, pasa los tests en Linux y en
+  Windows y deja un borrador en las releases de GitHub. Se para si la versión de `package.json` ya está publicada.
+  Los pasos, en [publicar.md](../../docs/publicar.md).
+- El repositorio es público. `main` es su rama principal y está vacía hasta la primera versión; se desarrolla en
+  `develop`.
+- Todavía no hay versiones publicadas ni README. Sin probar: el proceso en GitHub Actions y una actualización con
+  una versión publicada.
+
+## Licencia
+
+`GPL-3.0-only` (`LICENSE`), con términos añadidos en `NOTICE` (sección 7): se conserva «Created by Daniel
+(@maikissh), Nitu», también en [«Acerca de»](../features/settings/ventana.md#acerca-de), y no se cede el uso del
+nombre ni del logo.

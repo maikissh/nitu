@@ -62,16 +62,17 @@ En una columna que llena la ventana (`about-settings/`):
 | Informar de un problema | Toda la fila es un enlace a `https://github.com/maikissh/nitu/issues/new` |
 | Código en GitHub | Toda la fila es un enlace a `https://github.com/maikissh/nitu` |
 | Stack | Tauri, Angular y Rust, cada uno con su logo |
-| Licencia | «MIT». Toda la fila abre la licencia en una ventana |
+| Licencia | «GPL 3.0». Toda la fila abre la licencia en una ventana |
 
-4. El perfil del autor: su foto de GitHub (`public/author.jpg`, va dentro de la app), «Daniel» y «@maikissh»,
-   enlazado entero a su GitHub.
+4. La tarjeta del autor: su foto de GitHub (`public/author.jpg`, va dentro de la app), «Creado por» y «Daniel
+   (@maikissh)», enlazada entera a su GitHub.
 
 - Los enlaces se abren en el navegador predeterminado.
 - El logo y la foto son decorativos: el lector de pantalla no los lee.
 - Con la ventana a su tamaño de inicio (1280 × 800) cabe entero, sin desplazarse.
-- La ventana de la licencia (`license-dialog/`) muestra el archivo `LICENSE` de la raíz, en inglés en los dos
-  idiomas. `Esc` y la X la cierran sin cerrar los ajustes.
+- La ventana de la licencia (`license-dialog/`) muestra los archivos `NOTICE` y `LICENSE` de la raíz, en inglés en
+  los dos idiomas; solo cambia su título. `Esc` y la X la cierran sin cerrar los ajustes.
+- Los títulos van destacados y los puntos de las listas, sangrados.
 
 ## Próximamente
 

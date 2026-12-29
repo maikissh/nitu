@@ -1,8 +1,20 @@
 # Windows: preparar el equipo
 
-> El prototipo se compiló en Windows 11 el 24/12/2026. La app se desarrolla primero en Linux y se adapta a Windows en la fase 8 del roadmap, con la app ya completa.
+> El prototipo se compiló en Windows 11 el 24/12/2026. La app se desarrolla primero en Linux y se adapta a Windows en la fase 13 del roadmap, con la app ya completa.
 
 Para Windows 10 u 11 de 64 bits. Todos los comandos son para **PowerShell** (menú Inicio → «PowerShell»).
+
+## Instalar Nitu
+
+> Todavía no hay versiones publicadas y el instalador está **sin probar**.
+
+Para usar Nitu no hace falta nada del resto de esta guía, que es para desarrollarla.
+
+1. Descarga el archivo `-setup.exe` de la [última versión](https://github.com/maikissh/nitu/releases/latest).
+2. Ábrelo. Windows avisará de que no está firmado con un certificado de pago: pulsa «Más información» → «Ejecutar de todas formas».
+3. Sigue el asistente. Instala Nitu solo para tu usuario, sin permisos de administrador.
+
+**Actualizar:** Nitu avisa cuando hay una versión nueva. En «Ajustes» → «Acerca de», pulsa «Actualizar» y después «Reiniciar ahora», que cierra las terminales; si no, se instala al cerrar Nitu del todo.
 
 ## 1. Instalar
 
@@ -87,15 +99,11 @@ Get-ItemProperty -ErrorAction SilentlyContinue 'HKLM:\SOFTWARE\WOW6432Node\Micro
 
 ## 3. Clonar el repositorio
 
-El repositorio es privado: necesitas entrar con una cuenta de GitHub que tenga acceso. Git abre el navegador para iniciar sesión.
-
 ```powershell
 cd $HOME
 git clone -b develop https://github.com/maikissh/nitu.git
 cd nitu
 ```
-
-Si ya usas una clave SSH con GitHub: `git clone -b develop git@github.com:maikissh/nitu.git`.
 
 ## 4. Arrancar, probar y compilar
 
@@ -134,7 +142,7 @@ Queda en `src-tauri\target\release\nitu-dev.exe`.
 
 ## 5. La Nitu de diario
 
-En Windows todavía no se instala aparte: `npm run install:local` solo está hecho para Linux, y avisa sin tocar nada. Lo que arranca `npm run tauri dev` es Nitu Beta, con sus propios datos.
+`npm run install:local` solo está hecho para Linux: en Windows avisa sin tocar nada. Lo que arranca `npm run tauri dev` es Nitu Beta, con sus propios datos.
 
 ## Problemas frecuentes
 

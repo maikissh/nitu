@@ -35,3 +35,6 @@ description: "Decisiones vigentes y su porqué."
   hueco.
   *Por qué:* la marca se veía como un arco junto a la pestaña vecina y no aportaba nada.
 - **2026-12-28** · Los `.md` se abren con formato; el que se deja en código se recuerda así.
+- **2026-12-29** · Las imágenes, los `.svg` y los PDF se abren vistos, no como código. En un `.svg`, el código se
+  pide con su botón.
+  *Por qué:* lo pide la persona.

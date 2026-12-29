@@ -26,3 +26,16 @@ description: "Decisiones que afectan a toda la app."
 - **2026-12-28** · El código y la wiki se ordenan en carpetas por tema, con los mismos nombres.
   *Por qué:* con tantos ficheros sueltos costaba mantenerlo y había que leer demasiado. Reglas en
   [frontend.md](../../schema/arch/frontend.md#carpetas) y [wiki.md](../../schema/arch/wiki.md).
+- **2026-12-29** · La licencia es GPL 3.0 (`GPL-3.0-only`), no MIT, con la autoría obligatoria y el nombre y el
+  logo reservados (`NOTICE`).
+  *Por qué:* la persona quiere que Nitu se pueda modificar, pero con créditos. Acepta que se distribuya.
+- **2026-12-29** · En Linux solo se publica AppImage.
+  *Por qué:* vale para casi cualquier distribución y se actualiza sin contraseña.
+- **2026-12-29** · El instalador de Windows no enseña pantalla de licencia.
+  *Por qué:* lo ha decidido la persona.
+- **2026-12-29** · Las versiones se publican a mano desde `main` y salen en borrador.
+  *Por qué:* la persona decide qué sale y cuándo.
+- **2026-12-29** · No hay release ni README hasta tener Linux, Windows y macOS; la de Mac saldrá como «Unstable».
+  *Por qué:* lo ha decidido la persona.
+- **2026-12-29** · La clave privada que firma las versiones solo la tiene la persona.
+  *Por qué:* quien la tenga puede publicar actualizaciones, y si se pierde nadie se puede actualizar.

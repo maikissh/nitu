@@ -13,3 +13,5 @@ description: "Decisiones vigentes y su porqué."
   *Por qué:* un reinicio directo se saltaría el guardado de Angular.
 - **2026-12-29** · Al cerrarlo todo, las terminales no avisan de su salida y los avisos de los agentes se callan.
   *Por qué:* la ventana puede seguir viva y cerraría las pestañas, que se perderían.
+- **2026-12-29** · Todo programa que lanza Nitu recibe el entorno original, desde `environment.rs`.
+  *Por qué:* las variables del AppImage pueden romper las terminales, los agentes y sus herramientas.

@@ -33,7 +33,8 @@ El avance llega a Angular con el evento `update-download`.
 
 1. Angular guarda lo pendiente y llama a `install_update`.
 2. Tras instalar, Rust pide salir como «Cerrar» en la bandeja (`quit-requested`), y la ventana guarda otra vez.
-3. Al salir se [cierra todo](app.md#al-cerrar) y se reinicia.
+3. Al salir se [cierra todo](app.md#al-cerrar) y se reinicia. En un AppImage se vuelve a lanzar `$APPIMAGE` con el
+   [entorno original](terminales.md#el-entorno-dentro-del-appimage).
 
 Al salir, una versión descargada se instala sin reabrir. En Linux, si se está instalando, se espera hasta 60 s.
 

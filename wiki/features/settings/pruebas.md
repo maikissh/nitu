@@ -31,7 +31,14 @@ Probado el 29/12/2026 en Linux, con `Nitu Beta` en pantalla virtual y versiones 
 
 La búsqueda cada 24 horas solo está probada en los tests.
 
-Sin probar: descargar, instalar, reiniciar e instalar al cerrar de verdad, Windows y el lector de pantalla.
+Después, en Linux con AppImage de prueba y un servidor local:
+
+- La actualización completa: buscar, descargar, instalar y reiniciar.
+- Un archivo con la firma mal se rechaza.
+- Instalar al cerrar Nitu.
+- Las terminales reciben el entorno original, sin el del AppImage.
+
+Sin probar: una actualización con una versión publicada en GitHub, Windows y el lector de pantalla.
 
 ## Inglés y español
 

@@ -18,6 +18,21 @@ En `src-tauri/src/`. Cómo encajan los avisos: [conexion.md](../features/termina
 | `codex_hooks.rs` | Los argumentos `-c` con los avisos de Codex. |
 | `agent_folder.rs` | Poner y quitar lo de Nitu en la carpeta de un agente. |
 | `claude_usage.rs` | El uso de Claude. |
+| `environment.rs` | El entorno original para los programas que lanza Nitu desde un AppImage. |
+
+## El entorno dentro del AppImage
+
+Un AppImage cambia variables de entorno y deja archivos suyos abiertos. Nada de eso llega a las terminales, los
+agentes ni los demás programas que lanza Nitu.
+
+- Los programas se crean con `environment::command`, y las terminales pasan por `restore_terminal`. Las variables
+  que se buscan sin una shell, con `environment::var`.
+- Solo actúa si el ejecutable está dentro de `APPDIR`: esas variables se heredan de otros AppImage.
+- Quita `APPDIR`, `APPIMAGE`, `ARGV0`, `OWD`, `GTK_THEME` y `PYTHONDONTWRITEBYTECODE=1`, y de las listas (`PATH`,
+  `LD_LIBRARY_PATH`, `XDG_DATA_DIRS`…) lo que apunta dentro del AppImage.
+- Los programas que no son terminales arrancan en la carpeta desde la que se abrió el AppImage (`OWD`), salvo que
+  se les dé otra.
+- Al arrancar, los descriptores abiertos se marcan para que no se hereden (`close_range`, con glibc 2.34 o más).
 
 ## Al cerrar todo
 

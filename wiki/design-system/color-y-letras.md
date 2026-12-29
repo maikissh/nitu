@@ -74,6 +74,9 @@ Las de sintaxis, para el código. Van en verdes y grises, sin rojo:
 | `syntax-comment` | `neutral` 5 | `neutral` 4 |
 | `syntax-comment-raised` (en la línea activa y en las cambiadas del diff) | `neutral` 5 | `neutral` 1 |
 
+Los comentarios, en el código y en los `.md`, van con `syntax-keyword`, el verde de la app. `syntax-comment` queda para la
+puntuación y las marcas.
+
 Las de la terminal (los 16 colores ANSI y la selección), con las gamas `blue`, `magenta` y `cyan` además de las
 anteriores. Fondo y texto son `surface` y `text`.
 

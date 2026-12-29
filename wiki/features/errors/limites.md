@@ -28,7 +28,7 @@ description: "Límites de la revisión de errores."
 - Sin internet, con Maven el error sale en el `pom.xml`; con Gradle, «No se ha podido cargar el proyecto de Java».
 - En un proyecto sin git, los cambios hechos fuera de Nitu probablemente no llegan a `jdtls`.
 - En Windows, los enlaces del espejo piden permisos y el demonio de Gradle no se cierra con `jdtls`: se verá en la
-  fase 8 del [roadmap](../../../raw/roadmap.md).
+  fase 13 del [roadmap](../../../raw/roadmap.md).
 - Sin git, o con lo que git ignora (un `npm install` de tipos, por ejemplo), el servidor de TypeScript no se entera de los cambios en
   archivos que no están abiertos.
 - Renombrar el único archivo TypeScript o JavaScript abierto reinicia su servidor (~1 s).

@@ -25,7 +25,7 @@ Con los [errores](../errors/index.md) del proyecto:
 
 ## Lo que git ignora
 
-Sale todo menos `.git`. Lo ignorado va en gris y los lectores de pantalla oyen «ignorado por git».
+Sale todo menos `.git`. Lo ignorado va en gris, con una **I**, y los lectores de pantalla oyen «ignorado por git».
 
 - Se calcula con la biblioteca `ignore`: los `.gitignore` desde la raíz del repo hasta la carpeta,
   `info/exclude` y el ignorado global de git.

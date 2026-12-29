@@ -1,6 +1,6 @@
 # Git
 
-Repositorio en GitHub, **privado** por ahora, en la cuenta `maikissh` (nombre por decidir: `nitu` o `nitu-ide`). Trabaja una sola persona, desde varios ordenadores.
+Repositorio público en GitHub, `maikissh/nitu`. Trabaja una sola persona, desde varios ordenadores.
 
 ## Ramas
 
@@ -13,7 +13,7 @@ develop ──(git flow-publish, solo si la persona lo decide)──▶ main
 | `develop` | Donde se implementa todo, siempre.                      | Sí                   |
 | `main`    | Lo definitivo. Puede ir muy por detrás de `develop`.    | No, solo se publica  |
 
-`main` no existe hasta la primera publicación: la crea `git flow-publish`. No hay más ramas. Al empezar una tarea, antes de editar, ejecuta `git branch --show-current`: si no
+Las versiones de Nitu salen solo de `main`; en `develop` solo se desarrolla. Hasta la primera publicación, `main` es un commit sin archivos, que `git flow-publish` sustituye. Es la rama principal en GitHub: al clonar, `git switch develop`. No hay más ramas. Al empezar una tarea, antes de editar, ejecuta `git branch --show-current`: si no
 estás en `develop`, avisa y no edites. Los comandos del flujo se niegan a ejecutarse fuera de `develop`
 (salvo `issue-create` y `flow-publish`).
 
@@ -86,7 +86,7 @@ Formato tomado de [logongas.es](https://logongas.es/doku.php?id=clase:daw:daw:te
 
 Todo, también `raw/`, `schema/`, `wiki/`, `CLAUDE.md` y `.claude/`, para trabajar entre ordenadores. No se suben las dependencias ni lo compilado (`node_modules/`, `dist/`, `src-tauri/target/`), ni archivos con claves (`.env`, `.claude/settings.local.json`).
 
-Antes de hacer público el repositorio hay que revisar todo lo subido, también el historial.
+El repositorio es público: antes de subir algo, comprobar que no lleva claves, contraseñas ni datos personales.
 
 ## Antes de cada commit
 

@@ -4,7 +4,7 @@ description: "Qué es Nitu y qué hace hoy."
 
 # Qué es Nitu y qué hace hoy
 
-**Native IDE for Terminal Users:** IDE de escritorio, ligero y de código abierto (MIT), para trabajar con
+**Native IDE for Terminal Users:** IDE de escritorio, ligero y de código abierto (GPL 3.0), para trabajar con
 agentes de código en terminales. Con Tauri y Angular. El stack está en [stack.md](../../schema/arch/stack.md).
 
 ## Lo que hace hoy
@@ -52,7 +52,8 @@ La app está en la raíz del repositorio (`src/` y `src-tauri/`). Cómo arrancar
 - Temas oscuro, claro y el del sistema. El inicial es el oscuro.
 - [Inglés (al empezar) y español](idiomas.md).
 - Busca versiones nuevas, avisa y, desde un instalador, se
-  [actualiza](../features/settings/actualizaciones.md). Todavía no hay ninguna publicada.
+  [actualiza](../features/settings/actualizaciones.md). Todavía no hay ninguna
+  [publicada](apps-y-plataformas.md#instaladores-y-publicación).
 - Zoom de la interfaz ([Ajustes](../features/settings/apariencia.md#zoom)).
 - El tamaño de la ventana y si estaba maximizada se guardan al cerrarla, en `window.json` junto a `data.json`
   (`window_size.rs`).

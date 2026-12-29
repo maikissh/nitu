@@ -2,6 +2,28 @@
 
 > Comprobado el 23/12/2026 en CachyOS (base Arch) compilando el prototipo, sin instalar paquetes desde cero. **Debian/Ubuntu y Fedora no se han probado:** sus paquetes son los de la [documentación de Tauri](https://v2.tauri.app/start/prerequisites/).
 
+## Nitu con el AppImage
+
+> Todavía no hay versiones publicadas.
+
+Para usar Nitu no hace falta nada del resto de esta guía, que es para desarrollarla. Es para equipos de 64 bits (x86_64) con un sistema como Ubuntu 22.04 o más nuevo.
+
+1. Descarga el archivo `.AppImage` de la [última versión](https://github.com/maikissh/nitu/releases/latest).
+2. Déjalo en una carpeta tuya, dale permiso y ábrelo:
+
+   ```sh
+   mkdir -p ~/Applications
+   mv ~/Downloads/Nitu_*.AppImage ~/Applications/Nitu.AppImage
+   chmod +x ~/Applications/Nitu.AppImage
+   ~/Applications/Nitu.AppImage
+   ```
+
+   Si tu carpeta de descargas tiene otro nombre, cámbialo en la orden.
+
+**Actualizar:** Nitu avisa cuando hay una versión nueva. En «Ajustes» → «Acerca de», pulsa «Actualizar» y después «Reiniciar ahora», que cierra las terminales; si no, se instala al cerrar Nitu del todo.
+
+Puede convivir con la copia de [`npm run install:local`](#instalar-y-actualizar-nitu), pero comparten identificador y datos, y no pueden estar abiertas a la vez.
+
 ## 1. Instalar
 
 ### 1.1 Paquetes del sistema
@@ -108,10 +130,8 @@ pkg-config --modversion webkit2gtk-4.1
 
 ## 3. Clonar el repositorio
 
-El repositorio es privado: necesitas una cuenta de GitHub con acceso y una clave SSH.
-
 ```sh
-git clone -b develop git@github.com:maikissh/nitu.git
+git clone -b develop https://github.com/maikissh/nitu.git
 cd nitu
 ```
 

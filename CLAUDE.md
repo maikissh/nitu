@@ -1,6 +1,6 @@
 # Nitu — Native IDE for Terminal Users
 
-IDE de escritorio, ligero y open source (MIT), para trabajar con agentes de código en terminales.  
+IDE de escritorio, ligero y open source (GPL 3.0), para trabajar con agentes de código en terminales.  
 Windows y Linux, con Tauri y Angular. Inspirado en Orca IDE.
 
 ## Estructura
@@ -29,7 +29,7 @@ No lo leas todo: solo lo que necesite la tarea.
 | Antes de crear algo                         | `schema/arch/naming.md` y `schema/arch/recipes.md`               |
 | Antes de tocar estilos o un `.html`         | `schema/arch/styles.md`                                          |
 | Cómo se organiza la wiki                    | `schema/arch/wiki.md`                                            |
-| Colores y logo                              | `raw/marca/`                                                     |
+| Colores y logo                              | `raw/statement.md`, «Marca»                                      |
 | Ramas, commits e issues de este repositorio | `schema/git/git.md`                                              |
 | Después de un cambio                        | `schema/update.md`                                               |
 

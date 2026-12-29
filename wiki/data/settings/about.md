@@ -10,5 +10,5 @@ En `src/app/data/settings/about/`.
 | `app-name.ts` | El nombre de la app. |
 | `app-version.ts` | Su versión. |
 | `project-links.ts` | Las direcciones del autor, del repositorio, de la última versión publicada y de una issue nueva. |
-| `license.ts` | Los párrafos del archivo `LICENSE`. |
+| `license.ts` | Los bloques de `NOTICE` y de `LICENSE`: título, texto o punto de una lista. |
 | `app-updates.ts` | Los comandos y el evento de las [actualizaciones](../../rust/actualizaciones.md), con sus tipos. |

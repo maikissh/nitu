@@ -1,5 +1,13 @@
 # Registro
 
+## [2026-12-29] update | instaladores, publicación y entorno del AppImage
+- AppImage y `.exe` firmados y proceso de publicación en `general/apps-y-plataformas.md`. `environment.rs` y `open_link` en `rust`; fuera el plugin `opener` de Angular.
+- Probada la actualización completa con AppImage de prueba (`settings`). ADR en `general` y `rust`.
+
+## [2026-12-29] update | licencia GPL 3.0, `.svg` como imagen e ignorados con «I»
+- GPL 3.0 con `NOTICE` en vez de MIT, y «Creado por» en «Acerca de». Los `.svg` se abren como imagen. Lo ignorado por git lleva una «I».
+- Repositorio público, fases de Windows (13) y macOS (14). ADR en `general`, `editor` y `files`; corregido `EditorViews` en `editor/codigo.md`.
+
 ## [2026-12-29] update | settings: buscar y actualizar
 - Creadas `features/settings/actualizaciones.md` y `rust/actualizaciones.md`: el botón, el aviso, qué copias se actualizan solas e instalar. ADR en `settings` y `rust`.
 - Al día `ventana`, `codigo`, `pruebas` y `pendiente` de `settings`, `rust/app.md` (qué se cierra al salir), `rust/terminales.md`, `data`, `general/app.md`, `design-system` y los iconos del stack en `shared/icon.md`.
@@ -448,3 +456,8 @@
 ## [2026-12-24] update | cierre de la fase 0
 - Wiki creada con las conclusiones y las decisiones de terminales.
 - Borrado `prototype/`; las guías de `docs/` quedan en instalar y clonar.
+
+## [2026-12-29] update | comentarios en verde
+- La ventana de la licencia destaca los títulos y sangra las listas (`license-text`).
+- Los comentarios del código y de los `.md` van en el verde de la app. También las líneas con `#` de `.gitignore`, `.env`,
+  `Dockerfile`, `Makefile`, shell, `.toml`, `.properties` y `.conf`.
