@@ -32,8 +32,6 @@ Atajos:
 | Cerrar pestaña           | `Ctrl + W`     | `Ctrl + W`      |
 
 
-Maqueta orientativa: [maqueta/maqueta.html](maqueta/maqueta.html).
-
 Estilo: cada apartado es un bloque propio (rectángulo redondeado, separado de los demás), no paneles pegados como en Orca.
 
 ## Marca
@@ -146,9 +144,13 @@ Usa `gh`, la herramienta oficial de GitHub, con la sesión de cada persona.
 
 ### Inglés y español
 
-- [ ] Inglés por defecto y español, elegidos en la bienvenida y en Ajustes, con esas dos pantallas en los dos idiomas.
-- [ ] El resto de pantallas en los dos idiomas.
-- [ ] Errores de Rust, errores web y bandeja en los dos idiomas.
+- [x] Inglés por defecto y español, elegidos en la bienvenida y en Ajustes, con esas dos pantallas en los dos idiomas.
+- [x] El resto de pantallas en los dos idiomas.
+- [x] Errores de Rust, errores web y bandeja en los dos idiomas.
+
+### Acerca de y actualizaciones
+
+- [ ] «Buscar actualizaciones» y actualizar desde «Acerca de», con el aviso dentro de Nitu cuando hay versión nueva.
 
 ### 8. Windows
 
