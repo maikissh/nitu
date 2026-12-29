@@ -122,21 +122,26 @@ function finish(n, root) {
   return 'Issue #' + n + ' terminada: ' + issue.title + '.\n' + result + '\nmain no se ha tocado: usa flow-publish cuando quieras publicar.';
 }
 
+// Antes de la primera versión, main es un commit sin archivos ni historia: publish lo sustituye.
+const placeholder = ref => !git('ls-tree', ref) && !git('rev-list', '--parents', '-n', '1', ref).includes(' ');
+
 // publish: main avanza hasta el develop remoto. Es lo único que cambia main.
 function publish() {
   fetch();
   const exists = remoteBranch('main');
-  if (exists && !ancestor('origin/main', 'origin/' + WORK)) {
+  const empty = exists && placeholder('origin/main') ? sha('origin/main') : '';
+  if (exists && !empty && !ancestor('origin/main', 'origin/' + WORK)) {
     fail('main contiene commits exclusivos:\n' + history('origin/' + WORK + '..origin/main'));
   }
   const tip = sha('origin/' + WORK);
-  const incoming = history(exists ? 'origin/main..origin/' + WORK : tip);
+  const incoming = history(exists && !empty ? 'origin/main..origin/' + WORK : tip);
   const local = git('branch', '--list', 'main');
   if (local && sha('main') !== tip) {
     requireThat(!checkedOutElsewhere('main'), 'main está abierta en un worktree.');
     requireThat(ancestor('main', 'origin/' + WORK), 'main local contiene commits exclusivos.');
   }
-  if (incoming) git('push', 'origin', tip + ':refs/heads/main');
+  const lease = empty ? ['--force-with-lease=refs/heads/main:' + empty] : [];
+  if (incoming) git('push', ...lease, 'origin', tip + ':refs/heads/main');
   if (local && sha('main') !== tip) git('update-ref', 'refs/heads/main', tip, sha('main'));
   return incoming ? 'Publicado: main = develop (' + tip.slice(0, 8) + ').' : 'main ya está igual que develop.';
 }

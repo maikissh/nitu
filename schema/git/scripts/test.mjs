@@ -122,6 +122,13 @@ if (process.env.DEV_FLOW_TEST_BOARD) {
     assert.match(flow(work, ['publish']), /Publicado/);
     assert.equal(git(remote, 'rev-parse', 'main'), git(remote, 'rev-parse', 'develop'));
 
+    // La main vacía de antes de la primera versión se sustituye.
+    const tree = cp.execFileSync('git', ['mktree'], {cwd:work, env, input:'', encoding:'utf8'}).trim();
+    const blank = git(work, 'commit-tree', tree, '-m', 'chore:start the empty main branch');
+    git(work, 'push', '-q', '--force', 'origin', blank + ':refs/heads/main');
+    assert.match(flow(work, ['publish']), /Publicado/);
+    assert.equal(git(remote, 'rev-parse', 'main'), git(remote, 'rev-parse', 'develop'));
+
     // Repetir no hace nada.
     assert.match(flow(work, ['issue-finish', '1']), /ya estaba terminada/);
     assert.match(flow(work, ['publish']), /ya está igual/);

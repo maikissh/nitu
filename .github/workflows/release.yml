@@ -1,0 +1,131 @@
+name: Publicar versión
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Comprobar rama y versión
+    runs-on: ubuntu-22.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Negarse fuera de main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Solo se publica desde main."
+          exit 1
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Leer la versión
+        id: version
+        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Parar si la versión ya está publicada
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v${{ steps.version.outputs.version }}
+        run: |
+          if answer=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" 2>&1); then
+            echo "::error::La versión $TAG ya está publicada: sube la versión en package.json."
+            exit 1
+          fi
+          if [[ "$answer" != *"HTTP 404"* ]]; then
+            echo "$answer"
+            echo "::error::No se ha podido comprobar si $TAG ya está publicada."
+            exit 1
+          fi
+
+  test:
+    name: Tests (${{ matrix.system }})
+    needs: check
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [ubuntu-22.04, windows-latest]
+    runs-on: ${{ matrix.system }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Instalar los paquetes del sistema
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev git
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+
+      - name: Instalar Rust estable
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+
+      - run: npm ci
+
+      - run: node scripts/check-styles.mjs
+
+      - run: npx ng test --watch=false
+
+      - run: cargo test --locked --manifest-path src-tauri/Cargo.toml
+
+  publish:
+    name: Publicar (${{ matrix.system }})
+    needs: [check, test]
+    permissions:
+      contents: write
+    strategy:
+      # De uno en uno: el primero crea el borrador y el segundo lo encuentra y
+      # añade su sistema a latest.json.
+      max-parallel: 1
+      matrix:
+        system: [ubuntu-22.04, windows-latest]
+    runs-on: ${{ matrix.system }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Instalar los paquetes del sistema
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev git
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+
+      - name: Instalar Rust estable
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+
+      - run: npm ci
+
+      - name: Compilar, firmar y subir al borrador
+        uses: tauri-apps/tauri-action@2bdb93444bec41549fade7826d20ae1631b599eb # action-v1.0.1
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          tagName: v${{ needs.check.outputs.version }}
+          releaseName: Nitu ${{ needs.check.outputs.version }}
+          releaseDraft: true
+          args: --config src-tauri/tauri.daily.conf.json --config src-tauri/tauri.release.conf.json
