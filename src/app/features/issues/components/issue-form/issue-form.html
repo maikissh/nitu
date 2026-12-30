@@ -23,7 +23,7 @@
       </span>
     </label>
     @if (problem(); as found) {
-      <nt-github-access [problem]="found" (rechecked)="recheck()" />
+      <nt-github-access [problem]="found" [checking]="working()" (rechecked)="recheck()" />
     }
     @if (unplaced(); as pending) {
       <div class="c-notice" role="alert">

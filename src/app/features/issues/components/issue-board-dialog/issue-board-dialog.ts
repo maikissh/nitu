@@ -120,7 +120,6 @@ export class IssueBoardDialog implements OnInit {
 
   protected async load(searchAgain: boolean): Promise<void> {
     this.loading.set(true);
-    this.problem.set(null);
     this.failure.set(null);
     try {
       const answer = await readGithubBoards(this.project(), searchAgain);
@@ -128,6 +127,7 @@ export class IssueBoardDialog implements OnInit {
         this.problem.set(answer.status);
         return;
       }
+      this.problem.set(null);
       this.repository.set(answer.repository);
       this.boards.set(answer.value);
       this.name.set(answer.repository.name);
@@ -138,6 +138,7 @@ export class IssueBoardDialog implements OnInit {
         this.select(NEW_BOARD);
       }
     } catch (error) {
+      this.problem.set(null);
       this.failure.set({ kind: 'error', error });
     } finally {
       this.loading.set(false);

@@ -3,16 +3,27 @@
 @if (help().install) {
   <a [href]="website" (click)="openWebsite($event)">cli.github.com</a>
 }
-@if (help().command; as command) {
-  @if (canOpenTerminal()) {
-    <button ntButton variant="primary" type="button" (click)="commandChosen.emit(command)">{{ texts().issues.openTerminal }}</button>
-  }
+@if (shownCommand(); as command) {
+  <div class="c-empty__command">
+    <code class="c-empty__code">{{ command }}</code>
+    <button ntButton variant="icon" type="button" [attr.aria-label]="copyLabel()" [title]="copyLabel()" (click)="copy(command)">
+      <nt-icon [name]="copyState() === 'copied' ? 'check' : 'copy'" small />
+    </button>
+  </div>
+  <span [class.g--sr-only]="copyState() !== 'failed'" role="status">{{ copyState() ? copyLabel() : '' }}</span>
 }
 <div class="c-empty__actions">
-  @if (shownCommand(); as command) {
-    <code class="c-empty__command">{{ command }}</code>
+  @if (help().command; as command) {
+    @if (canOpenTerminal()) {
+      <button ntButton variant="primary" type="button" (click)="commandChosen.emit(command)">{{ texts().issues.openTerminal }}</button>
+    }
   }
-  <button ntButton variant="icon" type="button" [attr.aria-label]="texts().issues.recheck" [title]="texts().issues.recheck" (click)="rechecked.emit()">
-    <nt-icon name="refresh" />
+  <button ntButton type="button" [attr.aria-disabled]="checking()" (click)="recheck()">
+    @if (checking()) {
+      <span class="c-loading__mark" aria-hidden="true"><nt-icon name="loader" small /></span>
+    } @else {
+      <nt-icon name="refresh" small />
+    }
+    {{ checking() ? texts().common.checking : texts().issues.recheck }}
   </button>
 </div>

@@ -16,36 +16,31 @@
         <textarea class="c-field" rows="8" spellcheck="false" placeholder="npm run dev" [value]="text()" (input)="text.set($any($event.target).value)"></textarea>
       </span>
     </label>
+    <div class="quick-command-form__field">
+      <span id="quick-command-scope">{{ texts().terminals.quickCommands.scope }}</span>
+      <div class="quick-command-form__scope" role="radiogroup" aria-labelledby="quick-command-scope">
+        <label class="c-choice c-choice--card">
+          <input class="c-choice__control" type="radio" name="scope" [checked]="!shared()" (change)="shared.set(false)" />
+          <span>{{ texts().terminals.quickCommands.onlyIn(projectName()) }}</span>
+        </label>
+        <label class="c-choice c-choice--card">
+          <input class="c-choice__control" type="radio" name="scope" [checked]="shared()" (change)="shared.set(true)" />
+          <span>{{ texts().terminals.quickCommands.allProjects }}</span>
+        </label>
+      </div>
+    </div>
     <label class="c-choice">
       <input class="c-choice__control" type="checkbox" [checked]="enter()" (change)="enter.set($any($event.target).checked)" />
       <span>{{ texts().terminals.quickCommands.addEnter }}</span>
       <span class="c-choice__state">{{ texts().terminals.quickCommands.runAtOnce }}</span>
     </label>
-    <div>
-      <button class="quick-command-form__toggle" type="button" aria-controls="quick-command-scope" [attr.aria-expanded]="advancedOpen()" (click)="advancedOpen.set(!advancedOpen())">
-        <nt-icon name="chevron-right" />
-        <span>{{ texts().terminals.quickCommands.advanced }}</span>
-        <span class="g--color-text-secondary">{{ shared() ? texts().terminals.quickCommands.allProjects : projectName() }}</span>
-      </button>
-      <div id="quick-command-scope" class="quick-command-form__advanced" [class.quick-command-form__advanced--open]="advancedOpen()" [attr.inert]="advancedOpen() ? null : ''">
-        <div class="quick-command-form__scope" role="radiogroup" [attr.aria-label]="texts().terminals.quickCommands.scope">
-          <label class="c-choice">
-            <input class="c-choice__control" type="radio" name="scope" [checked]="!shared()" (change)="shared.set(false)" />
-            <span>{{ texts().terminals.quickCommands.onlyIn(projectName()) }}</span>
-          </label>
-          <label class="c-choice">
-            <input class="c-choice__control" type="radio" name="scope" [checked]="shared()" (change)="shared.set(true)" />
-            <span>{{ texts().terminals.quickCommands.allProjects }}</span>
-          </label>
-        </div>
-      </div>
-    </div>
     @if (saveFailed()) {
       <p class="g--color-text-secondary" role="alert">{{ texts().terminals.quickCommands.notSaved }}</p>
     }
   </div>
   <button ntButton ntDialogActions type="button" (click)="closed.emit()">{{ texts().common.cancel }}</button>
-  <button ntButton ntDialogActions variant="primary" type="button" title="Ctrl + Enter" [attr.aria-disabled]="!complete()" (click)="save()">
+  <button ntButton ntDialogActions variant="primary" type="button" aria-keyshortcuts="Control+Enter" [attr.aria-disabled]="!complete()" (click)="save()">
     {{ texts().shortcuts.labels.save }}
+    <kbd class="c-key c-key--on-accent" aria-hidden="true">Ctrl + Enter</kbd>
   </button>
 </dialog>

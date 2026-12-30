@@ -4,6 +4,7 @@
   display: flex;
   align-items: center;
   gap: var(--nt-sys-space-2);
+  inline-size: fit-content;
   padding-block: var(--nt-sys-space-1);
   cursor: pointer;
 
@@ -17,6 +18,7 @@
 
   &--card {
     gap: var(--nt-sys-space-3);
+    inline-size: auto;
     padding: var(--nt-sys-space-3) var(--nt-sys-space-4);
     border: var(--nt-sys-border-width-1) solid var(--nt-sys-color-border);
     border-radius: var(--nt-sys-radius-5);

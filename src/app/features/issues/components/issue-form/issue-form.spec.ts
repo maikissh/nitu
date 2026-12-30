@@ -144,8 +144,7 @@ describe('IssueForm', () => {
     await write('input[type="text"]', 'One');
     await press('Crear');
 
-    element.querySelector<HTMLButtonElement>('[aria-label="Volver a comprobar"]')!.click();
-    await settle();
+    await press('Volver a comprobar');
 
     expect(calls[1]).toEqual({ command: 'github_access', args: { project: '/code', searchAgain: true } });
     expect(calls).toHaveLength(2);

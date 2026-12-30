@@ -81,6 +81,7 @@ export class IssuesList {
   protected readonly creating = signal<IssueTarget | null>(null);
   protected readonly saveFailed = linkedSignal({ source: this.root, computation: () => false });
   protected readonly title = computed(() => this.state()?.board?.title ?? this.stored()?.title ?? null);
+  protected readonly unboarded = computed(() => (this.stored() ? null : (this.state()?.repository ?? null)));
   protected readonly columnsMissing = computed(() => {
     const stored = this.stored();
     const board = this.state()?.board;

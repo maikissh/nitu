@@ -1,10 +1,10 @@
 @if (state()?.repository; as repository) {
-  <div>
-    <p class="g--truncate" [title]="repository.owner + '/' + repository.name">{{ repository.owner }}/{{ repository.name }}</p>
-    @if (title(); as board) {
+  @if (title(); as board) {
+    <div>
+      <p class="g--truncate" [title]="repository.owner + '/' + repository.name">{{ repository.owner }}/{{ repository.name }}</p>
       <p class="g--truncate g--color-text-secondary" [title]="board">{{ board }}</p>
-    }
-  </div>
+    </div>
+  }
 }
 @if (target(); as found) {
   <button ntButton type="button" (click)="creating.set(found)">
@@ -39,11 +39,12 @@
   </div>
 }
 @if (state()?.problem; as problem) {
-  <nt-github-access [problem]="problem" [canOpenTerminal]="true" (commandChosen)="openTerminal($event)" (rechecked)="recheck()" />
-} @else if (state()?.repository && !stored()) {
+  <nt-github-access [problem]="problem" [canOpenTerminal]="true" [checking]="loading()" (commandChosen)="openTerminal($event)" (rechecked)="recheck()" />
+} @else if (unboarded(); as repository) {
   <div class="c-empty">
     <span class="c-empty__icon"><nt-icon name="circle-dot" /></span>
     <p class="c-empty__title">{{ texts().issues.withoutBoard }}</p>
+    <p class="c-empty__text">{{ texts().issues.withoutBoardHelp(repository.owner + '/' + repository.name) }}</p>
     <button ntButton variant="primary" type="button" (click)="chooseBoard()">{{ texts().issues.chooseBoard }}</button>
   </div>
 } @else if (state()?.missing || columnsMissing()) {
@@ -52,9 +53,11 @@
     <p class="c-empty__title" role="status">{{ state()?.missing ? texts().issues.missingBoard : texts().issues.missingColumn }}</p>
     <button ntButton type="button" (click)="chooseBoard()">{{ texts().issues.chooseAgain }}</button>
   </div>
-}
-@if (loading() && !state()?.board) {
-  <p class="g--color-text-secondary" role="status">{{ texts().common.loading }}</p>
+} @else if (loading() && !state()?.board) {
+  <p class="c-loading" role="status">
+    <span class="c-loading__mark" aria-hidden="true"><nt-icon name="loader" small /></span>
+    {{ texts().common.loading }}
+  </p>
 }
 @if (rows().length) {
   <div

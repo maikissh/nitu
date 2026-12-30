@@ -18,39 +18,14 @@
     }
   }
 
-  &__toggle {
-    --icon-size: var(--nt-sys-size-4);
-
-    display: flex;
-    align-items: center;
-    gap: var(--nt-sys-space-2);
-    padding: var(--nt-sys-space-1) var(--nt-sys-space-2) var(--nt-sys-space-1) var(--nt-sys-space-0);
-    border-radius: var(--nt-sys-radius-3);
-
-    > nt-icon {
-      transition: rotate var(--nt-sys-duration-3) var(--nt-sys-easing-standard);
-    }
-
-    &[aria-expanded='true'] > nt-icon {
-      rotate: 90deg;
-    }
-  }
-
-  &__advanced {
-    display: grid;
-    grid-template-rows: 0fr;
-    opacity: var(--nt-sys-opacity-0);
-    transition: grid-template-rows var(--nt-sys-duration-3) var(--nt-sys-easing-standard), opacity var(--nt-sys-duration-3) var(--nt-sys-easing-standard);
-
-    &--open {
-      grid-template-rows: 1fr;
-      opacity: var(--nt-sys-opacity-10);
-    }
-  }
-
   &__scope {
-    min-block-size: 0;
-    overflow: hidden;
-    padding-inline-start: var(--nt-sys-space-6);
+    display: flex;
+    gap: var(--nt-sys-space-3);
+
+    > * {
+      flex: 1;
+      min-inline-size: 0;
+      overflow-wrap: anywhere;
+    }
   }
 }

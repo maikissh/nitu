@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, output, signal } from '@angular/core';
 
 import { GithubProblem } from '../../../../data/issues/github-issues';
 import { openWebLink } from '../../../../data/terminals/session/web-links';
@@ -19,6 +19,8 @@ const HELP: Record<GithubProblem, Help> = {
   'no-scope': { command: 'gh auth refresh -s project' },
 };
 
+const COPIED_MS = 2000;
+
 export const GH_WEBSITE = 'https://cli.github.com';
 
 @Component({
@@ -31,6 +33,7 @@ export const GH_WEBSITE = 'https://cli.github.com';
 export class GithubAccess {
   readonly problem = input.required<GithubProblem>();
   readonly canOpenTerminal = input(false);
+  readonly checking = input(false);
   readonly commandChosen = output<string>();
   readonly rechecked = output<void>();
 
@@ -40,6 +43,35 @@ export class GithubAccess {
   protected readonly shownCommand = computed(
     () => this.help().command ?? (this.problem() === 'no-remote' ? texts().issues.addRemote : null),
   );
+
+  private copiedTimer: ReturnType<typeof setTimeout> | undefined;
+  protected readonly copyState = signal<'copied' | 'failed' | null>(null);
+  protected readonly copyLabel = computed(() => {
+    const { copyCommand, copied, notCopied } = texts().issues;
+    const state = this.copyState();
+    return state === 'copied' ? copied : state === 'failed' ? notCopied : copyCommand;
+  });
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.copiedTimer));
+  }
+
+  protected async copy(command: string): Promise<void> {
+    clearTimeout(this.copiedTimer);
+    try {
+      await navigator.clipboard.writeText(command);
+      this.copyState.set('copied');
+      this.copiedTimer = setTimeout(() => this.copyState.set(null), COPIED_MS);
+    } catch {
+      this.copyState.set('failed');
+    }
+  }
+
+  protected recheck(): void {
+    if (!this.checking()) {
+      this.rechecked.emit();
+    }
+  }
 
   protected openWebsite(event: Event): void {
     event.preventDefault();

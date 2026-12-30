@@ -43,7 +43,7 @@ const state = (issues: Issue[], changes: Partial<IssuesState> = {}): IssuesState
 const LAUNCHABLE_AGENTS = AGENTS.filter((agent) => agent.launch);
 
 describe('IssuesList', () => {
-  async function render(initial: IssuesState, board = true) {
+  async function render(initial: IssuesState | null, board = true, loading = false) {
     const current = signal(initial);
     const commands: unknown[] = [];
     const done: unknown[][] = [];
@@ -71,7 +71,7 @@ describe('IssuesList', () => {
             root: signal('/code'),
             stored: signal(board ? stored : null),
             current,
-            loading: signal(false),
+            loading: signal(loading),
             load: async () => undefined,
           },
         },
@@ -213,8 +213,18 @@ describe('IssuesList', () => {
   it('offers to choose a board when the project has none', async () => {
     const { element } = await render(state([], { board: null }), false);
 
-    expect(element.textContent).toContain('todavía no tiene tablero');
+    expect(element.textContent).toContain('Sin tablero de issues');
+    expect(element.querySelector('.c-empty__text')!.textContent).toMatch(/issues de \S+\/\S+\.$/);
     expect(element.querySelector('[role="tree"]')).toBeNull();
+  });
+
+  it('says it is loading only while there is nothing else to show', async () => {
+    const first = await render(null, false, true);
+    expect(first.element.textContent).toContain('Cargando…');
+
+    TestBed.resetTestingModule();
+    const { element } = await render(state([], { board: null }), false, true);
+    expect(element.textContent).not.toContain('Cargando…');
   });
 
   it('says when the board or a stored column is gone', async () => {

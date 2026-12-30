@@ -1,10 +1,13 @@
 <dialog ntDialog [heading]="texts().settings.projects.issueBoard" (closed)="closed.emit()">
   <form class="issue-board-dialog" (submit)="$event.preventDefault(); confirm()">
-    @if (loading()) {
-      <p class="g--color-text-secondary" role="status">{{ texts().issues.searchingBoards }}</p>
+    @if (loading() && !problem()) {
+      <p class="c-loading" role="status">
+        <span class="c-loading__mark" aria-hidden="true"><nt-icon name="loader" small /></span>
+        {{ texts().issues.searchingBoards }}
+      </p>
     }
     @if (problem(); as found) {
-      <nt-github-access [problem]="found" (rechecked)="load(true)" />
+      <nt-github-access [problem]="found" [checking]="loading()" (rechecked)="load(true)" />
     }
     @if (failureText(); as text) {
       <div class="c-notice" role="alert">

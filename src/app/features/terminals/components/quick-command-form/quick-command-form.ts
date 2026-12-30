@@ -15,12 +15,11 @@ import { cleanQuickCommand } from '../../../../data/terminals/session/quick-comm
 import { projectName } from '../../../../data/projects/list/project-name';
 import { Button } from '../../../../shared/button/button';
 import { Dialog } from '../../../../shared/dialog/dialog';
-import { Icon } from '../../../../shared/icon/icon';
 import { texts } from '../../../../texts/texts';
 
 @Component({
   selector: 'nt-quick-command-form',
-  imports: [Button, Dialog, Icon],
+  imports: [Button, Dialog],
   templateUrl: './quick-command-form.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -37,7 +36,6 @@ export class QuickCommandForm implements OnInit {
   protected readonly enter = signal(true);
   protected readonly shared = signal(false);
   protected readonly saveFailed = signal(false);
-  protected readonly advancedOpen = signal(false);
   protected readonly projectName = computed(() =>
     projectName(this.project(), this.store.projects().find((each) => each.path === this.project())),
   );
