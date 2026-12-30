@@ -20,7 +20,7 @@ export function parseTrayIcon(value: unknown): TrayIcon {
 }
 
 export function trayIconImage(icon: TrayIcon): string {
-  return `tray/${icon}.png`;
+  return `icons/tray/${icon}.png`;
 }
 
 export function setTrayIcon(data: AppData, trayIcon: TrayIcon): AppData | null {

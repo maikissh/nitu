@@ -1,81 +1,11 @@
-import { ChangeDetectionStrategy, Component, booleanAttribute, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, booleanAttribute, computed, input } from '@angular/core';
 
-import { AgentId } from '../../data/models';
+import { ICON_FILES } from './icon-files';
+import { IconName } from './icon-name';
 
-export type IconName =
-  | 'arrow-right'
-  | 'tauri'
-  | 'angular'
-  | 'rust'
-  | 'bell'
-  | 'info'
-  | 'keyboard'
-  | 'palette'
-  | 'bot'
-  | 'columns'
-  | 'rows'
-  | Exclude<AgentId, 'opencode2'>
-  | 'check'
-  | 'circle-alert'
-  | 'circle-check'
-  | 'circle-dot'
-  | 'loader'
-  | 'message-question'
-  | 'chevron-down'
-  | 'chevron-right'
-  | 'code'
-  | 'eye'
-  | 'list'
-  | 'list-checks'
-  | 'list-ordered'
-  | 'quote'
-  | 'copy'
-  | 'cut'
-  | 'paste'
-  | 'duplicate'
-  | 'external-link'
-  | 'pencil'
-  | 'trash'
-  | 'file'
-  | 'file-plus'
-  | 'file-diff'
-  | 'file-code'
-  | 'file-braces'
-  | 'file-text'
-  | 'folder'
-  | 'folder-open'
-  | 'folder-plus'
-  | 'house'
-  | 'panel-left'
-  | 'panel-right'
-  | 'plus'
-  | 'play'
-  | 'pin'
-  | 'pin-off'
-  | 'refresh'
-  | 'search'
-  | 'settings'
-  | 'terminal'
-  | 'markdown'
-  | 'triangle-alert'
-  | 'braces'
-  | 'git-branch'
-  | 'globe'
-  | 'server'
-  | 'database'
-  | 'package'
-  | 'book'
-  | 'rocket'
-  | 'star'
-  | 'x'
-  | 'lang-typescript'
-  | 'lang-javascript'
-  | 'lang-html'
-  | 'lang-css'
-  | 'lang-scss'
-  | 'lang-java'
-  | 'lang-angular'
-  | 'lang-spring-boot';
+export type { IconName } from './icon-name';
+
+const OWN_COLORS: readonly IconName[] = ['antigravity', 'gemini', 'kimi', 'muse'];
 
 @Component({
   selector: 'nt-icon',
@@ -86,4 +16,7 @@ export type IconName =
 export class Icon {
   readonly name = input.required<IconName>();
   readonly small = input(false, { transform: booleanAttribute });
+
+  protected readonly file = computed(() => `icons/${ICON_FILES[this.name()]}`);
+  protected readonly ownColors = computed(() => OWN_COLORS.includes(this.name()));
 }

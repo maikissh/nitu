@@ -46,7 +46,7 @@ SOFTWARE.
 
 Agent logos (not Lucide icons). All are trademarks of their owners and are only used to identify each agent;
 the licence of the file a logo comes from grants no rights over the trademark. One-colour logos use the theme
-text colour (claude keeps its brand colour); the rest are files in public/agents/. Taken on 28/12/2026.
+text colour (claude keeps its brand colour); the rest are files in icons/agents/. Taken on 28/12/2026.
 
 claude: Claude logo, trademark of Anthropic. Path taken from Simple Icons (icons/claude.svg, brand source
 https://claude.ai, colour #D97757), https://github.com/simple-icons/simple-icons, distributed by that project
@@ -80,16 +80,16 @@ DeepSeek. Changes: theme text colour instead of the brand one.
 
 zcode: ZCode mark, trademark of Z.ai. From the header of https://zcode.z.ai/en. Changes: theme text colour.
 
-public/agents/antigravity.svg: Antigravity mark, trademark of Google. From https://antigravity.google/favicon.svg.
+icons/agents/antigravity.svg: Antigravity mark, trademark of Google. From https://antigravity.google/favicon.svg.
 Changes: no background circle, cropped view box.
 
-public/agents/kimi.svg: Kimi Code logo, trademark of Moonshot AI. From https://github.com/MoonshotAI/kimi-code
+icons/agents/kimi.svg: Kimi Code logo, trademark of Moonshot AI. From https://github.com/MoonshotAI/kimi-code
 (scripts/icon-tools/brand/Original Logo.svg), MIT License, Copyright (c) 2026 Moonshot AI. No changes.
 
-public/agents/gemini.png: Gemini mark, trademark of Google. PNG taken from Orca 1.4.324, because no official
+icons/agents/gemini.png: Gemini mark, trademark of Google. PNG taken from Orca 1.4.324, because no official
 SVG was found.
 
-public/agents/muse.png: Meta mark, trademark of Meta. PNG taken from Orca 1.4.324, because no official SVG
+icons/agents/muse.png: Meta mark, trademark of Meta. PNG taken from Orca 1.4.324, because no official SVG
 was found.
 
 ---

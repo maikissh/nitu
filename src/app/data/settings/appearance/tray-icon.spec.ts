@@ -42,6 +42,6 @@ describe('setTrayIcon', () => {
 
 describe('trayIconImage', () => {
   it.each<TrayIcon>(['normal', 'logo-white', 'logo-green'])('shows the preview of %s', (icon) => {
-    expect(trayIconImage(icon)).toBe(`tray/${icon}.png`);
+    expect(trayIconImage(icon)).toBe(`icons/tray/${icon}.png`);
   });
 });
