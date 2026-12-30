@@ -37,7 +37,7 @@ describe('setProjectAppearance', () => {
 
   it('refuses an unknown project, color or icon', () => {
     expect(setProjectAppearance(data, '/code/none', { color: 'blue' })).toBeNull();
-    expect(setProjectAppearance(data, '/code/web', { color: 'red' as ProjectColor })).toBeNull();
+    expect(setProjectAppearance(data, '/code/web', { color: 'brown' as ProjectColor })).toBeNull();
     expect(setProjectAppearance(data, '/code/web', { icon: 'house' as ProjectIcon })).toBeNull();
   });
 });

@@ -1,7 +1,19 @@
 import { AppData, ProjectColor, ProjectIcon } from '../../models';
 import { findProject, replaceProject } from './projects';
 
-export const PROJECT_COLORS: readonly ProjectColor[] = ['green', 'blue', 'cyan', 'magenta', 'amber', 'orange'];
+export const PROJECT_COLORS: readonly ProjectColor[] = [
+  'red',
+  'orange',
+  'amber',
+  'lime',
+  'green',
+  'cyan',
+  'blue',
+  'violet',
+  'magenta',
+  'pink',
+  'gray',
+];
 
 export const PROJECT_ICONS: readonly ProjectIcon[] = [
   'folder',
