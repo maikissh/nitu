@@ -15,3 +15,7 @@ description: "Decisiones vigentes y su porqué."
   *Por qué:* la ventana puede seguir viva y cerraría las pestañas, que se perderían.
 - **2026-12-29** · Todo programa que lanza Nitu recibe el entorno original, desde `environment.rs`.
   *Por qué:* las variables del AppImage pueden romper las terminales, los agentes y sus herramientas.
+- **2026-12-30** · El portapapeles se lee desde Rust con `arboard`. Se descartaron `navigator.clipboard` y el plugin
+  oficial de Tauri.
+  *Por qué:* en WebKitGTK, `read` y `readText` dan `NotAllowedError` con texto de fuera de la app, y el plugin no lee
+  HTML.

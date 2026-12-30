@@ -11,6 +11,11 @@ description: "Decisiones vigentes y su porqué."
   *Por qué:* solo sirven para ver errores, y así Nitu ocupa lo que cada uno usa.
 - **2026-12-27** · El apartado «Lenguajes» no espera a «Aplicar».
   *Por qué:* instalar lleva su tiempo, y se ve el progreso y si falla.
+- **2026-12-30** · Se cambian los atajos de la lista de Ajustes; copiar, pegar, moverse y los demás son fijos. En los
+  de pestaña y proyecto solo cambian los modificadores, porque el número es la posición. Unas teclas repetidas no se
+  aceptan.
+  *Por qué:* cambiar los básicos rompería la escritura y la accesibilidad, y así no se pierde un atajo sin querer. Se
+  descartó quitarle las teclas al otro atajo.
 - **2026-12-26** · El zoom va del 50 % al 250 %.
   *Por qué:* fuera de ahí la interfaz deja de ser usable.
 - **2026-12-26** · Lo que aún no funciona sale en su apartado, desactivado y con «Próximamente», y solo si está

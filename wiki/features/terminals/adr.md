@@ -25,7 +25,7 @@ description: "Decisiones vigentes y su porqué."
 - **2026-12-26** · El texto de las terminales no se guarda en el disco.
   *Por qué:* puede llevar contraseñas.
 - **2026-12-26** · Con el foco en una terminal, Nitu solo se queda los atajos de pestañas y de proyectos,
-  `Ctrl + Shift + F` y el zoom.
+  buscar texto y el zoom. Depende del atajo, no de las teclas que tenga.
   *Por qué:* las shells y los agentes usan `Ctrl + P` y `Ctrl + S`.
 - **2026-12-28** · Los agentes se lanzan con la configuración y los permisos de la persona. Nitu solo añade sus
   avisos, y en la carpeta del agente únicamente si no se pueden pasar al abrirlo. No toca nada más y los quita al

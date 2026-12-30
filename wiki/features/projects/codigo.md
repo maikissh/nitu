@@ -20,7 +20,7 @@ En `src/app/features/projects/`. Datos: [proyectos](../../data/projects/index.md
 | `project-list` | `nt-project-list`: el panel de proyectos; `-rows` arma y filtra las filas. |
 | `zone-grid` | `nt-zone-grid`: las zonas del centro. |
 | `empty-zone` | `nt-empty-zone`: la zona sin pestañas. |
-| `open-folder-button` | `nt-open-folder-button`: abrir carpeta; `-question` si hay que preguntar por el repositorio. |
+| `open-folder-button` | `nt-open-folder-button`: abrir carpeta; `-question` si hay que [preguntar por el repositorio](pantallas.md#carpeta-sin-git). |
 | `project-question` | `nt-project-question`: pregunta por el proyecto en la primera apertura. |
 
 ## logic

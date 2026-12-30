@@ -1,9 +1,18 @@
 ---
-description: "Los atajos de la app."
+description: "Reconocer y escribir los atajos de la app."
 ---
 
 # shortcuts
 
-En `src/app/shared/shortcuts/`.
+En `src/app/shared/shortcuts/`. Las teclas vigentes las da `DataStore.shortcuts`; las de fábrica y sus reglas, en los
+[datos de atajos](../data/settings/shortcuts.md). Se cambian en [Ajustes](../features/settings/atajos.md).
 
-`SHORTCUTS`, `systemFor`, `formatShortcut` y `shortcutFor` (qué atajo es una pulsación). La única lista de atajos. Sus nombres, y el de la tecla de número, están en [los textos](../general/idiomas.md#los-textos)
+| Función | Qué hace |
+| --- | --- |
+| `shortcutFor` | Qué atajo es una pulsación, y con qué número. |
+| `formatShortcut`, `formatShortcutFor` | Las teclas como texto, «X + Y», con sus nombres en el [idioma](../general/idiomas.md#los-textos) activo. |
+| `isKeptInTerminal`, `belongsToTerminal` | Si en una terminal se lo queda Nitu o va al programa. |
+| `holdShortcuts` | Calla todos los atajos hasta que se suelta. |
+| `captureKeydown` | Escucha las teclas en captura, antes que lo de dentro. |
+
+Los nombres de los atajos están en los textos.

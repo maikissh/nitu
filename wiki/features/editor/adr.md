@@ -38,3 +38,33 @@ description: "Decisiones vigentes y su porqué."
 - **2026-12-29** · Las imágenes, los `.svg` y los PDF se abren vistos, no como código. En un `.svg`, el código se
   pide con su botón.
   *Por qué:* lo pide la persona.
+- **2026-12-30** · Copiar y pegar funcionan como en cualquier aplicación de Linux o Windows, también con lo que viene
+  de fuera o va fuera.
+  *Por qué:* lo pide la persona. Cómo se lee al pegar desde un menú: [rust](../../rust/adr.md).
+- **2026-12-30** · En Markdown con formato, `#` y un espacio sobre un título pone el nivel escrito, no lo suma.
+  *Por qué:* lo pide la persona: se espera el nivel que se ha escrito.
+- **2026-12-30** · `Enter` con texto en una lista sigue en ella, con la casilla nueva sin marcar; solo sale en un
+  elemento vacío. Se descartó salir siempre.
+  *Por qué:* impediría escribir casillas seguidas.
+- **2026-12-30** · El código en línea mide en proporción al texto que lo rodea. Se descartaron un tamaño fijo de 12 px
+  y usar la letra del texto.
+  *Por qué:* quedaba diminuto en los títulos o no se distinguía.
+- **2026-12-30** · En el menú de Markdown con formato, el formato va en una fila de iconos. Se descartó una lista con
+  nombres.
+  *Por qué:* eran unas 16 líneas.
+- **2026-12-30** · Desde Markdown con formato se envían al agente las líneas del archivo, por bloques enteros, y nunca
+  unas líneas dudosas. Se descartó enviar solo lo marcado.
+  *Por qué:* esa vista no tiene líneas, y el agente tendría que buscar dónde está el texto.
+- **2026-12-30** · La ortografía se revisa en Rust con `spellbook` y diccionarios propios, dentro del ejecutable. Se
+  descartaron el corrector del sistema y `nspell`. Si no compensa a corto o largo plazo, se considera quitarla.
+  *Por qué:* en Linux el del sistema depende de diccionarios instalados, cambia entre sistemas y sus sugerencias salen
+  en un menú que Nitu sustituye; `nspell` carga la memoria de la vista web.
+- **2026-12-30** · Los verbos con pronombre se admiten con una regla propia, y las palabras técnicas, con una lista de
+  Nitu. Se descartó usar el diccionario tal cual.
+  *Por qué:* `dictionary-es` marca bien escritas como «cópialo», «revísalo» o «pingüino», y con `hunspell` pasa igual.
+- **2026-12-30** · La ortografía se enciende y se apaga en Ajustes. Se descartó preguntar en cada proyecto o la primera
+  vez.
+  *Por qué:* interrumpe; basta un interruptor.
+- **2026-12-30** · Las sugerencias que llegan no mueven lo que ya se ve del menú, aunque al crecer hacia arriba tape la
+  palabra.
+  *Por qué:* lo que está bajo el ratón no puede cambiar de sitio antes del clic.

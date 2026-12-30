@@ -39,7 +39,9 @@ De arriba abajo: «Buscar», el título «Proyectos» con [Ajustes](../settings/
 - Con [textos sin guardar](../editor/guardado.md#textos-sin-guardar) pregunta siempre: «Cancelar» o «Quitar y
   descartar».
 - Si la carpeta ya no existe, sale en gris con «No se encuentra», sin fondo de selección (por contraste). La persona decide si la quita. Una carpeta sin permiso no cuenta como perdida.
-- Se vuelve a leer al volver a la ventana.
+- La rama, la casita y si la carpeta existe se releen al volver a la ventana y cuando cambia la lista de
+  proyectos. Por eso, tras [crear el repositorio](pantallas.md#carpeta-sin-git) al añadir una carpeta, la tarjeta
+  ya sale con su rama.
 - Un proyecto que no se encuentra conserva sus pestañas y sus textos sin guardar hasta que se quita.
 
 ## Color e icono

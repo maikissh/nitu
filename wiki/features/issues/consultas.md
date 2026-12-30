@@ -10,7 +10,7 @@ Solo con la vista de issues a la vista (no con el bloque derecho escondido) o al
 
 - Al abrir la vista y, con ella abierta, al cambiar de proyecto o de tablero.
 - Al volver a la ventana.
-- Con «Actualizar» o «Volver a comprobar».
+- Con «Actualizar» o «Volver a comprobar». Mientras se consulta, gira el icono de «Actualizar».
 - Al elegir el tablero.
 - Al crear una issue o cerrar su ventana.
 - Al empezar o terminar una.

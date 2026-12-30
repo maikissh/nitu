@@ -18,7 +18,8 @@ ramas ni push al hacerlo. No tiene ruta propia.
 
 ## Avisos
 
-Si la carpeta del proyecto se ha borrado, la lista dice «La carpeta no existe». Cuando falta algo, dice qué y tiene un botón con el icono de actualizar («Volver a comprobar»).
+Si la carpeta del proyecto se ha borrado, la lista dice «La carpeta no existe». Cuando falta algo, dice qué y tiene el botón «Volver a comprobar», que mientras
+consulta dice «Comprobando…».
 
 | Qué falta | Qué dice | Además |
 | --- | --- | --- |
@@ -28,7 +29,8 @@ Si la carpeta del proyecto se ha borrado, la lista dice «La carpeta no existe»
 | Sesión | «No has iniciado sesión en gh.» | La orden `gh auth login` |
 | Permiso | «A gh le falta el permiso «project».» | La orden `gh auth refresh -s project` |
 
-La orden va en un recuadro, con el icono de actualizar al lado.
+La orden va en un recuadro con su botón de copiar; al copiarla, el icono pasa a ser una marca durante dos segundos. Los
+botones van debajo.
 
 - En la lista, «Abrir terminal» abre una terminal del proyecto con la orden escrita, sin pulsar `Intro`.
 - En la [ventana del tablero](tablero.md#tablero) y en la de [crear](acciones.md#crear) salen la orden, sin ese botón.
@@ -37,8 +39,9 @@ La orden va en un recuadro, con el icono de actualizar al lado.
 
 | Cuándo | Texto |
 | --- | --- |
-| Consultando, sin nada que enseñar | «Cargando…»; en la ventana, «Buscando tableros…» |
-| Sin tablero | «Este proyecto todavía no tiene tablero de issues.» |
+| Consultando, sin nada que enseñar | «Cargando…», centrado y con el icono girando; en la ventana, «Buscando tableros…» |
+| La orden no se puede copiar | «No se ha podido copiar.» |
+| Sin tablero | «Sin tablero de issues» y «Elige un tablero de GitHub para ver aquí las issues de dueño/nombre.», con «Elegir tablero» |
 | El tablero guardado se ha borrado | «El tablero guardado ya no existe.», con «Elegir otra vez» |
 | Falta una columna guardada | «Una columna guardada del tablero ya no existe.», con «Elegir otra vez». La lista sigue |
 | El tablero no se puede guardar | «No se ha podido guardar el tablero.» |

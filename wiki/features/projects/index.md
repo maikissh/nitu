@@ -11,3 +11,4 @@ description: "Proyectos: qué hace, su código, decisiones y pruebas."
 - [panel.md](panel.md): El panel de proyectos, el color y el icono.
 - [pantallas.md](pantallas.md): Pantallas, zona vacía y abrir carpeta.
 - [pendiente.md](pendiente.md): Lo decidido que aún no está hecho.
+- [pruebas.md](pruebas.md): Cómo se ha probado y lo que falta por probar.

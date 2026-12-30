@@ -8,15 +8,17 @@ Una ventana flotante que busca en el proyecto activo, por nombre de archivo o po
 
 ## La ventana
 
+Los dos atajos de abrir son de fábrica y se [cambian](../settings/atajos.md).
+
 | Con | Qué hace |
 | --- | --- |
 | `Ctrl + P` | Abre «Buscar archivo» (modo «Por nombre») |
 | `Ctrl + Shift + F` | Abre «Buscar texto» (modo «Por texto») |
-
-Con el foco en una terminal, `Ctrl + P` [es de la shell](../terminals/pantalla.md#teclado-y-portapapeles).
 | `↑` `↓` `RePág` `AvPág` | Moverse por los resultados, con el foco en el campo |
 | `Intro` o clic | Abrir el resultado y cerrar la ventana |
 | `Esc` | Cerrar |
+
+Con el foco en una terminal, `Ctrl + P` [es de la shell](../terminals/pantalla.md#teclado-y-portapapeles).
 
 - Con la ventana abierta, el otro atajo o los botones cambian de modo y se conserva lo escrito.
 - Los dos atajos los escucha el marco (`search-window`): se interceptan en cualquier pantalla, pero no hacen

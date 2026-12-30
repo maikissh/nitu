@@ -31,18 +31,20 @@ Deciden cómo se [avisa](../terminals/agentes.md#estado-y-avisos). Código en `a
 ## Proyectos
 
 Arriba, «Preguntar antes de quitar» (activado) decide si [quitar un proyecto](../projects/index.md) pide
-confirmación. Se guarda con «Aplicar» o «Aceptar».
+confirmación. Junto a él, «Preguntar al abrir una carpeta sin Git» (activado) decide si sale la
+[pregunta por el repositorio](../projects/pantallas.md#carpeta-sin-git). Los dos se guardan con «Aplicar» o
+«Aceptar».
 
-Una tarjeta con todos los proyectos abiertos, en el orden de la lista. De cada uno:
-su icono con su color, el nombre, la ruta, y para elegir: el nombre que se enseña, el color, el icono, el tablero de
-issues y «Buscar errores». El nombre no cambia la carpeta; vacío, se usa el de la carpeta. Desde «Ajustes del proyecto» se abre con el foco en su nombre.
+Una tarjeta por proyecto abierto, en el orden de la lista. En cada una:
+su icono con su color, el nombre, la ruta, y para elegir: el nombre que se enseña, el color, el icono. Debajo, una fila para el
+tablero de issues y otra para «Buscar errores». El nombre no cambia la carpeta; vacío, se usa el de la carpeta. Desde «Ajustes del proyecto» se abre con el foco en su nombre.
 
 | Opción | Valores | Al empezar |
 | --- | --- | --- |
-| Color | «Sin color», «Verde», «Azul», «Cian», «Magenta», «Ámbar» o «Naranja» | «Sin color» |
+| Color | «Sin color», «Rojo», «Naranja», «Ámbar», «Lima», «Verde», «Cian», «Azul», «Violeta», «Magenta», «Rosa» o «Gris» | «Sin color» |
 | Icono | «Código», «Carpeta», «Terminal», «Llaves», «Rama de git», «Globo», «Servidor», «Base de datos», «Paquete», «Libro», «Cohete» o «Estrella» | «Código» |
 
-- El color y el icono son radios, con el nombre de cada valor al pasar el ratón y para lectores de pantalla. El elegido lleva borde, y
+- Hay doce de cada, para que las dos filas queden alineadas. El color y el icono son radios, con el nombre de cada valor al pasar el ratón y para lectores de pantalla. El elegido lleva borde, y
   «Sin color» es un círculo discontinuo.
 - Dónde se ven y cómo se guardan, en [proyectos](../projects/panel.md#color-e-icono).
 - «Tablero de issues» dice cuál es o «Sin tablero». «Elegir» o «Cambiar» abre su

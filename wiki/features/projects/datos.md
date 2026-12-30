@@ -12,10 +12,11 @@ pasan por `DataStore`.
 | `projects` | Los proyectos, en el orden que elija la persona |
 | `closePinnedUnasked` | `true` tras marcar «Dejar de preguntar» al cerrar una [pestaña fijada](../editor/ordenar-y-fijar.md#fijar), o `false` si se vuelve a activar la pregunta en Ajustes. Sin elegir, no está |
 | `removeProjectUnasked` | `true` tras marcar «Dejar de preguntar» al quitar un proyecto, o `false` si se vuelve a activar la pregunta en Ajustes. Sin elegir, no está |
+| `openWithoutGitUnasked` | `true` tras marcar «Dejar de preguntar» al [abrir una carpeta sin Git](pantallas.md#carpeta-sin-git), o `false` si se vuelve a activar la pregunta en Ajustes. Sin elegir, no está |
 | `projects[].path` | La carpeta. Normalizada, identifica al proyecto |
 | `projects[].name` | El nombre que se enseña en Nitu: en la lista, en los avisos y en los comandos rápidos. Hasta 60 caracteres. Vacío o igual al de la carpeta, no está |
 | `projects[].collapsed` | Si la tarjeta de la rama está plegada |
-| `projects[].color` | La clave del [color](panel.md#color-e-icono): `green`, `blue`, `cyan`, `magenta`, `amber` u `orange`. Sin color, no está |
+| `projects[].color` | La clave del [color](panel.md#color-e-icono): `red`, `orange`, `amber`, `lime`, `green`, `cyan`, `blue`, `violet`, `magenta`, `pink` o `gray`. Sin color, no está |
 | `projects[].icon` | La clave del icono, el nombre del de `shared/icon`. Con el de carpeta, no está |
 | `projects[].checkErrors` | Si se buscan sus [errores](../errors/lenguajes.md#permiso): `true` o `false`. Sin elegir, no está ([qué cuenta entonces](../errors/lenguajes.md#permiso)) |
 | `projects[].issueBoard` | Su [tablero de issues](../issues/consultas.md#datos). Sin elegir, no está |

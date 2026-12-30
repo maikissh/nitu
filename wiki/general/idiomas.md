@@ -26,6 +26,7 @@ El dato es `locale` de `data.json` ([datos](datos.md#datos)). Lo aplica [`Locale
 - Lo que está en pantalla, sin perder nada: los menús, los diálogos, los avisos y errores a la vista y las
   terminales abiertas, que siguen en marcha.
 - El menú de la [bandeja](../rust/app.md#la-bandeja).
+- El idioma de la [ortografía](../features/editor/ortografia.md), mientras no se haya elegido uno.
 - Los errores de HTML, CSS y SCSS, en la lista y en el editor, sin volver a revisar.
 - El editor de código conserva el texto sin guardar, la selección y el deshacer. Si el panel de buscar está abierto,
   se rehace y «Sustituir» sigue como estaba. El cuadro de un error abierto se cierra.

@@ -4,7 +4,11 @@ description: "Decisiones vigentes y su porqué."
 
 # Decisiones
 
-- **2026-12-27** · `Ctrl + número` cambia de proyecto y `Alt + número` de pestaña (en Windows, al revés).
+- **2026-12-30** · Al añadir una carpeta sin Git se ofrece crear el repositorio, y solo se ejecuta `git init`.
+  *Por qué:* Nitu no hace commits ni escribe archivos que la persona no ha pedido. Se descartaron crear un
+  `.gitignore`, un botón para crearlo en Cambios (basta la pregunta) y «Dejar de preguntar» por carpeta (solo se
+  notaría al quitarla y volver a añadirla).
+- **2026-12-27** · De fábrica, `Ctrl + número` cambia de proyecto y `Alt + número` de pestaña (en Windows, al revés).
   *Por qué:* lo pidió la persona.
 - **2026-12-24** · Un proyecto es una sola carpeta. No un grupo de carpetas de varios sitios.
   *Por qué:* agrupar pide más pantallas y ajustes.

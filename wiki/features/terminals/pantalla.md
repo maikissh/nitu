@@ -30,8 +30,9 @@ a 14 px.
 
 Con el foco en una terminal, Nitu solo se queda `Ctrl + T`, `Ctrl + W`, ir a una pestaña (`Alt + 1…9`; en
 Windows, `Ctrl`) o a un [proyecto](../projects/panel.md#panel-de-proyectos) (`Ctrl + 1…9`; en Windows, `Alt`),
-`Ctrl + Shift + F` y el zoom. El resto va a la shell, también `Ctrl + P` y `Ctrl + S`.
-`Ctrl + Shift + -` se lo queda el zoom.
+`Ctrl + Shift + F`, `Ctrl + ,` y el zoom. El resto va a la shell, también `Ctrl + P` y `Ctrl + S`.
+`Ctrl + Shift + -` se lo queda el zoom. Son las teclas de fábrica: con las
+[cambiadas](../settings/atajos.md), Nitu se queda los mismos atajos.
 
 | Con | Qué hace |
 | --- | --- |

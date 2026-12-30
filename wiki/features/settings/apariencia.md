@@ -4,6 +4,8 @@ description: "Idioma, tema, zoom, reducir animaciones e icono de la bandeja."
 
 # Idioma, tema, zoom, reducir animaciones e icono de la bandeja
 
+En todo Ajustes solo actúa el control de cada fila (interruptor, desplegable o botón), no la fila entera.
+
 ## Idioma
 
 La primera fila del apartado, antes del tema: un [desplegable](../../shared/select.md) con «English» y «Español», cada
@@ -27,9 +29,9 @@ ventana abierta. Se guarda sin «Aplicar»; si no se puede, lo avisa y sigue el 
 
 ## Zoom
 
-Toda la interfaz, del 50 % al 250 % por los escalones habituales de un navegador, con `Ctrl + +`, `Ctrl + -` y
-`Ctrl + 0`. Su fila enseña las teclas y el porcentaje actual. Con «Zoom con Ctrl y la rueda» (desactivado al
-empezar), también con la rueda. Se guarda como `zoom` y `wheelZoom` en `data.json`. Al cambiarlo sale un momento
+Toda la interfaz, del 50 % al 250 % por los escalones habituales de un navegador, de fábrica con `Ctrl + +`,
+`Ctrl + -` y `Ctrl + 0` ([atajos](atajos.md)). No tiene fila propia en Ajustes. Con «Zoom con la rueda» (desactivado al
+empezar, con la tecla `Ctrl` al lado), también con `Ctrl` y la rueda. Se guarda como `zoom` y `wheelZoom` en `data.json`. Al cambiarlo sale un momento
 el porcentaje abajo en el centro (`c-zoom-badge`), siempre del mismo tamaño. Dentro de la vista previa de HTML
 estos atajos no actúan.
 
@@ -58,5 +60,4 @@ negro en los dos temas. Su nombre es la etiqueta accesible y sale al pasar el ra
 - Cambia al momento. Se guarda como `trayIcon` en `data.json` (`normal`, `logo-white` o `logo-green`), solo si no es
   «Negro». El antiguo icono en una tinta negra se lee como «Negro», y el blanco, como «Blanco».
 - Los tres son de 66×66 px, con el dibujo de 48 px como los iconos del sistema, y están en `src-tauri/icons/tray/`.
-- Las imágenes del selector son PNG en `public/tray/`: si cambia un icono, se rehace la suya.
-
+- Las imágenes del selector son PNG en `public/icons/tray/`: si cambia un icono, se rehace la suya.

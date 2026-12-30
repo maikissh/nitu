@@ -18,8 +18,9 @@ trabajo de Java van en la carpeta de caché de la app ([Java](../features/errors
 | Idioma | `locale`: `en` o `es`. Si falta, español, así que `en` siempre se escribe |
 | Zoom | `zoom` y `wheelZoom` |
 | Animaciones reducidas | `reduceMotion` |
-| Editor | `editor`: `fontSize`, `lineWrapping` y `tabSize` |
+| Editor y ortografía | `editor`: `fontSize`, `lineWrapping`, `tabSize`, `spellCheck`, `spellingLanguage` y `ownWords` |
 | Terminales | `terminal`: `font` y `fontSize` |
+| Atajos cambiados | `shortcuts` |
 | Ancho de los bloques laterales y cuáles están escondidos | `panelWidths`, `hiddenPanels` |
 | Ajustes de los agentes | `agents`, `agentsChosen` |
 | Lenguajes elegidos y si ya se ha preguntado por ellos | `languages`, `languagesChosen` |

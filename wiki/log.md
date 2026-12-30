@@ -1,5 +1,53 @@
 # Registro
 
+## [2026-12-30] update | projects: once colores
+- Cinco colores nuevos (rojo, lima, violeta, rosa y gris), con las gamas `lime`, `violet` y `pink`. Con «Sin color» son doce, como los iconos.
+
+## [2026-12-30] update | settings: abrir Ajustes con el teclado y atajos en grupos
+- Nuevo atajo `open-settings` (`Ctrl + ,`), también desde el editor y las terminales. La lista de atajos, en seis grupos.
+
+## [2026-12-30] schema | tablero del flujo de issues
+- `git/` y la skill `do-create-issue`: el Project se llama «Nitu IDE - Issues».
+
+## [2026-12-30] update | settings: tablero público en «Acerca de»
+- Nueva fila «Tablero de issues de Nitu», que abre el tablero de GitHub. Las filas usan `--compact` para que quepa sin desplazarse.
+
+## [2026-12-30] update | settings y terminals: proyectos y alcance de un comando
+- Ajustes: una tarjeta por proyecto, con «Tablero de issues» y «Buscar errores» como filas (`c-setting-row`).
+- Comandos rápidos: fuera «Avanzado»; el alcance se elige a la vista, en dos tarjetas. «Guardar» enseña `Ctrl + Enter`.
+- Avisos de `gh`: la orden se copia, los botones van juntos y la comprobación se ve en su botón. «Cargando…», con `c-loading`.
+- Issues sin tablero: el repositorio se nombra dentro del aviso, no suelto arriba. Mientras se consulta, gira «Actualizar».
+- `c-empty`: menos margen a los lados, para que la orden de `gh` quepa en una línea.
+
+## [2026-12-30] update | fuentes ordenadas
+- `public/fonts/`: una carpeta por fuente y un índice de licencias (`LICENSES.md`).
+
+## [2026-12-30] update | settings, editor e iconos
+- Ajustes: solo actúa el control de cada fila; fuera la fila «Zoom» y la ayuda de «Preguntar por proyecto».
+- Markdown: «Casilla» con icono propio y en el menú con su nombre.
+- Todos los iconos, en `public/icons/`, un archivo cada uno y por uso.
+
+## [2026-12-30] schema | carpeta de iconos
+- `arch/frontend.md` y `arch/recipes.md`: dónde va cada icono, cómo se añade y su revisión.
+
+## [2026-12-30] update | editor y settings: tirones, foco, AltGr y licencias
+- El Markdown se escribe tras una pausa (`edit-reports`, `settle`). Foco de Ajustes tras «Aplicar» y «Seguir editando». `AltGr` no dispara atajos. Licencias de los diccionarios en los instaladores.
+
+## [2026-12-30] update | settings: cambiar los atajos
+- Los 15 atajos se cambian en Ajustes, con teclas reservadas y sin repetir; toda la app usa y enseña los elegidos. Fuera «Próximamente», `upcoming-setting` y `shortcut-list`. Última parte de la fase 11.
+- Nuevas `settings/atajos.md` y `data/settings/shortcuts.md`; borrada `shared/shortcut-list.md`. Al día `settings`, `shared/shortcuts`, `data`, `general`, `design-system`, `terminals`, `editor/pestanas`, `search` y `projects/adr`. ADR en `settings`.
+
+## [2026-12-30] update | editor: ortografía en Markdown con formato
+- Subrayado, sugerencias, palabras propias y ajustes, en español e inglés, con `spellbook` en Rust y regla propia para los verbos con pronombre. Medidas, pruebas y tirones en documentos muy largos.
+- Nuevas `editor/ortografia.md` y `rust/ortografia.md`. Al día `editor`, `settings`, `data/settings/editor.md`, `shared/context-menu`, `general` y `design-system`. ADR en `editor`.
+
+## [2026-12-30] update | editor: Markdown con formato, menú, enviar al agente y pegar
+- Títulos por el nivel escrito, tamaños y código en línea, `Enter` y `Borrar` en listas, casillas vacías, menú del clic derecho, `Ctrl + L` y «Pegar» leyendo el portapapeles desde Rust (también en el código).
+- Nuevas `editor/markdown.md` (sale de `otras-vistas`) y `rust/portapapeles.md`. Al día `editor`, `terminals/enviar`, `shared/context-menu`, `data/files/contents` y `design-system`. ADR en `editor` y `rust`.
+
+## [2026-12-30] update | projects: ofrecer el repositorio de Git al abrir una carpeta
+- «Crear repositorio» (`git_init`), «Abrir sin Git» y «Dejar de preguntar», con su interruptor en Ajustes. `dialog--wide`. Nueva `projects/pruebas.md` y ADR en `projects`.
+
 ## [2026-12-29] update | fallos pendientes (fase 10)
 - Agente que no se abre, `/resume` en Claude, aviso fijo de terminal, fondo de la vista previa, puntos vacíos en Markdown, pestañas que se desplazan al arrastrar, deshacer lo cargado del disco y motivo de los fallos al actualizar. Sin probar en la app.
 - Fase 10 marcada en el roadmap. Fuera `docs/publicar.md` y su enlace.

@@ -13,4 +13,4 @@ description: "Los datos y sus reglas: src/app/data/."
 - [settings/](settings/index.md): Datos de ajustes, por apartado.
 - [storage.md](storage.md): El guardado: leer y escribir en disco, datos iniciales y validación de lo leído.
 - [terminals/](terminals/index.md): Datos de terminales: agentes, avisos y sesiones.
-- [values.md](values.md): Rutas y textos, sin saber de ningún dominio.
+- [values.md](values.md): Rutas, textos, sistema y teclas de fábrica, sin saber de ningún dominio.

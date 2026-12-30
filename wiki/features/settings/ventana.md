@@ -1,29 +1,30 @@
 ---
-description: "La ventana de Ajustes, sus apartados y lo que llegará."
+description: "La ventana de Ajustes y sus apartados."
 ---
 
-# La ventana de Ajustes, sus apartados y lo que llegará
+# La ventana de Ajustes y sus apartados
 
 Una ventana modal de 1024 × 760 px, o lo que quepa, que se abre con el engranaje del panel de proyectos del
 [espacio de trabajo](../projects/espacio-de-trabajo.md#espacio-de-trabajo). No tiene ruta propia. Código en
 `src/app/features/settings/components/settings-dialog/`.
 
 Los apartados, cada uno con su icono, van a la izquierda; el elegido lleva fondo y el icono en verde. A la derecha,
-centrado y con 864 px de ancho como mucho, su nombre y su contenido. Con el engranaje se abre en «Apariencia»;
+centrado y con 864 px de ancho como mucho, su nombre y su contenido. Con el engranaje, o con
+`Ctrl + ,` desde cualquier sitio salvo con otra ventana abierta, se abre en «Apariencia»;
 desde el [menú «+»](../terminals/abrir.md#menú-), en «Agentes», y con «Ver» del
 [aviso de versión nueva](actualizaciones.md#buscar-sola-y-el-aviso), en «Acerca de».
 
-| Apartado | Qué funciona | [«Próximamente»](#próximamente) |
-| --- | --- | --- |
-| Apariencia | El [idioma](apariencia.md#idioma), el [tema](apariencia.md#tema), el [zoom](apariencia.md#zoom), [reducir animaciones](apariencia.md#reducir-animaciones) y el [icono de la bandeja](apariencia.md#icono-de-la-bandeja) | |
-| Editor | Tamaño de letra, ajuste de línea y tabulación: [editor](editor-y-terminales.md#editor) | |
-| Terminales | Letra y tamaño de letra: [terminales](editor-y-terminales.md#terminales) | |
-| Agentes | Los instalados, con [sus ajustes](agentes-y-lenguajes.md#agentes), y los no instalados, con su web | |
-| Lenguajes | Instalar y quitar [lenguajes](agentes-y-lenguajes.md#lenguajes), y «Preguntar por proyecto» | |
-| Notificaciones | Sonidos, volumen, probarlos y la notificación del sistema según el caso: [notificaciones](notificaciones-y-proyectos.md#notificaciones) | |
-| Proyectos | El nombre, el color y el icono de cada proyecto, su tablero de issues y si se buscan sus errores: [proyectos](notificaciones-y-proyectos.md#proyectos) | |
-| Atajos | La lista de [atajos](../../shared/index.md), con las teclas del sistema. Solo se ven | Cambiar los atajos |
-| Acerca de | Qué es la app, sus actualizaciones, los enlaces al proyecto, la licencia y el autor: [Acerca de](#acerca-de) | |
+| Apartado | Qué funciona |
+| --- | --- |
+| Apariencia | El [idioma](apariencia.md#idioma), el [tema](apariencia.md#tema), el [zoom](apariencia.md#zoom), [reducir animaciones](apariencia.md#reducir-animaciones) y el [icono de la bandeja](apariencia.md#icono-de-la-bandeja) |
+| Editor | Tamaño de letra, ajuste de línea, tabulación y ortografía: [editor](editor-y-terminales.md#editor) |
+| Terminales | Letra y tamaño de letra: [terminales](editor-y-terminales.md#terminales) |
+| Agentes | Los instalados, con [sus ajustes](agentes-y-lenguajes.md#agentes), y los no instalados, con su web |
+| Lenguajes | Instalar y quitar [lenguajes](agentes-y-lenguajes.md#lenguajes), y «Preguntar por proyecto» |
+| Notificaciones | Sonidos, volumen, probarlos y la notificación del sistema según el caso: [notificaciones](notificaciones-y-proyectos.md#notificaciones) |
+| Proyectos | El nombre, el color y el icono de cada proyecto, su tablero de issues y si se buscan sus errores: [proyectos](notificaciones-y-proyectos.md#proyectos) |
+| Atajos | [Cambiar las teclas](atajos.md) de los atajos |
+| Acerca de | Qué es la app, sus actualizaciones, los enlaces al proyecto, la licencia y el autor: [Acerca de](#acerca-de) |
 
 - Se cierra con «Aceptar», con la X de arriba a la derecha o con `Esc`, no al pulsar fuera, y el foco vuelve a quien
   la abrió.
@@ -59,13 +60,14 @@ En una columna que llena la ventana (`about-settings/`):
 
 | Fila | A la derecha |
 | --- | --- |
-| Informar de un problema | Toda la fila es un enlace a `https://github.com/maikissh/nitu/issues/new` |
-| Código en GitHub | Toda la fila es un enlace a `https://github.com/maikissh/nitu` |
+| Informar de un problema | Su botón «Abrir» lleva a `https://github.com/maikissh/nitu/issues/new` |
+| Tablero de issues de Nitu | Su botón «Abrir» lleva al tablero público, `https://github.com/users/maikissh/projects/9` |
+| Código en GitHub | Su botón «Abrir» lleva a `https://github.com/maikissh/nitu` |
 | Stack | Tauri, Angular y Rust, cada uno con su logo |
-| Licencia | «GPL 3.0». Toda la fila abre la licencia en una ventana |
+| Licencia | «GPL 3.0». Su botón «Ver» abre la licencia en una ventana |
 
 4. La tarjeta del autor: su foto de GitHub (`public/author.jpg`, va dentro de la app), «Creado por» y «Daniel
-   (@maikissh)», enlazada entera a su GitHub.
+   (@maikissh)», con un botón «Abrir» que lleva a su GitHub.
 
 - Los enlaces se abren en el navegador predeterminado.
 - El logo y la foto son decorativos: el lector de pantalla no los lee.
@@ -75,10 +77,6 @@ En una columna que llena la ventana (`about-settings/`):
 - El texto va en una columna estrecha, en una ventana mediana. Todo va sobre el mismo fondo: una línea separa el aviso
   de Nitu (`NOTICE`) de la GPL, los títulos centrados, cada apartado de la GPL separado por una línea, los puntos de las listas sangrados y las
   plantillas de texto con sus saltos de línea.
-
-## Próximamente
-
-Filas desactivadas, con la etiqueta «Próximamente» (`upcoming-setting/`): no se activan ni guardan nada.
 
 ## Versión
 

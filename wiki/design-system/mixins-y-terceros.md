@@ -39,5 +39,10 @@ También los [errores subrayados](../features/editor/codigo-del-editor.md#errore
 `.cm-diff-removed`, sus columnas de números y signo (`.cm-diff-column`, `.cm-diff-gutter-*`) y la fila plegada
 (`.cm-diff-fold`).
 
+`s02_vendor/_rich-text.scss` estila el [Markdown con formato](../features/editor/markdown.md)
+(`.ProseMirror`), solo con tokens. El código en línea mide `0.9em`, en proporción al texto que lo
+rodea; los bloques `pre`, 14 px. `.spelling-mistake` es el subrayado ondulado de la
+[ortografía](../features/editor/ortografia.md#el-subrayado), con `danger`.
+
 `s02_vendor/_terminal.scss` solo carga el CSS de xterm.js. `features/terminals/logic/` lee de los tokens sus
 colores y la letra `numeric`, que va detrás de la [elegida](../features/terminals/pantalla.md#letra-y-tamaño).

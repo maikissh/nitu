@@ -15,6 +15,5 @@ description: "Piezas de interfaz que sirven en cualquier pantalla."
 - [reduce-motion.md](reduce-motion.md): Reducir animaciones.
 - [resize-handle.md](resize-handle.md): El tirador para repartir el espacio.
 - [select.md](select.md): El desplegable.
-- [shortcut-list.md](shortcut-list.md): La lista de atajos.
-- [shortcuts.md](shortcuts.md): Los atajos de la app.
+- [shortcuts.md](shortcuts.md): Reconocer y escribir los atajos de la app.
 - [theme.md](theme.md): Aplicar el tema.

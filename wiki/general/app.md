@@ -33,6 +33,7 @@ La app está en la raíz del repositorio (`src/` y `src-tauri/`). Cómo arrancar
 - Abre archivos en pestañas y los edita y guarda ([editor](../features/editor/index.md)). Se ponen al día solos
   cuando [cambian en el disco](../features/editor/guardado.md#cuando-cambia-en-el-disco), y avisan si hay algo sin
   guardar.
+- Revisa la [ortografía](../features/editor/ortografia.md) de los `.md` con formato, en español y en inglés.
 - Abre shells y [15 agentes de código](../features/terminals/catalogo.md) en pestañas junto a los archivos, y
   retoma sus [conversaciones](../features/terminals/conexion.md) ([terminales](../features/terminals/index.md)).
 - Divide el centro hasta en cuatro [zonas](../features/projects/espacio-de-trabajo.md#zonas), cada una con sus pestañas, que se arrastran; las de
@@ -43,12 +44,12 @@ La app está en la raíz del repositorio (`src/` y `src-tauri/`). Cómo arrancar
   ([estado y avisos](../features/terminals/agentes.md#estado-y-avisos)).
 - Busca en el proyecto archivos por nombre y texto ([búsquedas](../features/search/index.md)).
 - En [Ajustes](../features/settings/index.md) se elige el idioma y el tema, se reducen las animaciones, se ajustan el editor, las
-  terminales, los agentes, los [lenguajes](../features/settings/agentes-y-lenguajes.md#lenguajes), las notificaciones y, de cada proyecto, su color, icono y tablero de issues, y se ven los atajos y la versión.
+  terminales, los agentes, los [lenguajes](../features/settings/agentes-y-lenguajes.md#lenguajes), las notificaciones y, de cada proyecto, su color, icono y tablero de issues, y se [cambian los atajos](../features/settings/atajos.md) y se ve la versión.
 - Al reabrirla vuelven los proyectos, las pestañas (las terminales, sin su texto) y los textos sin guardar
   ([cómo](../features/editor/guardado.md#al-cerrar-y-reabrir)).
 - El menú del clic derecho del sistema solo sale donde se copia o se pega (campos de texto, terminales y texto
   marcado): el resto lo ofrecía «Recargar», que corta las terminales y los agentes.
-- Los atajos salen de una sola lista, `SHORTCUTS` (`shared/shortcuts/`), con las teclas de cada sistema.
+- Los atajos salen de una sola lista, `SHORTCUTS` (`data/values/shortcuts/`), con las teclas de fábrica de cada sistema.
 - Temas oscuro, claro y el del sistema. El inicial es el oscuro.
 - [Inglés (al empezar) y español](idiomas.md).
 - Busca versiones nuevas, avisa y, desde un instalador, se

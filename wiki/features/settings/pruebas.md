@@ -40,6 +40,22 @@ Después, en Linux con AppImage de prueba y un servidor local:
 
 Sin probar: una actualización con una versión publicada en GitHub, Windows y el lector de pantalla.
 
+## Atajos
+
+Probado el 2026-12-30 en Linux, con el binario de depuración en Xvfb, con teclado español en claro y estadounidense en
+oscuro:
+
+- Los 15, cambiados y usados.
+- Una repetida, una reservada y una suelta; intercambiar dos; restablecer uno y todos; reabrir; símbolos.
+- Con el foco en una terminal, los que se queda Nitu actúan.
+
+Sin probar: Windows, un gestor de ventanas real (KDE puede quedarse combinaciones), un lector de pantalla y un agente
+real.
+
+## El foco al guardar
+
+Probado en la app el 2026-12-30: tras «Aplicar» el foco pasa a «Aceptar», y tras «Seguir editando» vuelve donde estaba.
+
 ## Inglés y español
 
 Probado el 29/12/2026 en Linux, con `Nitu Beta` aislada y en pantalla virtual:

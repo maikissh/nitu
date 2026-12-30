@@ -38,6 +38,8 @@ barra de pestañas la comparte con las [terminales](../terminals/index.md) y el 
 - Cerrar una con cambios pregunta: «Cancelar», «No guardar» o «Guardar». Si guardar falla o hay conflicto, no
   se cierra.
 
+Las de guardar, terminal, cerrar e ir a una pestaña son de fábrica y se [cambian](../settings/atajos.md).
+
 | Con | Qué hace |
 | --- | --- |
 | `Ctrl + S` | Guardar la activa |

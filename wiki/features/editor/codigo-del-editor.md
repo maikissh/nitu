@@ -54,6 +54,9 @@ búsqueda encendida y el [lenguaje está instalado](../errors/lenguajes.md#lengu
 Sobre el texto (también con `Shift + F10` o la tecla de menú): «Cortar», «Copiar», «Pegar» y «Enviar al
 agente». Sin nada marcado, «Cortar» y «Copiar» no hacen nada.
 
+«Pegar» pone el texto plano del portapapeles, que lee [Rust](../../rust/portapapeles.md); si falla, sale un aviso
+sobre el texto.
+
 «Enviar al agente», o `Ctrl + L`, manda lo marcado ([cómo](../terminals/enviar.md#enviar-al-agente)).
-Está en el editor de código y en el [diff](../changes/diff.md#enviar-al-agente), que tiene su propio menú: ni en
-Markdown con formato ni en la vista previa.
+También lo tienen [Markdown con formato](markdown.md#menú-del-clic-derecho) y el [diff](../changes/diff.md#enviar-al-agente),
+cada uno con su menú. La vista previa no.

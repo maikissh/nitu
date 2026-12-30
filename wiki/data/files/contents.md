@@ -1,5 +1,5 @@
 ---
-description: "Leer, guardar y conservar el contenido de los archivos."
+description: "Leer, guardar y conservar el contenido de los archivos, y leer el portapapeles."
 ---
 
 # contents
@@ -12,3 +12,4 @@ En `src/app/data/files/contents/`.
 | `drafts.ts` | La lista de textos sin guardar. |
 | `code-files.ts` | Qué Markdown se ha dejado en código. |
 | `preview.ts` | Permiso para la vista previa. |
+| `clipboard.ts` | `readClipboard`: pide a [Rust](../../rust/portapapeles.md) el HTML y el texto del portapapeles. |

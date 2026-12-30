@@ -4,7 +4,7 @@ description: "Ficheros de código de editor."
 
 # Código
 
-En `src/app/features/editor/`. Datos: [contenido de archivos](../../data/files/contents.md) y [pestañas y zonas](../../data/projects/workspace.md). Rust: [archivos](../../rust/archivos.md).
+En `src/app/features/editor/`. Datos: [contenido de archivos](../../data/files/contents.md), [pestañas y zonas](../../data/projects/workspace.md) y [ajustes del editor](../../data/settings/editor.md). Rust: [archivos](../../rust/archivos.md), [portapapeles](../../rust/portapapeles.md) y [ortografía](../../rust/ortografia.md).
 
 ## components
 
@@ -38,8 +38,8 @@ En `src/app/features/editor/`. Datos: [contenido de archivos](../../data/files/c
 | Fichero | Qué hace |
 | --- | --- |
 | `tab-closing` | `TabClosing`: cerrar una pestaña, preguntando si tiene cambios sin guardar o está fijada. |
-| `tab-drag` | `TabDrag`: la copia que sigue al ratón y el hueco que abren las demás.
-| `tab-drop` | Dónde cae la pestaña arrastrada, en una barra o en una zona. | |
+| `tab-drag` | `TabDrag`: la copia que sigue al ratón y el hueco que abren las demás. |
+| `tab-drop` | Dónde cae la pestaña arrastrada, en una barra o en una zona. |
 | `editor-panel-ids` | Ids que unen cada pestaña con su panel. |
 
 ## logic/markdown
@@ -47,9 +47,19 @@ En `src/app/features/editor/`. Datos: [contenido de archivos](../../data/files/c
 | Fichero | Qué hace |
 | --- | --- |
 | `markdown-document` | El documento de Markdown con formato y sus acciones. |
-| `empty-items` | Los puntos de lista vacíos, sin `<br />`. |
-| `marked-tasks` | Las tareas `[✅]` y `[❌]` como casillas. |
+| `edit-reports` | Avisa de cada edición al momento y manda escribir el Markdown tras una pausa, o antes si se pide. |
+| `empty-items` | Puntos, casillas y líneas vacías sin `<br />`, respetando los escritos. |
+| `marked-tasks` | Las tareas `[✅]` y `[❌]` como casillas, y la casilla vacía. |
+| `heading-rule` | `#` y un espacio ponen el nivel escrito. |
+| `list-keys` | `Enter` y `Borrar` en las listas. |
+| `marked-blocks` | Los bloques que toca la selección, su sitio en el archivo y su texto. |
+| `marked-passage` | Esos bloques convertidos en líneas del archivo y su texto. |
+| `pointer-and-clipboard` | El cursor del menú, cortar, copiar y pegar. |
 | `front-matter` | Separa el frontmatter del texto. |
+| `spelled-words` | Las palabras del documento que se revisan, con su sitio. |
+| `spelling-marks` | El subrayado de las mal escritas y la que hay bajo el menú o el cursor. |
+| `checked-words` | `CheckedWords`: pregunta a Rust, recuerda lo respondido y descarta las palabras propias. |
+| `word-replacement` | Cambia una palabra por una sugerencia. |
 
 ## logic/view
 
@@ -57,6 +67,7 @@ En `src/app/features/editor/`. Datos: [contenido de archivos](../../data/files/c
 | --- | --- |
 | `editor-views` | `EditorViews`: si cada archivo se ve como código o con su otra vista. |
 | `editor-extensions` | Extensiones de CodeMirror del editor y del visor. |
+| `editor-menu` | «Cortar», «Copiar», «Pegar» y «Enviar al agente», del menú del código y del de Markdown (este añade delante «Casilla»). |
 | `editor-languages` | Qué lenguaje es cada archivo y cómo se carga. En los de comentarios con `#` sin lenguaje propio (`.gitignore`, `.env`, shell, `.toml`…), solo marca esas líneas. |
 | `editor-phrases` | Los textos de CodeMirror y su etiqueta, que se reconfiguran al cambiar de [idioma](../../general/idiomas.md#qué-cambia-con-el-idioma). |
 | `editor-problems` | Subrayados, cuadro de error y su botón. |

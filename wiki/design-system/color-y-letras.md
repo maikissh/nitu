@@ -12,7 +12,8 @@ El catálogo de lo que existe en `src/styles/` y `src/app/shared/`. Las reglas p
 - El tema va en `data-theme` de `<html>`: `dark`, `light` o `system` (sigue a `prefers-color-scheme`). Sin
   atributo, oscuro. Lo pone `ThemeApplier`.
 - Barras de desplazamiento finas en toda la app (`s03_base/_scrollbars.scss`); la de las pestañas, más fina todavía.
-- Fuentes dentro de la app (`public/fonts/`, `woff2` con sus licencias): `body` Figtree, `display` Liberation
+- Fuentes dentro de la app (`public/fonts/`, una carpeta por fuente con sus `woff2` y su licencia; el índice, en
+  `LICENSES.md`): `body` Figtree, `display` Liberation
   Mono (título) y `numeric` JetBrains Mono. Solo para la [intro](../features/settings/primera-apertura.md#primera-apertura):
   `fira` Fira Code, `cascadia` Cascadia Code, `plex` IBM Plex Mono, `hack` Hack, `source` Source Code Pro, `space` Space
   Mono, `ubuntu` Ubuntu Mono, `vt` VT323, `victor` Victor Mono e `inconsolata` Inconsolata.
@@ -52,7 +53,7 @@ Tokens `--nt-sys-color-<función>`. Definidas en `_variables.scss`.
 | `agent-claude` | El [logo de Claude](../shared/icon.md#logos-de-los-agentes), con la gama `orange`; los demás logos no tienen token | `orange` 5 | `orange` 5 |
 
 Las de los proyectos, para el [icono de cada uno](../features/projects/panel.md#color-e-icono). Sobre los fondos de
-la lista dan al menos 4,16:1 en claro y 4,61:1 en oscuro:
+la lista dan al menos 4,16:1 en claro y 4:1 en oscuro:
 
 | Función | Oscuro | Claro |
 | --- | --- | --- |
@@ -62,6 +63,11 @@ la lista dan al menos 4,16:1 en claro y 4,61:1 en oscuro:
 | `project-magenta` | `magenta` 6 | `magenta` 4 |
 | `project-amber` | `amber` 6 | `amber` 3 |
 | `project-orange` | `orange` 5 | `orange` 4 |
+| `project-red` | `red` 6 | `red` 4 |
+| `project-lime` | `lime` 6 | `lime` 4 |
+| `project-violet` | `violet` 6 | `violet` 4 |
+| `project-pink` | `pink` 6 | `pink` 4 |
+| `project-gray` | `neutral` 5 | `neutral` 4 |
 
 Las de sintaxis, para el código. Van en verdes y grises, sin rojo:
 

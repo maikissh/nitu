@@ -6,13 +6,17 @@ description: "Enviar al agente y abrirlo con un texto escrito."
 
 ## Enviar al agente
 
-`Ctrl + L`, o clic derecho y «Enviar al agente», en el [editor de código](../editor/codigo-del-editor.md#menú-del-clic-derecho) y
-en el [diff](../changes/diff.md#diff). Un error se envía
+`Ctrl + L`, o clic derecho y «Enviar al agente», en el [editor de código](../editor/codigo-del-editor.md#menú-del-clic-derecho),
+en [Markdown con formato](../editor/markdown.md#menú-del-clic-derecho) y en el [diff](../changes/diff.md#diff). Un error se envía
 [desde la lista o desde su cuadro](../errors/lista.md#enviar-al-agente).
 
 - Desde el editor pega la ruta desde la carpeta del proyecto con sus líneas (`src/app/login.ts:12-20`, o `:12`) y debajo el
   texto en un bloque de código. Sin selección, la línea del cursor. Se quitan los caracteres de control salvo
   saltos y tabuladores (`data/terminals/agents/agent-message.ts`).
+- Desde Markdown con formato pega lo mismo, con las líneas del archivo tal como se guardaría, contando la cabecera
+  entre `---`. Van enteros los bloques que toca la selección (sin ella, el del cursor), como están escritos.
+- Si no se puede saber con seguridad qué líneas son, pega la ruta sin ellas y el texto marcado. En una línea vacía,
+  la ruta y un bloque vacío.
 - Desde el diff pega `src/app/login.ts:12-20 (diff)` y debajo un bloque `diff` con cada línea precedida de `+`,
   `-` o un espacio. Los números son los del archivo de ahora. Si solo hay líneas quitadas, son los de antes:
   `src/app/login.ts (diff, líneas borradas 12-14)`, o `(diff, línea borrada 12)`. Lo plegado que quede dentro de lo

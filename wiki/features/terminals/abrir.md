@@ -54,8 +54,8 @@ Al final de cada barra de pestañas (`nt-quick-commands`): «▶» con la etique
 lista. Sin ninguno, solo «▶», que abre la lista.
 
 - En la lista, cada comando se ejecuta, duplica, edita o borra (sin preguntar), y «Agregar comando…» abre la
-  ventana: etiqueta, comando de una o varias líneas, «Agregar Enter» y, en «Avanzado», si es del proyecto (por
-  defecto) o de todos. `Ctrl + Enter` guarda.
+  ventana: etiqueta, comando de una o varias líneas, si sale solo en el proyecto (por defecto) o en
+  todos, y «Agregar Enter». Se guarda con «Guardar» o con `Ctrl + Enter`, que se ve en el botón.
 - Se ejecuta siempre en una terminal nueva, en la carpeta del proyecto y en la zona activa. La pestaña lleva la
   etiqueta.
 - El texto se pega cuando la shell lleva 300 ms sin escribir (5 s como mucho). Sin «Agregar Enter» queda escrito sin
