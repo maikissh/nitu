@@ -43,6 +43,10 @@ Las tecnologías de Nitu y su estado. Es el único sitio donde se detallan: el r
 | `tauri-plugin-dialog` y `@tauri-apps/plugin-dialog` | 2.9.0 | Elegir carpeta | Decidido |
 | `tauri-plugin-single-instance` (Rust) | 2.5.5 | Una sola instancia de Nitu y de Nitu Beta | Decidido |
 | `tauri-plugin-updater` (Rust) | 2.14.1 | Buscar, descargar e instalar versiones nuevas. Angular lo usa con comandos de Nitu | Decidido |
+| `arboard` (Rust) | 3.7.0 | Leer el portapapeles del sistema al pulsar «Pegar» en un menú, en Wayland, X11 y Windows. MIT o Apache-2.0 | Decidido |
+| `spellbook` (Rust) | 0.4.2 | Revisar la ortografía y sugerir palabras con diccionarios de Hunspell. MPL-2.0 | Decidido |
+| `dictionary-es` | 4.0.0 | Diccionario de español de España para la ortografía. Va dentro del ejecutable (`src-tauri/dictionaries/es/`). GPL-3.0, LGPL-3.0 o MPL-1.1 | Decidido |
+| `dictionary-en` | 4.0.0 | Diccionario de inglés de EE. UU. para la ortografía. Va dentro del ejecutable (`src-tauri/dictionaries/en/`). MIT y BSD | Decidido |
 | `ignore` (Rust) | 0.4.35 | Recorrer el proyecto respetando `.gitignore` | Decidido |
 | `serde`, `serde_json` (Rust) | 1.0.230, 1.0.157 | Leer y escribir JSON | Decidido |
 | `fontdb` (Rust) | 0.24.0 | Listar las letras de ancho fijo instaladas | Decidido |

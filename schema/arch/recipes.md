@@ -68,7 +68,7 @@ export function addProject(data: AppData, path: string): AppData | null {
 
 ## Receta: una llamada a Rust
 
-1. El comando de Rust hace solo lo que no se puede hacer en Angular: terminales, git, archivos y servidores de lenguaje.
+1. El comando de Rust hace solo lo que no se puede hacer en Angular: terminales, git, archivos, portapapeles, ortografía y servidores de lenguaje.
 2. En Angular, `invoke` solo se usa en `data/<dominio>/` y en `data/storage/`. Los componentes no lo llaman.
 3. Los errores se devuelven y se muestran; no se ignoran.
 4. Un error se devuelve con un código de `src-tauri/src/failure.rs` y sus datos, nunca con una frase. Su texto va en `texts/`, en `failures.ts` de cada idioma.
@@ -81,6 +81,15 @@ export function addProject(data: AppData, path: string): AppData | null {
 3. El código común llama a la función sin saber en qué sistema está.
 4. Fuera de esa carpeta solo quedan diferencias de una palabra, como `java.exe` o `explorer`.
 5. Escribe su test y pruébalo en Linux y en Windows.
+
+## Receta: un icono
+
+1. Mira si ya hay uno que sirva en `public/icons/`.
+2. Guarda el SVG en la carpeta de [su uso](frontend.md#iconos), con `xmlns` y `viewBox`, en kebab-case.
+3. Si es de un color, sin colores propios (`currentColor`): toma el del texto. Si tiene sus colores (SVG o PNG), añade
+   su nombre a `OWN_COLORS`, en `shared/icon/icon.ts`.
+4. Añade el nombre a `IconName` (`shared/icon/icon-name.ts`) y su ruta a `icon-files.ts`.
+5. Apunta su origen y licencia en `public/icons/LICENSE`.
 
 ## Receta: un color nuevo
 
@@ -167,6 +176,14 @@ Ficheros sueltos en la raíz de `values/` o de `shared/`:
 
 ```bash
 find src/app/data/values src/app/shared -maxdepth 1 -type f
+```
+
+### Revisión de iconos
+
+Un dibujo dentro de una plantilla:
+
+```bash
+grep -rn '<svg' src/app --include='*.html' --include='*.ts' --exclude='*.spec.ts'
 ```
 
 ### Revisión de comentarios

@@ -114,6 +114,30 @@ features/<feature>/
 - **`shared/` no conoce el dominio.** Una pieza que recibe un `Order` o un `Product` va en su feature. Una que solo
   recibe un color o un texto puede estar en `shared/`.
 
+### Iconos
+
+Todos los iconos e imágenes de marca de la interfaz están en `public/icons/`, cada uno en su archivo y en la carpeta de
+su uso. Para cambiar un dibujo se sustituye su archivo, sin tocar código.
+
+| Carpeta | Qué lleva |
+| --- | --- |
+| `actions/` | Botones y menús: copiar, buscar, flechas, paneles… |
+| `agents/` | Los logos de los agentes. |
+| `app/` | El logo de Nitu. |
+| `editor/` | La barra y el menú del editor. |
+| `files/` | El árbol de archivos y las pestañas, por tipo de archivo. |
+| `languages/` | Los lenguajes y frameworks que se instalan. |
+| `projects/` | Los que se eligen para un proyecto. |
+| `settings/` | Los apartados de Ajustes, con el nombre de su apartado. |
+| `stack/` | Los de «Acerca de». |
+| `status/` | Estados y avisos. |
+| `tray/` | Las miniaturas del icono de la bandeja. |
+
+- Un icono va en la carpeta de su uso principal, aunque se use en más sitios. Los apartados de Ajustes tienen los
+  suyos, aunque el dibujo coincida con otro, para cambiarlos por separado.
+- No se dibuja un `<svg>` en una plantilla: se añade el archivo y se usa `<nt-icon>` ([receta](recipes.md#receta-un-icono)).
+- La excepción son los de la aplicación y la bandeja que empaqueta Tauri, en `src-tauri/icons/`.
+
 ### Quién puede importar a quién
 
 | Quién importa                  | Puede importar                                                                       | Nunca                                  |
