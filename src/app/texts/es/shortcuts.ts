@@ -1,6 +1,27 @@
 export const shortcuts = {
-  listLabel: 'Atajos de teclado',
+  groups: {
+    general: 'General',
+    search: 'Buscar',
+    panel: 'Panel derecho',
+    tabs: 'Pestañas y terminales',
+    editor: 'Editor',
+    zoom: 'Zoom',
+  },
   numberKey: 'número',
+  keyNames: {
+    Space: 'Espacio',
+    Backspace: 'Borrar',
+    Delete: 'Supr',
+    Insert: 'Insert',
+    Home: 'Inicio',
+    End: 'Fin',
+    PageUp: 'Re Pág',
+    PageDown: 'Av Pág',
+    ArrowUp: '↑',
+    ArrowDown: '↓',
+    ArrowLeft: '←',
+    ArrowRight: '→',
+  },
   labels: {
     'find-file': 'Buscar archivo',
     'filter-files': 'Filtrar el árbol',
@@ -16,6 +37,7 @@ export const shortcuts = {
     'zoom-reset': 'Tamaño normal',
     'go-to-tab': 'Ir a la pestaña 1, 2, 3…',
     'go-to-project': 'Ir al proyecto 1, 2, 3…',
+    'open-settings': 'Abrir los ajustes',
     'find-text': 'Buscar texto',
   },
 };

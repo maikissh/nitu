@@ -15,7 +15,7 @@ import { DataStore } from './data/data-store';
 import { applyTrayIcon, applyTrayMenu } from './data/settings/appearance/system-tray';
 import { applyZoom } from './data/settings/appearance/webview-zoom';
 import { ZoomChange } from './data/settings/appearance/zoom';
-import { LanguageId } from './data/models';
+import { LanguageId, ShortcutId } from './data/models';
 import { AgentsChoice } from './features/settings/components/agents-choice/agents-choice';
 import { LanguagesChoice } from './features/settings/components/languages-choice/languages-choice';
 import { SettingsDialog } from './features/settings/components/settings-dialog/settings-dialog';
@@ -29,7 +29,8 @@ import { keepsNativeMenu } from './shared/context-menu/native-menu';
 import { showFocusOnlyWithKeyboard } from './shared/focus/keyboard-focus';
 import { Button } from './shared/button/button';
 import { Icon } from './shared/icon/icon';
-import { ShortcutId, shortcutFor, systemFor } from './shared/shortcuts/shortcuts';
+import { systemFor } from './data/values/system/system';
+import { captureKeydown, shortcutFor } from './shared/shortcuts/shortcuts';
 import { texts } from './texts/texts';
 
 type OnboardingStep = 'intro' | 'agents' | 'languages' | 'project' | 'done';
@@ -60,7 +61,6 @@ const ZOOM_SHORTCUTS: Partial<Record<ShortcutId, ZoomChange>> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'l-app',
-    '(window:keydown)': 'onKeydown($event)',
     '(document:contextmenu)': 'onContextMenu($event)',
   },
 })
@@ -144,6 +144,7 @@ export class App {
         void this.changeZoom(event.deltaY < 0 ? 'in' : 'out');
       }
     };
+    inject(DestroyRef).onDestroy(captureKeydown(window, (event) => this.onKeydown(event)));
     window.addEventListener('wheel', onWheel, { capture: true, passive: false });
     inject(DestroyRef).onDestroy(() => window.removeEventListener('wheel', onWheel, { capture: true }));
     inject(DestroyRef).onDestroy(showFocusOnlyWithKeyboard(document.documentElement));
@@ -195,11 +196,12 @@ export class App {
     }
   }
 
-  protected onKeydown(event: KeyboardEvent): void {
-    const press = shortcutFor(event, this.system);
+  private onKeydown(event: KeyboardEvent): void {
+    const press = shortcutFor(event, this.store.shortcuts(), this.system);
     const change = press && ZOOM_SHORTCUTS[press.id];
     if (change) {
       event.preventDefault();
+      event.stopPropagation();
       void this.changeZoom(change);
     }
   }

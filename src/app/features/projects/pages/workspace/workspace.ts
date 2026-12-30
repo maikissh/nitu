@@ -18,7 +18,8 @@ import { DataStore } from '../../../../data/data-store';
 import { PanelSide } from '../../../../data/models';
 import { formatBadgeCount } from '../../../../data/values/text/badge-counts';
 import { MAX_PANEL_WIDTH, MIN_PANEL_WIDTH } from '../../../../data/projects/workspace/panel-widths';
-import { belongsToTerminal, shortcutFor, systemFor } from '../../../../shared/shortcuts/shortcuts';
+import { systemFor } from '../../../../data/values/system/system';
+import { belongsToTerminal, shortcutFor } from '../../../../shared/shortcuts/shortcuts';
 import { Button } from '../../../../shared/button/button';
 import { Icon } from '../../../../shared/icon/icon';
 import { ResizeHandle } from '../../../../shared/resize-handle/resize-handle';
@@ -39,6 +40,10 @@ import { PanelView, PanelViewName } from '../../logic/panel-view';
 import { ProjectList } from '../../components/project-list/project-list';
 import { ZoneGrid } from '../../components/zone-grid/zone-grid';
 import { texts } from '../../../../texts/texts';
+
+function isEditorFind(event: KeyboardEvent): boolean {
+  return event.ctrlKey && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'f';
+}
 
 @Component({
   imports: [
@@ -72,6 +77,7 @@ export class Workspace {
   protected readonly panel = inject(PanelView);
   protected readonly changeCount = computed(() => formatBadgeCount(this.changes.count()));
   protected readonly errorCount = computed(() => formatBadgeCount(this.errors.count()));
+  protected readonly refreshing = computed(() => this.panel.view() === 'issues' && this.issues.loading());
   protected readonly panelTitle = computed(() => texts().projects.panels[this.panel.view()]);
   protected readonly sending = inject(AgentSending);
   protected readonly sendingNotice = this.sending.notice;
@@ -126,12 +132,20 @@ export class Workspace {
   }
 
   private async onPanelShortcut(event: KeyboardEvent): Promise<void> {
-    const id = shortcutFor(event, this.system)?.id;
+    const id = shortcutFor(event, this.store.shortcuts(), this.system)?.id;
+    if (id === 'filter-files' && !isEditorFind(event)) {
+      await this.filterFiles(event);
+      return;
+    }
+    if (id === 'open-settings') {
+      this.openSettingsWith(event);
+      return;
+    }
     const views = { 'show-changes': 'changes', 'show-errors': 'errors', 'show-issues': 'issues' } as const;
     const view = id && id in views ? views[id as keyof typeof views] : null;
     if (
       view === null ||
-      belongsToTerminal(event, this.system) ||
+      belongsToTerminal(event, this.store.shortcuts(), this.system) ||
       document.querySelector('dialog[open]')
     ) {
       return;
@@ -146,6 +160,14 @@ export class Workspace {
     afterNextRender(() => this.focusPanel(), { injector: this.injector });
   }
 
+  private openSettingsWith(event: KeyboardEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+    if (!document.querySelector('dialog[open]')) {
+      this.openSettings('appearance');
+    }
+  }
+
   protected openSettings(section: SettingsSection, project: string | null = null): void {
     this.settingsProject.set(project);
     this.settings.set(section);
@@ -153,13 +175,23 @@ export class Workspace {
 
   protected async onKeydown(event: KeyboardEvent): Promise<void> {
     if (
-      event.defaultPrevented ||
-      shortcutFor(event, this.system)?.id !== 'filter-files' ||
+      !event.defaultPrevented &&
+      isEditorFind(event) &&
+      shortcutFor(event, this.store.shortcuts(), this.system)?.id === 'filter-files'
+    ) {
+      await this.filterFiles(event);
+    }
+  }
+
+  private async filterFiles(event: KeyboardEvent): Promise<void> {
+    if (
+      belongsToTerminal(event, this.store.shortcuts(), this.system) ||
       document.querySelector('dialog[open]')
     ) {
       return;
     }
     event.preventDefault();
+    event.stopPropagation();
     if (this.hidden().files) {
       await this.toggle('files');
     }

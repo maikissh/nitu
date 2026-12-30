@@ -23,7 +23,8 @@ import { ContextMenu, MenuItem } from '../../../../shared/context-menu/context-m
 import { Dialog } from '../../../../shared/dialog/dialog';
 import { DRAG_THRESHOLD } from '../../../../shared/drag/drag-threshold';
 import { Icon } from '../../../../shared/icon/icon';
-import { shortcutFor, systemFor } from '../../../../shared/shortcuts/shortcuts';
+import { systemFor } from '../../../../data/values/system/system';
+import { shortcutFor } from '../../../../shared/shortcuts/shortcuts';
 import { OpenFolderButton } from '../open-folder-button/open-folder-button';
 import { buildProjectRows, filterProjectRows } from './project-list-rows';
 
@@ -131,7 +132,7 @@ export class ProjectList {
   }
 
   private async onProjectShortcut(event: KeyboardEvent): Promise<void> {
-    const press = shortcutFor(event, this.system);
+    const press = shortcutFor(event, this.store.shortcuts(), this.system);
     if (press?.id !== 'go-to-project' || press.number === null) {
       return;
     }

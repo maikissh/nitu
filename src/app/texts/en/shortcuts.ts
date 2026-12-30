@@ -1,8 +1,29 @@
 import type { shortcuts as base } from '../es/shortcuts';
 
 export const shortcuts: typeof base = {
-  listLabel: 'Keyboard shortcuts',
+  groups: {
+    general: 'General',
+    search: 'Search',
+    panel: 'Right panel',
+    tabs: 'Tabs and terminals',
+    editor: 'Editor',
+    zoom: 'Zoom',
+  },
   numberKey: 'number',
+  keyNames: {
+    Space: 'Space',
+    Backspace: 'Backspace',
+    Delete: 'Delete',
+    Insert: 'Insert',
+    Home: 'Home',
+    End: 'End',
+    PageUp: 'Page Up',
+    PageDown: 'Page Down',
+    ArrowUp: '↑',
+    ArrowDown: '↓',
+    ArrowLeft: '←',
+    ArrowRight: '→',
+  },
   labels: {
     'find-file': 'Find file',
     'filter-files': 'Filter the tree',
@@ -18,6 +39,7 @@ export const shortcuts: typeof base = {
     'zoom-reset': 'Actual size',
     'go-to-tab': 'Go to tab 1, 2, 3…',
     'go-to-project': 'Go to project 1, 2, 3…',
+    'open-settings': 'Open settings',
     'find-text': 'Find text',
   },
 };

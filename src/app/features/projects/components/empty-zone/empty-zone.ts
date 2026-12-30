@@ -1,19 +1,16 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 
 import { DataStore } from '../../../../data/data-store';
-import { AgentId } from '../../../../data/models';
+import { AgentId, ShortcutId } from '../../../../data/models';
 import { offeredAgents } from '../../../../data/terminals/agents/agents';
 import { Button } from '../../../../shared/button/button';
 import { Icon } from '../../../../shared/icon/icon';
-import { SHORTCUTS, ShortcutId, formatShortcut, systemFor } from '../../../../shared/shortcuts/shortcuts';
+import { systemFor } from '../../../../data/values/system/system';
+import { formatShortcutFor } from '../../../../shared/shortcuts/shortcuts';
 import { SearchRequests } from '../../../search/logic/search-requests';
 import { AgentAvailability } from '../../../terminals/logic/agent-availability';
 import { TerminalSessions } from '../../../terminals/logic/terminal-sessions';
 import { texts } from '../../../../texts/texts';
-
-function keysOf(id: ShortcutId): string {
-  return formatShortcut(SHORTCUTS.find((shortcut) => shortcut.id === id)!, systemFor(navigator.userAgent));
-}
 
 @Component({
   selector: 'nt-empty-zone',
@@ -31,7 +28,11 @@ export class EmptyZone {
   private readonly search = inject(SearchRequests);
   private readonly availability = inject(AgentAvailability);
 
-  protected readonly keys = { terminal: keysOf('new-terminal'), file: keysOf('find-file') };
+  private readonly system = systemFor(navigator.userAgent);
+  protected readonly keys = computed(() => ({
+    terminal: this.keysOf('new-terminal'),
+    file: this.keysOf('find-file'),
+  }));
   protected readonly failed = signal(false);
   protected readonly agents = computed(() =>
     offeredAgents(this.store.agentSettings(), this.availability.installed()),
@@ -53,6 +54,10 @@ export class EmptyZone {
     if (project) {
       this.failed.set((await this.sessions.openAgent(project.path, agent)) === null);
     }
+  }
+
+  private keysOf(id: ShortcutId): string {
+    return formatShortcutFor(id, this.store.shortcuts(), this.system);
   }
 
   protected findFile(): void {

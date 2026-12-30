@@ -1,0 +1,58 @@
+@for (group of groups(); track group.id) {
+  <div class="c-settings-group">
+    <h4 class="c-settings-group__title" [id]="'shortcuts-' + group.id">{{ group.name }}</h4>
+    <div class="c-settings-group__card">
+      <ul [attr.aria-labelledby]="'shortcuts-' + group.id">
+        @for (row of group.rows; track row.id) {
+          <li class="c-setting-row c-setting-row--compact">
+            <span class="c-setting-row__text">
+              {{ row.label }}
+              @if (row.problem) {
+                <span class="c-setting-row__help g--color-danger">{{ row.problem }}</span>
+              }
+            </span>
+            <span class="c-setting-row__control">
+              @if (row.changed) {
+                <button
+                  ntButton
+                  type="button"
+                  class="shortcut-settings-list__restore"
+                  [attr.aria-label]="texts().settings.shortcuts.restoreNamed(row.label)"
+                  (click)="restore(row.id, $any($event.currentTarget).nextElementSibling)"
+                >
+                  {{ texts().settings.shortcuts.restore }}
+                </button>
+              }
+              <button
+                #keys
+                ntButton
+                type="button"
+                class="shortcut-settings-list__keys"
+                [class.shortcut-settings-list__keys--pending]="row.pending"
+                [class.shortcut-settings-list__keys--waiting]="waiting() === row.id"
+                [attr.aria-label]="
+                  waiting() === row.id
+                    ? texts().settings.shortcuts.named(row.label, texts().settings.shortcuts.pressKeys)
+                    : row.pending
+                      ? texts().settings.shortcuts.pendingKeys(row.label, row.keys)
+                      : texts().settings.shortcuts.named(row.label, row.keys)
+                "
+                (click)="start(row.id, $any($event.currentTarget))"
+                (keydown)="onKeydown(row.id, $event)"
+                (blur)="cancel(row.id)"
+              >
+                {{ waiting() === row.id ? texts().settings.shortcuts.pressKeys : row.keys }}
+              </button>
+            </span>
+          </li>
+        }
+      </ul>
+    </div>
+  </div>
+}
+@if (anyChanged()) {
+  <button ntButton type="button" class="shortcut-settings-list__restore-all" (click)="restoreAll()">
+    {{ texts().settings.shortcuts.restoreAll }}
+  </button>
+}
+<p class="g--sr-only" role="status">{{ announcement() }}</p>

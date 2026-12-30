@@ -25,7 +25,8 @@ import { formatDiffMessage } from '../../../../data/terminals/agents/agent-messa
 import { fileName } from '../../../../data/values/paths/file-paths';
 import { Button } from '../../../../shared/button/button';
 import { ContextMenu, MenuItem } from '../../../../shared/context-menu/context-menu';
-import { shortcutFor, systemFor } from '../../../../shared/shortcuts/shortcuts';
+import { systemFor } from '../../../../data/values/system/system';
+import { captureKeydown, formatShortcutFor, shortcutFor } from '../../../../shared/shortcuts/shortcuts';
 import { texts } from '../../../../texts/texts';
 import { failureText } from '../../../../texts/failures';
 import {
@@ -58,7 +59,6 @@ interface Target {
     '[id]': 'panelId()',
     '[attr.aria-labelledby]': 'labelledBy()',
     '[style.--code-editor-font-size]': 'fontSize()',
-    '(keydown)': 'onKeydown($event)',
     '(contextmenu)': 'openMenu($event)',
   },
 })
@@ -98,12 +98,12 @@ export class DiffView {
 
   protected readonly texts = texts;
   protected readonly menuItems = computed<readonly MenuItem[]>(() => [
-    { id: 'copy', label: texts().editor.copy, icon: 'copy', shortcut: 'Ctrl+C' },
+    { id: 'copy', label: texts().editor.copy, icon: 'copy', shortcut: 'Ctrl + C' },
     {
       id: 'send',
       label: texts().shortcuts.labels['send-to-agent'],
       icon: 'bot',
-      shortcut: 'Ctrl+L',
+      shortcut: formatShortcutFor('send-to-agent', this.store.shortcuts(), this.system),
       separated: true,
     },
   ]);
@@ -130,6 +130,7 @@ export class DiffView {
   );
 
   constructor() {
+    inject(DestroyRef).onDestroy(captureKeydown(this.host, (event) => this.onKeydown(event)));
     effect(() => {
       const target = this.target();
       untracked(() => this.switchTo(target));
@@ -181,11 +182,12 @@ export class DiffView {
     });
   }
 
-  protected onKeydown(event: KeyboardEvent): void {
-    if (shortcutFor(event, this.system)?.id !== 'send-to-agent') {
+  private onKeydown(event: KeyboardEvent): void {
+    if (shortcutFor(event, this.store.shortcuts(), this.system)?.id !== 'send-to-agent') {
       return;
     }
     event.preventDefault();
+    event.stopPropagation();
     if (!event.repeat && this.view?.dom.isConnected) {
       this.send(this.view);
     }

@@ -113,6 +113,7 @@ export class TerminalSessions {
       id,
       !this.store.reduceMotion(),
       untracked(this.font),
+      () => untracked(this.store.shortcuts),
     );
     session.element.addEventListener('focusin', () => void this.store.useAgent(project, id));
     session.outputSeen = () => this.checkProgramSoon(session);

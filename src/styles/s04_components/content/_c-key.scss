@@ -1,8 +1,17 @@
 .c-key {
+  --key-border-color: var(--nt-sys-color-border);
+  --key-border-color-on-accent: currentColor;
+
+  --key-privateState-border-color: var(--key-border-color);
+
   padding: var(--nt-sys-space-0) var(--nt-sys-space-2);
-  border: var(--nt-sys-border-width-1) solid var(--nt-sys-color-border);
+  border: var(--nt-sys-border-width-1) solid var(--key-privateState-border-color);
   border-radius: var(--nt-sys-radius-3);
   font-family: var(--nt-sys-font-family-numeric);
   font-size: var(--nt-sys-font-size-2);
   white-space: nowrap;
+
+  &--on-accent {
+    --key-privateState-border-color: var(--key-border-color-on-accent);
+  }
 }

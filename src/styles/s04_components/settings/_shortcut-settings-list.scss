@@ -1,0 +1,37 @@
+.shortcut-settings-list {
+  --shortcut-settings-list-keys-min-inline-size: var(--nt-sys-size-40);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--nt-sys-space-6);
+
+  &__keys,
+  &__restore {
+    --button-padding: var(--nt-sys-space-1) var(--nt-sys-space-3);
+
+    font-size: var(--nt-sys-font-size-2);
+  }
+
+  &__keys {
+    min-inline-size: var(--shortcut-settings-list-keys-min-inline-size);
+    font-family: var(--nt-sys-font-family-numeric);
+    white-space: nowrap;
+
+    &--pending {
+      --button-border-color: var(--nt-sys-color-accent);
+
+      border-style: dashed;
+    }
+
+    &--waiting {
+      --button-border-color: var(--nt-sys-color-accent);
+
+      font-family: var(--nt-sys-font-family-body);
+    }
+  }
+
+  &__restore-all {
+    align-self: flex-end;
+  }
+}

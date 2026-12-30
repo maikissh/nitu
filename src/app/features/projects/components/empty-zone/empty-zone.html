@@ -1,7 +1,7 @@
 <button ntButton class="empty-zone__action" type="button" (click)="openTerminal()">
   <nt-icon name="terminal" />
   {{ texts().shortcuts.labels['new-terminal'] }}
-  <span class="empty-zone__keys"><kbd class="c-key">{{ keys.terminal }}</kbd></span>
+  <span class="empty-zone__keys"><kbd class="c-key">{{ keys().terminal }}</kbd></span>
 </button>
 @for (agent of agents(); track agent.id) {
   <button ntButton class="empty-zone__action" type="button" (click)="openAgent(agent.id)">
@@ -12,7 +12,7 @@
 <button ntButton class="empty-zone__action" type="button" (click)="findFile()">
   <nt-icon name="search" />
   {{ texts().shortcuts.labels['find-file'] }}
-  <span class="empty-zone__keys"><kbd class="c-key">{{ keys.file }}</kbd></span>
+  <span class="empty-zone__keys"><kbd class="c-key">{{ keys().file }}</kbd></span>
 </button>
 @if (failed()) {
   <div class="c-notice" role="alert">

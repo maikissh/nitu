@@ -180,9 +180,14 @@
                 type="button"
                 [attr.aria-label]="texts().projects.refreshNamed(panelTitle())"
                 [title]="texts().projects.refresh"
+                [attr.aria-busy]="refreshing()"
                 (click)="refreshPanel()"
               >
-                <nt-icon name="refresh" />
+                @if (refreshing()) {
+                  <span class="c-loading__mark"><nt-icon name="refresh" /></span>
+                } @else {
+                  <nt-icon name="refresh" />
+                }
               </button>
             </div>
           </div>

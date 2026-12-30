@@ -30,7 +30,8 @@ import {
   scrollTopShowing,
   visibleIndexes,
 } from '../../../../shared/list-window/list-window';
-import { shortcutFor, systemFor } from '../../../../shared/shortcuts/shortcuts';
+import { systemFor } from '../../../../data/values/system/system';
+import { formatShortcutFor, shortcutFor } from '../../../../shared/shortcuts/shortcuts';
 import { EditorDocuments } from '../../../editor/logic/documents/editor-documents';
 import { EditorReveal } from '../../../editor/logic/view/editor-reveal';
 import { fileIcon } from '../../../files/logic/file-icons';
@@ -97,7 +98,12 @@ export class ErrorsList {
   protected readonly iconOf = fileIcon;
   protected readonly texts = texts;
   protected readonly menuItems = computed<readonly MenuItem[]>(() => [
-    { id: 'send', label: texts().shortcuts.labels['send-to-agent'], icon: 'bot', shortcut: 'Ctrl+L' },
+    {
+      id: 'send',
+      label: texts().shortcuts.labels['send-to-agent'],
+      icon: 'bot',
+      shortcut: formatShortcutFor('send-to-agent', this.store.shortcuts(), this.system),
+    },
   ]);
   protected readonly menu = signal<RowMenu | null>(null);
   protected readonly enabled = this.errors.enabled;
@@ -393,7 +399,7 @@ export class ErrorsList {
   }
 
   protected onKeydown(event: KeyboardEvent): void {
-    if (shortcutFor(event, this.system)?.id === 'send-to-agent') {
+    if (shortcutFor(event, this.store.shortcuts(), this.system)?.id === 'send-to-agent') {
       event.preventDefault();
       const project = this.root();
       const row = this.rows()[this.cursorIndex()];

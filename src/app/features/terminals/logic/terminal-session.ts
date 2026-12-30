@@ -5,7 +5,7 @@ import { WebLinksAddon } from '@xterm/addon-web-links';
 import { WebglAddon } from '@xterm/addon-webgl';
 import { Terminal } from '@xterm/xterm';
 
-import { TerminalSettings } from '../../../data/models';
+import { Shortcut, TerminalSettings } from '../../../data/models';
 import { folderExists } from '../../../data/projects/folders/project-folders';
 import {
   TerminalProcessState,
@@ -20,7 +20,9 @@ import {
 import { DEFAULT_TERMINAL_SETTINGS } from '../../../data/settings/terminals/terminal-settings';
 import { ProgramStatus, parseProgramStatus } from '../../../data/terminals/session/program-status';
 import { isWebLink, openWebLink } from '../../../data/terminals/session/web-links';
-import { isKeptInTerminal, systemFor } from '../../../shared/shortcuts/shortcuts';
+import { systemFor } from '../../../data/values/system/system';
+import { SHORTCUTS } from '../../../data/values/shortcuts/default-shortcuts';
+import { isKeptInTerminal } from '../../../shared/shortcuts/shortcuts';
 import { failureText } from '../../../texts/failures';
 import { texts } from '../../../texts/texts';
 import { bindClipboard } from './terminal-clipboard';
@@ -98,6 +100,7 @@ export class TerminalSession {
     readonly id: string,
     cursorBlink = true,
     font: TerminalSettings = DEFAULT_TERMINAL_SETTINGS,
+    private readonly shortcuts: () => readonly Shortcut[] = () => SHORTCUTS,
   ) {
     this.font = font;
     this.element.className = 'terminal-view__screen';
@@ -178,7 +181,7 @@ export class TerminalSession {
         this.xterm,
         this.element,
         (data) => this.send(this.encoder.encode(data)),
-        (event) => isKeptInTerminal(event, system),
+        (event) => isKeptInTerminal(event, this.shortcuts(), system),
       );
       if (system === 'linux') {
         bindComposition(this.element, (data) => this.send(this.encoder.encode(data)));
