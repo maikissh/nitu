@@ -104,34 +104,33 @@ Usa `gh`, la herramienta oficial de GitHub, con la sesión de cada persona.
 
 ### 9. Acerca de, actualizaciones y publicación
 
-La primera release y el README esperan a que Nitu esté en Linux, Windows y macOS (si se puede).
-
 - [x] «Buscar actualizaciones» y actualizar desde «Acerca de», con el aviso dentro de Nitu cuando hay versión nueva.
 - [x] Revisar todo lo subido, también el historial, antes de hacer público el repositorio.
 - [x] Hacer público el repositorio.
 - [x] Rama `main` sin código, como futura rama estable.
-- [ ] Instaladores para Windows y Linux, publicados en las releases de GitHub.
 - [x] Licencia GPL 3.0, con la autoría y el nombre y el logo reservados.
 
 ### 10. Fallos pendientes
 
 - [x] Revisar los fallos menores apuntados en la wiki y arreglarlos.
 
-### 11. Worktrees
+### 11. Derivados sobrantes.
+
+- [x] Si la carpeta no es un repositorio de Git, ofrecer convertirlo en uno (con opción a dejar de preguntar).
+- [x] Cambiar los atajos al gusto del usuario, dentro de la sección de Opciones en "Atajos".
+- [x] Integrar al hacer click derecho en un .md un panel con opciones de negrita, cursiva y demás opciones.
+- [x] En un .md, corregir los tamaños de los títulos, # no se suma con ## para hacer ###, sino que se queda en #.
+- [x] Los textos expresados con `comillas de código` son el doble de grandes que la fuente por defecto, a modificar.
+- [x] Al darle a Enter a una línea que contiene una checkbox, este debe salir de la casilla y borrarla, no mantenerla.
+- [x] Además, al darle a Enter el texto debe iniciar desde el principio, no con la sangría por defecto que viene ahora. No tiene sentido.
+- [x] Se deben de poder revisar los errores de letra dentro de un .md dependiendo del Idiona y la opción de preguntar por ellos en Ajustes.
+- [x] Poder tener la opción de "Enviar a un agente" desde los .md en formato visual.
+
+### 12. Worktrees
 
 - [ ] El botón «+» del panel de proyectos, hoy con la ventana vacía, con los worktrees como referencia de Orca.
-
-### 12. Derivados sobrantes.
-
-- [ ] Si la carpeta no es un repositorio de Git, ofrecer convertirlo en uno (con opción a dejar de preguntar).
-- [ ] Cambiar los atajos al gusto del usuario, dentro de la sección de Opciones en "Atajos".
-- [ ] Integrar al hacer click derecho en un .md un panel con opciones de negrita, cursiva y demás opciones.
-- [ ] En un .md, corregir los tamaños de los títulos, # no se suma con ## para hacer ###, sino que se queda en #.
-- [ ] Los textos expresados con `comillas de código` son el doble de grandes que la fuente por defecto, a modificar.
-- [ ] Al darle a Enter a una línea que contiene una checkbox, este debe salir de la casilla y borrarla, no mantenerla.
-  - [ ] Además, al darle a Enter el texto debe iniciar desde el principio, no con la sangría por defecto que viene ahora. No tiene sentido.
-- [ ] Se deben de poder revisar los errores de letra dentro de un .md dependiendo del Idiona y la opción de preguntar por ellos en Ajustes.
-- [ ] Poder tener la opción de "Enviar a un agente" desde los .md en formato visual.
+- [ ] Al terminar los worktrees: a veces, al cambiar de pestaña y volver a un agente, se pega solo en su chat el texto del portapapeles. Solo se debe pegar cuando se pide.
+  - Sospecha, sin confirmar: el clic central (el que cierra una pestaña) también pega en Linux el texto seleccionado, y va a la terminal que tiene el foco. Lo primero, reproducirlo.
 
 ### 13. Windows
 
@@ -146,8 +145,15 @@ Fase aparte. Sin cuenta de pago de Apple: todo en GitHub.
 - [ ] Compilar para Mac con Intel y para Apple Silicon en GitHub Actions (runners de macOS).
 - [ ] Firma ad hoc, gratis, en vez de la firma de Apple Developer.
 - [ ] Instalador `.dmg`.
-- [ ] Explicar en el README cómo abrir la app con Gatekeeper, que avisa de una app sin firmar.
 - [ ] Probarla en un Mac de alguien: la persona no tiene Mac.
+
+### 15. Primera publicación
+
+La primera release y el README esperan a que Nitu esté en Linux, Windows y macOS (si se puede).
+
+- [ ] Publicar en las releases de GitHub los instaladores de Linux, Windows y macOS (si se puede).
+- [ ] README. En macOS, explicar cómo abrir la app con Gatekeeper, que avisa de una app sin firmar.
+- [ ] Probar una actualización entre dos versiones publicadas.
 
 ## Fuera
 
@@ -159,3 +165,5 @@ Fase aparte. Sin cuenta de pago de Apple: todo en GitHub.
 - [ ] Ver un agente como chat además de en la terminal:
   - Cambiar de vista sin perder la conversación, con permisos, modelo, `@` y `/`.
   - Se integra agente por agente, y es bastante más trabajo que la terminal.
+- [x] Quitar los tirones al escribir en un `.md` con formato muy largo (unas 10.000 palabras, 0,19 s por tecla):
+  - Hoy se reescribe el Markdown entero en cada tecla.
