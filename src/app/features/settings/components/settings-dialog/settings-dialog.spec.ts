@@ -1,10 +1,12 @@
-import { signal } from '@angular/core';
+import { computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
 
 import { DataStore } from '../../../../data/data-store';
 import { DEFAULT_ALERT_SETTINGS } from '../../../../data/settings/alerts/alert-settings';
-import { AlertSettings, EditorSettings, Locale, TerminalSettings, Theme, TrayIcon } from '../../../../data/models';
+import { ShortcutChanges } from '../../../../data/settings/shortcuts/shortcut-settings';
+import { SHORTCUTS } from '../../../../data/values/shortcuts/default-shortcuts';
+import { AlertSettings, EditorSettings, Locale, SpellingLanguage, TerminalSettings, Theme, TrayIcon } from '../../../../data/models';
 import { LanguageInstalls } from '../../logic/language-installs';
 import { ThemeApplier } from '../../../../shared/theme/theme-applier';
 import { useLocale } from '../../../../texts/texts';
@@ -41,6 +43,9 @@ describe('SettingsDialog', () => {
       font = 'JetBrains Mono',
       installed = ['DejaVu Sans Mono', 'Hack', 'JetBrains Mono'] as string[] | null,
       trayIcon = 'logo-white' as TrayIcon,
+      spellCheck = true,
+      spellingLanguage = null as SpellingLanguage | null,
+      ownWords = [] as string[],
     } = {},
   ) {
     const terminal: Partial<TerminalSettings>[] = [];
@@ -59,7 +64,13 @@ describe('SettingsDialog', () => {
     const alerts: Partial<AlertSettings>[] = [];
     const motion: boolean[] = [];
     const trayIcons: TrayIcon[] = [];
+    const withoutGit: boolean[] = [];
     const editor: Partial<EditorSettings>[] = [];
+    const removedWords: string[] = [];
+    const shortcutChanges: ShortcutChanges[] = [];
+    const appLocale = signal<Locale>('es');
+    const chosenSpellingLanguage = signal(spellingLanguage);
+    const words = signal<readonly string[]>(ownWords);
     TestBed.configureTestingModule({
       providers: [
         {
@@ -74,16 +85,31 @@ describe('SettingsDialog', () => {
             askErrorCheck: signal(true),
             removeProjectUnasked: signal(false),
             closePinnedUnasked: signal(false),
+            openWithoutGitUnasked: signal(false),
+            setOpenWithoutGitUnasked: (unasked: boolean) => afterRender(withoutGit.push(unasked) > 0 && saves),
             reduceMotion: signal(false),
             trayIcon: signal(trayIcon),
+            shortcuts: signal(SHORTCUTS),
+            customShortcuts: signal({}),
+            setShortcuts: (changes: ShortcutChanges) => afterRender(shortcutChanges.push(changes) > 0 && saves),
             editorFontSize: signal(14),
             lineWrapping: signal(true),
             tabSize: signal<number | null>(null),
+            spellCheck: signal(spellCheck),
+            spellingLanguage: computed(() => chosenSpellingLanguage() ?? appLocale()),
+            ownWords: words,
+            removeOwnWord: (word: string) => {
+              if (saves) {
+                words.update((all) => all.filter((own) => own !== word));
+              }
+              return afterRender(removedWords.push(word) > 0 && saves);
+            },
             terminalFont: signal(font),
             terminalFontSize: signal(14),
             setLocale: (next: Locale) => {
               if (saves) {
                 useLocale(next);
+                appLocale.set(next);
               }
               return afterRender(locales.push(next) > 0 && saves);
             },
@@ -114,11 +140,6 @@ describe('SettingsDialog', () => {
     fixture.componentRef.setInput('initialSection', section);
     await fixture.whenStable();
     const element = fixture.nativeElement as HTMLElement;
-    const upcoming = () =>
-      [...element.querySelectorAll<HTMLButtonElement>('button[ntUpcomingSetting]')].map((button) => ({
-        text: button.textContent!.trim(),
-        disabled: button.disabled,
-      }));
     const radio = (value: Theme) => element.querySelector<HTMLInputElement>(`input[value="${value}"]`)!;
     const switches = () => [...element.querySelectorAll<HTMLInputElement>('input[role="switch"]')];
     const action = (name: string) =>
@@ -160,9 +181,11 @@ describe('SettingsDialog', () => {
       locales,
       motion,
       trayIcons,
+      withoutGit,
       editor,
+      removedWords,
       terminal,
-      upcoming,
+      shortcutChanges,
       radio,
       switches,
       selects,
@@ -206,7 +229,7 @@ describe('SettingsDialog', () => {
     expect(element.querySelector('h2')!.textContent!.trim()).toBe('Settings');
     expect(element.querySelector('h3')!.textContent!.trim()).toBe('Appearance');
     expect([...element.querySelectorAll('nav button')].map((button) => button.textContent!.trim())).toContain('Shortcuts');
-    expect(element.textContent).toContain('100%');
+    expect(element.textContent).toContain('Wheel zoom');
     expect(action('Apply')).toBeUndefined();
   });
 
@@ -247,6 +270,24 @@ describe('SettingsDialog', () => {
 
     expect(closed).toBe(2);
     expect(editor).toEqual([]);
+  });
+
+  it('keeps the focus in the window after applying and after going back to editing', async () => {
+    const { action, choose, element, switches } = await render('editor');
+    document.body.append(element);
+
+    await choose(switches()[0]);
+    action('Aplicar').focus();
+    await choose(action('Aplicar'));
+    expect(document.activeElement).toBe(action('Aceptar'));
+
+    await choose(switches()[0]);
+    const close = element.querySelector<HTMLButtonElement>('.dialog__header button')!;
+    close.focus();
+    await choose(close);
+    await choose(action('Seguir editando'));
+    expect(document.activeElement).toBe(close);
+    element.remove();
   });
 
   it('applies and closes on accept', async () => {
@@ -293,6 +334,20 @@ describe('SettingsDialog', () => {
     expect(motion).toEqual([true]);
   });
 
+  it.each(['Aplicar', 'Aceptar'])('saves with «%s» whether to ask on opening a folder without Git', async (button) => {
+    const { action, choose, element, switches, withoutGit } = await render('projects');
+    expect(element.textContent).toContain('Preguntar al abrir una carpeta sin Git');
+    expect(switches()[1].checked).toBe(true);
+
+    await choose(switches()[1]);
+
+    expect(switches()[1].checked).toBe(false);
+    expect(withoutGit).toEqual([]);
+    await choose(action(button));
+
+    expect(withoutGit).toEqual([true]);
+  });
+
   it('shows a sample of code at the chosen size', async () => {
     const { pick, element, selects } = await render('editor');
     const sample = element.querySelector<HTMLElement>('.c-code-sample')!;
@@ -305,7 +360,7 @@ describe('SettingsDialog', () => {
 
   it('saves the editor settings', async () => {
     const { action, choose, pick, editor, switches, selects, values } = await render('editor');
-    expect(values()).toEqual(['14 px', 'Predeterminada']);
+    expect(values()).toEqual(['14 px', 'Predeterminada', 'Español']);
 
     await pick(selects()[0], '18 px');
     await choose(switches()[0]);
@@ -317,6 +372,98 @@ describe('SettingsDialog', () => {
     await choose(action('Aplicar'));
 
     expect(editor).toEqual([{ fontSize: 18 }, { lineWrapping: false }]);
+  });
+
+  it('saves the spelling settings when applied', async () => {
+    const { action, choose, pick, editor, switches, selects, options } = await render('editor');
+    expect(switches()[1].checked).toBe(true);
+    expect(await options(selects()[2])).toEqual(['Español', 'Inglés', 'Los dos']);
+
+    await pick(selects()[2], 'Los dos');
+    await choose(switches()[1]);
+    expect(selects()[2].disabled).toBe(true);
+    expect(editor).toEqual([]);
+    await choose(action('Aplicar'));
+
+    expect(editor).toEqual([{ spellingLanguage: 'both' }, { spellCheck: false }]);
+  });
+
+  it('keeps following the language of the app when the shown one is chosen', async () => {
+    const { action, pick, selects } = await render('editor');
+
+    await pick(selects()[2], 'Español');
+    expect(action('Aplicar').disabled).toBe(true);
+    await pick(selects()[2], 'Inglés');
+    await pick(selects()[2], 'Español');
+
+    expect(action('Aplicar').disabled).toBe(true);
+  });
+
+  it('shows the language of the app until another is chosen', async () => {
+    const { fixture, element, pick, selects, values } = await render('appearance');
+    const open = async (index: number) => {
+      element.querySelectorAll<HTMLButtonElement>('nav button')[index].click();
+      await fixture.whenStable();
+    };
+
+    await pick(selects()[0], 'English');
+    await open(1);
+    expect(values()[2]).toBe('English');
+
+    await pick(selects()[2], 'Spanish');
+    await open(0);
+    await pick(selects()[0], 'Español');
+    await pick(selects()[0], 'English');
+    await open(1);
+
+    expect(values()[2]).toBe('Spanish');
+  });
+
+  it('shows no own words when there are none', async () => {
+    const { element } = await render('editor');
+
+    expect(element.textContent).not.toContain('Mis palabras');
+  });
+
+  it('removes several own words when applied', async () => {
+    const { action, choose, element, removedWords } = await render('editor', true, {
+      ownWords: ['Nitu', 'tauri', 'zsh'],
+    });
+    const remove = (word: string) => element.querySelector<HTMLButtonElement>(`button[aria-label="Quitar «${word}»"]`)!;
+
+    await choose(remove('Nitu'));
+    await choose(remove('zsh'));
+    expect(remove('Nitu')).toBeNull();
+    expect(removedWords).toEqual([]);
+    await choose(action('Aplicar'));
+
+    expect(removedWords).toEqual(['Nitu', 'zsh']);
+    expect(remove('tauri')).not.toBeNull();
+    expect(action('Aplicar').disabled).toBe(true);
+  });
+
+  it('keeps the focus in the dialog when an own word is removed', async () => {
+    const { choose, element } = await render('editor', true, { ownWords: ['Nitu', 'tauri', 'zsh'] });
+    const remove = (word: string) => element.querySelector<HTMLButtonElement>(`button[aria-label="Quitar «${word}»"]`)!;
+
+    await choose(remove('tauri'));
+    expect(document.activeElement).toBe(remove('zsh'));
+    await choose(remove('zsh'));
+    expect(document.activeElement).toBe(remove('Nitu'));
+    await choose(remove('Nitu'));
+    expect(document.activeElement?.closest('.c-setting-row')!.textContent).toContain('Revisar la ortografía');
+  });
+
+  it('hides the own words once the last one is removed and keeps it if it cannot be saved', async () => {
+    const { action, choose, element, removedWords } = await render('editor', false, { ownWords: ['Nitu'] });
+
+    await choose(element.querySelector<HTMLButtonElement>('button[aria-label="Quitar «Nitu»"]')!);
+    expect(element.textContent).not.toContain('Mis palabras');
+    await choose(action('Aplicar'));
+
+    expect(removedWords).toEqual(['Nitu']);
+    expect(element.querySelector('[role="alert"]')!.textContent).toContain('No se ha podido guardar');
+    expect(action('Aplicar').disabled).toBe(false);
   });
 
   it('lists JetBrains Mono first and only once, then the installed fonts', async () => {
@@ -374,9 +521,9 @@ describe('SettingsDialog', () => {
     ]);
     expect(group.textContent!.trim()).toBe('Icono de la bandeja');
     expect([...group.querySelectorAll('img')].map((image) => image.getAttribute('src'))).toEqual([
-      'tray/normal.png',
-      'tray/logo-white.png',
-      'tray/logo-green.png',
+      'icons/tray/normal.png',
+      'icons/tray/logo-white.png',
+      'icons/tray/logo-green.png',
     ]);
     expect(radios.map((radio) => radio.checked)).toEqual([false, true, false]);
     expect(group.nextElementSibling).toBeNull();
@@ -409,11 +556,44 @@ describe('SettingsDialog', () => {
     expect(element.textContent).toContain('No se ha podido guardar el ajuste.');
   });
 
-  it.each<[SettingsSection, string[]]>([
-    ['shortcuts', ['Cambiar los atajos']],
-  ])('disables what is still to come in %s', async (section, names) => {
-    const { upcoming } = await render(section);
+  it.each(['Aplicar', 'Aceptar'])('saves the changed shortcuts together with «%s»', async (button) => {
+    const { action, choose, element, shortcutChanges } = await render('shortcuts');
+    const keys = (name: string) => element.querySelector<HTMLButtonElement>(`button[aria-label^="${name}:"]`)!;
+    const type = async (name: string, key: string) => {
+      await choose(keys(name));
+      keys(name).dispatchEvent(new KeyboardEvent('keydown', { key, ctrlKey: true, bubbles: true }));
+    };
+    expect(element.textContent).not.toContain('Próximamente');
+    expect(action('Aplicar').disabled).toBe(true);
 
-    expect(upcoming()).toEqual(names.map((name) => ({ text: `${name}Próximamente`, disabled: true })));
+    await type('Guardar', 'k');
+    await type('Nueva terminal', 'j');
+
+    expect(shortcutChanges).toEqual([]);
+    await choose(action(button));
+
+    expect(shortcutChanges).toEqual([{ save: ['Ctrl', 'K'], 'new-terminal': ['Ctrl', 'J'] }]);
+  });
+
+  it('asks before leaving with a changed shortcut and keeps open on Escape while waiting', async () => {
+    const { action, choose, element, fixture, shortcutChanges } = await render('shortcuts');
+    let closed = 0;
+    fixture.componentInstance.closed.subscribe(() => closed++);
+    const keys = () => element.querySelector<HTMLButtonElement>('button[aria-label^="Guardar:"]')!;
+    const press = (key: string, ctrlKey = false) => {
+      const event = new KeyboardEvent('keydown', { key, ctrlKey, bubbles: true, cancelable: true });
+      keys().dispatchEvent(event);
+      return event;
+    };
+
+    await choose(keys());
+    expect(press('Escape').defaultPrevented).toBe(true);
+    await choose(keys());
+    press('k', true);
+    await choose(element.querySelector<HTMLButtonElement>('button[aria-label="Cerrar"]')!);
+
+    expect(closed).toBe(0);
+    expect(action('Salir sin guardar')).not.toBeUndefined();
+    expect(shortcutChanges).toEqual([]);
   });
 });

@@ -111,6 +111,10 @@
     display: none;
   }
 
+  &--wide {
+    --dialog-privateState-inline-size: var(--dialog-inline-size-large);
+  }
+
   &--large {
     --dialog-privateState-inline-size: var(--dialog-inline-size-large);
     --dialog-privateState-content-overflow: hidden;
@@ -199,11 +203,12 @@
     background: transparent;
   }
 
-  &--onboarding &__header {
+  &--onboarding > &__header {
     justify-content: center;
   }
 
-  &--onboarding &__title {
+  &--onboarding > &__title,
+  &--onboarding > &__header > &__title {
     font-family: var(--nt-sys-font-family-display);
     font-size: var(--nt-sys-font-size-14);
     letter-spacing: -0.04em;
@@ -211,16 +216,16 @@
     text-align: center;
   }
 
-  &--onboarding &__content,
-  &--onboarding &__actions {
+  &--onboarding > &__content,
+  &--onboarding > &__actions {
     inline-size: min(100%, var(--nt-sys-size-160));
   }
 
-  &--onboarding &__content {
+  &--onboarding > &__content {
     padding: var(--nt-sys-space-1);
   }
 
-  &--onboarding &__actions {
+  &--onboarding > &__actions {
     justify-content: center;
   }
 

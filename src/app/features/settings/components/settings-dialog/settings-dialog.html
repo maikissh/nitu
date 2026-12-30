@@ -31,7 +31,7 @@
           @case ('appearance') {
             <div class="c-settings-group">
               <div class="c-settings-group__card">
-                <label class="c-setting-row">
+                <div class="c-setting-row">
                   <span class="c-setting-row__text">
                     <span class="c-setting-row__name">{{ texts().common.language }}</span>
                   </span>
@@ -41,7 +41,7 @@
                     [value]="locale()"
                     (valueChange)="chooseLocale($event)"
                   />
-                </label>
+                </div>
               </div>
             </div>
             <div
@@ -75,40 +75,33 @@
               <div class="c-settings-group__card">
                 <div class="c-setting-row">
                   <span class="c-setting-row__text">
-                    <span class="c-setting-row__name">{{ texts().common.zoom }}</span>
-                  </span>
-                  <span class="c-setting-row__control">
-                    <kbd class="c-key">Ctrl +</kbd>
-                    <kbd class="c-key">Ctrl −</kbd>
-                    <span class="c-setting-row__value">{{ texts().common.percent(zoom()) }}</span>
-                  </span>
-                </div>
-                <label class="c-setting-row">
-                  <span class="c-setting-row__text">
                     <span class="c-setting-row__name">{{ texts().settings.appearance.wheelZoom }}</span>
                   </span>
+                  <kbd class="c-key">Ctrl</kbd>
                   <input
                     #wheel
                     type="checkbox"
+                    [attr.aria-label]="texts().settings.appearance.wheelZoom"
                     role="switch"
                     class="c-switch"
                     [checked]="wheelZoom()"
                     (change)="chooseWheelZoom(wheel.checked)"
                   />
-                </label>
-                <label class="c-setting-row">
+                </div>
+                <div class="c-setting-row">
                   <span class="c-setting-row__text">
                     <span class="c-setting-row__name">{{ texts().settings.appearance.reduceMotion }}</span>
                   </span>
                   <input
                     #motion
                     type="checkbox"
+                    [attr.aria-label]="texts().settings.appearance.reduceMotion"
                     role="switch"
                     class="c-switch c-switch--always-moves"
                     [checked]="reduceMotion()"
                     (change)="chooseReduceMotion(motion.checked)"
                   />
-                </label>
+                </div>
                 <div class="c-setting-row c-setting-row--stacked" role="radiogroup" aria-labelledby="tray-icon-name">
                   <span class="c-setting-row__name" id="tray-icon-name">{{ texts().settings.appearance.trayIcon }}</span>
                   <span
@@ -143,7 +136,7 @@
           @case ('editor') {
             <div class="c-settings-group">
               <div class="c-settings-group__card">
-                <label class="c-setting-row">
+                <div class="c-setting-row">
                   <span class="c-setting-row__text">
                     <span class="c-setting-row__name">{{ texts().settings.editor.fontSize }}</span>
                   </span>
@@ -153,7 +146,7 @@
                     [value]="fontSize().toString()"
                     (valueChange)="chooseFontSize($event)"
                   />
-                </label>
+                </div>
                 <div ngPreserveWhitespaces class="c-code-sample" aria-hidden="true" [style.--code-sample-font-size]="sampleFontSize()"><span class="c-code-sample__keyword">export function</span> {{ texts().settings.editor.sample.name }}({{ texts().settings.editor.sample.parameter }}) {{ '{' }}
   <span class="c-code-sample__keyword">return</span> `{{ texts().settings.editor.sample.greeting }}, {{ '${' + texts().settings.editor.sample.parameter + '}' }}`;
 {{ '}' }}</div>
@@ -161,20 +154,21 @@
             </div>
             <div class="c-settings-group">
               <div class="c-settings-group__card">
-                <label class="c-setting-row">
+                <div class="c-setting-row">
                   <span class="c-setting-row__text">
                     <span class="c-setting-row__name">{{ texts().settings.editor.lineWrapping }}</span>
                   </span>
                   <input
                     #wrapping
                     type="checkbox"
+                    [attr.aria-label]="texts().settings.editor.lineWrapping"
                     role="switch"
                     class="c-switch"
                     [checked]="lineWrapping()"
                     (change)="chooseLineWrapping(wrapping.checked)"
                   />
-                </label>
-                <label class="c-setting-row">
+                </div>
+                <div class="c-setting-row">
                   <span class="c-setting-row__text">
                     <span class="c-setting-row__name">{{ texts().settings.editor.tabSize }}</span>
                   </span>
@@ -184,31 +178,85 @@
                     [value]="tabSize()?.toString() ?? ''"
                     (valueChange)="chooseTabSize($event)"
                   />
-                </label>
+                </div>
               </div>
             </div>
+            <div class="c-settings-group">
+              <div class="c-settings-group__card">
+                <div class="c-setting-row">
+                  <span class="c-setting-row__text">
+                    <span class="c-setting-row__name">{{ texts().settings.editor.spellCheck }}</span>
+                  </span>
+                  <input
+                    #spelling
+                    type="checkbox"
+                    [attr.aria-label]="texts().settings.editor.spellCheck"
+                    role="switch"
+                    class="c-switch"
+                    [checked]="spellCheck()"
+                    (change)="chooseSpellCheck(spelling.checked)"
+                  />
+                </div>
+                <div class="c-setting-row" [class.c-setting-row--disabled]="!spellCheck()">
+                  <span class="c-setting-row__text">
+                    <span class="c-setting-row__name">{{ texts().settings.editor.spellingLanguage }}</span>
+                  </span>
+                  <nt-select
+                    [label]="texts().settings.editor.spellingLanguage"
+                    [options]="spellingLanguageOptions()"
+                    [value]="spellingLanguage()"
+                    [disabled]="!spellCheck()"
+                    (valueChange)="chooseSpellingLanguage($event)"
+                  />
+                </div>
+              </div>
+            </div>
+            @if (ownWords().length) {
+              <div class="c-settings-group">
+                <h4 class="c-settings-group__title">{{ texts().settings.editor.ownWords }}</h4>
+                <div class="c-settings-group__card">
+                  @for (word of ownWords(); track word) {
+                    <div class="c-setting-row">
+                      <span class="c-setting-row__text">{{ word }}</span>
+                      <button
+                        #removal
+                        ntButton
+                        variant="icon"
+                        type="button"
+                        [attr.aria-label]="texts().settings.editor.removeWord(word)"
+                        [title]="texts().common.remove"
+                        (click)="removeOwnWord(word)"
+                      >
+                        <nt-icon name="x" />
+                      </button>
+                    </div>
+                  }
+                </div>
+              </div>
+            }
           }
           @case ('terminals') {
             <div class="c-settings-group">
               <div class="c-settings-group__card">
-                <label class="c-setting-row">
+                <div class="c-setting-row">
                   <span class="c-setting-row__text">
                     <span class="c-setting-row__name">{{ texts().settings.terminals.askToClosePinned }}</span>
                   </span>
                   <input
                     #pinned
                     type="checkbox"
+                    [attr.aria-label]="texts().settings.terminals.askToClosePinned"
                     role="switch"
                     class="c-switch"
                     [checked]="asksToClosePinned()"
                     (change)="chooseAsksToClosePinned(pinned.checked)"
                   />
-                </label>
+                </div>
               </div>
             </div>
             <div class="c-settings-group">
               <div class="c-settings-group__card">
-                <label class="c-setting-row">
+                <div class="c-setting-row">
                   <span class="c-setting-row__text">
                     <span class="c-setting-row__name">{{ texts().settings.terminals.font }}</span>
                     @if (fontsFailed()) {
@@ -222,8 +270,8 @@
                     [value]="terminalFont()"
                     (valueChange)="chooseTerminalFont($event)"
                   />
-                </label>
-                <label class="c-setting-row">
+                </div>
+                <div class="c-setting-row">
                   <span class="c-setting-row__text">
                     <span class="c-setting-row__name">{{ texts().settings.editor.fontSize }}</span>
                   </span>
@@ -233,7 +281,7 @@
                     [value]="terminalFontSize().toString()"
                     (valueChange)="chooseTerminalFontSize($event)"
                   />
-                </label>
+                </div>
                 <div ngPreserveWhitespaces class="c-code-sample" aria-hidden="true" [style.--code-sample-font-family]="terminalSampleFontFamily()" [style.--code-sample-font-size]="terminalSampleFontSize()"><span class="c-code-sample__keyword">nitu ❯</span> npm test
 ✔ 42 tests
 <span class="c-code-sample__keyword">nitu ❯</span> </div>
@@ -252,34 +300,40 @@
           @case ('projects') {
             <div class="c-settings-group">
               <div class="c-settings-group__card">
-                <label class="c-setting-row">
+                <div class="c-setting-row">
                   <span class="c-setting-row__text">
                     <span class="c-setting-row__name">{{ texts().settings.projects.askToRemove }}</span>
                   </span>
                   <input
                     #asking
                     type="checkbox"
+                    [attr.aria-label]="texts().settings.projects.askToRemove"
                     role="switch"
                     class="c-switch"
                     [checked]="asksToRemove()"
                     (change)="chooseAsksToRemove(asking.checked)"
                   />
-                </label>
+                </div>
+                <div class="c-setting-row">
+                  <span class="c-setting-row__text">
+                    <span class="c-setting-row__name">{{ texts().settings.projects.askWithoutGit }}</span>
+                  </span>
+                  <input
+                    #git
+                    type="checkbox"
+                    [attr.aria-label]="texts().settings.projects.askWithoutGit"
+                    role="switch"
+                    class="c-switch"
+                    [checked]="asksWithoutGit()"
+                    (change)="chooseAsksWithoutGit(git.checked)"
+                  />
+                </div>
               </div>
             </div>
             <nt-project-settings-list [focused]="project()" (boardRequested)="boardProject.set($event)" />
           }
           @case ('shortcuts') {
-            <div class="c-settings-group">
-              <div class="c-settings-group__card">
-                <button ntUpcomingSetting [name]="texts().settings.shortcuts.change"></button>
-              </div>
-            </div>
-            <div class="c-settings-group">
-              <div class="c-settings-group__card">
-                <nt-shortcut-list full />
-              </div>
-            </div>
+            <nt-shortcut-settings-list />
           }
           @case ('about') {
             <nt-about-settings (licenseRequested)="showingLicense.set(true)" />
@@ -290,11 +344,11 @@
     @if (showsActions()) {
       <div class="settings-dialog__actions">
         @if (section() !== 'languages' && section() !== 'appearance' && section() !== 'about') {
-          <button ntButton type="button" [disabled]="!draft.pending() || applying()" (click)="apply()">
+          <button ntButton type="button" [disabled]="!draft.pending() || applying()" (click)="applyAndStay()">
             {{ texts().settings.apply }}
           </button>
         }
-        <button ntButton variant="primary" type="button" (click)="accept()">
+        <button #acceptance ntButton variant="primary" type="button" (click)="accept()">
           {{ texts().settings.accept }}
         </button>
       </div>
@@ -314,9 +368,9 @@
   <nt-license-dialog (closed)="showingLicense.set(false)" />
 }
 @if (confirming()) {
-  <dialog ntDialog [heading]="texts().settings.discard.title" (closed)="confirming.set(false)">
+  <dialog ntDialog [heading]="texts().settings.discard.title" (closed)="keepEditing()">
     <p>{{ texts().settings.discard.question }}</p>
-    <button ntButton ntDialogActions type="button" (click)="confirming.set(false)">{{ texts().settings.discard.keepEditing }}</button>
+    <button ntButton ntDialogActions type="button" (click)="keepEditing()">{{ texts().settings.discard.keepEditing }}</button>
     <button ntButton ntDialogActions variant="primary" type="button" (click)="discard()">{{ texts().settings.discard.title }}</button>
   </dialog>
 }

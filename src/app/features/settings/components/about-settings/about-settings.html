@@ -1,5 +1,5 @@
 <div class="about-settings__header">
-  <img class="about-settings__logo" src="/logo-n.svg" alt="" width="96" height="96">
+  <img class="about-settings__logo" src="/icons/app/logo.svg" alt="" width="96" height="96">
   <div class="about-settings__heading">
     <p class="c-title">{{ title() }}</p>
     <p class="about-settings__motto g--color-text-secondary" lang="en">Native IDE for Terminal Users</p>
@@ -7,7 +7,7 @@
 </div>
 <div class="c-settings-group">
   <div class="c-settings-group__card">
-    <div class="c-setting-row about-settings__update">
+    <div class="c-setting-row c-setting-row--compact about-settings__update">
       <nt-icon name="refresh" />
       <span class="c-setting-row__text">
         <span class="c-setting-row__name" id="about-updates">{{ texts().settings.about.updates }}</span>
@@ -26,19 +26,25 @@
 </div>
 <div class="c-settings-group">
   <div class="c-settings-group__card">
-    <a class="c-setting-row" [href]="newIssueUrl" (click)="open($event, newIssueUrl)">
+    <div class="c-setting-row c-setting-row--compact">
       <span class="c-setting-row__text">
-        <span class="c-setting-row__name">{{ texts().settings.about.reportProblem }}</span>
+        <span class="c-setting-row__name" id="about-report">{{ texts().settings.about.reportProblem }}</span>
       </span>
-      <nt-icon name="external-link" />
-    </a>
-    <a class="c-setting-row" [href]="repositoryUrl" (click)="open($event, repositoryUrl)">
+      <button ntButton type="button" aria-describedby="about-report" (click)="open($event, newIssueUrl)">{{ texts().settings.about.open }}</button>
+    </div>
+    <div class="c-setting-row c-setting-row--compact">
       <span class="c-setting-row__text">
-        <span class="c-setting-row__name">{{ texts().settings.about.sourceCode }}</span>
+        <span class="c-setting-row__name" id="about-board">{{ texts().settings.about.issueBoard }}</span>
       </span>
-      <nt-icon name="external-link" />
-    </a>
-    <div class="c-setting-row">
+      <button ntButton type="button" aria-describedby="about-board" (click)="open($event, issueBoardUrl)">{{ texts().settings.about.open }}</button>
+    </div>
+    <div class="c-setting-row c-setting-row--compact">
+      <span class="c-setting-row__text">
+        <span class="c-setting-row__name" id="about-source">{{ texts().settings.about.sourceCode }}</span>
+      </span>
+      <button ntButton type="button" aria-describedby="about-source" (click)="open($event, repositoryUrl)">{{ texts().settings.about.open }}</button>
+    </div>
+    <div class="c-setting-row c-setting-row--compact">
       <span class="c-setting-row__text">
         <span class="c-setting-row__name">{{ texts().settings.about.stack }}</span>
       </span>
@@ -51,24 +57,24 @@
         }
       </ul>
     </div>
-    <button class="c-setting-row" type="button" aria-haspopup="dialog" (click)="licenseRequested.emit()">
+    <div class="c-setting-row c-setting-row--compact">
       <span class="c-setting-row__text">
-        <span class="c-setting-row__name">{{ texts().settings.about.license }}</span>
+        <span class="c-setting-row__name" id="about-license">{{ texts().settings.about.license }}</span>
       </span>
       <span class="c-setting-row__value">GPL 3.0</span>
-      <nt-icon name="chevron-right" />
-    </button>
+      <button ntButton type="button" aria-haspopup="dialog" aria-describedby="about-license" (click)="licenseRequested.emit()">{{ texts().settings.about.view }}</button>
+    </div>
   </div>
 </div>
 <div class="c-settings-group">
   <div class="c-settings-group__card">
-    <a class="c-setting-row" [href]="authorUrl" (click)="open($event, authorUrl)">
+    <div class="c-setting-row c-setting-row--compact">
       <img class="about-settings__avatar" src="/author.jpg" alt="" width="40" height="40">
       <span class="c-setting-row__text">
         <span class="c-setting-row__help">{{ texts().settings.about.createdBy }}</span>
-        <span class="c-setting-row__name">Daniel (@maikissh)</span>
+        <span class="c-setting-row__name" id="about-author">Daniel (@maikissh)</span>
       </span>
-      <nt-icon name="external-link" />
-    </a>
+      <button ntButton type="button" aria-describedby="about-author" (click)="open($event, authorUrl)">{{ texts().settings.about.open }}</button>
+    </div>
   </div>
 </div>

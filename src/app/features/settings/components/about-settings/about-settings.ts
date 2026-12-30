@@ -2,7 +2,13 @@ import { ChangeDetectionStrategy, Component, computed, inject, output, signal } 
 
 import { readAppName } from '../../../../data/settings/about/app-name';
 import { readAppVersion } from '../../../../data/settings/about/app-version';
-import { AUTHOR_URL, LATEST_RELEASE_URL, NEW_ISSUE_URL, REPOSITORY_URL } from '../../../../data/settings/about/project-links';
+import {
+  AUTHOR_URL,
+  ISSUE_BOARD_URL,
+  LATEST_RELEASE_URL,
+  NEW_ISSUE_URL,
+  REPOSITORY_URL,
+} from '../../../../data/settings/about/project-links';
 import { openWebLink } from '../../../../data/terminals/session/web-links';
 import { Button } from '../../../../shared/button/button';
 import { Icon, IconName } from '../../../../shared/icon/icon';
@@ -40,6 +46,7 @@ export class AboutSettings {
   protected readonly authorUrl = AUTHOR_URL;
   protected readonly repositoryUrl = REPOSITORY_URL;
   protected readonly newIssueUrl = NEW_ISSUE_URL;
+  protected readonly issueBoardUrl = ISSUE_BOARD_URL;
   protected readonly stack = STACK;
   readonly licenseRequested = output<void>();
   protected readonly title = computed(() => {

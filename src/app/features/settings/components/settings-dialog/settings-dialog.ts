@@ -1,6 +1,8 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
+  ElementRef,
   Injector,
   afterNextRender,
   computed,
@@ -10,10 +12,12 @@ import {
   output,
   resource,
   signal,
+  viewChild,
+  viewChildren,
 } from '@angular/core';
 
 import { DataStore } from '../../../../data/data-store';
-import { IssueBoard, Locale, Theme, TrayIcon } from '../../../../data/models';
+import { IssueBoard, Locale, SpellingLanguage, Theme, TrayIcon } from '../../../../data/models';
 import { findProject } from '../../../../data/projects/list/projects';
 import { trayIconImage } from '../../../../data/settings/appearance/tray-icon';
 import { TAB_SIZES } from '../../../../data/settings/editor/editor-settings';
@@ -32,8 +36,7 @@ import { AgentSettingsList } from '../agent-settings-list/agent-settings-list';
 import { AlertSettingsList } from '../alert-settings-list/alert-settings-list';
 import { LanguageSettingsList } from '../language-settings-list/language-settings-list';
 import { ProjectSettingsList } from '../project-settings-list/project-settings-list';
-import { ShortcutList } from '../../../../shared/shortcut-list/shortcut-list';
-import { UpcomingSetting } from '../upcoming-setting/upcoming-setting';
+import { ShortcutSettingsList } from '../shortcut-settings-list/shortcut-settings-list';
 import { readIssueBoard, stageIssueBoard } from '../../logic/issue-board-draft';
 import { SettingsDraft } from '../../logic/settings-draft';
 import { terminalFontOptions } from './settings-dialog-fonts';
@@ -41,24 +44,26 @@ import { terminalFontOptions } from './settings-dialog-fonts';
 export type SettingsSection = 'appearance' | 'editor' | 'terminals' | 'agents' | 'languages' | 'alerts' | 'projects' | 'shortcuts' | 'about';
 
 const SECTIONS: readonly { id: SettingsSection; icon: IconName }[] = [
-  { id: 'appearance', icon: 'palette' },
-  { id: 'editor', icon: 'code' },
-  { id: 'terminals', icon: 'terminal' },
-  { id: 'agents', icon: 'bot' },
-  { id: 'languages', icon: 'package' },
-  { id: 'alerts', icon: 'bell' },
-  { id: 'projects', icon: 'folder' },
-  { id: 'shortcuts', icon: 'keyboard' },
-  { id: 'about', icon: 'info' },
+  { id: 'appearance', icon: 'section-appearance' },
+  { id: 'editor', icon: 'section-editor' },
+  { id: 'terminals', icon: 'section-terminals' },
+  { id: 'agents', icon: 'section-agents' },
+  { id: 'languages', icon: 'section-languages' },
+  { id: 'alerts', icon: 'section-alerts' },
+  { id: 'projects', icon: 'section-projects' },
+  { id: 'shortcuts', icon: 'section-shortcuts' },
+  { id: 'about', icon: 'section-about' },
 ];
 
 const THEMES: readonly Theme[] = ['dark', 'light', 'system'];
 
 const TRAY_ICONS: readonly TrayIcon[] = ['normal', 'logo-white', 'logo-green'];
 
+const SPELLING_LANGUAGES: readonly SpellingLanguage[] = ['es', 'en', 'both'];
+
 @Component({
   selector: 'nt-settings-dialog',
-  imports: [AboutSettings, LicenseDialog, AgentSettingsList, AlertSettingsList, Button, Dialog, Icon, IssueBoardDialog, LanguageSettingsList, ProjectSettingsList, Select, ShortcutList, UpcomingSetting],
+  imports: [AboutSettings, LicenseDialog, AgentSettingsList, AlertSettingsList, Button, Dialog, Icon, IssueBoardDialog, LanguageSettingsList, ProjectSettingsList, Select, ShortcutSettingsList],
   templateUrl: './settings-dialog.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [SettingsDraft],
@@ -71,7 +76,16 @@ export class SettingsDialog {
   private readonly store = inject(DataStore);
   private readonly themeApplier = inject(ThemeApplier);
   private readonly injector = inject(Injector);
+  private destroyed = false;
   protected readonly draft = inject(SettingsDraft);
+  private readonly acceptButton = viewChild('acceptance', { read: ElementRef<HTMLButtonElement> });
+  private focusBeforeClosing: HTMLElement | null = null;
+  private readonly spellingSwitch = viewChild<ElementRef<HTMLInputElement>>('spelling');
+  private readonly wordRemovals = viewChildren('removal', { read: ElementRef<HTMLButtonElement> });
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => (this.destroyed = true));
+  }
 
   protected readonly texts = texts;
   protected readonly locale = locale;
@@ -90,7 +104,6 @@ export class SettingsDialog {
   protected readonly theme = computed(() => this.store.theme());
   protected readonly themeByKeyboard = signal(false);
   protected readonly trayByKeyboard = signal(false);
-  protected readonly zoom = computed(() => Math.round(this.store.zoom() * 100));
   protected readonly wheelZoom = computed(() => this.store.wheelZoom());
   protected readonly reduceMotion = computed(() => this.store.reduceMotion());
   protected readonly trayIcon = computed(() => this.store.trayIcon());
@@ -105,6 +118,9 @@ export class SettingsDialog {
   protected readonly asksToRemove = computed(() =>
     this.draft.read('projects.asksToRemove', !this.store.removeProjectUnasked()),
   );
+  protected readonly asksWithoutGit = computed(() =>
+    this.draft.read('projects.asksWithoutGit', !this.store.openWithoutGitUnasked()),
+  );
   protected readonly asksToClosePinned = computed(() =>
     this.draft.read('terminal.asksToClosePinned', !this.store.closePinnedUnasked()),
   );
@@ -112,6 +128,18 @@ export class SettingsDialog {
     this.draft.read('editor.lineWrapping', this.store.lineWrapping()),
   );
   protected readonly tabSize = computed(() => this.draft.read('editor.tabSize', this.store.tabSize()));
+  protected readonly spellCheck = computed(() =>
+    this.draft.read('editor.spellCheck', this.store.spellCheck()),
+  );
+  protected readonly spellingLanguage = computed(() =>
+    this.draft.read('editor.spellingLanguage', this.store.spellingLanguage()),
+  );
+  protected readonly spellingLanguageOptions = computed(() =>
+    SPELLING_LANGUAGES.map((value) => ({ value, label: texts().settings.editor.spellingLanguages[value] })),
+  );
+  protected readonly ownWords = computed(() =>
+    this.store.ownWords().filter((word) => !this.draft.read(`editor.ownWord.${word}`, false)),
+  );
   protected readonly sampleFontSize = computed(
     () => `var(--nt-sys-font-size-${fontSizeKey(this.fontSize())})`,
   );
@@ -160,6 +188,12 @@ export class SettingsDialog {
     );
   }
 
+  protected chooseAsksWithoutGit(asks: boolean): void {
+    this.draft.stage('projects.asksWithoutGit', asks, !this.store.openWithoutGitUnasked(), () =>
+      this.store.setOpenWithoutGitUnasked(!asks),
+    );
+  }
+
   protected chooseAsksToClosePinned(asks: boolean): void {
     this.draft.stage('terminal.asksToClosePinned', asks, !this.store.closePinnedUnasked(), () =>
       this.store.setClosePinnedUnasked(!asks),
@@ -196,6 +230,31 @@ export class SettingsDialog {
     this.draft.stage('editor.tabSize', tabSize, this.store.tabSize(), () =>
       this.store.setEditorSettings({ tabSize }),
     );
+  }
+
+  protected chooseSpellCheck(spellCheck: boolean): void {
+    this.draft.stage('editor.spellCheck', spellCheck, this.store.spellCheck(), () =>
+      this.store.setEditorSettings({ spellCheck }),
+    );
+  }
+
+  protected chooseSpellingLanguage(value: string): void {
+    const spellingLanguage = value as SpellingLanguage;
+    this.draft.stage('editor.spellingLanguage', spellingLanguage, this.store.spellingLanguage(), () =>
+      this.store.setEditorSettings({ spellingLanguage }),
+    );
+  }
+
+  protected removeOwnWord(word: string): void {
+    const position = this.ownWords().indexOf(word);
+    this.draft.stage(`editor.ownWord.${word}`, true, false, () => this.store.removeOwnWord(word));
+    afterNextRender(() => this.focusAfterRemoval(position), { injector: this.injector });
+  }
+
+  private focusAfterRemoval(position: number): void {
+    const removals = this.wordRemovals();
+    const next = removals[position] ?? removals[position - 1] ?? this.spellingSwitch();
+    next?.nativeElement.focus();
   }
 
   protected chooseTerminalFont(font: string): void {
@@ -237,6 +296,13 @@ export class SettingsDialog {
     return saved;
   }
 
+  protected async applyAndStay(): Promise<void> {
+    await this.apply();
+    if (!this.destroyed) {
+      afterNextRender(() => this.recoverFocus(), { injector: this.injector });
+    }
+  }
+
   protected async accept(): Promise<void> {
     if (this.draft.blocked()) {
       this.section.set('agents');
@@ -246,11 +312,30 @@ export class SettingsDialog {
   }
 
   protected requestClose(): void {
-    (document.activeElement as HTMLElement | null)?.blur();
+    this.focusBeforeClosing = document.activeElement as HTMLElement | null;
+    this.focusBeforeClosing?.blur();
     if (this.draft.pending() || this.draft.blocked()) {
       this.confirming.set(true);
     } else {
       this.closed.emit();
+    }
+  }
+
+  protected keepEditing(): void {
+    this.confirming.set(false);
+    afterNextRender(
+      () => {
+        this.focusBeforeClosing?.focus();
+        this.recoverFocus();
+      },
+      { injector: this.injector },
+    );
+  }
+
+  private recoverFocus(): void {
+    const focused = document.activeElement;
+    if (!focused || focused === document.body || focused.matches(':disabled')) {
+      this.acceptButton()?.nativeElement.focus();
     }
   }
 

@@ -6,23 +6,26 @@
 }
 <div class="c-settings-group">
   <div class="c-settings-group__card">
-    <label class="c-setting-row">
+    <div class="c-setting-row">
       <span class="c-setting-row__text">
         <span class="c-setting-row__name">{{ texts().languages.askPerProject }}</span>
-        <span class="c-setting-row__help">{{ texts().languages.askPerProjectHelp }}</span>
       </span>
       <input
         #asking
         type="checkbox"
+        [attr.aria-label]="texts().languages.askPerProject"
         role="switch"
         class="c-switch"
         [checked]="askErrorCheck()"
         (change)="chooseAsking(asking)"
       />
-    </label>
+    </div>
   </div>
 </div>
-<p class="g--color-text-secondary">{{ texts().languages.size }}</p>
+<div class="c-notice c-notice--neutral" role="note">
+  <span class="c-notice__icon"><nt-icon name="info" /></span>
+  <p class="c-notice__text">{{ texts().languages.size }}</p>
+</div>
 @for (group of groups(); track group.id) {
   <div class="c-settings-group">
     @if (groups().length > 1) {

@@ -1,5 +1,3 @@
-@use '../../s01_utilities' as u;
-
 .c-setting-row {
   --setting-row-field-inline-size: var(--nt-sys-size-56);
 
@@ -11,24 +9,10 @@
   padding: var(--nt-sys-space-4) var(--nt-sys-space-6);
   text-align: start;
 
-  &:is(a, button) {
-    text-decoration: none;
-
-    @include u.inset-outline;
-
-    &:hover {
-      background: var(--nt-sys-color-surface-raised);
-    }
-
-    &:first-child {
-      border-start-start-radius: var(--nt-sys-radius-5);
-      border-start-end-radius: var(--nt-sys-radius-5);
-    }
-
-    &:last-child {
-      border-end-start-radius: var(--nt-sys-radius-5);
-      border-end-end-radius: var(--nt-sys-radius-5);
-    }
+  &--compact {
+    gap: var(--nt-sys-space-4);
+    min-block-size: var(--nt-sys-size-12);
+    padding: var(--nt-sys-space-2) var(--nt-sys-space-4);
   }
 
   & + & {

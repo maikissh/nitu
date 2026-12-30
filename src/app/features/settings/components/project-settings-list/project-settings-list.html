@@ -1,103 +1,103 @@
-@if (projects().length) {
-  <div class="c-settings-group">
+@for (project of projects(); track project.path; let index = $index) {
+  <div class="c-settings-group" role="group" [attr.aria-label]="project.name">
     <div class="c-settings-group__card">
-      @for (project of projects(); track project.path; let index = $index) {
-        <div class="project-settings-list__project" role="group" [attr.aria-label]="project.name">
-          <div class="project-settings-list__header">
-            <span class="project-settings-list__avatar" [style.--project-settings-list-avatar-color]="project.colorVar">
-              <nt-icon [name]="project.icon" />
-            </span>
-            <span class="project-settings-list__text">
-              <span class="project-settings-list__name">{{ project.name }}</span>
-              <span class="project-settings-list__path">{{ project.path }}</span>
-            </span>
-          </div>
-          <input
-            #name
-            class="c-field"
-            type="text"
-            autocomplete="off"
-            spellcheck="false"
-            [attr.autofocus]="project.path === focused() ? '' : null"
-            [attr.aria-label]="texts().settings.projects.nameOf(project.folder)"
-            [maxLength]="maxName"
-            [placeholder]="project.folder"
-            [value]="project.typed"
-            (input)="chooseName(project.path, name.value)"
-          />
-          <div class="project-settings-list__choices" role="radiogroup" [attr.aria-label]="texts().settings.projects.colorOf(project.name)">
-            @for (option of colors(); track option.id) {
-              <label
-                class="project-settings-list__choice"
-                [class.project-settings-list__choice--selected]="project.color === option.id"
-                [title]="option.name"
-              >
-                <input
-                  type="radio"
-                  class="g--sr-only"
-                  [name]="'project-color-' + index"
-                  [value]="option.id ?? ''"
-                  [checked]="project.color === option.id"
-                  (change)="chooseColor(project.path, option.id)"
-                />
-                <span
-                  class="project-settings-list__dot"
-                  [class.project-settings-list__dot--none]="!option.id"
-                  [style.--project-settings-list-dot-color]="option.colorVar"
-                  aria-hidden="true"
-                ></span>
-                <span class="g--sr-only">{{ option.name }}</span>
-              </label>
-            }
-          </div>
-          <div class="project-settings-list__choices" role="radiogroup" [attr.aria-label]="texts().settings.projects.iconOf(project.name)">
-            @for (option of icons(); track option.id) {
-              <label
-                class="project-settings-list__choice"
-                [class.project-settings-list__choice--selected]="project.icon === option.id"
-                [title]="option.name"
-              >
-                <input
-                  type="radio"
-                  class="g--sr-only"
-                  [name]="'project-icon-' + index"
-                  [value]="option.id"
-                  [checked]="project.icon === option.id"
-                  (change)="chooseIcon(project.path, option.id)"
-                />
-                <nt-icon [name]="option.id" />
-                <span class="g--sr-only">{{ option.name }}</span>
-              </label>
-            }
-          </div>
-          <div class="l-flex l-flex--align-items-center l-flex--justify-content-space-between l-flex--gap-3">
-            <span class="project-settings-list__text">
-              <span>{{ texts().settings.projects.issueBoard }}</span>
-              <span class="project-settings-list__path">{{ project.board?.title ?? texts().settings.projects.noBoard }}</span>
-            </span>
-            <span class="l-flex l-flex--gap-2">
-              <button ntButton type="button" [attr.aria-label]="project.board ? texts().settings.projects.changeBoardOf(project.name) : texts().settings.projects.chooseBoardOf(project.name)" (click)="boardRequested.emit(project.path)">
-                {{ project.board ? texts().settings.projects.change : texts().settings.projects.choose }}
-              </button>
-              @if (project.board) {
-                <button ntButton type="button" [attr.aria-label]="texts().settings.projects.removeBoardOf(project.name)" (click)="removeBoard(project.path)">{{ texts().common.remove }}</button>
-              }
-            </span>
-          </div>
-          <label class="l-flex l-flex--align-items-center l-flex--justify-content-space-between">
-            <span>{{ texts().settings.projects.checkErrors }}</span>
-            <input
-              #errors
-              type="checkbox"
-              role="switch"
-              class="c-switch"
-              [attr.aria-label]="texts().settings.projects.checkErrorsIn(project.name)"
-              [checked]="project.checkErrors"
-              (change)="chooseErrorCheck(project.path, errors.checked)"
-            />
-          </label>
+      <div class="project-settings-list__project">
+        <div class="project-settings-list__header">
+          <span class="project-settings-list__avatar" [style.--project-settings-list-avatar-color]="project.colorVar">
+            <nt-icon [name]="project.icon" />
+          </span>
+          <span class="project-settings-list__text">
+            <span class="project-settings-list__name">{{ project.name }}</span>
+            <span class="project-settings-list__path">{{ project.path }}</span>
+          </span>
         </div>
-      }
+        <input
+          #name
+          class="c-field"
+          type="text"
+          autocomplete="off"
+          spellcheck="false"
+          [attr.autofocus]="project.path === focused() ? '' : null"
+          [attr.aria-label]="texts().settings.projects.nameOf(project.folder)"
+          [maxLength]="maxName"
+          [placeholder]="project.folder"
+          [value]="project.typed"
+          (input)="chooseName(project.path, name.value)"
+        />
+        <div class="project-settings-list__choices" role="radiogroup" [attr.aria-label]="texts().settings.projects.colorOf(project.name)">
+          @for (option of colors(); track option.id) {
+            <label
+              class="project-settings-list__choice"
+              [class.project-settings-list__choice--selected]="project.color === option.id"
+              [title]="option.name"
+            >
+              <input
+                type="radio"
+                class="g--sr-only"
+                [name]="'project-color-' + index"
+                [value]="option.id ?? ''"
+                [checked]="project.color === option.id"
+                (change)="chooseColor(project.path, option.id)"
+              />
+              <span
+                class="project-settings-list__dot"
+                [class.project-settings-list__dot--none]="!option.id"
+                [style.--project-settings-list-dot-color]="option.colorVar"
+                aria-hidden="true"
+              ></span>
+              <span class="g--sr-only">{{ option.name }}</span>
+            </label>
+          }
+        </div>
+        <div class="project-settings-list__choices" role="radiogroup" [attr.aria-label]="texts().settings.projects.iconOf(project.name)">
+          @for (option of icons(); track option.id) {
+            <label
+              class="project-settings-list__choice"
+              [class.project-settings-list__choice--selected]="project.icon === option.id"
+              [title]="option.name"
+            >
+              <input
+                type="radio"
+                class="g--sr-only"
+                [name]="'project-icon-' + index"
+                [value]="option.id"
+                [checked]="project.icon === option.id"
+                (change)="chooseIcon(project.path, option.id)"
+              />
+              <nt-icon [name]="option.id" />
+              <span class="g--sr-only">{{ option.name }}</span>
+            </label>
+          }
+        </div>
+      </div>
+      <div class="c-setting-row">
+        <span class="c-setting-row__text">
+          <span class="c-setting-row__name">{{ texts().settings.projects.issueBoard }}</span>
+          <span class="c-setting-row__help">{{ project.board?.title ?? texts().settings.projects.noBoard }}</span>
+        </span>
+        <span class="c-setting-row__control">
+          <button ntButton type="button" [attr.aria-label]="project.board ? texts().settings.projects.changeBoardOf(project.name) : texts().settings.projects.chooseBoardOf(project.name)" (click)="boardRequested.emit(project.path)">
+            {{ project.board ? texts().settings.projects.change : texts().settings.projects.choose }}
+          </button>
+          @if (project.board) {
+            <button ntButton type="button" [attr.aria-label]="texts().settings.projects.removeBoardOf(project.name)" (click)="removeBoard(project.path)">{{ texts().common.remove }}</button>
+          }
+        </span>
+      </div>
+      <div class="c-setting-row">
+        <span class="c-setting-row__text">
+          <span class="c-setting-row__name">{{ texts().settings.projects.checkErrors }}</span>
+        </span>
+        <input
+          #errors
+          type="checkbox"
+          role="switch"
+          class="c-switch"
+          [attr.aria-label]="texts().settings.projects.checkErrorsIn(project.name)"
+          [checked]="project.checkErrors"
+          (change)="chooseErrorCheck(project.path, errors.checked)"
+        />
+      </div>
     </div>
   </div>
 }

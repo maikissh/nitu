@@ -1,19 +1,20 @@
 <div class="c-settings-group">
   <div class="c-settings-group__card">
-    <label class="c-setting-row">
+    <div class="c-setting-row">
       <span class="c-setting-row__text">
         <span class="c-setting-row__name">{{ texts().settings.alerts.sounds }}</span>
       </span>
       <input
         #sound
         type="checkbox"
+        [attr.aria-label]="texts().settings.alerts.sounds"
         role="switch"
         class="c-switch"
         [checked]="alerts().sound"
         (change)="chooseSound(sound.checked)"
       />
-    </label>
-    <label class="c-setting-row" [class.c-setting-row--disabled]="!alerts().sound">
+    </div>
+    <div class="c-setting-row" [class.c-setting-row--disabled]="!alerts().sound">
       <span class="c-setting-row__text">
         <span class="c-setting-row__name">{{ texts().settings.alerts.volume }}</span>
       </span>
@@ -21,6 +22,7 @@
         <input
           #range
           type="range"
+          [attr.aria-label]="texts().settings.alerts.volume"
           class="c-range__control"
           min="0"
           max="100"
@@ -33,21 +35,22 @@
         />
         <span class="c-range__value" aria-hidden="true">{{ texts().common.percent(volume()) }}</span>
       </span>
-    </label>
-    <label class="c-setting-row" [class.c-setting-row--disabled]="!alerts().sound">
+    </div>
+    <div class="c-setting-row" [class.c-setting-row--disabled]="!alerts().sound">
       <span class="c-setting-row__text">
         <span class="c-setting-row__name">{{ texts().settings.alerts.sameSound }}</span>
       </span>
       <input
         #same
         type="checkbox"
+        [attr.aria-label]="texts().settings.alerts.sameSound"
         role="switch"
         class="c-switch"
         [checked]="alerts().sameSound"
         [disabled]="!alerts().sound"
         (change)="stage('sameSound', same.checked)"
       />
-    </label>
+    </div>
     @for (row of soundRows(); track row.sound) {
       <div class="c-setting-row" [class.c-setting-row--disabled]="!alerts().sound">
         <span class="c-setting-row__text">
@@ -81,19 +84,20 @@
   <h4 class="c-settings-group__title" id="system-notification-title">{{ texts().settings.alerts.systemNotification }}</h4>
   <div class="c-settings-group__card">
     @for (row of cases(); track row.notification) {
-      <label class="c-setting-row">
+      <div class="c-setting-row">
         <span class="c-setting-row__text">
           <span class="c-setting-row__name">{{ row.label }}</span>
         </span>
         <input
           #notify
           type="checkbox"
+          [attr.aria-label]="row.label"
           role="switch"
           class="c-switch"
           [checked]="alerts()[row.notification]"
           (change)="stage(row.notification, notify.checked)"
         />
-      </label>
+      </div>
     }
   </div>
 </div>

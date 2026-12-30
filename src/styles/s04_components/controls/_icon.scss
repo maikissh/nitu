@@ -17,5 +17,10 @@
     inline-size: 100%;
     block-size: 100%;
     object-fit: contain;
+
+    &--tinted {
+      background: currentColor;
+      mask: var(--icon-source) center / contain no-repeat;
+    }
   }
 }

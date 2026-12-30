@@ -6,17 +6,16 @@
   --project-settings-list-choice-background-hover: var(--nt-sys-color-surface-raised);
   --project-settings-list-choice-border-color-selected: var(--nt-sys-color-text);
 
-  display: block;
+  display: flex;
+  flex-direction: column;
+  gap: var(--nt-sys-space-6);
 
   &__project {
     display: flex;
     flex-direction: column;
-    gap: var(--nt-sys-space-3);
-    padding: var(--nt-sys-space-4);
-
-    & + & {
-      border-block-start: var(--nt-sys-border-width-1) solid var(--nt-sys-color-border);
-    }
+    gap: var(--nt-sys-space-4);
+    padding: var(--nt-sys-space-6);
+    border-block-end: var(--nt-sys-border-width-1) solid var(--nt-sys-color-border);
   }
 
   &__header {
