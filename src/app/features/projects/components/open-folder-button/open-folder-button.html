@@ -17,9 +17,29 @@
 }
 
 @if (folderToConfirm(); as path) {
-  <dialog ntDialog [heading]="texts().projects.openFolder" (closed)="close()">
-    <p>{{ texts().projects.notARepository }}</p>
-    <button ntButton ntDialogActions type="button" (click)="close()">{{ texts().common.cancel }}</button>
-    <button ntButton ntDialogActions variant="primary" type="button" (click)="confirm(path)">{{ texts().projects.open }}</button>
+  <dialog ntDialog class="dialog--wide" [heading]="texts().projects.openFolder" (closed)="close()">
+    <div class="l-flex l-flex--column l-flex--gap-3">
+      <p>{{ texts().projects.notARepository }}</p>
+      @if (creationError(); as message) {
+        <div class="c-notice" role="alert">
+          <span class="c-notice__icon"><nt-icon name="triangle-alert" /></span>
+          <p class="c-notice__text">{{ message }}</p>
+        </div>
+      }
+    </div>
+    <label ntDialogActions class="dialog__option">
+      <input
+        type="checkbox"
+        role="switch"
+        class="c-switch"
+        [checked]="stopAsking()"
+        [disabled]="creating()"
+        (change)="stopAsking.set($any($event.target).checked)"
+      />
+      {{ texts().projects.stopAsking }}
+    </label>
+    <button ntButton ntDialogActions type="button" autofocus [disabled]="creating()" (click)="close()">{{ texts().common.cancel }}</button>
+    <button ntButton ntDialogActions type="button" [disabled]="creating()" (click)="openWithoutRepository(path)">{{ texts().projects.openWithoutGit }}</button>
+    <button ntButton ntDialogActions variant="primary" type="button" [disabled]="creating()" (click)="createAndOpen(path)">{{ texts().projects.createRepository }}</button>
   </dialog>
 }

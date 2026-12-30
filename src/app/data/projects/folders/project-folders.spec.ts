@@ -1,6 +1,6 @@
 import { clearMocks, mockIPC, mockWindows } from '@tauri-apps/api/mocks';
 
-import { folderExists, isGitRepository, listFolder, pickFolder } from './project-folders';
+import { createRepository, folderExists, isGitRepository, listFolder, pickFolder } from './project-folders';
 
 describe('listFolder', () => {
   let calls: unknown[];
@@ -24,6 +24,21 @@ describe('listFolder', () => {
       ['folder_exists', { path: 'C:\\code' }],
       ['is_git_repository', { path: '/code' }],
     ]);
+  });
+});
+
+describe('createRepository', () => {
+  afterEach(() => clearMocks());
+
+  it('asks Rust to create the repository in the folder', async () => {
+    let call: unknown;
+    mockIPC((command, args) => {
+      call = [command, args];
+    });
+
+    await createRepository('C:\\code\\my web');
+
+    expect(call).toEqual(['git_init', { path: 'C:\\code\\my web' }]);
   });
 });
 

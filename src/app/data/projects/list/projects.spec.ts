@@ -6,6 +6,7 @@ import {
   findProject,
   moveProject,
   removeProject,
+  setOpenWithoutGitUnasked,
   setProjectCollapsed,
   setExpandedFolders,
 } from './projects';
@@ -57,6 +58,17 @@ describe('addProject', () => {
     for (const path of ['', '  ', 'code/a']) {
       expect(addProject(appData([]), path)).toBeNull();
     }
+  });
+});
+
+describe('setOpenWithoutGitUnasked', () => {
+  it('saves whether opening without Git is asked without touching the input', () => {
+    const data = frozen(appData(['/code/a']));
+    const unasked = setOpenWithoutGitUnasked(data, true);
+
+    expect(unasked.openWithoutGitUnasked).toBe(true);
+    expect(setOpenWithoutGitUnasked(unasked, false).openWithoutGitUnasked).toBe(false);
+    expect(data).toEqual(appData(['/code/a']));
   });
 });
 

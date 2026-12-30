@@ -95,6 +95,11 @@ pub fn git_change_list(path: PathBuf) -> Result<ChangeList, Failure> {
 }
 
 #[tauri::command(async)]
+pub fn git_init(path: PathBuf) -> Result<(), Failure> {
+    init_repository(GIT, &path)
+}
+
+#[tauri::command(async)]
 pub fn git_file_diff(
     project: PathBuf,
     path: PathBuf,
@@ -288,6 +293,25 @@ fn git(program: &str, folder: &Path) -> Command {
     #[cfg(windows)]
     crate::windows::processes::in_own_group(&mut command);
     command
+}
+
+fn init_repository(program: &str, folder: &Path) -> Result<(), Failure> {
+    if !folder.is_dir() {
+        return Err(Failure::FolderMissing);
+    }
+    if repository_root(folder).is_some() {
+        return Ok(());
+    }
+    read(git(program, folder).args(["init", "--quiet"]))
+        .map(drop)
+        .map_err(|error| match error {
+            GitError::Missing => Failure::ProgramMissing {
+                program: program.to_owned(),
+            },
+            GitError::Failed(reason) => Failure::CreateFailed {
+                cause: Box::new(Failure::system(reason)),
+            },
+        })
 }
 
 fn change_list(program: &str, folder: &Path) -> Result<ChangeList, Failure> {
@@ -1043,5 +1067,76 @@ mod tests {
         let dir = TemporaryDir::new();
 
         assert_eq!(git_changes(dir.0.clone()).unwrap(), Vec::new());
+    }
+
+    #[test]
+    fn creates_a_repository_without_adding_files() {
+        let dir = TemporaryDir::new();
+        fs::write(dir.0.join("a.txt"), "a").unwrap();
+
+        git_init(dir.0.clone()).unwrap();
+
+        assert!(dir.0.join(".git").join("HEAD").is_file());
+        assert_eq!(fs::read_dir(&dir.0).unwrap().count(), 2);
+        assert_eq!(git_changes(dir.0.clone()).unwrap(), vec![change(&dir.0, "a.txt", "new")]);
+    }
+
+    #[test]
+    fn creates_a_repository_in_a_path_with_spaces() {
+        let dir = TemporaryDir::new();
+        let folder = dir.0.join("my project");
+        fs::create_dir(&folder).unwrap();
+
+        git_init(folder.clone()).unwrap();
+
+        assert!(folder.join(".git").join("HEAD").is_file());
+    }
+
+    #[test]
+    fn leaves_a_folder_that_is_already_in_a_repository() {
+        let dir = repository();
+        let folder = dir.0.join("src");
+        fs::create_dir(&folder).unwrap();
+        let head = fs::read_to_string(dir.0.join(".git").join("HEAD")).unwrap();
+
+        git_init(dir.0.clone()).unwrap();
+        git_init(folder.clone()).unwrap();
+
+        assert!(!folder.join(".git").exists());
+        assert_eq!(fs::read_to_string(dir.0.join(".git").join("HEAD")).unwrap(), head);
+    }
+
+    #[test]
+    fn does_not_create_a_folder_that_is_missing() {
+        let dir = TemporaryDir::new();
+        let folder = dir.0.join("gone");
+
+        assert_eq!(git_init(folder.clone()), Err(Failure::FolderMissing));
+        assert!(!folder.exists());
+    }
+
+    #[test]
+    fn says_that_git_is_missing_when_creating_a_repository() {
+        let dir = TemporaryDir::new();
+
+        assert_eq!(
+            init_repository("nitu-missing-git", &dir.0),
+            Err(Failure::ProgramMissing {
+                program: "nitu-missing-git".to_owned()
+            })
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn gives_the_reason_when_git_cannot_create_the_repository() {
+        let dir = TemporaryDir::new();
+        fs::write(dir.0.join("file"), "").unwrap();
+        std::os::unix::fs::symlink("file/child", dir.0.join(".git")).unwrap();
+
+        let Err(Failure::CreateFailed { cause }) = git_init(dir.0.clone()) else {
+            panic!("it did not fail");
+        };
+        assert!(matches!(*cause, Failure::System { detail } if !detail.is_empty()));
     }
 }

@@ -25,6 +25,10 @@ export function setRemoveProjectUnasked(data: AppData, unasked: boolean): AppDat
   return { ...data, removeProjectUnasked: unasked };
 }
 
+export function setOpenWithoutGitUnasked(data: AppData, unasked: boolean): AppData {
+  return { ...data, openWithoutGitUnasked: unasked };
+}
+
 export function removeProject(data: AppData, path: string): AppData | null {
   const removed = findProject(data.projects, path);
   if (!removed) {

@@ -4,7 +4,8 @@ import { findProject } from '../../../../data/projects/list/projects';
 export async function needsRepositoryQuestion(
   projects: readonly Project[],
   path: string,
+  unasked: boolean,
   isRepository: (path: string) => Promise<boolean>,
 ): Promise<boolean> {
-  return !findProject(projects, path) && !(await isRepository(path));
+  return !unasked && !findProject(projects, path) && !(await isRepository(path));
 }

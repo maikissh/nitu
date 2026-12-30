@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, booleanAttribute, computed, inject, input, signal } from '@angular/core';
 
 import { DataStore } from '../../../../data/data-store';
-import { isGitRepository, pickFolder } from '../../../../data/projects/folders/project-folders';
+import { createRepository, isGitRepository, pickFolder } from '../../../../data/projects/folders/project-folders';
 import { Button } from '../../../../shared/button/button';
 import { Dialog } from '../../../../shared/dialog/dialog';
 import { Icon } from '../../../../shared/icon/icon';
@@ -9,7 +9,7 @@ import { needsRepositoryQuestion } from './open-folder-button-question';
 import { texts } from '../../../../texts/texts';
 import { failureText } from '../../../../texts/failures';
 
-type Failure = { kind: 'folder'; detail: unknown } | { kind: 'project' };
+type Failure = { kind: 'folder'; detail: unknown } | { kind: 'project' } | { kind: 'setting' };
 
 @Component({
   selector: 'nt-open-folder-button',
@@ -29,14 +29,24 @@ export class OpenFolderButton {
   readonly even = input(false, { transform: booleanAttribute });
 
   protected readonly folderToConfirm = signal<string | null>(null);
+  protected readonly stopAsking = signal(false);
+  protected readonly creating = signal(false);
+  private readonly creationFailure = signal<{ detail: unknown } | null>(null);
+  protected readonly creationError = computed(() => {
+    const failure = this.creationFailure();
+    return failure && failureText(failure.detail);
+  });
   private readonly failure = signal<Failure | null>(null);
   protected readonly errorMessage = computed(() => {
     const failure = this.failure();
     if (!failure) {
       return null;
     }
-    const { folderNotOpened, projectNotSaved } = texts().projects;
-    return failure.kind === 'folder' ? folderNotOpened(failureText(failure.detail)) : projectNotSaved;
+    const { folderNotOpened, projectNotSaved, changeNotSaved } = texts().projects;
+    if (failure.kind === 'folder') {
+      return folderNotOpened(failureText(failure.detail));
+    }
+    return failure.kind === 'project' ? projectNotSaved : changeNotSaved;
   });
 
   protected async open(): Promise<void> {
@@ -50,7 +60,10 @@ export class OpenFolderButton {
       if (path === null) {
         return;
       }
-      if (await needsRepositoryQuestion(this.store.projects(), path, isGitRepository)) {
+      const unasked = this.store.openWithoutGitUnasked();
+      if (await needsRepositoryQuestion(this.store.projects(), path, unasked, isGitRepository)) {
+        this.stopAsking.set(false);
+        this.creationFailure.set(null);
         this.folderToConfirm.set(path);
       } else {
         await this.add(path);
@@ -62,18 +75,48 @@ export class OpenFolderButton {
     }
   }
 
-  protected confirm(path: string): Promise<void> {
-    this.close();
-    return this.add(path);
+  protected async openWithoutRepository(path: string): Promise<void> {
+    if (this.folderToConfirm() !== null && !this.creating()) {
+      await this.addAnswered(path);
+    }
+  }
+
+  protected async createAndOpen(path: string): Promise<void> {
+    if (this.folderToConfirm() === null || this.creating()) {
+      return;
+    }
+    this.creating.set(true);
+    this.creationFailure.set(null);
+    try {
+      await createRepository(path);
+    } catch (error) {
+      this.creationFailure.set({ detail: error });
+      return;
+    } finally {
+      this.creating.set(false);
+    }
+    await this.addAnswered(path);
   }
 
   protected close(): void {
-    this.folderToConfirm.set(null);
+    if (!this.creating()) {
+      this.folderToConfirm.set(null);
+    }
   }
 
-  private async add(path: string): Promise<void> {
-    if (!(await this.store.addProject(path))) {
+  private async addAnswered(path: string): Promise<void> {
+    const stopAsking = this.stopAsking();
+    this.close();
+    if ((await this.add(path)) && stopAsking && !(await this.store.setOpenWithoutGitUnasked(true))) {
+      this.failure.set({ kind: 'setting' });
+    }
+  }
+
+  private async add(path: string): Promise<boolean> {
+    const added = await this.store.addProject(path);
+    if (!added) {
       this.failure.set({ kind: 'project' });
     }
+    return added;
   }
 }

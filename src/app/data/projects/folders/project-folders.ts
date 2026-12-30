@@ -17,6 +17,10 @@ export function isGitRepository(path: string): Promise<boolean> {
   return invoke<boolean>('is_git_repository', { path });
 }
 
+export function createRepository(path: string): Promise<void> {
+  return invoke<void>('git_init', { path });
+}
+
 export function gitBranch(path: string): Promise<string | null> {
   return invoke<string | null>('git_branch', { path });
 }
