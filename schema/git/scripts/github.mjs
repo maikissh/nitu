@@ -2,9 +2,9 @@ import { writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-// Tablero de issues de Nitu: el Project «nitu» del dueño del repositorio, con las columnas Status
+// Tablero de issues de Nitu: el Project «Nitu IDE - Issues» del dueño del repositorio, con las columnas Status
 // Todo, In Progress y Done. Etiquetas de GitHub: bug y enhancement (en el flujo, «feature»).
-const PROJECT_TITLE = 'nitu';
+const PROJECT_TITLE = 'Nitu IDE - Issues';
 export const LABELS = {feature:'enhancement', bug:'bug'};
 
 export function github(run) {
@@ -13,7 +13,7 @@ export function github(run) {
   const repo = json('repo', 'view', '--json', 'nameWithOwner').nameWithOwner;
   const [owner, name] = repo.split('/');
   const projects = json('project', 'list', '--owner', owner, '--format', 'json').projects
-    .filter(p => !p.closed && p.title.toLowerCase() === PROJECT_TITLE);
+    .filter(p => !p.closed && p.title.toLowerCase() === PROJECT_TITLE.toLowerCase());
   if (projects.length !== 1) throw Error('Se necesita un único Project abierto llamado «' + PROJECT_TITLE + '» en ' + owner + '.');
   const project = projects[0];
   const scope = [String(project.number), '--owner', owner];

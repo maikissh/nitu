@@ -1,13 +1,13 @@
 ---
 name: do-create-issue
-description: Redacta y crea una issue de GitHub de Nitu con el flujo de schema/git (issue-create), con la etiqueta feature o bug, y la deja en la columna Todo del tablero «nitu» del proyecto. Usar cuando se pida crear, abrir o dar de alta una issue.
+description: Redacta y crea una issue de GitHub de Nitu con el flujo de schema/git (issue-create), con la etiqueta feature o bug, y la deja en la columna Todo del tablero «Nitu IDE - Issues» del proyecto. Usar cuando se pida crear, abrir o dar de alta una issue.
 argument-hint: "[qué hay que hacer o qué falla]"
 ---
 
 # /do-create-issue [texto]
 
 Crea **una** issue en el repositorio de Nitu a partir de lo que pide el usuario. Va al Project
-«nitu» del mismo dueño, en la columna Todo. La etiqueta `feature` se publica en GitHub como `enhancement`.
+«Nitu IDE - Issues» del mismo dueño, en la columna Todo. La etiqueta `feature` se publica en GitHub como `enhancement`.
 
 ## Pasos
 
@@ -23,7 +23,7 @@ Crea **una** issue en el repositorio de Nitu a partir de lo que pide el usuario.
 3. **Confirmar con `AskUserQuestion`.** Aunque el usuario solo dé una idea corta, el agente redacta él solo la
    descripción completa (qué hay que hacer, por qué, pasos comprobables). Luego escribe el título, la etiqueta y
    la descripción **como texto en su mensaje** (el cuadro de `AskUserQuestion` no admite `preview`) y, justo
-   después, lanza la pregunta «¿Creo esta issue en GitHub (repositorio privado)?», con estas opciones:
+   después, lanza la pregunta «¿Creo esta issue en GitHub (repositorio público)?», con estas opciones:
    - «Sí, crear (Recomendado)»: sigue al paso 4.
    - «No, cambiar algo»: el usuario dice qué cambiar (título, etiqueta, descripción); se rehace el borrador y se
      vuelve a preguntar.

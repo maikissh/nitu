@@ -20,7 +20,7 @@ if (process.env.DEV_FLOW_TEST_BOARD) {
     let out;
     switch (key) {
       case 'repo view': out = {nameWithOwner:'test/nitu'}; break;
-      case 'project list': out = {projects:[{id:'P', number:1, title:'nitu', closed:false}]}; break;
+      case 'project list': out = {projects:[{id:'P', number:1, title:'Nitu IDE - Issues', closed:false}]}; break;
       case 'api graphql':
         out = {data:{repository:{issue:{...state,
           labels:{nodes:state.label ? [{name:state.label}] : []},
