@@ -140,4 +140,8 @@ export const failures = {
   updateUntrusted: 'La firma de la actualización no es válida',
   updateNotAllowed: 'Esta copia de Nitu no se actualiza sola',
   updateNotFound: 'No hay ninguna actualización preparada',
+
+  clipboardFailed: ({ cause }: { cause: string }) => `No se ha podido leer el portapapeles: ${cause}`,
+
+  spellingUnavailable: ({ cause }: { cause: string }) => `No se ha podido revisar la ortografía: ${cause}`,
 };

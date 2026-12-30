@@ -138,4 +138,8 @@ export const failures: typeof base = {
   updateUntrusted: 'The update’s signature isn’t valid',
   updateNotAllowed: 'This copy of Nitu doesn’t update itself',
   updateNotFound: 'There is no update ready',
+
+  clipboardFailed: ({ cause }) => `Could not read the clipboard: ${cause}`,
+
+  spellingUnavailable: ({ cause }) => `Couldn’t check the spelling: ${cause}`,
 };

@@ -28,7 +28,6 @@ export const terminals: typeof base = {
     command: 'Command',
     addEnter: 'Add Enter',
     runAtOnce: 'Run right away',
-    advanced: 'Advanced',
     allProjects: 'All projects',
     scope: 'Projects that show it',
     onlyIn: (project: string) => `Only ${project}`,

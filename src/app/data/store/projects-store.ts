@@ -12,6 +12,7 @@ import {
   findProject,
   removeProject,
   setRemoveProjectUnasked,
+  setOpenWithoutGitUnasked,
 } from '../projects/list/projects';
 import { ProjectAppearance, setProjectAppearance } from '../projects/list/project-appearance';
 import { setProjectName } from '../projects/list/project-name';
@@ -21,6 +22,7 @@ import { SettingsStore } from './settings-store';
 export abstract class ProjectsStore extends SettingsStore {
   readonly hiddenPanels = computed(() => this.dataState().hiddenPanels ?? []);
   readonly removeProjectUnasked = computed(() => this.dataState().removeProjectUnasked === true);
+  readonly openWithoutGitUnasked = computed(() => this.dataState().openWithoutGitUnasked === true);
   readonly panelWidths = computed(() => this.dataState().panelWidths);
   readonly projects = computed(() => this.dataState().projects);
   readonly activeProject = computed(() => {
@@ -38,6 +40,10 @@ export abstract class ProjectsStore extends SettingsStore {
 
   setRemoveProjectUnasked(unasked: boolean): Promise<boolean> {
     return this.commit((data) => setRemoveProjectUnasked(data, unasked));
+  }
+
+  setOpenWithoutGitUnasked(unasked: boolean): Promise<boolean> {
+    return this.commit((data) => setOpenWithoutGitUnasked(data, unasked));
   }
 
   removeProject(path: string): Promise<boolean> {

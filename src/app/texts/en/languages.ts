@@ -8,7 +8,6 @@ export const languages: typeof base = {
   uninstallBoth: (dependency: string) => `${dependency} Uninstall both?`,
   activate: 'Turn on',
   askPerProject: 'Ask for each project',
-  askPerProjectHelp: 'Checking for errors runs code from each folder.',
   size: 'Nitu takes up more space with every language you install.',
   statuses: {
     missing: 'Not installed',

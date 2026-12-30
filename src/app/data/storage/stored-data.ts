@@ -7,6 +7,7 @@ import {
   Project,
   QuickCommand,
   StoredAlertSettings,
+  System,
   TabAgent,
 } from '../models';
 import { DEFAULT_PANEL_WIDTH, isPanelWidth } from '../projects/workspace/panel-widths';
@@ -37,7 +38,10 @@ import {
   setProjectAppearance,
 } from '../projects/list/project-appearance';
 import { isAlertVolume, DEFAULT_ALERT_SETTINGS } from '../settings/alerts/alert-settings';
-import { isTabSize } from '../settings/editor/editor-settings';
+import { isSpellingLanguage, isTabSize } from '../settings/editor/editor-settings';
+import { cleanOwnWords } from '../settings/editor/spelling-settings';
+import { cleanCustomShortcuts } from '../settings/shortcuts/shortcut-settings';
+import { systemFor } from '../values/system/system';
 import { DEFAULT_FONT_SIZE, isFontSize } from '../settings/appearance/font-sizes';
 import { DEFAULT_TERMINAL_FONT, isFontName } from '../settings/terminals/terminal-settings';
 import { UNSTORED_LOCALE, parseLocale } from '../settings/appearance/locale';
@@ -52,7 +56,10 @@ import { parseClaudeUsage } from '../terminals/agents/claude-usage';
 import { saveQuickCommand } from '../terminals/session/quick-commands';
 import { DATA_VERSION, createInitialData } from './initial-data';
 
-export function parseStoredData(stored: unknown): AppData | null {
+export function parseStoredData(
+  stored: unknown,
+  system: System = systemFor(navigator.userAgent),
+): AppData | null {
   if (!isRecord(stored) || stored['version'] !== DATA_VERSION) {
     return null;
   }
@@ -79,11 +86,13 @@ export function parseStoredData(stored: unknown): AppData | null {
   const terminal = parseTerminalSettings(stored['terminal']);
   const agents = parseAgentSettings(stored['agents']);
   const alerts = parseAlertSettings(stored['alerts']);
+  const shortcuts = parseShortcuts(stored['shortcuts'], system);
   const chosen = stored['agentsChosen'] === true ? { agentsChosen: true } : {};
   const languages = parseLanguages(stored['languages']);
   const welcomed = stored['languagesChosen'] === true ? { languagesChosen: true } : {};
   const asking = stored['askErrorCheck'] === true ? { askErrorCheck: true } : {};
   const unasked = stored['removeProjectUnasked'] === true ? { removeProjectUnasked: true } : {};
+  const withoutGit = stored['openWithoutGitUnasked'] === true ? { openWithoutGitUnasked: true } : {};
   const pinned = stored['closePinnedUnasked'] === true ? { closePinnedUnasked: true } : {};
   const reading = parseClaudeUsage(stored['claudeUsage']);
   const usage = reading ? { claudeUsage: reading } : {};
@@ -92,7 +101,7 @@ export function parseStoredData(stored: unknown): AppData | null {
   const inCode = parseCodeFiles(stored['codeFiles']);
   const last = stored['lastQuickCommand'];
   const used = typeof last === 'string' ? { lastQuickCommand: last } : {};
-  const read = { ...data, ...panels, ...zoom, ...wheel, ...motion, ...tray, ...language, ...editor, ...terminal, ...agents, ...chosen, ...languages, ...welcomed, ...asking, ...unasked, ...pinned, ...alerts, ...usage, ...remaining, ...fresh, ...inCode, ...used, activeProject: parseActiveProject(stored['activeProject'], data.projects) };
+  const read = { ...data, ...panels, ...zoom, ...wheel, ...motion, ...tray, ...language, ...editor, ...terminal, ...agents, ...chosen, ...languages, ...welcomed, ...asking, ...unasked, ...withoutGit, ...pinned, ...alerts, ...shortcuts, ...usage, ...remaining, ...fresh, ...inCode, ...used, activeProject: parseActiveProject(stored['activeProject'], data.projects) };
   return parseQuickCommands(read, stored['quickCommands']);
 }
 
@@ -191,12 +200,23 @@ function parseAlertSettings(stored: unknown): Pick<AppData, 'alerts'> {
   return Object.keys(alerts).length ? { alerts } : {};
 }
 
+function parseShortcuts(stored: unknown, system: System): Pick<AppData, 'shortcuts'> {
+  const shortcuts = cleanCustomShortcuts(stored, system);
+  return Object.keys(shortcuts).length ? { shortcuts } : {};
+}
+
 function parseEditorSettings(stored: unknown): Pick<AppData, 'editor'> {
-  const { fontSize, lineWrapping, tabSize } = isRecord(stored) ? stored : {};
+  const { fontSize, lineWrapping, tabSize, spellCheck, spellingLanguage, ownWords } = isRecord(stored)
+    ? stored
+    : {};
+  const words = cleanOwnWords(ownWords);
   const editor = {
     ...(isFontSize(fontSize) && fontSize !== DEFAULT_FONT_SIZE ? { fontSize } : {}),
     ...(lineWrapping === false ? { lineWrapping } : {}),
     ...(isTabSize(tabSize) ? { tabSize } : {}),
+    ...(spellCheck === false ? { spellCheck } : {}),
+    ...(isSpellingLanguage(spellingLanguage) ? { spellingLanguage } : {}),
+    ...(words.length ? { ownWords: words } : {}),
   };
   return Object.keys(editor).length ? { editor } : {};
 }

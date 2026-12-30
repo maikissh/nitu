@@ -60,9 +60,11 @@ export const editor = {
     strike: 'Tachado',
     'bullet-list': 'Lista',
     'ordered-list': 'Lista numerada',
-    'task-list': 'Lista de tareas',
+    'task-list': 'Casilla',
     quote: 'Cita',
   },
+  addWord: 'Añadir al diccionario',
+  wordNotAdded: (word: string) => `No se ha podido añadir «${word}» al diccionario.`,
   boldGlyph: 'N',
   italicGlyph: 'K',
   findReplace: {

@@ -6,7 +6,6 @@ export const languages = {
   uninstallBoth: (dependency: string) => `${dependency} ¿Desinstalar los dos?`,
   activate: 'Activar',
   askPerProject: 'Preguntar por proyecto',
-  askPerProjectHelp: 'Buscar errores ejecuta código de cada carpeta.',
   size: 'Nitu ocupa más con cada lenguaje que instalas.',
   statuses: {
     missing: 'Sin instalar',

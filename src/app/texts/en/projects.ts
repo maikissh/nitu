@@ -3,7 +3,9 @@ import type { projects as base } from '../es/projects';
 export const projects: typeof base = {
   openFolder: 'Open folder',
   addFolder: 'Add folder',
-  notARepository: 'This folder isn’t a git repository. Open it anyway?',
+  notARepository: 'This folder isn’t a Git repository.',
+  openWithoutGit: 'Open without Git',
+  createRepository: 'Create repository',
   open: 'Open',
   folderNotOpened: (detail: string) => `Couldn’t open the folder: ${detail}`,
   projectNotSaved: 'Couldn’t save the project.',

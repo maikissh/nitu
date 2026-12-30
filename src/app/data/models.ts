@@ -36,6 +36,33 @@ export type ErrorSource = 'typescript' | 'angular' | 'web' | 'java';
 
 export type Severity = 'error' | 'warning';
 
+export type System = 'linux' | 'windows';
+
+export type ShortcutId =
+  | 'find-file'
+  | 'filter-files'
+  | 'show-changes'
+  | 'show-errors'
+  | 'show-issues'
+  | 'find-text'
+  | 'save'
+  | 'new-terminal'
+  | 'close-tab'
+  | 'go-to-tab'
+  | 'go-to-project'
+  | 'send-to-agent'
+  | 'zoom-in'
+  | 'zoom-out'
+  | 'zoom-reset'
+  | 'open-settings';
+
+export interface Shortcut {
+  id: ShortcutId;
+  keys: Record<System, readonly string[]>;
+}
+
+export type CustomShortcuts = Partial<Record<ShortcutId, readonly string[]>>;
+
 export interface PackageState {
   language: LanguageId;
   package: string;
@@ -115,7 +142,18 @@ export interface ZoneSplit {
 
 export type ZoneNode = Zone | ZoneSplit;
 
-export type ProjectColor = 'green' | 'blue' | 'cyan' | 'magenta' | 'amber' | 'orange';
+export type ProjectColor =
+  | 'red'
+  | 'orange'
+  | 'amber'
+  | 'lime'
+  | 'green'
+  | 'cyan'
+  | 'blue'
+  | 'violet'
+  | 'magenta'
+  | 'pink'
+  | 'gray';
 
 export type ProjectIcon =
   | 'code'
@@ -158,7 +196,12 @@ export interface EditorSettings {
   fontSize: number;
   lineWrapping: boolean;
   tabSize: number | null;
+  spellCheck: boolean;
+  spellingLanguage: SpellingLanguage | null;
+  ownWords: readonly string[];
 }
+
+export type SpellingLanguage = Locale | 'both';
 
 export interface TerminalSettings {
   font: string;
@@ -187,6 +230,7 @@ export interface AppData {
   languagesChosen?: boolean;
   askErrorCheck?: boolean;
   removeProjectUnasked?: boolean;
+  openWithoutGitUnasked?: boolean;
   closePinnedUnasked?: boolean;
   claudeUsage?: ClaudeUsage;
   usageRemaining?: boolean;
@@ -195,6 +239,7 @@ export interface AppData {
   quickCommands?: QuickCommand[];
   lastQuickCommand?: string;
   alerts?: StoredAlertSettings;
+  shortcuts?: CustomShortcuts;
   projects: Project[];
   activeProject: string | null;
 }
@@ -312,3 +357,8 @@ export type TypeSetup =
   | { status: 'no-node' };
 
 export type TypeCheck = { status: 'ok'; errors: CodeError[] } | { status: 'cancelled' };
+
+export interface ClipboardContent {
+  html: string;
+  text: string;
+}

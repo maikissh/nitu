@@ -1,7 +1,9 @@
 export const projects = {
   openFolder: 'Abrir carpeta',
   addFolder: 'Añadir carpeta',
-  notARepository: 'Esta carpeta no es un repositorio de git. ¿Abrirla igualmente?',
+  notARepository: 'Esta carpeta no es un repositorio de Git.',
+  openWithoutGit: 'Abrir sin Git',
+  createRepository: 'Crear repositorio',
   open: 'Abrir',
   folderNotOpened: (detail: string) => `No se ha podido abrir la carpeta: ${detail}`,
   projectNotSaved: 'No se ha podido guardar el proyecto.',

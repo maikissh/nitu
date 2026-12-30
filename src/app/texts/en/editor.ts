@@ -49,9 +49,11 @@ export const editor: typeof base = {
     strike: 'Strikethrough',
     'bullet-list': 'Bulleted list',
     'ordered-list': 'Numbered list',
-    'task-list': 'Task list',
+    'task-list': 'Checkbox',
     quote: 'Quote',
   },
+  addWord: 'Add to dictionary',
+  wordNotAdded: (word: string) => `Couldn’t add “${word}” to the dictionary.`,
   boldGlyph: 'B',
   italicGlyph: 'I',
   findReplace: {

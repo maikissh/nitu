@@ -14,6 +14,14 @@ describe('createInitialData', () => {
 });
 
 describe('parseStoredData', () => {
+  it('reads the changed shortcuts for its system and drops the ones that do not work', () => {
+    const shortcuts = { save: ['Alt', 'S'], 'go-to-tab': ['Ctrl', 'number'], 'close-tab': ['Ctrl', 'C'] };
+
+    expect(parseStoredData({ version: 1, shortcuts }, 'linux')?.shortcuts).toEqual({ save: ['Alt', 'S'] });
+    expect(parseStoredData({ version: 1, shortcuts }, 'windows')?.shortcuts).toEqual({ save: ['Alt', 'S'] });
+    expect(parseStoredData({ version: 1, shortcuts: {} }, 'linux')).toEqual(createInitialData());
+  });
+
   const project = (path: string) => ({
     path,
     tabs: [] as string[],
@@ -135,6 +143,15 @@ describe('parseStoredData with the remove question', () => {
     expect(parseStoredData({ ...data, removeProjectUnasked: true })?.removeProjectUnasked).toBe(true);
     expect(parseStoredData({ ...data, removeProjectUnasked: 'yes' })).toEqual(data);
   });
+
+  it('brings back that opening without Git is no longer asked and drops what is not a boolean', () => {
+    const data = createInitialData();
+
+    expect(parseStoredData({ ...data, openWithoutGitUnasked: true })?.openWithoutGitUnasked).toBe(true);
+    for (const openWithoutGitUnasked of [false, 'yes', 1, null]) {
+      expect(parseStoredData({ ...data, openWithoutGitUnasked })).toEqual(data);
+    }
+  });
 });
 
 describe('parseStoredData with the tray icon', () => {
@@ -211,6 +228,33 @@ describe('parseStoredData with motion and editor settings', () => {
   ])('ignores the editor settings %j', (editor) => {
     expect(parseStoredData({ version: 1, reduceMotion: false, editor })).toEqual(createInitialData());
   });
+});
+
+describe('parseStoredData with spelling settings', () => {
+  it('brings back what was saved', () => {
+    const data = {
+      ...createInitialData(),
+      editor: { spellCheck: false, spellingLanguage: 'both', ownWords: ['Nitu', 'tauri'] },
+    };
+
+    expect(parseStoredData(data)).toEqual(data);
+  });
+
+  it('drops what is not valid and keeps the rest', () => {
+    const data = parseStoredData({
+      version: 1,
+      editor: { spellCheck: 'no', spellingLanguage: 'fr', ownWords: [' Nitu ', 'NITU', '', 3] },
+    });
+
+    expect(data).toEqual({ ...createInitialData(), editor: { ownWords: ['Nitu'] } });
+  });
+
+  it.each([{ spellCheck: true }, { spellingLanguage: null }, { ownWords: 'Nitu' }, { ownWords: [' '] }])(
+    'ignores the editor settings %j',
+    (editor) => {
+      expect(parseStoredData({ version: 1, editor })).toEqual(createInitialData());
+    },
+  );
 });
 
 describe('parseStoredData with terminal settings', () => {
@@ -387,7 +431,7 @@ describe('parseStoredData with project colors and icons', () => {
   });
 
   it.each([
-    { color: 'red', icon: 'house' },
+    { color: 'brown', icon: 'house' },
     { color: '#ff0000', icon: 3 },
     { color: null, icon: 'folder' },
   ])('drops %o and keeps the project', (project) => {

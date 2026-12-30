@@ -26,7 +26,6 @@ export const terminals = {
     command: 'Comando',
     addEnter: 'Agregar Enter',
     runAtOnce: 'Ejecutar de inmediato',
-    advanced: 'Avanzado',
     allProjects: 'Todos los proyectos',
     scope: 'Proyectos en los que sale',
     onlyIn: (project: string) => `Solo ${project}`,
