@@ -539,7 +539,7 @@ mod tests {
     #[cfg(unix)]
     fn is_running(pid: &str) -> bool {
         fs::read_to_string(format!("/proc/{pid}/stat"))
-            .is_ok_and(|stat| !stat.rsplit(')').next().unwrap().trim().starts_with('Z'))
+            .is_ok_and(|stat| !stat.rsplit(')').next().unwrap().trim().starts_with(['Z', 'X']))
     }
 
     #[cfg(unix)]

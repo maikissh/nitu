@@ -38,6 +38,10 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "resources": {
+      "dictionaries/es/license": "licenses/dictionary-es.txt",
+      "dictionaries/en/license": "licenses/dictionary-en.txt"
+    },
     "icon": [
       "icons/beta/32x32.png",
       "icons/beta/128x128.png",

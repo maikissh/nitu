@@ -2,6 +2,7 @@ pub mod agent_hooks;
 pub mod agent_folder;
 mod changes;
 mod claude_usage;
+mod clipboard;
 mod closing;
 pub mod codex_hooks;
 mod create;
@@ -24,6 +25,7 @@ mod programs;
 mod pty;
 mod repository;
 mod search;
+mod spelling;
 #[cfg(test)]
 mod temporary_dir;
 mod terminals;
@@ -49,6 +51,7 @@ pub fn run() {
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(pty::Terminals::default())
+        .manage(spelling::Dictionaries::default())
         .manage(agent_hooks::Hooks::default())
         .manage(type_errors::TypeChecks::default())
         .manage(github_cli::GithubCli::default())
@@ -102,6 +105,7 @@ pub fn run() {
             changes::git_changes,
             changes::git_change_list,
             changes::git_file_diff,
+            changes::git_init,
             create::create_entry,
             file_actions::rename_entry,
             file_actions::move_entry,
@@ -126,6 +130,9 @@ pub fn run() {
             terminals::find_programs,
             terminals::remove_agent_setup,
             claude_usage::read_claude_usage,
+            clipboard::read_clipboard,
+            spelling::check_spelling,
+            spelling::suggest_spelling,
             type_errors::find_type_configs,
             type_errors::check_type_config,
             type_errors::check_web_files,

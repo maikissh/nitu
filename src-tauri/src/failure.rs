@@ -151,6 +151,10 @@ failures! {
     UpdateUntrusted,
     UpdateNotAllowed,
     UpdateNotFound,
+
+    ClipboardFailed { cause: Box<Failure> },
+
+    SpellingUnavailable { cause: Box<Failure> },
 }
 
 impl Failure {
