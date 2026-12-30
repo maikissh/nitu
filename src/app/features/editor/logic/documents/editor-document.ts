@@ -59,6 +59,7 @@ export interface EditorDocument {
   saved: Text | null;
   loading: Promise<void>;
   view: EditorView | null;
+  settle?: (() => void) | null;
 }
 
 export function documentKey(project: string, path: string): string {

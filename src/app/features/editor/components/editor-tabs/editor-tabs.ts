@@ -24,7 +24,8 @@ import { ContextMenu, MenuItem } from '../../../../shared/context-menu/context-m
 import { Button } from '../../../../shared/button/button';
 import { DRAG_THRESHOLD } from '../../../../shared/drag/drag-threshold';
 import { Icon } from '../../../../shared/icon/icon';
-import { belongsToTerminal, shortcutFor, systemFor } from '../../../../shared/shortcuts/shortcuts';
+import { systemFor } from '../../../../data/values/system/system';
+import { belongsToTerminal, shortcutFor } from '../../../../shared/shortcuts/shortcuts';
 import { texts } from '../../../../texts/texts';
 import { DocumentSaving } from '../../logic/documents/document-saving';
 import { editorPanelId, editorTabId } from '../../logic/tabs/editor-panel-ids';
@@ -487,13 +488,13 @@ export class EditorTabs {
       this.cancelPress();
       return;
     }
-    const press = shortcutFor(event, this.system);
+    const press = shortcutFor(event, this.store.shortcuts(), this.system);
     if (
       (press?.id !== 'save' &&
         press?.id !== 'new-terminal' &&
         press?.id !== 'close-tab' &&
         press?.id !== 'go-to-tab') ||
-      belongsToTerminal(event, this.system) ||
+      belongsToTerminal(event, this.store.shortcuts(), this.system) ||
       !this.active()
     ) {
       return;

@@ -11,6 +11,12 @@ export interface Passage {
   text: string;
 }
 
+export interface UnplacedPassage {
+  firstLine?: undefined;
+  lastLine?: undefined;
+  text: string;
+}
+
 export type ErrorReport = Pick<CodeError, 'line' | 'endLine' | 'code' | 'message'> & Partial<Pick<CodeError, 'problem' | 'severity'>>;
 
 const CONTROL_CHARACTERS = /[\x00-\x08\x0b-\x1f\x7f-\x9f]/g;
@@ -21,10 +27,10 @@ const SIGNS: Record<DiffLineType, string> = { same: ' ', added: '+', removed: '-
 export function formatAgentMessage(
   project: string,
   path: string,
-  { firstLine, lastLine, text }: Passage,
+  { firstLine, lastLine, text }: Passage | UnplacedPassage,
 ): string {
-  const lines = formatRange(firstLine, lastLine);
-  return `${relativePath(project, path)}:${lines}\n${formatBlock('', text)}`;
+  const lines = firstLine === undefined ? '' : `:${formatRange(firstLine, lastLine)}`;
+  return `${relativePath(project, path)}${lines}\n${formatBlock('', text)}`;
 }
 
 export function formatErrorMessage(

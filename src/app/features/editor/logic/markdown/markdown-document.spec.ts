@@ -45,6 +45,40 @@ describe('createMarkdownDocument', () => {
     root.remove();
   });
 
+  it('turns a heading into a task', async () => {
+    const root = document.body.appendChild(document.createElement('div'));
+    const view = await createMarkdownDocument(root, '# Plan', 'a', () => {});
+
+    view.format('task-list');
+
+    expect(view.markdown()).toBe('* [ ] Plan\n');
+    await view.destroy();
+    root.remove();
+  });
+
+  it('marks an edit at once and writes it after a pause or when asked', async () => {
+    const root = document.body.appendChild(document.createElement('div'));
+    const changes: string[] = [];
+    let edits = 0;
+    const view = await createMarkdownDocument(root, 'Title', 'a', (text) => changes.push(text), {
+      delay: 60_000,
+      edited: () => edits++,
+    });
+
+    view.format('heading-3');
+
+    expect(edits).toBe(1);
+    expect(changes).toEqual([]);
+    expect(view.markdown()).toBe('### Title\n');
+
+    view.flush();
+    view.flush();
+
+    expect(changes).toEqual(['### Title\n']);
+    await view.destroy();
+    root.remove();
+  });
+
   const MARKED = ['# Plan', '', '- [✅] done **now**', '- [❌] failed', '- [ ] pending', '', 'End.', ''].join('\n');
 
   async function open(text: string) {

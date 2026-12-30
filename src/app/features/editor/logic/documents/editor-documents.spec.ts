@@ -356,6 +356,52 @@ describe('EditorDocuments', () => {
     expect(written).toEqual([]);
   });
 
+  describe('text written later', () => {
+    async function writing(text: string) {
+      await start();
+      const document = await open();
+      const flush = vi.fn(() => documents.edit(document, text));
+      documents.editing(document, () => text, flush);
+      return { document, flush };
+    }
+
+    it('is unsaved at once and can be read before it is written', async () => {
+      const { flush } = await writing('tres');
+
+      expect(store.draftFor('/p', '/p/a.ts')?.text).toBe('\uFEFFtres');
+      expect(flush).not.toHaveBeenCalled();
+    });
+
+    it('is written before saving', async () => {
+      const { flush } = await writing('tres');
+
+      await documents.save('/p', '/p/a.ts');
+
+      expect(flush).toHaveBeenCalledOnce();
+      expect(written).toEqual(['\uFEFFtres']);
+      expect(store.hasDraft('/p', '/p/a.ts')).toBe(false);
+    });
+
+    it('stops being unsaved when it ends up as it was', async () => {
+      const { document } = await writing('uno\ndos');
+
+      documents.settle(document);
+
+      expect(store.hasDraft('/p', '/p/a.ts')).toBe(false);
+    });
+
+    it('is not brought back once the tab is closed', async () => {
+      const { document, flush } = await writing('tres');
+      await store.closeTab('/p', '/p/a.ts');
+      await store.discardDraft('/p', '/p/a.ts');
+
+      documents.settle(document);
+
+      expect(flush).not.toHaveBeenCalled();
+      expect(store.hasDraft('/p', '/p/a.ts')).toBe(false);
+    });
+  });
+
   describe('save', () => {
     it('writes the text with its format and drops the draft', async () => {
       await edit();

@@ -26,4 +26,28 @@
     <p class="c-notice__text">{{ texts().editor.formatFailed }}</p>
   </div>
 }
-<div #page class="markdown-editor__page" (click)="keepHere($event)" (scroll)="keepScroll()"></div>
+@if (menuFailure(); as message) {
+  <div class="c-notice" role="alert">
+    <span class="c-notice__icon"><nt-icon name="triangle-alert" /></span>
+    <p class="c-notice__text">{{ message }}</p>
+  </div>
+}
+<div
+  #page
+  class="markdown-editor__page"
+  (mousedown)="pressInPage($event)"
+  (click)="keepHere($event)"
+  (scroll)="keepScroll()"
+></div>
+@if (menu(); as at) {
+  <nt-context-menu
+    [x]="at.x"
+    [y]="at.y"
+    [actions]="menuActions()"
+    [items]="menuItems()"
+    [lead]="menuLead()"
+    [leadToCome]="suggestionsToCome()"
+    (chosen)="chooseInMenu($event)"
+    (closed)="menu.set(null)"
+  />
+}

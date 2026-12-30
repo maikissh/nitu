@@ -2,15 +2,15 @@ import {
   Editor,
   commandsCtx,
   defaultValueCtx,
+  documentSerializerCtx,
   editorViewCtx,
   editorViewOptionsCtx,
+  markdownSourceKey,
   preserveSourceCtx,
   rootCtx,
 } from '@milkdown/kit/core';
 import { history } from '@milkdown/kit/plugin/history';
-import { listener, listenerConfigCtx, listenerCtx } from '@milkdown/kit/plugin/listener';
 import {
-  commonmark,
   toggleEmphasisCommand,
   toggleInlineCodeCommand,
   toggleStrongCommand,
@@ -21,9 +21,26 @@ import {
   wrapInOrderedListCommand,
 } from '@milkdown/kit/preset/commonmark';
 import { gfm, taskCheckboxPlugin, toggleStrikethroughCommand } from '@milkdown/kit/preset/gfm';
+import { EditorView } from '@milkdown/kit/prose/view';
+import { $prose } from '@milkdown/kit/utils';
 
-import { bareEmptyItems } from './empty-items';
+import { editReports } from './edit-reports';
+
+import { cleanEmptyBlocks, emptyBlocks } from './empty-items';
+import { commonmarkWithWrittenHeadings } from './heading-rule';
+import { listKeys } from './list-keys';
+import { readMarkedBlocks } from './marked-blocks';
+import { MarkedBlocks } from './marked-passage';
 import { markedTasks } from './marked-tasks';
+import {
+  cursorPlace,
+  moveCursorOutOfSelection,
+  pasteClipboard,
+  takeSelection,
+} from './pointer-and-clipboard';
+import { SpelledWord } from './spelled-words';
+import { Spelling, misspelledAt, setSpelling, spellingMarks } from './spelling-marks';
+import { holdsWord, replaceWord } from './word-replacement';
 
 export type FormatAction =
   | 'paragraph'
@@ -41,7 +58,19 @@ export type FormatAction =
 
 export interface MarkdownDocument {
   format(action: FormatAction): void;
+  focus(): void;
+  cursorPlace(): { x: number; y: number };
+  moveCursorOutOfSelection(x: number, y: number): void;
+  takeSelection(action: 'cut' | 'copy'): void;
+  paste(): Promise<void>;
+  markedBlocks(): MarkedBlocks;
+  setSpelling(spelling: Spelling | null): void;
+  misspelledAt(target?: EventTarget | null): SpelledWord | null;
+  holdsWord(word: SpelledWord): boolean;
+  replaceWord(word: SpelledWord, replacement: string): void;
   setLabel(label: string): void;
+  markdown(): string;
+  flush(): void;
   destroy(): Promise<unknown>;
 }
 
@@ -50,33 +79,44 @@ export async function createMarkdownDocument(
   text: string,
   label: string,
   onChange: (text: string) => void,
+  later: { delay: number; edited: () => void } = { delay: 0, edited: () => {} },
 ): Promise<MarkdownDocument> {
-  const editor = await Editor.make()
+  const markdown = (): string =>
+    editor.action((ctx) => {
+      const { state } = ctx.get(editorViewCtx);
+      const serialize = ctx.get(documentSerializerCtx);
+      return cleanEmptyBlocks(serialize(state.doc, markdownSourceKey.getState(state)));
+    });
+  const reports = editReports(() => onChange(markdown()), later.delay, later.edited);
+  const editor: Editor = await Editor.make()
     .config((ctx) => {
       ctx.set(rootCtx, root);
       ctx.set(defaultValueCtx, text);
       ctx.set(preserveSourceCtx, true);
-      ctx.set(listenerConfigCtx, { debounce: 0 });
-      ctx.get(listenerCtx).markdownUpdated((_, markdown) =>
-        onChange(bareEmptyItems(markdown)),
-      );
       ctx.update(editorViewOptionsCtx, (options) => ({
         ...options,
         attributes: attributesFor(label),
       }));
     })
-    .use(commonmark)
+    .use(commonmarkWithWrittenHeadings)
     .use(gfm)
+    .use(emptyBlocks)
     .use(markedTasks)
+    .use(listKeys)
+    .use(spellingMarks)
     .use(taskCheckboxPlugin)
     .use(history)
-    .use(listener)
+    .use($prose(() => reports.plugin))
     .create();
 
   const toTaskList = () =>
     editor.action((ctx) => {
-      ctx.get(commandsCtx).call(wrapInBulletListCommand.key);
+      const commands = ctx.get(commandsCtx);
       const view = ctx.get(editorViewCtx);
+      if (view.state.selection.$from.parent.type.name === 'heading') {
+        commands.call(turnIntoTextCommand.key);
+      }
+      commands.call(wrapInBulletListCommand.key);
       const { $from } = view.state.selection;
       for (let depth = $from.depth; depth > 0; depth--) {
         if ($from.node(depth).type.name === 'list_item') {
@@ -105,6 +145,9 @@ export async function createMarkdownDocument(
       actions[action]();
     });
 
+  const inView = <T>(act: (view: EditorView) => T): T =>
+    editor.action((ctx) => act(ctx.get(editorViewCtx)));
+
   return {
     format(action) {
       if (action === 'task-list') {
@@ -112,12 +155,27 @@ export async function createMarkdownDocument(
       } else {
         run(action);
       }
-      editor.action((ctx) => ctx.get(editorViewCtx).focus());
+      inView((view) => view.focus());
     },
+    focus: () => inView((view) => view.focus()),
+    cursorPlace: () => inView(cursorPlace),
+    moveCursorOutOfSelection: (x, y) => inView((view) => moveCursorOutOfSelection(view, x, y)),
+    takeSelection: (action) => inView((view) => takeSelection(view, action)),
+    paste: () => inView(pasteClipboard),
+    markedBlocks: () => editor.action(readMarkedBlocks),
+    setSpelling: (spelling) => inView((view) => setSpelling(view, spelling)),
+    misspelledAt: (target) => inView((view) => misspelledAt(view, target)),
+    holdsWord: (word) => inView((view) => holdsWord(view.state.doc, word)),
+    replaceWord: (word, replacement) => inView((view) => replaceWord(view, word, replacement)),
     setLabel(next) {
       editor.action((ctx) => ctx.get(editorViewCtx).setProps({ attributes: attributesFor(next) }));
     },
-    destroy: () => editor.destroy(),
+    markdown,
+    flush: reports.flush,
+    destroy: () => {
+      reports.cancel();
+      return editor.destroy();
+    },
   };
 }
 

@@ -1,3 +1,4 @@
+import { EditorSettings } from '../../models';
 import { createInitialData } from '../../storage/initial-data';
 import { editorSettings, setEditorSettings } from './editor-settings';
 
@@ -7,6 +8,9 @@ describe('editorSettings', () => {
       fontSize: 14,
       lineWrapping: true,
       tabSize: null,
+      spellCheck: true,
+      spellingLanguage: null,
+      ownWords: [],
     });
   });
 });
@@ -26,7 +30,16 @@ describe('setEditorSettings', () => {
     expect(data).toEqual(createInitialData());
   });
 
-  it.each([{ fontSize: 15 }, { tabSize: 3 }])('rejects %j', (changes) => {
-    expect(setEditorSettings(createInitialData(), changes)).toBeNull();
+  it('only keeps the spelling choices that differ from the default', () => {
+    const data = createInitialData();
+
+    const changed = setEditorSettings(data, { spellCheck: false, spellingLanguage: 'both' })!;
+
+    expect(changed.editor).toEqual({ spellCheck: false, spellingLanguage: 'both' });
+    expect(setEditorSettings(changed, { spellCheck: true, spellingLanguage: null })).toEqual(data);
+  });
+
+  it.each([{ fontSize: 15 }, { tabSize: 3 }, { spellingLanguage: 'fr' }])('rejects %j', (changes) => {
+    expect(setEditorSettings(createInitialData(), changes as Partial<EditorSettings>)).toBeNull();
   });
 });

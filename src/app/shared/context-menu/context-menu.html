@@ -1,4 +1,37 @@
+@if (lead().length) {
+  <div class="context-menu__lead" role="group">
+    @for (item of lead(); track item.id) {
+      <ng-container [ngTemplateOutlet]="entry" [ngTemplateOutletContext]="{ $implicit: item }" />
+    }
+  </div>
+}
+@if (actions().length) {
+  <div class="context-menu__actions" role="group">
+    @for (action of actions(); track action.id) {
+      <button
+        ntButton
+        variant="icon"
+        class="context-menu__action"
+        type="button"
+        role="menuitem"
+        [disabled]="action.disabled"
+        [attr.aria-label]="action.label"
+        [title]="action.label"
+        (click)="chosen.emit(action.id)"
+      >
+        @if (action.icon) {
+          <nt-icon [name]="action.icon" small />
+        } @else {
+          <span aria-hidden="true">{{ action.text }}</span>
+        }
+      </button>
+    }
+  </div>
+}
 @for (item of items(); track item.id) {
+  <ng-container [ngTemplateOutlet]="entry" [ngTemplateOutletContext]="{ $implicit: item }" />
+}
+<ng-template #entry let-item>
   <button
     ntButton
     variant="row"
@@ -10,10 +43,14 @@
     [class.context-menu__item--danger]="item.danger"
     (click)="chosen.emit(item.id)"
   >
-    <nt-icon [name]="item.icon" small />
+    @if (item.icon) {
+      <nt-icon [name]="item.icon" small />
+    } @else {
+      <span class="context-menu__gap" aria-hidden="true"></span>
+    }
     <span class="context-menu__label">{{ item.label }}</span>
     @if (item.shortcut) {
       <span class="context-menu__shortcut" aria-hidden="true">{{ item.shortcut }}</span>
     }
   </button>
-}
+</ng-template>

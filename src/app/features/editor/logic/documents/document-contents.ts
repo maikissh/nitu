@@ -9,6 +9,7 @@ import {
 } from '../../../../data/files/contents/text-contents';
 import { UnreadableReason } from '../../../../data/models';
 import { isAtOrInside } from '../../../../data/projects/folders/moved-paths';
+import { hasTab } from '../../../../data/projects/workspace/tabs';
 import { isSamePath } from '../../../../data/values/paths/file-paths';
 import { editorExtensions } from '../view/editor-extensions';
 import { editorContentLabel } from '../view/editor-phrases';
@@ -20,6 +21,36 @@ import { DocumentRegistry } from './document-registry';
 const CHANGED_CONTENTS: readonly UnreadableReason[] = ['notText', 'notUtf8', 'tooLarge'];
 
 export abstract class DocumentContents extends DocumentRegistry {
+  editing(document: EditorDocument, read: () => string, flush: () => void): void {
+    document.settle = flush;
+    const { project, path, fingerprint, format } = document;
+    this.store.setDraft({
+      project,
+      path,
+      fingerprint,
+      readText: () =>
+        formatTextContents(document.settle ? read() : document.state!.doc.toString(), format),
+    });
+    this.touch();
+  }
+
+  settle(document: EditorDocument): void {
+    const flush = document.settle;
+    if (!flush) {
+      return;
+    }
+    if (!hasTab(this.store.projects(), document.project, document.path)) {
+      document.settle = null;
+      return;
+    }
+    flush();
+    document.settle = null;
+    if (document.state) {
+      this.keepUnsaved(document, document.state.doc);
+      this.touch();
+    }
+  }
+
   open(project: string, path: string): EditorDocument {
     const key = documentKey(project, path);
     const existing = this.documents.get(key);
@@ -107,6 +138,7 @@ export abstract class DocumentContents extends DocumentRegistry {
     language: Extension,
     undoable = false,
   ): void {
+    this.settle(document);
     const { content, format } = parseTextContents(file.text);
     document.format = format;
     document.fingerprint = file.fingerprint;

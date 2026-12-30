@@ -7,11 +7,13 @@ interface MarkdownNode {
   value?: string;
   checked?: boolean | null;
   taskMark?: string;
+  position?: { start: { offset?: number }; end: { offset?: number } };
   children?: MarkdownNode[];
 }
 
 const DONE_MARK = '✅';
 const FAILED_MARK = '❌';
+const EMPTY_TASK = /^\[([ xX])\]$/;
 const MARKED_TASK = new RegExp(`^\\[(${DONE_MARK}|${FAILED_MARK})\\](?:[ \\t]+|$)`);
 
 function readTaskMarks(node: MarkdownNode): void {
@@ -23,6 +25,7 @@ function readTaskMarks(node: MarkdownNode): void {
   const text = paragraph?.type === 'paragraph' ? paragraph.children?.[0] : undefined;
   const found = text?.type === 'text' ? MARKED_TASK.exec(text.value ?? '') : null;
   if (!found) {
+    readEmptyTask(node);
     return;
   }
   text!.value = text!.value!.slice(found[0].length);
@@ -31,6 +34,21 @@ function readTaskMarks(node: MarkdownNode): void {
   }
   node.checked = true;
   node.taskMark = found[1];
+}
+
+function readEmptyTask(node: MarkdownNode): void {
+  const paragraph = node.children?.[0];
+  if (paragraph?.type !== 'paragraph' || paragraph.children?.length !== 1) {
+    return;
+  }
+  const [{ type, value = '', position }] = paragraph.children;
+  const found = type === 'text' ? EMPTY_TASK.exec(value) : null;
+  const written = (position?.end.offset ?? 0) - (position?.start.offset ?? 0);
+  if (!found || written !== value.length) {
+    return;
+  }
+  node.children!.shift();
+  node.checked = found[1] !== ' ';
 }
 
 const markedTaskSyntax = $remark('markedTasks', () => () => (tree) => {

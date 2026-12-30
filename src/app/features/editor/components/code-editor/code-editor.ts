@@ -16,31 +16,25 @@ import {
 import { EditorView, closeHoverTooltips } from '@codemirror/view';
 
 import { DataStore } from '../../../../data/data-store';
+import { readClipboard } from '../../../../data/files/contents/clipboard';
 import { fontSizeKey } from '../../../../data/settings/appearance/font-sizes';
 import { formatAgentMessage, formatErrorMessage } from '../../../../data/terminals/agents/agent-message';
 import { visibleTabs } from '../../../../data/projects/workspace/zones';
 import { isSamePath } from '../../../../data/values/paths/file-paths';
-import { ContextMenu, MenuItem } from '../../../../shared/context-menu/context-menu';
+import { ContextMenu } from '../../../../shared/context-menu/context-menu';
 import { Icon } from '../../../../shared/icon/icon';
-import { shortcutFor, systemFor } from '../../../../shared/shortcuts/shortcuts';
+import { systemFor } from '../../../../data/values/system/system';
+import { captureKeydown, shortcutFor } from '../../../../shared/shortcuts/shortcuts';
+import { failureText } from '../../../../texts/failures';
 import { texts } from '../../../../texts/texts';
 import { AgentSending } from '../../../terminals/logic/agent-sending';
 import { EditorDocument } from '../../logic/documents/editor-document';
 import { EditorDocuments } from '../../logic/documents/editor-documents';
+import { editorMenuItems } from '../../logic/view/editor-menu';
 import { EditorProblem, SEND_PROBLEM_EVENT, problemLines } from '../../logic/view/editor-problems';
 import { EditorReveal, RevealTarget, revealOffset } from '../../logic/view/editor-reveal';
 import { selectedPassage } from '../../logic/view/selected-passage';
 import { formatEditorProblem } from './code-editor-problem';
-
-function menuItems(): MenuItem[] {
-  const { files, editor, shortcuts } = texts();
-  return [
-    { id: 'cut', label: files.menu.cut, icon: 'cut', shortcut: 'Ctrl+X' },
-    { id: 'copy', label: editor.copy, icon: 'copy', shortcut: 'Ctrl+C' },
-    { id: 'paste', label: files.menu.paste, icon: 'paste', shortcut: 'Ctrl+V' },
-    { id: 'send', label: shortcuts.labels['send-to-agent'], icon: 'bot', shortcut: 'Ctrl+L', separated: true },
-  ];
-}
 
 @Component({
   selector: 'nt-code-editor',
@@ -50,7 +44,6 @@ function menuItems(): MenuItem[] {
   host: {
     class: 'l-flex l-flex--column l-flex--fill',
     '[style.--code-editor-font-size]': 'fontSize()',
-    '(keydown)': 'onKeydown($event)',
     '(contextmenu)': 'openMenu($event)',
     [`(${SEND_PROBLEM_EVENT})`]: 'sendProblem($event)',
   },
@@ -71,8 +64,11 @@ export class CodeEditor {
   readonly project = input.required<string>();
   readonly path = input.required<string>();
 
-  protected readonly menuItems = computed(menuItems);
+  protected readonly menuItems = computed(() =>
+    editorMenuItems(this.store.shortcuts(), this.system),
+  );
   protected readonly menu = signal<{ x: number; y: number } | null>(null);
+  protected readonly pasteFailure = signal<string | null>(null);
 
   protected readonly fontSize = computed(
     () => `var(--nt-sys-font-size-${fontSizeKey(this.store.editorFontSize())})`,
@@ -84,10 +80,14 @@ export class CodeEditor {
   });
 
   constructor() {
+    inject(DestroyRef).onDestroy(captureKeydown(this.host, (event) => this.onKeydown(event)));
     const shown = computed(() => JSON.stringify([this.project(), this.path()]));
     effect(() => {
       const [project, path] = JSON.parse(shown()) as [string, string];
-      untracked(() => this.current.set(this.documents.open(project, path)));
+      untracked(() => {
+        this.pasteFailure.set(null);
+        this.current.set(this.documents.open(project, path));
+      });
     });
     afterRenderEffect(() => {
       const document = this.current();
@@ -110,11 +110,12 @@ export class CodeEditor {
     });
   }
 
-  protected onKeydown(event: KeyboardEvent): void {
-    if (shortcutFor(event, this.system)?.id !== 'send-to-agent') {
+  private onKeydown(event: KeyboardEvent): void {
+    if (shortcutFor(event, this.store.shortcuts(), this.system)?.id !== 'send-to-agent') {
       return;
     }
     event.preventDefault();
+    event.stopPropagation();
     if (!event.repeat && this.view?.dom.isConnected) {
       this.send(this.view);
     }
@@ -143,6 +144,7 @@ export class CodeEditor {
       return;
     }
     event.preventDefault();
+    this.pasteFailure.set(null);
     const at = event.clientX ? null : view.coordsAtPos(view.state.selection.main.head);
     this.menu.set({ x: at?.left ?? event.clientX, y: at?.bottom ?? event.clientY });
   }
@@ -161,10 +163,7 @@ export class CodeEditor {
     if (action === 'send') {
       this.send(view);
     } else if (action === 'paste') {
-      const text = await navigator.clipboard.readText().catch(() => '');
-      if (text) {
-        view.dispatch(view.state.replaceSelection(text), { scrollIntoView: true, userEvent: 'input.paste' });
-      }
+      await this.paste(view);
     } else {
       const { from, to } = view.state.selection.main;
       if (from === to) {
@@ -174,6 +173,21 @@ export class CodeEditor {
       if (action === 'cut') {
         view.dispatch({ changes: { from, to }, userEvent: 'delete.cut' });
       }
+    }
+  }
+
+  private async paste(view: EditorView): Promise<void> {
+    const document = this.shown;
+    try {
+      const { text } = await readClipboard();
+      if (text && document === this.shown && view.dom.isConnected) {
+        view.dispatch(view.state.replaceSelection(text), {
+          scrollIntoView: true,
+          userEvent: 'input.paste',
+        });
+      }
+    } catch (reason) {
+      this.pasteFailure.set(failureText(reason));
     }
   }
 

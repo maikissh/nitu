@@ -4,6 +4,12 @@
     <p class="c-notice__text">{{ message }}</p>
   </div>
 }
+@if (pasteFailure(); as message) {
+  <div class="c-notice" role="alert">
+    <span class="c-notice__icon"><nt-icon name="triangle-alert" /></span>
+    <p class="c-notice__text">{{ message }}</p>
+  </div>
+}
 @if (menu(); as at) {
   <nt-context-menu
     [x]="at.x"

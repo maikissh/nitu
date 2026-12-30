@@ -22,9 +22,15 @@ const DONE: DiskOutcome = { kind: 'done' };
 @Injectable({ providedIn: 'root' })
 export class EditorDocuments extends DocumentWatch {
   edit(document: EditorDocument, content: string): void {
+    const settling = !!document.settle;
+    document.settle = null;
     const { state, view } = document;
     const current = state?.doc.toString();
     if (!state || current === undefined || current === content) {
+      if (settling && state) {
+        this.keepUnsaved(document, state.doc);
+        this.touch();
+      }
       return;
     }
     const transaction = state.update({ changes: findTextChange(current, content) });
@@ -58,6 +64,7 @@ export class EditorDocuments extends DocumentWatch {
           const open = this.documentsUnder(project, from);
           await Promise.all(open.map((document) => document.loading));
           const moved = await transfer();
+          open.forEach((document) => this.settle(document));
           const languages = new Map<string, Extension>();
           for (const { path } of open) {
             const next = movedPath(path, from, moved)!;
@@ -152,6 +159,7 @@ export class EditorDocuments extends DocumentWatch {
   private async write(project: string, path: string, send: Send): Promise<DiskOutcome> {
     const document = this.open(project, path);
     await document.loading;
+    this.settle(document);
     if (!this.store.hasDraft(project, path)) {
       const disk = await readDisk(path);
       if (!isMissing(disk.file) || !document.state) {

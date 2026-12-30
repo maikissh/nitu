@@ -38,6 +38,10 @@ describe('formatIssueMessage', () => {
 });
 
 describe('formatAgentMessage', () => {
+  it('writes the path without lines when the passage has no place', () => {
+    expect(formatAgentMessage('/a', '/a/b.md', { text: 'x' })).toBe('b.md\n```\nx\n```\n');
+  });
+
   it('writes the path inside the project, the lines and the fenced text', () => {
     expect(formatAgentMessage('/code/a', '/code/a/src/b.ts', passage('one\ntwo', 3, 4))).toBe(
       'src/b.ts:3-4\n```\none\ntwo\n```\n',

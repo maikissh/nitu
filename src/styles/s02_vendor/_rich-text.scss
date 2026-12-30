@@ -41,8 +41,22 @@
     font-size: var(--nt-sys-font-size-5);
   }
 
+  h4 {
+    font-size: var(--nt-sys-font-size-4);
+  }
+
+  h5,
+  h6 {
+    font-size: var(--nt-sys-font-size-3);
+  }
+
   strong {
     font-weight: var(--nt-sys-font-weight-semibold);
+  }
+
+  .spelling-mistake {
+    text-decoration: underline wavy var(--nt-sys-color-danger);
+    text-decoration-skip-ink: none;
   }
 
   a {
@@ -101,12 +115,16 @@
     border-radius: var(--nt-sys-radius-3);
     background: var(--nt-sys-color-surface-raised);
     font-family: var(--nt-sys-font-family-numeric);
-    font-size: var(--nt-sys-font-size-3);
+  }
+
+  :not(pre) > code {
+    font-size: 0.9em;
   }
 
   pre {
     overflow: auto;
     padding: var(--nt-sys-space-3);
+    font-size: var(--nt-sys-font-size-3);
   }
 
   hr {

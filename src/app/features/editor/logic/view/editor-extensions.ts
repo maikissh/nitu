@@ -19,7 +19,7 @@ import { editorSearchPanel, replaceRowShown, toggleSearchPanel } from './editor-
 import { problemMarks } from './editor-problems';
 import { releaseSelectionOnBlur } from './selection-release';
 
-export type EditorBehaviour = Omit<EditorSettings, 'fontSize'>;
+export type EditorBehaviour = Pick<EditorSettings, 'lineWrapping' | 'tabSize'>;
 
 const lineWrapping = new Compartment();
 const indentation = new Compartment();
