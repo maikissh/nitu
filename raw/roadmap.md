@@ -105,6 +105,7 @@ Usa `gh`, la herramienta oficial de GitHub, con la sesión de cada persona.
 ### 9. Acerca de, actualizaciones y publicación
 
 - [x] «Buscar actualizaciones» y actualizar desde «Acerca de», con el aviso dentro de Nitu cuando hay versión nueva.
+- [x] «Buscar actualizaciones» también en el menú de la bandeja: abre «Acerca de» y busca.
 - [x] Revisar todo lo subido, también el historial, antes de hacer público el repositorio.
 - [x] Hacer público el repositorio.
 - [x] Rama `main` sin código, como futura rama estable.
@@ -128,9 +129,15 @@ Usa `gh`, la herramienta oficial de GitHub, con la sesión de cada persona.
 
 ### 12. Worktrees
 
-- [ ] El botón «+» del panel de proyectos, hoy con la ventana vacía, con los worktrees como referencia de Orca.
-- [ ] Al terminar los worktrees: a veces, al cambiar de pestaña y volver a un agente, se pega solo en su chat el texto del portapapeles. Solo se debe pegar cuando se pide.
-  - Sospecha, sin confirmar: el clic central (el que cierra una pestaña) también pega en Linux el texto seleccionado, y va a la terminal que tiene el foco. Lo primero, reproducirlo.
+- [x] El botón «+» del panel de proyectos, hoy con la ventana vacía, con los worktrees como referencia de Orca.
+- [x] Empezar una issue en un worktree.
+- [x] Al terminar los worktrees: a veces, al cambiar de pestaña y volver a un agente, se pega solo en su chat el texto del portapapeles. Solo se debe pegar cuando se pide.
+  - Causa, confirmada por la persona: al cerrar una pestaña con el clic central, el foco sigue en el agente y Linux pega ahí el texto seleccionado.
+  - El clic central en una pestaña o en el árbol no debe pegar nada. Dentro de la terminal sigue pegando, como es normal en Linux.
+- [x] En Ajustes, quitar «Mis palabras»: las palabras añadidas se quitan desde el editor, con «Quitar del diccionario».
+- [x] En Ajustes, «Lenguajes» en una rejilla de tarjetas, con los frameworks a la vista.
+- [x] En Ajustes, «Buscar errores» antes que el tablero de issues, y el botón del tablero más bajo.
+- [x] En «Acerca de», los enlaces con el icono de enlace externo en vez de los botones «Abrir».
 
 ### 13. Windows
 
