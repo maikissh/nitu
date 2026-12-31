@@ -5,6 +5,7 @@ import { createRepository, isGitRepository, pickFolder } from '../../../../data/
 import { Button } from '../../../../shared/button/button';
 import { Dialog } from '../../../../shared/dialog/dialog';
 import { Icon } from '../../../../shared/icon/icon';
+import { ProjectWorktrees } from '../../logic/project-worktrees';
 import { needsRepositoryQuestion } from './open-folder-button-question';
 import { texts } from '../../../../texts/texts';
 import { failureText } from '../../../../texts/failures';
@@ -21,6 +22,7 @@ type Failure = { kind: 'folder'; detail: unknown } | { kind: 'project' } | { kin
 export class OpenFolderButton {
   protected readonly texts = texts;
   private readonly store = inject(DataStore);
+  private readonly worktrees = inject(ProjectWorktrees);
   private opening = false;
 
   readonly compact = input(false, { transform: booleanAttribute });
@@ -113,7 +115,10 @@ export class OpenFolderButton {
   }
 
   private async add(path: string): Promise<boolean> {
-    const added = await this.store.addProject(path);
+    const card = await this.worktrees.findCard(path);
+    const added = card
+      ? await this.store.openWorktree(card.project, card.path)
+      : await this.store.addProject(path);
     if (!added) {
       this.failure.set({ kind: 'project' });
     }

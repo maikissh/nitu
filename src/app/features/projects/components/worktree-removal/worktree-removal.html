@@ -1,0 +1,60 @@
+<dialog ntDialog [heading]="heading()" (closed)="close()">
+  @let removal = texts().projects.worktreeRemoval;
+  <div class="l-flex l-flex--column l-flex--gap-3">
+    @if (reading(); as found) {
+      @if (found.kind === 'locked') {
+        <p>{{ lockText() }}</p>
+      } @else {
+        @if (found.kind === 'forget') {
+          <p>{{ removal.gone }} <code class="c-code c-code--block">{{ path() }}</code></p>
+        } @else {
+          <p>{{ removal.folder }} <code class="c-code c-code--block">{{ found.root }}</code></p>
+          @if (found.branch; as branch) {
+            <p>{{ removal.keepsBranch }} <code class="c-code">{{ branch }}</code></p>
+          }
+        }
+        @if (discards() || found.terminals || (found.kind === 'delete' && !found.branch)) {
+          <div class="c-notice" role="alert">
+            <span class="c-notice__icon"><nt-icon name="triangle-alert" /></span>
+            <div class="c-notice__text">
+              @if (found.changes.length) {
+                <p>{{ removal.changes }}</p>
+              }
+              @if (found.submodules) {
+                <p>{{ removal.submodules }}</p>
+              }
+              @if (found.drafts) {
+                <p>{{ removal.drafts }}</p>
+              }
+              @if (found.kind === 'delete' && !found.branch) {
+                <p>{{ removal.noBranch }}</p>
+              }
+              @if (found.terminals) {
+                <p>{{ removal.terminals }}</p>
+              }
+            </div>
+          </div>
+        }
+      }
+    } @else if (!failureText()) {
+      <p role="status">{{ removal.reading }}</p>
+    }
+    @if (changed()) {
+      <p role="alert">{{ removal.changed }}</p>
+    }
+    @if (failureText(); as text) {
+      <div class="c-notice" role="alert">
+        <span class="c-notice__icon"><nt-icon name="triangle-alert" /></span>
+        <p class="c-notice__text">{{ text }}</p>
+      </div>
+    }
+  </div>
+  <button #cancelButton ntButton ntDialogActions type="button" autofocus [attr.aria-disabled]="working()" (click)="close()">
+    {{ reading()?.kind === 'locked' ? texts().common.close : texts().common.cancel }}
+  </button>
+  @if (reading()?.kind !== 'locked') {
+    <button ntButton ntDialogActions variant="primary" type="button" [attr.aria-disabled]="!complete()" (click)="confirm()">
+      {{ confirmText() }}
+    </button>
+  }
+</dialog>

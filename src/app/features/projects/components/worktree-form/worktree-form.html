@@ -1,0 +1,81 @@
+<dialog ntDialog [heading]="texts().projects.newWorktree" (closed)="close()" (keydown)="onKeydown($event)">
+  <div class="worktree-form">
+    @if (outcome(); as step) {
+      <div class="c-notice" role="alert">
+        <span class="c-notice__icon"><nt-icon name="triangle-alert" /></span>
+        <div class="c-notice__text">
+          @for (line of step.messages; track $index) {
+            <p>{{ line }}</p>
+          }
+        </div>
+      </div>
+    } @else {
+      <div class="worktree-form__field">
+        <span>{{ texts().projects.worktreeForm.project }}</span>
+        <nt-select [label]="texts().projects.worktreeForm.project" [options]="projectOptions()" [value]="selected()" [disabled]="working() || task() !== null" (valueChange)="chooseProject($event)" />
+      </div>
+      @if (problem(); as text) {
+        <div class="c-notice" role="alert">
+          <span class="c-notice__icon"><nt-icon name="triangle-alert" /></span>
+          <p class="c-notice__text">{{ text }}</p>
+        </div>
+      } @else {
+        <div class="worktree-form__kinds" role="radiogroup" [attr.aria-label]="texts().projects.worktreeForm.branchKind">
+          <label class="c-choice c-choice--card">
+            <input class="c-choice__control" type="radio" name="worktree-branch" [checked]="!existing()" [disabled]="working()" (change)="chooseKind(false)" />
+            <span>{{ texts().projects.worktreeForm.newBranch }}</span>
+          </label>
+          <label class="c-choice c-choice--card">
+            <input class="c-choice__control" type="radio" name="worktree-branch" [checked]="existing()" [disabled]="working()" (change)="chooseKind(true)" />
+            <span>{{ texts().projects.worktreeForm.existingBranch }}</span>
+          </label>
+        </div>
+        @if (!existing()) {
+          <label class="worktree-form__field">
+            <span>{{ texts().projects.worktreeForm.name }}</span>
+            <input class="c-field" type="text" autocomplete="off" spellcheck="false" autofocus [readOnly]="working()" [value]="name()" (input)="write($any($event.target).value)" />
+          </label>
+          <div class="worktree-form__field">
+            <span>{{ texts().projects.worktreeForm.base }}</span>
+            <nt-select [label]="texts().projects.worktreeForm.base" [options]="baseOptions()" [value]="baseValue()" [disabled]="working()" (valueChange)="chooseBase($event)" />
+          </div>
+        } @else if (noFreeBranches()) {
+          <p class="g--color-text-secondary" role="status">{{ texts().projects.worktreeForm.noFreeBranches }}</p>
+        } @else {
+          <div class="worktree-form__field">
+            <span>{{ texts().projects.worktreeForm.branchKind }}</span>
+            <nt-select [label]="texts().projects.worktreeForm.branchKind" [options]="branchOptions()" [value]="branchValue()" [disabled]="working()" (valueChange)="chooseBranch($event)" />
+          </div>
+        }
+        @if (folder(); as path) {
+          <div class="g--color-text-secondary">
+            <p>{{ texts().projects.worktreeForm.branchPreview(branch()) }}</p>
+            <p>{{ texts().projects.worktreeForm.folderPreview(path) }}</p>
+          </div>
+        }
+      }
+      @if (failureText(); as text) {
+        <div class="c-notice" role="alert">
+          <span class="c-notice__icon"><nt-icon name="triangle-alert" /></span>
+          <p class="c-notice__text">{{ text }}</p>
+        </div>
+      }
+    }
+  </div>
+  @if (outcome(); as step) {
+    <button #closeButton ntButton ntDialogActions [variant]="step.retry ? undefined : 'primary'" type="button" [attr.aria-disabled]="working()" (click)="close()">{{ texts().common.close }}</button>
+  }
+  @if (outcome()?.retry) {
+    <button #retryButton ntButton ntDialogActions variant="primary" type="button" [attr.aria-disabled]="working()" (click)="retry()">
+      {{ working() ? texts().projects.worktreeForm.retrying : texts().projects.worktreeForm.retry }}
+    </button>
+  }
+  @if (!outcome()) {
+    <button ntButton ntDialogActions type="button" [attr.aria-disabled]="working()" (click)="close()">{{ texts().common.cancel }}</button>
+  }
+  @if (!outcome()) {
+    <button ntButton ntDialogActions variant="primary" type="button" title="Ctrl + Enter" [attr.aria-disabled]="!complete()" (click)="create()">
+      {{ working() ? texts().projects.worktreeForm.creating : texts().projects.worktreeForm.create }}
+    </button>
+  }
+</dialog>

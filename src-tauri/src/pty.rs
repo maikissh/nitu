@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 use std::io::{Read, Write};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicUsize, Ordering};
 use std::sync::mpsc::{Receiver, Sender, SyncSender, channel, sync_channel};
 use std::sync::{Arc, Condvar, Mutex};
@@ -11,6 +11,7 @@ use portable_pty::{ChildKiller, CommandBuilder, MasterPty, PtySize, native_pty_s
 
 use crate::environment;
 use crate::failure::Failure;
+use crate::folder_use;
 
 const READ_SIZE: usize = 16 * 1024;
 const QUEUE_LENGTH: usize = 16;
@@ -45,6 +46,7 @@ pub struct Terminals {
 struct Session {
     #[cfg_attr(windows, allow(dead_code))]
     pid: u32,
+    cwd: PathBuf,
     master: Mutex<Option<Box<dyn MasterPty + Send>>>,
     input: Mutex<Option<Sender<Vec<u8>>>>,
     pending_input: Arc<AtomicUsize>,
@@ -271,6 +273,7 @@ impl Terminals {
         let pending_input = Arc::new(AtomicUsize::new(0));
         let session = Arc::new(Session {
             pid: child.process_id().unwrap_or_default(),
+            cwd: launch.cwd,
             master: Mutex::new(Some(pair.master)),
             input: Mutex::new(Some(input)),
             pending_input: pending_input.clone(),
@@ -358,6 +361,28 @@ impl Terminals {
             Some(session) => session.close(),
             None => Ok(()),
         }
+    }
+
+    pub fn using(&self, folder: &Path) -> Vec<(u32, Vec<u32>)> {
+        let sessions: Vec<(u32, Arc<Session>)> = self
+            .sessions
+            .lock()
+            .unwrap()
+            .iter()
+            .map(|(&id, session)| (id, session.clone()))
+            .collect();
+        sessions
+            .into_iter()
+            .filter_map(|(id, session)| {
+                let processes = folder_use::tree(session.pid);
+                folder_use::uses(folder, &session.cwd, &processes).then_some((id, processes))
+            })
+            .collect()
+    }
+
+    pub fn processes(&self, id: u32) -> Vec<u32> {
+        self.get(id)
+            .map_or_else(Vec::new, |session| folder_use::tree(session.pid))
     }
 
     pub fn close_all(&self) {

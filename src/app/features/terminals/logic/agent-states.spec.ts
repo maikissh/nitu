@@ -1,10 +1,12 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
 
 import { DataStore } from '../../../data/data-store';
 import { AlertSettings, Project } from '../../../data/models';
 import { DEFAULT_ALERT_SETTINGS } from '../../../data/settings/alerts/alert-settings';
 import { AgentStatus } from '../../../data/terminals/agents/agent-status';
+import { useLocale } from '../../../texts/texts';
 import { AgentStates } from './agent-states';
 
 describe('AgentStates', () => {
@@ -25,8 +27,10 @@ describe('AgentStates', () => {
     activeTab: id,
   });
   const projects = [project('/a', 'a'), project('/b', 'b')];
+  const projectList = signal<Project[]>(projects);
 
   beforeEach(() => {
+    projectList.set(projects);
     focused = true;
     notified = [];
     systemSounds = [];
@@ -74,7 +78,7 @@ describe('AgentStates', () => {
         {
           provide: DataStore,
           useValue: {
-            projects: signal(projects),
+            projects: projectList,
             activeProject: signal(projects[0]),
             alerts: () => alerts,
           },
@@ -87,6 +91,8 @@ describe('AgentStates', () => {
   afterEach(() => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
+    clearMocks();
+    useLocale('es');
   });
 
   function set(id: string, status: AgentStatus, path = `/${id[0]}`): void {
@@ -115,6 +121,22 @@ describe('AgentStates', () => {
   });
 
   const settled = () => new Promise((resolve) => setTimeout(resolve));
+
+  it.each([
+    ['es', 'Claude · web, rama dev/fix: Ha terminado'],
+    ['en', 'Claude · web, branch dev/fix: It has finished'],
+  ] as const)('says the project and the branch of a worktree in %s', async (locale, expected) => {
+    useLocale(locale);
+    mockIPC((command) => (command === 'git_branch' ? 'dev/fix' : null));
+    const original = { ...project('/web', 'w'), name: 'web' };
+    const worktree = { ...project('/web.worktrees/fix', 'f'), worktreeOf: '/web' };
+    projectList.set([original, worktree]);
+
+    set('f', 'done', worktree.path);
+    await settled();
+
+    expect(notified).toEqual([expected]);
+  });
 
   it.each<[string, Partial<AlertSettings>, number[], number[]]>([
     ['the sound of each case', { doneSound: 'drop', askingSound: 'classic' }, [1200, 700], [660, 880]],

@@ -1,5 +1,6 @@
 import { AppData, ProjectColor, ProjectIcon } from '../../models';
-import { findProject, replaceProject } from './projects';
+import { originalProject } from '../worktrees/original-project';
+import { replaceProject } from './projects';
 
 export const PROJECT_COLORS: readonly ProjectColor[] = [
   'red',
@@ -54,7 +55,7 @@ export function setProjectAppearance(
   path: string,
   changes: Partial<ProjectAppearance>,
 ): AppData | null {
-  const project = findProject(data.projects, path);
+  const project = originalProject(data.projects, path);
   if (!project) {
     return null;
   }

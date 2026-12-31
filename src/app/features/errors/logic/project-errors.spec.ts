@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
 
 import { DataStore } from '../../../data/data-store';
+import { originalProject } from '../../../data/projects/worktrees/original-project';
 import { CodeError, GitChange, LanguageId, Project } from '../../../data/models';
 import { ProjectChanges } from '../../changes/logic/project-changes';
 import { EditorDocuments } from '../../editor/logic/documents/editor-documents';
@@ -49,6 +50,7 @@ describe('ProjectErrors', () => {
   let javaCalls: string[];
 
   const activeProject = () => projects().find((each) => each.path === activePath()) ?? null;
+  const activeOriginal = () => originalProject(projects(), activePath());
 
   beforeEach(() => {
     vi.useFakeTimers();
@@ -96,7 +98,7 @@ describe('ProjectErrors', () => {
   async function create(): Promise<ProjectErrors> {
     TestBed.configureTestingModule({
       providers: [
-        { provide: DataStore, useValue: { activeProject, projects, askErrorCheck: ask } },
+        { provide: DataStore, useValue: { activeProject, activeOriginal, projects, askErrorCheck: ask } },
         { provide: LanguageInstalls, useValue: { installed, loaded: Promise.resolve() } },
         { provide: EditorDocuments, useValue: { writes, changes: 0 } },
         {
@@ -180,6 +182,14 @@ describe('ProjectErrors', () => {
 
     expect(errors.count()).toBe(1);
     expect(errors.checking()).toBe(false);
+  });
+
+  it('gives a worktree the permission of its original and checks its own folder', async () => {
+    projects.set([project('/repo', true), { ...project('/code'), worktreeOf: '/repo' }]);
+    await create();
+
+    expect(commands()).toEqual(['find_type_configs']);
+    expect(last().args).toMatchObject({ project: '/code' });
   });
 
   it('runs nothing until the project allows it and drops everything when it is turned off', async () => {

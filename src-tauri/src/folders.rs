@@ -70,7 +70,7 @@ fn is_empty(folder: &Path) -> bool {
     })
 }
 
-fn exists(path: &Path) -> bool {
+pub(crate) fn exists(path: &Path) -> bool {
     match fs::metadata(path) {
         Ok(metadata) => metadata.is_dir(),
         Err(error) => error.kind() == io::ErrorKind::PermissionDenied,

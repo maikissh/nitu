@@ -11,6 +11,7 @@ mod drafts;
 mod environment;
 mod failure;
 mod file_actions;
+mod folder_use;
 mod folders;
 mod fonts;
 mod github_cli;
@@ -36,6 +37,8 @@ mod type_errors;
 mod update_download;
 mod updates;
 mod window_size;
+mod worktree_include;
+mod worktrees;
 #[cfg(windows)]
 mod windows;
 
@@ -106,6 +109,11 @@ pub fn run() {
             changes::git_change_list,
             changes::git_file_diff,
             changes::git_init,
+            worktrees::git_worktrees,
+            worktrees::git_branches,
+            worktrees::git_add_worktree,
+            worktrees::git_remove_worktree,
+            worktrees::git_worktree_has_submodules,
             create::create_entry,
             file_actions::rename_entry,
             file_actions::move_entry,
@@ -125,6 +133,8 @@ pub fn run() {
             terminals::acknowledge_terminal,
             terminals::read_terminal_state,
             terminals::close_terminal,
+            folder_use::terminals_in_folder,
+            folder_use::close_folder_processes,
             terminals::shell_name,
             terminals::open_agent_terminal,
             terminals::find_programs,

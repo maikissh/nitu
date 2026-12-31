@@ -17,7 +17,7 @@
           type="text"
           autocomplete="off"
           spellcheck="false"
-          [attr.autofocus]="project.path === focused() ? '' : null"
+          [attr.autofocus]="project.path === focusedProject() ? '' : null"
           [attr.aria-label]="texts().settings.projects.nameOf(project.folder)"
           [maxLength]="maxName"
           [placeholder]="project.folder"
@@ -72,20 +72,6 @@
       </div>
       <div class="c-setting-row">
         <span class="c-setting-row__text">
-          <span class="c-setting-row__name">{{ texts().settings.projects.issueBoard }}</span>
-          <span class="c-setting-row__help">{{ project.board?.title ?? texts().settings.projects.noBoard }}</span>
-        </span>
-        <span class="c-setting-row__control">
-          <button ntButton type="button" [attr.aria-label]="project.board ? texts().settings.projects.changeBoardOf(project.name) : texts().settings.projects.chooseBoardOf(project.name)" (click)="boardRequested.emit(project.path)">
-            {{ project.board ? texts().settings.projects.change : texts().settings.projects.choose }}
-          </button>
-          @if (project.board) {
-            <button ntButton type="button" [attr.aria-label]="texts().settings.projects.removeBoardOf(project.name)" (click)="removeBoard(project.path)">{{ texts().common.remove }}</button>
-          }
-        </span>
-      </div>
-      <div class="c-setting-row">
-        <span class="c-setting-row__text">
           <span class="c-setting-row__name">{{ texts().settings.projects.checkErrors }}</span>
         </span>
         <input
@@ -97,6 +83,20 @@
           [checked]="project.checkErrors"
           (change)="chooseErrorCheck(project.path, errors.checked)"
         />
+      </div>
+      <div class="c-setting-row">
+        <span class="c-setting-row__text">
+          <span class="c-setting-row__name">{{ texts().settings.projects.issueBoard }}</span>
+          <span class="c-setting-row__help">{{ project.board?.title ?? texts().settings.projects.noBoard }}</span>
+        </span>
+        <span class="c-setting-row__control">
+          <button ntButton class="button--compact" type="button" [attr.aria-label]="project.board ? texts().settings.projects.changeBoardOf(project.name) : texts().settings.projects.chooseBoardOf(project.name)" (click)="boardRequested.emit(project.path)">
+            {{ project.board ? texts().settings.projects.change : texts().settings.projects.choose }}
+          </button>
+          @if (project.board) {
+            <button ntButton class="button--compact" type="button" [attr.aria-label]="texts().settings.projects.removeBoardOf(project.name)" (click)="removeBoard(project.path)">{{ texts().common.remove }}</button>
+          }
+        </span>
       </div>
     </div>
   </div>

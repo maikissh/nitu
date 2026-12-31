@@ -22,11 +22,13 @@ import {
 } from "../../../data/files/language/language-server";
 import { CodeError } from "../../../data/models";
 import { errorCheckFor } from "../../../data/projects/list/error-check";
+import { originalProject } from "../../../data/projects/worktrees/original-project";
 import { isSamePath } from "../../../data/values/paths/file-paths";
 import { pathToUri } from "../../../data/values/paths/file-uris";
 import { OpenText } from "../../editor/logic/documents/editor-document";
 import { EditorDocuments } from "../../editor/logic/documents/editor-documents";
 import { LanguageInstalls } from "../../settings/logic/language-installs";
+import { HeldFolders } from "../../projects/logic/held-folders";
 import { failureText } from "../../../texts/failures";
 import { texts } from "../../../texts/texts";
 import {
@@ -40,6 +42,7 @@ import {
 } from "./java-diagnostics";
 import { DiskChange, LanguageClient } from "./language-client";
 import { toProblems } from "./language-text";
+import { PendingTasks } from "./pending-tasks";
 import { TYPING_PAUSE_MS } from "./server-errors";
 
 export const JAVA_SETTLE_MS = 3000;
@@ -77,6 +80,8 @@ export class JavaErrors {
   private readonly store = inject(DataStore);
   private readonly documents = inject(EditorDocuments);
   private readonly languages = inject(LanguageInstalls);
+  private readonly held = inject(HeldFolders);
+  private readonly pending = new PendingTasks();
   private readonly shown = signal<readonly CodeError[]>([]);
   private readonly detected = signal(false);
   private readonly loading = signal(false);
@@ -119,11 +124,13 @@ export class JavaErrors {
     const root = computed(() => {
       const project = this.store.activeProject();
       return this.languages.installed().has("java") &&
-        errorCheckFor(project, this.store.askErrorCheck()) === true
+        errorCheckFor(this.store.activeOriginal(), this.store.askErrorCheck()) === true &&
+        !this.held.affects(project!.path)
         ? project!.path
         : null;
     });
     effect(() => {
+      this.held.changes();
       const active = root();
       this.documents.texts();
       untracked(() => this.sync(active));
@@ -141,8 +148,7 @@ export class JavaErrors {
         }
         this.known = paths;
         for (const path of this.last.keys()) {
-          const project =
-            projects.find((other) => isSamePath(other.path, path)) ?? null;
+          const project = originalProject(projects, path);
           if (!installed || errorCheckFor(project, ask) !== true) {
             this.last.delete(path);
           }
@@ -150,6 +156,13 @@ export class JavaErrors {
       });
     });
     inject(DestroyRef).onDestroy(() => this.reset(null));
+  }
+
+  stop(): Promise<void> {
+    if (this.root !== null && this.held.affects(this.root)) {
+      this.reset(null);
+    }
+    return this.pending.settled();
   }
 
   checked(root: string): void {
@@ -183,7 +196,7 @@ export class JavaErrors {
     if (session && !session.isReady) {
       return;
     }
-    this.stop();
+    this.end();
     this.broken = false;
     this.crashes = 0;
     this.trouble.set(null);
@@ -204,7 +217,7 @@ export class JavaErrors {
     if (this.root !== null && this.shown().length) {
       this.last.set(this.root, this.shown());
     }
-    this.stop();
+    this.end();
     this.root = root;
     this.checkedRoot = null;
     this.starting = null;
@@ -264,10 +277,10 @@ export class JavaErrors {
         this.lost(session);
       }
     };
-    startLanguageServer("java", root, root, listen).then(
+    const started = startLanguageServer("java", root, root, listen).then(
       ({ id, options }) => {
         if (this.session !== session) {
-          void stopLanguageServer(id).catch(() => undefined);
+          this.pending.add(stopLanguageServer(id));
           return;
         }
         const { mirror, modules } = options as {
@@ -286,12 +299,13 @@ export class JavaErrors {
       },
       (reason) => {
         if (this.session === session) {
-          this.stop();
+          this.end();
           this.broken = true;
           this.trouble.set({ what: "failed", reason });
         }
       },
     );
+    this.pending.add(started);
   }
 
   private client(session: Session, mirror: string): LanguageClient {
@@ -466,7 +480,7 @@ export class JavaErrors {
     if (this.session !== session) {
       return;
     }
-    this.stop();
+    this.end();
     this.crashes += 1;
     if (this.crashes >= MAX_CRASHES) {
       this.broken = true;
@@ -476,7 +490,7 @@ export class JavaErrors {
     void this.begin();
   }
 
-  private stop(): void {
+  private end(): void {
     this.stopTyping();
     if (this.settling !== null) {
       clearTimeout(this.settling);
@@ -492,7 +506,7 @@ export class JavaErrors {
       this.documents.showProblems(session.root, path, text, []);
     }
     if (session.id !== null) {
-      void stopLanguageServer(session.id).catch(() => undefined);
+      this.pending.add(stopLanguageServer(session.id));
     }
   }
 

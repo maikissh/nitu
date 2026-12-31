@@ -267,11 +267,19 @@ pub(crate) fn is_allowed(data_dir: &Path, project: &Path) -> bool {
     let unasked = data["askErrorCheck"] != Value::Bool(true);
     let project = normalize(project);
     data["projects"].as_array().is_some_and(|projects| {
-        projects.iter().any(|stored| {
-            stored["checkErrors"].as_bool().unwrap_or(unasked)
-                && stored["path"]
+        let find = |wanted: &Path| {
+            projects.iter().find(|stored| {
+                stored["path"]
                     .as_str()
-                    .is_some_and(|path| normalize(Path::new(path)) == project)
+                    .is_some_and(|path| normalize(Path::new(path)) == wanted)
+            })
+        };
+        find(&project).is_some_and(|stored| {
+            let original = stored["worktreeOf"]
+                .as_str()
+                .and_then(|path| find(&normalize(Path::new(path))))
+                .unwrap_or(stored);
+            original["checkErrors"].as_bool().unwrap_or(unasked)
         })
     })
 }
@@ -950,6 +958,24 @@ mod tests {
         assert!(allowed("/code"));
         assert!(!allowed("/off"));
         assert!(!allowed("/other"));
+    }
+
+    #[test]
+    fn gives_a_worktree_the_permission_of_its_original() {
+        let dir = TemporaryDir::new();
+        let allowed = |path: &str| is_allowed(&dir.0, Path::new(path));
+        let projects = r#"[{"path":"/on-fix","worktreeOf":"/on"},{"path":"/on","checkErrors":true},
+            {"path":"/off","checkErrors":false},{"path":"/off-fix","worktreeOf":"/off","checkErrors":true},
+            {"path":"/loose","worktreeOf":"/gone","checkErrors":true}]"#;
+        write(
+            &dir.0,
+            "data.json",
+            &format!(r#"{{"askErrorCheck":true,"projects":{projects}}}"#),
+        );
+
+        assert!(allowed("/on-fix"));
+        assert!(!allowed("/off-fix"));
+        assert!(allowed("/loose"));
     }
 
     #[test]

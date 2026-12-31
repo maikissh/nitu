@@ -1,5 +1,6 @@
 import { AppData, IssueBoard } from '../models';
-import { findProject, replaceProject } from '../projects/list/projects';
+import { replaceProject } from '../projects/list/projects';
+import { originalProject } from '../projects/worktrees/original-project';
 
 export type IssueColumns = Pick<IssueBoard, 'todo' | 'doing' | 'done'>;
 
@@ -46,7 +47,7 @@ export function hasEveryColumn(columns: IssueColumns, options: readonly ColumnOp
 }
 
 export function setIssueBoard(data: AppData, path: string, board: IssueBoard | null): AppData | null {
-  const project = findProject(data.projects, path);
+  const project = originalProject(data.projects, path);
   const cleaned = cleanIssueBoard(board);
   if (!project || (board !== null && !cleaned)) {
     return null;

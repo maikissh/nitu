@@ -55,7 +55,7 @@
 @if (editing(); as editing) {
   <nt-quick-command-form
     [command]="editing === 'new' ? null : editing"
-    [project]="project()"
+    [project]="owner()"
     (closed)="this.editing.set(null)"
   />
 }

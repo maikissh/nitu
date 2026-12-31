@@ -1,0 +1,30 @@
+.worktree-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nt-sys-space-6);
+
+  &__field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--nt-sys-space-2);
+    font-weight: var(--nt-sys-font-weight-medium);
+
+    > * {
+      inline-size: 100%;
+      font-weight: var(--nt-sys-font-weight-regular);
+    }
+
+    > span {
+      font-weight: var(--nt-sys-font-weight-medium);
+    }
+  }
+
+  &__kinds {
+    display: flex;
+    gap: var(--nt-sys-space-3);
+
+    > * {
+      flex: 1;
+    }
+  }
+}

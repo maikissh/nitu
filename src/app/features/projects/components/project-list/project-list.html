@@ -55,7 +55,7 @@
       [attr.aria-label]="texts().projects.newWorktree"
       aria-haspopup="dialog"
       [title]="texts().projects.newWorktree"
-      (click)="worktreesOpen.set(true)"
+      (click)="newWorktree()"
     >
       <nt-icon name="plus" />
     </button>
@@ -72,19 +72,21 @@
       [class.project-list__item--drop-before]="dropMark()?.path === project.path && !dropMark()?.after"
       [class.project-list__item--drop-after]="dropMark()?.path === project.path && dropMark()?.after"
     >
+      @let status = project.collapsed ? projectStatus(project) : null;
       <div
         class="project-list__row"
         [class.project-list__row--selected]="project.selected"
         [class.project-list__row--collapsed]="project.collapsed"
         [class.project-list__row--missing]="project.missing"
+        [class.project-list__row--several]="project.cards.length > 1"
       >
         <button
           ntButton
           variant="row"
           class="project-list__title"
-          [class.project-list__title--asking]="project.collapsed && states.statusIn(project.path) === 'asking'"
-          [class.project-list__title--done]="project.collapsed && states.statusIn(project.path) === 'done'"
-          [class.project-list__title--failed]="project.collapsed && states.statusIn(project.path) === 'failed'"
+          [class.project-list__title--asking]="status === 'asking'"
+          [class.project-list__title--done]="status === 'done'"
+          [class.project-list__title--failed]="status === 'failed'"
           type="button"
           [title]="project.path"
           [attr.aria-expanded]="!project.collapsed"
@@ -102,41 +104,77 @@
             <nt-icon [name]="project.icon" />
           </span>
           <span class="g--truncate">{{ project.name }}</span>
-          @if (project.collapsed && states.statusIn(project.path); as status) {
+          @if (status) {
             <nt-agent-status-mark [status]="status" />
           }
         </button>
         <div class="project-list__fold" [class.project-list__fold--closed]="project.collapsed">
           <div class="project-list__fold-content">
-            <button
-              ntButton
-              variant="row"
-              class="project-list__card"
-              [class.project-list__card--asking]="states.statusIn(project.path) === 'asking'"
-              [class.project-list__card--done]="states.statusIn(project.path) === 'done'"
-              [class.project-list__card--failed]="states.statusIn(project.path) === 'failed'"
-              type="button"
-              [attr.aria-current]="project.selected ? 'true' : null"
-              (click)="choose(project.path)"
-            >
-              <span class="g--sr-only">{{ project.name }}, </span>
-              @if (project.missing) {
-                <span class="g--truncate">{{ texts().projects.missing }}</span>
-              } @else {
-                <span class="g--truncate">
-                  @if (project.branch) {
-                    <span class="g--sr-only">{{ texts().projects.branch }} </span>
+            <ul>
+              @for (card of project.cards; track card.path) {
+                @let cardStatus = states.statusIn(card.path);
+                <li
+                  class="project-list__entry"
+                  [class.project-list__entry--linked]="card.linked"
+                  (contextmenu)="card.linked && openMenu($event, project.path, card)"
+                >
+                  <button
+                    ntButton
+                    variant="row"
+                    class="project-list__card"
+                    [class.project-list__card--selected]="card.selected"
+                    [class.project-list__card--missing]="card.missing"
+                    [class.project-list__card--asking]="cardStatus === 'asking'"
+                    [class.project-list__card--done]="cardStatus === 'done'"
+                    [class.project-list__card--failed]="cardStatus === 'failed'"
+                    type="button"
+                    [attr.aria-current]="card.selected ? 'true' : null"
+                    [attr.aria-disabled]="card.missing && !card.open ? 'true' : null"
+                    (click)="choose(project, card)"
+                  >
+                    <span class="g--sr-only">{{ project.name }}, </span>
+                    @if (card.missing) {
+                      @if (project.cards.length > 1) {
+                        <span class="g--truncate">{{ card.folder }}<span class="g--sr-only">, </span></span>
+                      }
+                      <span class="g--truncate">{{ texts().projects.missing }}</span>
+                    } @else {
+                      <span class="g--truncate">
+                        @if (card.head) {
+                          <span class="g--sr-only">{{ texts().projects.branch }} </span>
+                        }
+                        {{ card.head ?? card.folder }}
+                      </span>
+                      @if (card.original) {
+                        <span class="project-list__mark">
+                          <nt-icon name="house" small />
+                          <span class="g--sr-only">, {{ texts().projects.originalFolder }}</span>
+                        </span>
+                      }
+                    }
+                    @if (cardStatus) {
+                      <nt-agent-status-mark [status]="cardStatus" />
+                    }
+                  </button>
+                  @if (card.linked) {
+                    @let removal = texts().projects.worktreeRemoval;
+                    @let removalLabel = card.missing ? removal.forgetNamed(card.head ?? card.folder) : removal.deleteNamed(card.head ?? card.folder);
+                    <button
+                      ntButton
+                      variant="icon"
+                      class="project-list__delete"
+                      type="button"
+                      aria-haspopup="dialog"
+                      [attr.aria-label]="removalLabel"
+                      [title]="removalLabel"
+                      (click)="requestDeleteWorktree(project.path, card)"
+                    >
+                      <nt-icon name="trash" />
+                    </button>
                   }
-                  {{ project.branch ?? project.folder }}
-                </span>
-                @if (project.branch) {
-                  <span class="project-list__mark"><nt-icon name="house" small /></span>
-                }
+                </li>
               }
-              @if (states.statusIn(project.path); as status) {
-                <nt-agent-status-mark [status]="status" />
-              }
-            </button>
+            </ul>
           </div>
         </div>
         <button
@@ -162,10 +200,17 @@
   <nt-context-menu [x]="at.x" [y]="at.y" [items]="menuItems()" (chosen)="chooseMenuItem($event)" (closed)="menu.set(null)" />
 }
 
-@if (worktreesOpen()) {
-  <dialog ntDialog closeable [heading]="texts().projects.worktrees" (closed)="worktreesOpen.set(false)">
-    <p>{{ texts().projects.worktreesUnavailable }}</p>
-  </dialog>
+@if (worktreeProject(); as path) {
+  <nt-worktree-form [project]="path" (created)="showNewWorktree()" (closed)="worktreeProject.set(null)" />
+}
+
+@if (worktreeToRemove(); as asked) {
+  <nt-worktree-removal
+    [project]="asked.project"
+    [path]="asked.path"
+    (removed)="showRemovedWorktree(asked.project)"
+    (closed)="worktreeToRemove.set(null)"
+  />
 }
 
 @if (projectToRemoveName(); as name) {

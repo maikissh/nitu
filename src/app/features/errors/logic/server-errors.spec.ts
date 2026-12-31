@@ -4,11 +4,13 @@ import { Text } from '@codemirror/state';
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
 
 import { DataStore } from '../../../data/data-store';
+import { originalProject } from '../../../data/projects/worktrees/original-project';
 import { ServerEvent } from '../../../data/files/language/language-server';
 import { ErrorSource, LanguageId, Project } from '../../../data/models';
 import { ClosedDocument, OpenText } from '../../editor/logic/documents/editor-document';
 import { EditorDocuments } from '../../editor/logic/documents/editor-documents';
 import { EditorProblem } from '../../editor/logic/view/editor-problems';
+import { HeldFolders } from '../../projects/logic/held-folders';
 import { LanguageInstalls } from '../../settings/logic/language-installs';
 import { toProblems } from './language-text';
 import {
@@ -46,6 +48,7 @@ describe('ServerErrors', () => {
   let listeners: ((event: ServerEvent) => void)[];
   let sent: Message[];
   let stopped: number[];
+  let stopping: Promise<void>;
   let failing: string | null;
   let withoutAngular: boolean;
   let kinds: ServerKind[];
@@ -68,6 +71,7 @@ describe('ServerErrors', () => {
     listeners = [];
     sent = [];
     stopped = [];
+    stopping = Promise.resolve();
     failing = null;
     withoutAngular = false;
     kinds = [TYPESCRIPT_SERVER];
@@ -90,6 +94,7 @@ describe('ServerErrors', () => {
       }
       if (command === 'stop_language_server') {
         stopped.push(given['id'] as number);
+        return stopping.then(() => null);
       }
       return null;
     });
@@ -116,6 +121,7 @@ describe('ServerErrors', () => {
           provide: DataStore,
           useValue: {
             activeProject: () => projects().find((each) => each.path === activePath()) ?? null,
+            activeOriginal: () => originalProject(projects(), activePath()),
             askErrorCheck: () => true,
           },
         },
@@ -264,6 +270,30 @@ describe('ServerErrors', () => {
     expect(stopped).toEqual([1]);
     expect(marks.get('/code/a.ts')).toEqual([]);
     expect(errors.errors()).toEqual([]);
+  });
+
+  it('stops while a folder is held, ending when its servers are gone', async () => {
+    const errors = await create();
+    await show(['/code/a.ts', 'a']);
+    let gone!: () => void;
+    stopping = new Promise((resolve) => (gone = resolve));
+    const done = vi.fn();
+
+    const release = TestBed.inject(HeldFolders).hold('/code');
+    void errors.stop().then(done);
+    await settle();
+
+    expect(stopped).toEqual([1]);
+    expect(done).not.toHaveBeenCalled();
+    gone();
+    await settle();
+    expect(done).toHaveBeenCalled();
+    expect(listeners).toHaveLength(1);
+    release();
+    await settle();
+    errors.checked(0);
+    await settle();
+    expect(listeners).toHaveLength(2);
   });
 
   it('keeps the errors of a saved file until the project has been checked again', async () => {

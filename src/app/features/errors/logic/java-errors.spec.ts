@@ -4,6 +4,7 @@ import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
 import { Text } from '@codemirror/state';
 
 import { DataStore } from '../../../data/data-store';
+import { originalProject } from '../../../data/projects/worktrees/original-project';
 import { ServerEvent } from '../../../data/files/language/language-server';
 import { LanguageId, Project } from '../../../data/models';
 import { OpenText } from '../../editor/logic/documents/editor-document';
@@ -104,6 +105,7 @@ describe('JavaErrors', () => {
           useValue: {
             projects,
             activeProject: () => projects().find((each) => each.path === activePath()) ?? null,
+            activeOriginal: () => originalProject(projects(), activePath()),
             askErrorCheck: () => true,
           },
         },

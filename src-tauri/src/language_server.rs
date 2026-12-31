@@ -307,9 +307,15 @@ pub fn send_language_server(
     servers.send(id, &message)
 }
 
-#[tauri::command(async)]
-pub fn stop_language_server(servers: State<'_, LanguageServers>, id: u32) {
-    drop(servers.stop(id));
+#[tauri::command]
+pub async fn stop_language_server(
+    servers: State<'_, LanguageServers>,
+    id: u32,
+) -> Result<(), Failure> {
+    let Some(closing) = servers.stop(id) else {
+        return Ok(());
+    };
+    type_errors::in_background(move || closing.join().map_err(|_| Failure::ProcessNotEnded)).await
 }
 
 fn java_installation_for(project: &Path) -> Option<String> {

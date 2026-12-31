@@ -36,6 +36,7 @@ describe('EditorDocuments', () => {
     views = [];
     read = [];
     stamps = new Map();
+    Range.prototype.getClientRects = () => [new DOMRect()] as unknown as DOMRectList;
     mockWindows('main');
     mockIPC(
       async (command, args) => {

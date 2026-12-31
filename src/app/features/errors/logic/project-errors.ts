@@ -12,6 +12,7 @@ import {
 } from '../../../data/files/language/type-errors';
 import { CodeError, ErrorSource, LanguageId, TypeSetup } from '../../../data/models';
 import { errorCheckFor } from '../../../data/projects/list/error-check';
+import { originalProject } from '../../../data/projects/worktrees/original-project';
 import { languageOfPath } from '../../../data/settings/languages/languages';
 import { isGitRepository } from '../../../data/projects/folders/project-folders';
 import { listProjectFiles } from '../../../data/search/project-search';
@@ -19,6 +20,7 @@ import { isSamePath, joinPath } from '../../../data/values/paths/file-paths';
 import { ProjectChanges } from '../../changes/logic/project-changes';
 import { EditorDocuments } from '../../editor/logic/documents/editor-documents';
 import { LanguageInstalls } from '../../settings/logic/language-installs';
+import { HeldFolders } from '../../projects/logic/held-folders';
 import { Signature, diskChanges } from './disk-changes';
 import { JavaErrors } from './java-errors';
 import { ServerErrors } from './server-errors';
@@ -60,6 +62,7 @@ export class ProjectErrors {
   private readonly server = inject(ServerErrors);
   private readonly languages = inject(LanguageInstalls);
   private readonly java = inject(JavaErrors);
+  private readonly held = inject(HeldFolders);
   private readonly states = signal<ReadonlyMap<string, CheckedProject>>(new Map());
   private readonly signatures = new Map<string, string>();
   private readonly reading = new Set<string>();
@@ -67,13 +70,17 @@ export class ProjectErrors {
   private run: Run | null = null;
   private wanted = false;
   private draining = false;
+  private drained: Promise<void> = Promise.resolve();
   private observing = false;
   private lastId = Date.now();
   private pause: ReturnType<typeof setTimeout> | null = null;
 
-  readonly root = computed(() => this.store.activeProject()?.path ?? null);
+  readonly root = computed(() => {
+    const path = this.store.activeProject()?.path;
+    return path === undefined || this.held.affects(path) ? null : path;
+  });
   readonly enabled = computed(() =>
-    errorCheckFor(this.store.activeProject(), this.store.askErrorCheck()),
+    errorCheckFor(this.store.activeOriginal(), this.store.askErrorCheck()),
   );
   readonly current = computed(() => {
     const root = this.root();
@@ -118,6 +125,7 @@ export class ProjectErrors {
     effect(() => {
       const root = this.root();
       const enabled = this.enabled();
+      this.held.changes();
       untracked(() => this.follow(root, enabled === true));
     });
     effect(() => {
@@ -125,9 +133,8 @@ export class ProjectErrors {
       const ask = this.store.askErrorCheck();
       untracked(() =>
         this.forget((root) =>
-          projects.some(
-            (project) => errorCheckFor(project, ask) === true && isSamePath(project.path, root),
-          ),
+          projects.some((project) => isSamePath(project.path, root)) &&
+          errorCheckFor(originalProject(projects, root), ask) === true,
         ),
       );
     });
@@ -158,6 +165,15 @@ export class ProjectErrors {
     });
   }
 
+  async stop(): Promise<void> {
+    const run = this.run;
+    if (run && this.held.affects(run.root)) {
+      this.stopWaiting();
+      await this.cancel(run);
+      await this.drained;
+    }
+  }
+
   refresh(): Promise<void> {
     this.java.rebuild();
     return this.recheck();
@@ -166,7 +182,7 @@ export class ProjectErrors {
   private follow(root: string | null, enabled: boolean): void {
     this.stopWaiting();
     if (this.run && (!enabled || this.run.root !== root)) {
-      this.cancel(this.run);
+      void this.cancel(this.run);
     }
     if (root === null) {
       return;
@@ -179,21 +195,21 @@ export class ProjectErrors {
 
   private reinstalled(hasTypeScript: boolean): void {
     if (this.run && !hasTypeScript && this.run.typed) {
-      this.cancel(this.run);
+      void this.cancel(this.run);
     }
     void this.recheck();
   }
 
   private forget(isKept: (root: string) => boolean): void {
     if (this.run && !isKept(this.run.root)) {
-      this.cancel(this.run);
+      void this.cancel(this.run);
     }
     this.states.update((states) => new Map([...states].filter(([root]) => isKept(root))));
   }
 
-  private cancel(run: Run): void {
+  private cancel(run: Run): Promise<void> {
     run.cancelled = true;
-    void cancelTypeCheck(run.id).catch(() => undefined);
+    return cancelTypeCheck(run.id).catch(() => undefined);
   }
 
   private async onFocus(): Promise<void> {
@@ -317,7 +333,8 @@ export class ProjectErrors {
         this.wanted = false;
         const root = this.root();
         if (root !== null && this.enabled() === true) {
-          await this.check(root);
+          this.drained = this.check(root);
+          await this.drained;
         }
       }
     } finally {

@@ -13,6 +13,7 @@ import { DataStore } from '../../../../data/data-store';
 import { QuickCommand } from '../../../../data/models';
 import { cleanQuickCommand } from '../../../../data/terminals/session/quick-commands';
 import { projectName } from '../../../../data/projects/list/project-name';
+import { originalProject } from '../../../../data/projects/worktrees/original-project';
 import { Button } from '../../../../shared/button/button';
 import { Dialog } from '../../../../shared/dialog/dialog';
 import { texts } from '../../../../texts/texts';
@@ -37,7 +38,7 @@ export class QuickCommandForm implements OnInit {
   protected readonly shared = signal(false);
   protected readonly saveFailed = signal(false);
   protected readonly projectName = computed(() =>
-    projectName(this.project(), this.store.projects().find((each) => each.path === this.project())),
+    projectName(this.project(), originalProject(this.store.projects(), this.project())),
   );
   private readonly id = crypto.randomUUID();
   private readonly draft = computed<QuickCommand>(() => ({

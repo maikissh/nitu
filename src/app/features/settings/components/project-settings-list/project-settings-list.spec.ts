@@ -65,7 +65,7 @@ describe('ProjectSettingsList', () => {
       await fixture.whenStable();
     }
 
-    return { element, radio, chosen, avatar, choose, changes, checks, boards, projects, draft };
+    return { element, radio, chosen, avatar, choose, changes, checks, boards, projects, draft, fixture };
   }
 
   it('shows each project with its path and what it has chosen', async () => {
@@ -76,6 +76,13 @@ describe('ProjectSettingsList', () => {
     expect(texts('.project-settings-list__header .project-settings-list__path')).toEqual(['/code/web', 'C:\\code\\Api']);
     expect([chosen('Color de web'), chosen('Icono de web')]).toEqual(['Sin color', 'Carpeta']);
     expect([chosen('Color de Api'), chosen('Icono de Api')]).toEqual(['Ámbar', 'Estrella']);
+  });
+
+  it('puts the error check before the issue board', async () => {
+    const { element } = await render();
+
+    const rows = [...element.querySelector('.c-settings-group__card')!.querySelectorAll('.c-setting-row__name')];
+    expect(rows.map((row) => row.textContent)).toEqual(['Buscar errores', 'Tablero de issues']);
   });
 
   it('saves the color and the icon when applied', async () => {
@@ -152,5 +159,15 @@ describe('ProjectSettingsList', () => {
     expect(draft.pending()).toBe(true);
     expect([field.value, field.placeholder]).toEqual(['Mi web ', 'web']);
     expect(element.querySelector('.project-settings-list__name')!.textContent).toBe('Mi web');
+  });
+  it('lists projects only, not their worktrees', async () => {
+    const { element, projects, fixture } = await render();
+    projects.update((list) => [
+      ...list,
+      { path: '/code/web-fix', worktreeOf: '/code/web', tabs: [], activeTab: null },
+    ]);
+    await fixture.whenStable();
+
+    expect(element.querySelectorAll('[role="group"].c-settings-group')).toHaveLength(2);
   });
 });

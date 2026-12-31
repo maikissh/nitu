@@ -5,7 +5,7 @@ use ignore::gitignore::{Gitignore, GitignoreBuilder};
 
 const GIT_NAME: &str = ".git";
 const IGNORE_NAME: &str = ".gitignore";
-const SHORT_HASH: usize = 7;
+pub const SHORT_HASH: usize = 7;
 
 pub fn repository_root(folder: &Path) -> Option<&Path> {
     folder.ancestors().find(|dir| dir.join(GIT_NAME).exists())
@@ -81,7 +81,7 @@ impl IgnoreRules {
     }
 }
 
-fn git_dir(root: &Path) -> Option<PathBuf> {
+pub fn git_dir(root: &Path) -> Option<PathBuf> {
     let git = root.join(GIT_NAME);
     if git.is_dir() {
         return Some(git);
@@ -90,7 +90,7 @@ fn git_dir(root: &Path) -> Option<PathBuf> {
     Some(root.join(link.strip_prefix("gitdir:")?.trim()))
 }
 
-fn common_git_dir(root: &Path) -> Option<PathBuf> {
+pub fn common_git_dir(root: &Path) -> Option<PathBuf> {
     let git_dir = git_dir(root)?;
     Some(match fs::read_to_string(git_dir.join("commondir")) {
         Ok(common) => git_dir.join(common.trim()),

@@ -1,5 +1,6 @@
 import { texts } from '../../../texts/texts';
 import { AppData, QuickCommand } from '../../models';
+import { originalProject } from '../../projects/worktrees/original-project';
 import { isSamePath } from '../../values/paths/file-paths';
 
 export function visibleQuickCommands(
@@ -22,13 +23,15 @@ export function saveQuickCommand(data: AppData, command: QuickCommand): AppData 
   if (!clean) {
     return null;
   }
+  const owner = clean.project === null ? null : originalProject(data.projects, clean.project);
+  const saved = owner ? { ...clean, project: owner.path } : clean;
   const commands = data.quickCommands ?? [];
   const known = commands.some((other) => other.id === clean.id);
   return {
     ...data,
     quickCommands: known
-      ? commands.map((other) => (other.id === clean.id ? clean : other))
-      : [...commands, clean],
+      ? commands.map((other) => (other.id === clean.id ? saved : other))
+      : [...commands, saved],
   };
 }
 

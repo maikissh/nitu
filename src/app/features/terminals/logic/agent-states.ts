@@ -22,7 +22,11 @@ import {
   mostUrgentStatus,
 } from '../../../data/terminals/agents/agent-status';
 import { findAgent } from '../../../data/terminals/agents/agents';
+import { gitBranch } from '../../../data/projects/folders/project-folders';
+import { findProject } from '../../../data/projects/list/projects';
 import { projectName } from '../../../data/projects/list/project-name';
+import { isSamePath } from '../../../data/values/paths/file-paths';
+import { originalProject } from '../../../data/projects/worktrees/original-project';
 
 interface TabActivity {
   project: string;
@@ -115,7 +119,7 @@ export class AgentStates {
 
   private isSeen(project: string, id: string): boolean {
     const active = this.store.activeProject();
-    return document.hasFocus() && active?.path === project && visibleTabs(active).includes(id);
+    return document.hasFocus() && !!active && isSamePath(active.path, project) && visibleTabs(active).includes(id);
   }
 
   private alert(
@@ -130,16 +134,13 @@ export class AgentStates {
       return last;
     }
     const alerts = this.store.alerts();
-    void playAlertSound(alertSoundFor(alerts, kind), alerts.volume).then((played) => {
+    const original = originalProject(this.store.projects(), project);
+    const inWorktree = findProject(this.store.projects(), project)?.worktreeOf !== undefined;
+    void playAlertSound(alertSoundFor(alerts, kind), alerts.volume).then(async (played) => {
       if (alertNotifies(alerts, kind)) {
-        showSystemNotification(
-          formatAlert(
-          findAgent(agent)!.name,
-          projectName(project, this.store.projects().find((each) => each.path === project)),
-          kind,
-        ),
-          !played,
-        );
+        const branch = inWorktree ? await gitBranch(project).catch(() => null) : null;
+        const name = projectName(original?.path ?? project, original);
+        showSystemNotification(formatAlert(findAgent(agent)!.name, name, kind, branch), !played);
       }
     });
     return next;

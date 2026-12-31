@@ -18,6 +18,7 @@ import {
   setExpandedFolders,
   setProjectCollapsed,
 } from '../projects/list/projects';
+import { joinWorktree } from '../projects/worktrees/worktrees';
 import {
   activateTab,
   diffTab,
@@ -65,11 +66,12 @@ export function parseStoredData(
   }
   const theme = stored['theme'];
   const initial = createInitialData();
-  const data = parseProjects(stored['projects'], {
+  const listed = parseProjects(stored['projects'], {
     ...initial,
     theme: isTheme(theme) ? theme : initial.theme,
     panelWidths: parsePanelWidths(stored['panelWidths']),
   });
+  const data = parseWorktrees(listed, stored['projects']);
   const storedHidden = stored['hiddenPanels'];
   const hidden = (['projects', 'files'] as const).filter(
     (side) => Array.isArray(storedHidden) && storedHidden.includes(side),
@@ -238,6 +240,15 @@ function parsePanelWidths(stored: unknown): PanelWidths {
 
 function parseProjects(stored: unknown, initial: AppData): AppData {
   return (Array.isArray(stored) ? stored : []).reduce<AppData>(parseProject, initial);
+}
+
+function parseWorktrees(data: AppData, stored: unknown): AppData {
+  return (Array.isArray(stored) ? stored : []).filter(isRecord).reduce<AppData>((result, project) => {
+    const { path, worktreeOf } = project;
+    return typeof path === 'string' && typeof worktreeOf === 'string'
+      ? (joinWorktree(result, worktreeOf, path) ?? result)
+      : result;
+  }, data);
 }
 
 function parseProject(data: AppData, stored: unknown): AppData {

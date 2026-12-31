@@ -4,6 +4,7 @@ import { DataStore } from '../../../data/data-store';
 import { countChanges, readChangeList, readGitChanges } from '../../../data/files/git/git-changes';
 import { ChangeList, GitChange } from '../../../data/models';
 import { EditorDocuments } from '../../editor/logic/documents/editor-documents';
+import { HeldFolders } from '../../projects/logic/held-folders';
 import { PanelView } from '../../projects/logic/panel-view';
 
 export type ChangeListState = ChangeList | { status: 'failed'; error: unknown };
@@ -25,7 +26,11 @@ export class ProjectChanges {
   private readonly store = inject(DataStore);
   private readonly documents = inject(EditorDocuments);
   private readonly panel = inject(PanelView);
-  private readonly root = computed(() => this.store.activeProject()?.path ?? null);
+  private readonly held = inject(HeldFolders);
+  private readonly root = computed(() => {
+    const path = this.store.activeProject()?.path;
+    return path === undefined || this.held.isHeld(path) ? null : path;
+  });
   private readonly marks = signal<{ root: string; changes: GitChange[] } | null>(null);
   private readonly listed = signal<{ root: string; list: ChangeListState } | null>(null);
   private readonly readCount = signal(0);
@@ -88,6 +93,10 @@ export class ProjectChanges {
   }
 
   private tick(): void {
+    const project = this.store.activeProject()?.path;
+    if (project !== undefined && this.held.isHeld(project)) {
+      return;
+    }
     const followers = [...this.followers];
     if (!document.hasFocus() || followers.some((follower) => follower.isBusy())) {
       return;

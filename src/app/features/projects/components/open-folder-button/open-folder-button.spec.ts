@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
 
 import { DataStore } from '../../../../data/data-store';
+import { Project } from '../../../../data/models';
 import { useLocale } from '../../../../texts/texts';
 import { OpenFolderButton } from './open-folder-button';
 
@@ -33,12 +34,17 @@ describe('OpenFolderButton', () => {
     useLocale('es');
   });
 
-  async function render({ unasked = false, added = true } = {}) {
+  async function render({ unasked = false, added = true, projects = [] as Project[] } = {}) {
     const store = {
       theme: signal('system'),
-      projects: signal([]),
+      projects: signal(projects),
+      loadProblem: signal(null),
+      hasProjectDrafts: () => false,
+      joinWorktree: vi.fn(async () => true),
+      removeProject: vi.fn(async () => true),
       openWithoutGitUnasked: signal(unasked),
       addProject: vi.fn(async () => added),
+      openWorktree: vi.fn(async () => true),
       setOpenWithoutGitUnasked: vi.fn(async () => true),
     };
     TestBed.configureTestingModule({ providers: [{ provide: DataStore, useValue: store }] });
@@ -163,6 +169,32 @@ describe('OpenFolderButton', () => {
 
     expect(store.setOpenWithoutGitUnasked).not.toHaveBeenCalled();
     expect(element.querySelector('[role="alert"]')!.textContent).toContain('No se ha podido guardar el proyecto.');
+  });
+
+  it.each([
+    ['its card when the original is in the list', ['/home/ana/notas']],
+    ['a project of its own when the original is not in the list', []],
+  ])('adds a worktree as %s', async (_, paths) => {
+    const entry = (path: string, original: boolean) => ({ path, root: path, original });
+    mockIPC((command) => {
+      if (command === 'plugin:dialog|open') {
+        return PATH;
+      }
+      if (command === 'git_worktrees') {
+        return [entry('/home/ana/notas', true), entry(PATH, false)];
+      }
+      return command === 'git_branch' ? 'main' : true;
+    });
+    const projects = paths.map((path) => ({ path, tabs: [], activeTab: null }));
+    const { store } = await render({ unasked: true, projects });
+
+    if (paths.length) {
+      expect(store.openWorktree).toHaveBeenCalledExactlyOnceWith('/home/ana/notas', PATH);
+      expect(store.addProject).not.toHaveBeenCalled();
+    } else {
+      expect(store.addProject).toHaveBeenCalledExactlyOnceWith(PATH);
+      expect(store.openWorktree).not.toHaveBeenCalled();
+    }
   });
 
   it('opens the folder directly once the question is turned off', async () => {

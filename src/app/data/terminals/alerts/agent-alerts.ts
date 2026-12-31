@@ -36,9 +36,11 @@ export function formatAlert(
   agent: string,
   project: string,
   kind: AlertKind,
+  branch: string | null = null,
 ): { title: string; body: string } {
+  const place = branch === null ? project : texts().settings.alerts.inBranch(project, branch);
   return {
-    title: `${agent} · ${project}`,
+    title: `${agent} · ${place}`,
     body: texts().settings.alerts.cases[kind],
   };
 }

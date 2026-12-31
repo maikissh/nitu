@@ -41,7 +41,7 @@ export class QuickCommands {
   protected readonly editing = signal<QuickCommand | 'new' | null>(null);
   protected readonly failed = signal(false);
   protected readonly commands = computed(() =>
-    visibleQuickCommands(this.store.quickCommands(), this.project()),
+    visibleQuickCommands(this.store.quickCommands(), this.owner()),
   );
   protected readonly main = computed(
     () =>
@@ -112,7 +112,11 @@ export class QuickCommands {
     this.failed.set(!(await this.store.deleteQuickCommand(command.id)));
   }
 
-  protected project(): string {
+  protected owner(): string {
+    return this.store.activeOriginal()?.path ?? '';
+  }
+
+  private project(): string {
     return this.store.activeProject()?.path ?? '';
   }
 }

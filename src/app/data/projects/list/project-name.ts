@@ -1,6 +1,7 @@
 import { AppData, Project } from '../../models';
 import { fileName } from '../../values/paths/file-paths';
-import { findProject, replaceProject } from './projects';
+import { originalProject } from '../worktrees/original-project';
+import { replaceProject } from './projects';
 
 export const MAX_PROJECT_NAME = 60;
 
@@ -9,7 +10,7 @@ export function projectName(path: string, project?: Pick<Project, 'name'> | null
 }
 
 export function setProjectName(data: AppData, path: string, name: string): AppData | null {
-  const project = findProject(data.projects, path);
+  const project = originalProject(data.projects, path);
   if (!project) {
     return null;
   }

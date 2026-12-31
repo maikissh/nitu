@@ -37,6 +37,7 @@ import { ProjectErrors } from '../../../errors/logic/project-errors';
 import { IssuesList } from '../../../issues/components/issues-list/issues-list';
 import { ProjectIssues } from '../../../issues/logic/project-issues';
 import { PanelView, PanelViewName } from '../../logic/panel-view';
+import { ProjectWorktrees } from '../../logic/project-worktrees';
 import { ProjectList } from '../../components/project-list/project-list';
 import { ZoneGrid } from '../../components/zone-grid/zone-grid';
 import { texts } from '../../../../texts/texts';
@@ -104,6 +105,7 @@ export class Workspace {
   private readonly system = systemFor(navigator.userAgent);
   constructor() {
     const router = inject(Router);
+    inject(ProjectWorktrees);
     effect(() => {
       if (this.closing.removedFiles() > 0) {
         untracked(() => void this.tree()?.refresh());

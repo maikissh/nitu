@@ -9,6 +9,9 @@
   --project-list-remove-opacity-shown: var(--nt-sys-opacity-10);
   --project-list-drop-color: var(--nt-sys-color-accent);
   --project-list-dragged-opacity: var(--nt-sys-opacity-5);
+  --project-list-tree-color: var(--nt-sys-color-text-secondary);
+  --project-list-tree-indent: var(--nt-sys-space-7);
+  --project-list-tree-offset: var(--nt-sys-space-4);
 
   display: flex;
   flex-direction: column;
@@ -50,18 +53,11 @@
       --project-list-privateState-color: var(--project-list-color);
     }
 
-    &--selected,
-    &--selected:hover {
-      --project-list-privateState-background: var(--project-list-background-selected);
-      --project-list-privateState-color: var(--project-list-color);
-    }
-
     &--selected.project-list__row--collapsed {
       --project-list-privateState-title-background: var(--project-list-background-selected);
     }
 
-    &--missing,
-    &--missing:hover {
+    &--several:hover {
       --project-list-privateState-background: transparent;
       --project-list-privateState-color: var(--project-list-color-secondary);
     }
@@ -129,6 +125,63 @@
     overflow: hidden;
   }
 
+  &__entry {
+    --project-list-privateState-delete-opacity: var(--project-list-remove-opacity);
+    --project-list-privateState-card-padding: var(--nt-sys-space-4);
+
+    position: relative;
+
+    &--linked {
+      --project-list-privateState-card-padding: var(--nt-sys-space-8);
+    }
+
+    &:hover,
+    &:has(:focus-visible) {
+      --project-list-privateState-delete-opacity: var(--project-list-remove-opacity-shown);
+    }
+  }
+
+  &__row--several &__entry {
+    padding-inline-start: var(--project-list-tree-indent);
+
+    &::before,
+    &::after {
+      position: absolute;
+      inset-inline-start: var(--project-list-tree-offset);
+      border-color: var(--project-list-tree-color);
+      border-style: solid;
+      border-width: 0;
+      content: '';
+    }
+
+    &::before {
+      inset-block: calc(-1 * var(--nt-sys-space-1)) 0;
+      border-inline-start-width: var(--nt-sys-border-width-1);
+    }
+
+    &::after {
+      inset-block-start: 50%;
+      inline-size: var(--nt-sys-space-2);
+      border-block-start-width: var(--nt-sys-border-width-1);
+    }
+
+    &:last-child::before {
+      inset-block-end: 50%;
+    }
+  }
+
+  &__delete {
+    --button-padding: var(--nt-sys-space-0);
+
+    position: absolute;
+    inset-block: var(--nt-sys-space-1) 0;
+    inset-inline-end: var(--nt-sys-space-1);
+    margin-block: auto;
+    inline-size: var(--nt-sys-size-7);
+    block-size: var(--nt-sys-size-7);
+    opacity: var(--project-list-privateState-delete-opacity);
+  }
+
   &__card {
     --button-background: var(--project-list-privateState-background);
     --button-background-hover: var(--project-list-privateState-background);
@@ -138,6 +191,31 @@
     inline-size: 100%;
     min-inline-size: 0;
     margin-block-start: var(--nt-sys-space-1);
+    padding-inline-end: var(--project-list-privateState-card-padding);
+
+    &:hover {
+      --project-list-privateState-background: var(--project-list-background-hover);
+      --project-list-privateState-color: var(--project-list-color);
+    }
+
+    &--selected {
+      --project-list-privateState-background: var(--project-list-background-selected);
+      --project-list-privateState-color: var(--project-list-color);
+    }
+
+    &--missing,
+    &--missing:hover {
+      --project-list-privateState-background: transparent;
+      --project-list-privateState-color: var(--project-list-color-secondary);
+    }
+
+    &--missing.project-list__card--selected {
+      --project-list-privateState-background: var(--project-list-background-selected);
+    }
+
+    &--missing[aria-disabled='true'] {
+      opacity: var(--nt-sys-opacity-10);
+    }
 
     &--asking {
       --button-color: var(--nt-sys-color-warning);

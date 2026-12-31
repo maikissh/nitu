@@ -44,6 +44,7 @@ export class TerminalView {
   constructor() {
     afterRenderEffect((onCleanup) => {
       const [project, id] = JSON.parse(this.shown()) as [string, string];
+      this.sessions.restarts();
       const host = this.host().nativeElement;
       untracked(() => {
         this.session.set(null);

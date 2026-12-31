@@ -67,7 +67,7 @@ pub struct FileDiff {
     content: DiffContent,
 }
 
-enum GitError {
+pub(crate) enum GitError {
     Missing,
     Failed(String),
 }
@@ -284,7 +284,7 @@ fn no_index_diff(
     child.wait_with_output().map_err(run_failed)
 }
 
-fn git(program: &str, folder: &Path) -> Command {
+pub(crate) fn git(program: &str, folder: &Path) -> Command {
     let mut command = environment::command(program);
     command
         .arg("-C")
@@ -340,7 +340,7 @@ fn exit_failed(output: &Output) -> GitError {
     GitError::Failed(error.lines().next().unwrap_or_default().to_owned())
 }
 
-fn read(command: &mut Command) -> Result<String, GitError> {
+pub(crate) fn read(command: &mut Command) -> Result<String, GitError> {
     let output = command.output().map_err(run_failed)?;
     if !output.status.success() {
         return Err(exit_failed(&output));

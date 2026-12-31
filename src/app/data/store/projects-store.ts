@@ -7,13 +7,13 @@ import {
   activateProject,
   setExpandedFolders,
   setProjectCollapsed,
-  moveProject,
   addProject,
   findProject,
-  removeProject,
   setRemoveProjectUnasked,
   setOpenWithoutGitUnasked,
 } from '../projects/list/projects';
+import { originalProject } from '../projects/worktrees/original-project';
+import { joinWorktree, moveProject, openWorktree, removeProject } from '../projects/worktrees/worktrees';
 import { ProjectAppearance, setProjectAppearance } from '../projects/list/project-appearance';
 import { setProjectName } from '../projects/list/project-name';
 import { setErrorCheck, stopAskingErrorCheck } from '../projects/list/error-check';
@@ -29,6 +29,10 @@ export abstract class ProjectsStore extends SettingsStore {
     const path = this.dataState().activeProject;
     return path === null ? null : findProject(this.projects(), path);
   });
+  readonly activeOriginal = computed(() => {
+    const active = this.activeProject();
+    return active && originalProject(this.projects(), active.path);
+  });
 
   setExpandedFolders(project: string, folders: readonly string[]): Promise<boolean> {
     return this.commit((data) => setExpandedFolders(data, project, folders));
@@ -36,6 +40,14 @@ export abstract class ProjectsStore extends SettingsStore {
 
   addProject(path: string): Promise<boolean> {
     return this.commit((data) => addProject(data, path));
+  }
+
+  openWorktree(original: string, path: string): Promise<boolean> {
+    return this.commit((data) => openWorktree(data, original, path));
+  }
+
+  joinWorktree(original: string, path: string): Promise<boolean> {
+    return this.commit((data) => joinWorktree(data, original, path));
   }
 
   setRemoveProjectUnasked(unasked: boolean): Promise<boolean> {

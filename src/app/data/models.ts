@@ -179,6 +179,7 @@ export interface IssueBoard {
 
 export interface Project {
   path: string;
+  worktreeOf?: string;
   name?: string;
   color?: ProjectColor;
   icon?: ProjectIcon;
@@ -190,6 +191,16 @@ export interface Project {
   activeTab: string | null;
   zones?: ZoneSplit;
   recentAgents?: string[];
+}
+
+export interface Worktree {
+  path: string;
+  root: string;
+  branch: string | null;
+  commit: string;
+  original: boolean;
+  locked: string | null;
+  missing: boolean;
 }
 
 export interface EditorSettings {

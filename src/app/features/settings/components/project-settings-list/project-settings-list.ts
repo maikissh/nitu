@@ -18,6 +18,7 @@ import {
 } from '../../../../data/projects/list/project-appearance';
 import { errorCheckFor } from '../../../../data/projects/list/error-check';
 import { MAX_PROJECT_NAME, projectName } from '../../../../data/projects/list/project-name';
+import { originalProject } from '../../../../data/projects/worktrees/original-project';
 import { fileName } from '../../../../data/values/paths/file-paths';
 import { Button } from '../../../../shared/button/button';
 import { Icon } from '../../../../shared/icon/icon';
@@ -57,8 +58,12 @@ export class ProjectSettingsList {
   protected readonly icons = computed(() =>
     PROJECT_ICONS.map((id) => ({ id, name: texts().settings.projects.icons[id] })),
   );
+  protected readonly focusedProject = computed(() => {
+    const path = this.focused();
+    return path === null ? null : originalProject(this.store.projects(), path)?.path;
+  });
   protected readonly projects = computed(() =>
-    this.store.projects().map((project) => {
+    this.store.projects().filter((project) => !project.worktreeOf).map((project) => {
       const { path, color: stored = null, icon: storedIcon = DEFAULT_PROJECT_ICON } = project;
       const color = this.draft.read<ProjectColor | null>(`project.${path}.color`, stored);
       const typed = this.draft.read(`project.${path}.name`, project.name ?? '');
@@ -99,7 +104,7 @@ export class ProjectSettingsList {
   }
 
   protected chooseErrorCheck(path: string, checkErrors: boolean): void {
-    const stored = errorCheckFor(this.project(path) ?? null, this.store.askErrorCheck()) === true;
+    const stored = errorCheckFor(this.project(path), this.store.askErrorCheck()) === true;
     this.draft.stage(`project.${path}.checkErrors`, checkErrors, stored, () =>
       this.store.setErrorCheck(path, checkErrors),
     );
@@ -110,6 +115,6 @@ export class ProjectSettingsList {
   }
 
   private project(path: string) {
-    return this.store.projects().find((project) => project.path === path);
+    return originalProject(this.store.projects(), path);
   }
 }

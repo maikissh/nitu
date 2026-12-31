@@ -18,8 +18,10 @@ import { findTextChange } from '../../editor/logic/documents/text-change';
 import { LanguageInstalls } from '../../settings/logic/language-installs';
 import { failureText } from '../../../texts/failures';
 import { texts } from '../../../texts/texts';
+import { HeldFolders } from '../../projects/logic/held-folders';
 import { DiskChange, LanguageClient } from './language-client';
 import { Diagnostic, toCodeErrors } from './language-text';
+import { PendingTasks } from './pending-tasks';
 import { SERVER_KINDS, ServerKind } from './server-kinds';
 
 export const TYPING_PAUSE_MS = 300;
@@ -60,6 +62,8 @@ export class ServerErrors {
   private readonly documents = inject(EditorDocuments);
   private readonly languages = inject(LanguageInstalls);
   private readonly kinds = inject(SERVER_KINDS);
+  private readonly folders = inject(HeldFolders);
+  private readonly pending = new PendingTasks();
   private readonly shown = signal<readonly OpenedErrors[]>([]);
   private readonly troubles = signal<ReadonlyMap<ErrorSource, Trouble>>(new Map());
   private readonly files = new Map<string, OpenFile>();
@@ -85,7 +89,9 @@ export class ServerErrors {
   constructor() {
     const root = computed(() => {
       const project = this.store.activeProject();
-      return errorCheckFor(project, this.store.askErrorCheck()) === true ? project!.path : null;
+      const original = this.store.activeOriginal();
+      const checked = errorCheckFor(original, this.store.askErrorCheck()) === true;
+      return checked && !this.folders.affects(project!.path) ? project!.path : null;
     });
     const stopListening = this.documents.onClose((document) => {
       if (this.root !== null && isSamePath(document.project, this.root)) {
@@ -93,6 +99,7 @@ export class ServerErrors {
       }
     });
     effect(() => {
+      this.folders.changes();
       const active = root();
       const installed = this.languages.installed();
       this.documents.texts();
@@ -102,6 +109,13 @@ export class ServerErrors {
       stopListening();
       this.reset(null);
     });
+  }
+
+  stop(): Promise<void> {
+    if (this.root !== null && this.folders.affects(this.root)) {
+      this.reset(null);
+    }
+    return this.pending.settled();
   }
 
   checked(change: number): void {
@@ -280,16 +294,18 @@ export class ServerErrors {
         this.lost(session, { kind, what: 'crashed' });
       }
     };
-    kind.start(this.root!, installation, listen).then(
-      ({ id, options }) => {
-        if (this.sessions.get(key) !== session) {
-          void stopLanguageServer(id).catch(() => undefined);
-          return;
-        }
-        session.id = id;
-        session.client.start(options);
-      },
-      (reason) => this.lost(session, { kind, what: 'failed', reason }),
+    this.pending.add(
+      kind.start(this.root!, installation, listen).then(
+        ({ id, options }) => {
+          if (this.sessions.get(key) !== session) {
+            this.pending.add(stopLanguageServer(id));
+            return;
+          }
+          session.id = id;
+          session.client.start(options);
+        },
+        (reason) => this.lost(session, { kind, what: 'failed', reason }),
+      ),
     );
     return session;
   }
@@ -318,7 +334,7 @@ export class ServerErrors {
   private end(session: Session): void {
     this.sessions.delete(session.key);
     if (session.id !== null) {
-      void stopLanguageServer(session.id).catch(() => undefined);
+      this.pending.add(stopLanguageServer(session.id));
     }
   }
 

@@ -89,6 +89,7 @@ export class TerminalSession {
   private webgl: WebglAddon | null = null;
   private process: number | null = null;
   private starting = false;
+  private startingDone: Promise<unknown> = Promise.resolve();
   private opened = false;
   private reportedAt: number | null = null;
   private outputAt = 0;
@@ -208,16 +209,36 @@ export class TerminalSession {
     return this.process !== null || this.starting;
   }
 
+  get processId(): number | null {
+    return this.process;
+  }
+
+  get started(): Promise<unknown> {
+    return this.startingDone;
+  }
+
   get runsAgent(): boolean {
     return this.watcher !== null;
   }
 
-  async start(
+  start(
     folder: string,
     fallback: string,
     open: OpenProcess,
     exited: () => void,
     watcher: AgentWatcher | null = null,
+  ): Promise<{ error: unknown } | null> {
+    const started = this.run(folder, fallback, open, exited, watcher);
+    this.startingDone = Promise.all([this.startingDone, started]);
+    return started;
+  }
+
+  private async run(
+    folder: string,
+    fallback: string,
+    open: OpenProcess,
+    exited: () => void,
+    watcher: AgentWatcher | null,
   ): Promise<{ error: unknown } | null> {
     if (this.process !== null || this.starting || this.disposed) {
       return null;
@@ -339,15 +360,20 @@ export class TerminalSession {
   }
 
   dispose(): Promise<void> {
+    const process = this.detach();
+    return process === null
+      ? Promise.resolve()
+      : closeTerminalProcess(process).catch(() => undefined);
+  }
+
+  detach(): number | null {
     this.disposed = true;
     this.observer.disconnect();
     this.hide();
     this.xterm.dispose();
     const process = this.process;
     this.process = null;
-    return process === null
-      ? Promise.resolve()
-      : closeTerminalProcess(process).catch(() => undefined);
+    return process;
   }
 
   private send(data: Uint8Array): void {

@@ -1,7 +1,8 @@
 import { createInitialData } from '../../storage/initial-data';
 import { parseStoredData } from '../../storage/stored-data';
 import { errorCheckFor, setErrorCheck, stopAskingErrorCheck } from './error-check';
-import { addProject, moveProject, removeProject } from './projects';
+import { moveProject, removeProject } from '../worktrees/worktrees';
+import { addProject } from './projects';
 
 describe('setErrorCheck', () => {
   const data = addProject(addProject(createInitialData(), '/code/web')!, '/code/api')!;

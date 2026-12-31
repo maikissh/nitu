@@ -4,8 +4,6 @@ import {
   activateProject,
   addProject,
   findProject,
-  moveProject,
-  removeProject,
   setOpenWithoutGitUnasked,
   setProjectCollapsed,
   setExpandedFolders,
@@ -72,33 +70,6 @@ describe('setOpenWithoutGitUnasked', () => {
   });
 });
 
-describe('removeProject', () => {
-  const paths = ['/code/a', '/code/b', '/code/c'];
-
-  it('activates the next one when the active one is removed', () => {
-    const data = frozen(appData(paths, '/code/b'));
-
-    expect(removeProject(data, '/code/b')).toEqual(appData(['/code/a', '/code/c'], '/code/c'));
-    expect(data).toEqual(appData(paths, '/code/b'));
-  });
-
-  it('activates the previous one when the active one was the last', () => {
-    expect(removeProject(appData(paths, '/code/c'), '/code/c')?.activeProject).toBe('/code/b');
-  });
-
-  it('keeps the active one when another is removed', () => {
-    expect(removeProject(appData(paths, '/code/c'), '/code/a')?.activeProject).toBe('/code/c');
-  });
-
-  it('leaves no active project when there are none left', () => {
-    expect(removeProject(appData(['C:\\code']), 'c:/code/')).toEqual(appData([]));
-  });
-
-  it('rejects a project that is not there', () => {
-    expect(removeProject(appData(paths), '/code/d')).toBeNull();
-  });
-});
-
 describe('activateProject', () => {
   it('activates a project without touching the input', () => {
     const data = frozen(appData(['/code/a', '/code/b']));
@@ -126,29 +97,6 @@ describe('setProjectCollapsed', () => {
 
   it('rejects a project that is not open', () => {
     expect(setProjectCollapsed(data, '/code/b', true)).toBeNull();
-  });
-});
-
-describe('moveProject', () => {
-  const data = ['/code/a', '/code/b', '/code/c'].reduce(
-    (result, path) => addProject(result, path)!,
-    createInitialData(),
-  );
-  const paths = (value: typeof data) => value.projects.map((project) => project.path);
-
-  it('moves a project keeping the active one and the input', () => {
-    const moved = moveProject(data, '/code/c', 0)!;
-
-    expect(paths(moved)).toEqual(['/code/c', '/code/a', '/code/b']);
-    expect(moved.activeProject).toBe('/code/c');
-    expect(paths(data)).toEqual(['/code/a', '/code/b', '/code/c']);
-  });
-
-  it('rejects a project that is not open, a position out of range and the same position', () => {
-    expect(moveProject(data, '/code/x', 0)).toBeNull();
-    expect(moveProject(data, '/code/a', -1)).toBeNull();
-    expect(moveProject(data, '/code/a', 3)).toBeNull();
-    expect(moveProject(data, '/code/a', 0)).toBeNull();
   });
 });
 

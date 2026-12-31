@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
 
 import { DataStore } from '../../../data/data-store';
+import { originalProject } from '../../../data/projects/worktrees/original-project';
 import { BoardIssues } from '../../../data/issues/github-issues';
 import { PanelSide, Project } from '../../../data/models';
 import { PanelView } from '../../projects/logic/panel-view';
@@ -46,6 +47,7 @@ describe('ProjectIssues', () => {
           provide: DataStore,
           useValue: {
             activeProject: () => projects().find((each) => each.path === activePath()) ?? null,
+            activeOriginal: () => originalProject(projects(), activePath()),
             hiddenPanels: hidden,
           },
         },
@@ -93,6 +95,19 @@ describe('ProjectIssues', () => {
 
     expect(issues.current()?.board?.title).toBe('one');
     expect(issues.loading()).toBe(false);
+  });
+
+  it('reads the board of the original in a worktree', async () => {
+    projects.update((list) => [
+      ...list,
+      { path: '/code-fix', worktreeOf: '/code', tabs: [], activeTab: null },
+    ]);
+    activePath.set('/code-fix');
+    const { panel } = start();
+    panel.show('issues');
+    await settle();
+
+    expect(calls.map(({ args }) => args['board'])).toEqual(['B']);
   });
 
   it('only checks the access of a project without a board', async () => {

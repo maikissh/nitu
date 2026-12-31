@@ -1,16 +1,25 @@
+import { inject } from '@angular/core';
+
 import { statFiles } from '../../../../data/files/contents/text-files';
 import { FileStamp } from '../../../../data/models';
 import { hasTab } from '../../../../data/projects/workspace/tabs';
 import { isSamePath } from '../../../../data/values/paths/file-paths';
+import { HeldFolders } from '../../../projects/logic/held-folders';
 import { EditorDocument } from './editor-document';
 import { formatStamp, isFolderThere, isMissing, readDisk } from './disk-reading';
 import { DocumentContents } from './document-contents';
 
 export abstract class DocumentWatch extends DocumentContents {
+  private readonly held = inject(HeldFolders);
+
+  settled(): Promise<void> {
+    return this.enqueue(async () => undefined);
+  }
+
   refresh(): Promise<void> {
     return this.enqueue(async () => {
       for (const document of [...this.documents.values()]) {
-        if (await isFolderThere(document.project)) {
+        if (!this.held.isHeld(document.project) && (await isFolderThere(document.project))) {
           await this.reread(document);
         }
       }
@@ -31,7 +40,7 @@ export abstract class DocumentWatch extends DocumentContents {
 
   protected async checkActiveProject(): Promise<void> {
     const project = this.store.activeProject()?.path;
-    if (!project) {
+    if (!project || this.held.isHeld(project)) {
       return;
     }
     const loaded = [...this.documents.values()].filter(

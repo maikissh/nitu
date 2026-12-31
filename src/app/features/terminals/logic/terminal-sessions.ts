@@ -3,6 +3,10 @@ import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } f
 import { DataStore } from '../../../data/data-store';
 import { AgentId, AgentTab, QuickCommand, SplitDirection } from '../../../data/models';
 import { statFiles } from '../../../data/files/contents/text-files';
+import {
+  closeFolderProcesses,
+  terminalsInFolder,
+} from '../../../data/projects/folders/folder-processes';
 import { findProject } from '../../../data/projects/list/projects';
 import { findTerminal, isAgentTab } from '../../../data/projects/workspace/tabs';
 import { parseAgentArguments } from '../../../data/terminals/agents/agent-arguments';
@@ -27,6 +31,7 @@ import {
 } from '../../../data/terminals/agents/agent-status';
 import { failureText } from '../../../texts/failures';
 import { texts } from '../../../texts/texts';
+import { HeldFolders } from '../../projects/logic/held-folders';
 import { AgentStates } from './agent-states';
 import { AgentWatcher, TerminalSession } from './terminal-session';
 
@@ -36,6 +41,7 @@ export const PROGRAM_CHECK_MS = 500;
 export class TerminalSessions {
   private readonly store = inject(DataStore);
   private readonly states = inject(AgentStates);
+  private readonly held = inject(HeldFolders);
   private readonly sessions = new Map<string, TerminalSession>();
   private readonly shellState = signal('terminal');
   private readonly font = computed(() => ({
@@ -47,9 +53,11 @@ export class TerminalSessions {
   private readonly pendingCommands = new Map<string, QuickCommand>();
   private pendingFocus: string | null = null;
   private disposing: Promise<unknown> = Promise.resolve();
+  private readonly restartCount = signal(0);
 
   readonly shell = this.shellState.asReadonly();
   readonly typedAgents = this.typedState.asReadonly();
+  readonly restarts = this.restartCount.asReadonly();
 
   constructor() {
     void readShellName()
@@ -60,9 +68,7 @@ export class TerminalSessions {
       untracked(() => {
         for (const [id, session] of this.sessions) {
           if (!findTerminal(projects, session.project, id)) {
-            this.sessions.delete(id);
-            this.states.forget(id);
-            this.forgetProgram(id);
+            this.drop(id);
             this.disposing = Promise.all([this.disposing, session.dispose()]);
           }
         }
@@ -105,6 +111,32 @@ export class TerminalSessions {
       }
     }
     return session;
+  }
+
+  async closeFolder(folder: string): Promise<void> {
+    await Promise.all([...this.sessions.values()].map((session) => session.started));
+    await this.disposing;
+    const inside = await terminalsInFolder(folder);
+    const closing = [...this.sessions.values()].filter(
+      ({ project, processId }) =>
+        this.held.isHeld(project) || (processId !== null && inside.includes(processId)),
+    );
+    await Promise.all(closing.map((session) => this.saveFolder(session)));
+    const processes = closing.flatMap((session) => {
+      this.drop(session.id);
+      return session.detach() ?? [];
+    });
+    await closeFolderProcesses(folder, processes);
+  }
+
+  restart(): void {
+    this.restartCount.update((count) => count + 1);
+  }
+
+  private drop(id: string): void {
+    this.sessions.delete(id);
+    this.states.forget(id);
+    this.forgetProgram(id);
   }
 
   private createSession(project: string, id: string): TerminalSession {
@@ -222,6 +254,9 @@ export class TerminalSessions {
 
   private async startShell(session: TerminalSession, folder: string): Promise<void> {
     const { project, id } = session;
+    if (this.isClosing(project, folder)) {
+      return;
+    }
     const started = session.start(
       folder,
       project,
@@ -238,6 +273,9 @@ export class TerminalSessions {
 
   private async startAgent(session: TerminalSession, tab: AgentTab): Promise<void> {
     const { project, id } = session;
+    if (this.isClosing(project, tab.cwd)) {
+      return;
+    }
     const agent = findAgent(tab.agent)!;
     const { launch } = agent;
     const leave = (message: string | null) => {
@@ -285,6 +323,10 @@ export class TerminalSessions {
     } else {
       leave(message);
     }
+  }
+
+  private isClosing(project: string, folder: string): boolean {
+    return untracked(() => this.held.isHeld(project) || this.held.isHeld(folder));
   }
 
   private async conversationArgs(

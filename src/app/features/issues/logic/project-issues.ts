@@ -34,7 +34,7 @@ export class ProjectIssues {
   private readonly outdated = new Set<string>();
 
   readonly root = computed(() => this.store.activeProject()?.path ?? null);
-  readonly stored = computed(() => this.store.activeProject()?.issueBoard ?? null);
+  readonly stored = computed(() => this.store.activeOriginal()?.issueBoard ?? null);
   private readonly key = computed(() => keyOf(this.root(), this.stored()?.id));
   private readonly open = computed(
     () => this.panel.view() === 'issues' && !this.store.hiddenPanels().includes('files'),
