@@ -31,12 +31,17 @@ description: "Decisiones que afectan a toda la app."
   *Por qué:* la persona quiere que Nitu se pueda modificar, pero con créditos. Acepta que se distribuya.
 - **2026-12-29** · En Linux solo se publica AppImage.
   *Por qué:* vale para casi cualquier distribución y se actualiza sin contraseña.
+- **2026-12-31** · En Linux, Nitu se instalará solo con una orden de `curl` o con `paru` (AUR), las dos a partir del
+  AppImage. Sin `.deb`, `.rpm` ni repositorios propios. Se hará en la fase 15 del [roadmap](../../raw/roadmap.md).
+  *Por qué:* descargar el AppImage a mano son demasiados pasos y no deja Nitu en el menú de aplicaciones.
 - **2026-12-29** · El instalador de Windows no enseña pantalla de licencia.
   *Por qué:* lo ha decidido la persona.
 - **2026-12-29** · Las versiones se publican a mano desde `main` y salen en borrador.
   *Por qué:* la persona decide qué sale y cuándo.
-- **2026-12-29** · No hay release ni README hasta tener Linux, Windows y macOS; la de Mac saldrá como «Unstable».
-  *Por qué:* lo ha decidido la persona.
+- **2026-12-31** · No hay release ni README hasta tener Linux, Windows y macOS; la de Mac saldrá como «Unstable». La
+  página web se prepara antes, escrita como si ya se pudiera descargar, y se publica con la release. Su parte de
+  macOS se escribe en la fase 14.
+  *Por qué:* así no queda todo para el final; de Mac todavía no hay información.
 - **2026-12-29** · La clave privada que firma las versiones solo la tiene la persona.
   *Por qué:* quien la tenga puede publicar actualizaciones, y si se pierde nadie se puede actualizar.
 - **2026-12-31** · El pegado del botón central se corta al soltarlo (`mouseup`), con [un solo

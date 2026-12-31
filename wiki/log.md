@@ -1,5 +1,29 @@
 # Registro
 
+## [2027-01-01] update | sin README por ahora
+- Retirados `README.md` y `README.es.md`; vuelve a estar pendiente para la fase 15. Las capturas y su script se quedan.
+
+## [2026-12-31] update | editor: imágenes en Markdown
+- En Markdown con formato se ven las imágenes del proyecto y las etiquetas `<img>`; las de internet enseñan su texto. Lo que va en `<div align="center">` sale centrado, sin las etiquetas.
+
+## [2026-12-31] update | editor: enlaces y aspecto del Markdown
+- Un clic en un enlace enseña su tarjeta y `Ctrl` + clic lo abre. Columna centrada, letra de 16 px y títulos, código y tablas nuevos.
+
+## [2026-12-31] update | settings: Lenguajes de dos en dos
+- Tarjetas anchas con la acción a la derecha y una papelera para desinstalar. Capturas rehechas.
+
+## [2026-12-31] update | script de las capturas
+- `scripts/caps/` rehace las capturas. Descrito en `general/apps-y-plataformas.md`.
+
+## [2026-12-31] update | capturas nuevas en raw/caps
+- Rehechas con la app actual, en `raw/caps/en/` y `raw/caps/es/`, con siete vistas más y los agentes en marcha. Fuera las seis antiguas.
+
+## [2026-12-31] update | página web, preparada antes de la release
+- Cambiada la decisión del 29/12 en `general/adr.md` y en el roadmap: se escriben ya, se publican con la release y su parte de macOS pasa a la fase 14.
+
+## [2026-12-31] update | cómo se instalará en Linux
+- Decidido: solo con `curl` o `paru`, a partir del AppImage. En `general/adr.md` y en la fase 15 del roadmap; sin hacer todavía.
+
 ## [2026-12-31] update | Acerca de más junto
 - Los bloques van con la misma separación, sin repartirse por toda la ventana, y la licencia se abre desde toda su
   fila, con la flecha de las demás.

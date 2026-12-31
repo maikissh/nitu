@@ -138,6 +138,8 @@ Usa `gh`, la herramienta oficial de GitHub, con la sesión de cada persona.
 - [x] En Ajustes, «Lenguajes» en una rejilla de tarjetas, con los frameworks a la vista.
 - [x] En Ajustes, «Buscar errores» antes que el tablero de issues, y el botón del tablero más bajo.
 - [x] En «Acerca de», los enlaces con el icono de enlace externo en vez de los botones «Abrir».
+- [x] Antes de Windows: en un `.md` con formato, ver las imágenes del proyecto, abrir los enlaces y mejorar su aspecto.
+- [x] En Ajustes, «Lenguajes» mejor distribuido, con la acción a la derecha de cada tarjeta.
 
 ### 13. Windows
 
@@ -153,13 +155,19 @@ Fase aparte. Sin cuenta de pago de Apple: todo en GitHub.
 - [ ] Firma ad hoc, gratis, en vez de la firma de Apple Developer.
 - [ ] Instalador `.dmg`.
 - [ ] Probarla en un Mac de alguien: la persona no tiene Mac.
+- [ ] Añadir macOS al README y a la página web: cómo instalarla y abrirla con Gatekeeper, que avisa de una app sin firmar.
 
 ### 15. Primera publicación
 
-La primera release y el README esperan a que Nitu esté en Linux, Windows y macOS (si se puede).
+La primera release y el README esperan a que Nitu esté en Linux, Windows y macOS (si se puede). La página web se prepara antes, escrita como si ya se pudiera descargar, y se publica con ella.
 
 - [ ] Publicar en las releases de GitHub los instaladores de Linux, Windows y macOS (si se puede).
-- [ ] README. En macOS, explicar cómo abrir la app con Gatekeeper, que avisa de una app sin firmar.
+- [ ] En Linux, dos formas de instalar Nitu, las únicas que se explican:
+  - Con una orden de `curl`, en cualquier distribución: descarga el AppImage y pone Nitu en el menú con su icono.
+  - Con `paru -S nitu-bin` (AUR), en Arch y derivadas. Esa copia la actualiza `paru`, no el botón «Actualizar».
+- [ ] README, en inglés y en español.
+- [ ] Página web, también sin macOS.
+- [ ] Pasar todo a `main` al sacar la release.
 - [ ] Probar una actualización entre dos versiones publicadas.
 
 ## Fuera
