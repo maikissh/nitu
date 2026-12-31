@@ -8,11 +8,10 @@ Windows y Linux, con Tauri y Angular. Inspirado en Orca IDE.
 
 | Carpeta    | Qué es                       | Quién la escribe                          |
 | ---------- | ---------------------------- | ----------------------------------------- |
-| `raw/`     | Fuentes: ideas, plan y marca | La persona. El agente, solo si se le pide |
+| `raw/`     | Fuentes: ideas, plan, marca, guías y capturas | La persona. El agente, solo si se le pide |
 | `wiki/`    | Lo que la app es y hace hoy  | El agente, según `schema/update.md`       |
 | `schema/`  | Reglas de cómo se trabaja    | Se cambian solo con permiso               |
 | `scripts/` | Comprobaciones automáticas   | El agente, con permiso                    |
-| `docs/`    | Guías de instalación y uso   | El agente                                 |
 
 
 ## Qué leer

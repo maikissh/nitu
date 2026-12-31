@@ -14,7 +14,7 @@ Deja la Nitu de diario instalada en Windows, la guía completa y una lista corta
 
 - [ ] **La app instalada.** Abrirla desde el menú Inicio: conviven Nitu y Nitu Dev con datos separados, no aparece ninguna ventana negra de consola (tampoco al buscar errores, ver cambios o usar `gh`), encuentra `claude`, `git`, `gh` y `node`, y la notificación sale a nombre de Nitu. Arreglar lo que falle.
 
-- [ ] **`docs/windows.md`.** Ponerla al nivel de `docs/linux.md`: GitHub CLI con su permiso `project`, Java 25 (opcional), OpenCode, qué necesita cada lenguaje, los comandos ya probados (quitar el aviso de la línea 100), la Nitu de diario (instalar, actualizar y quitar), dónde están los datos y la caché, y los límites conocidos. Quitar que la app está por adaptar.
+- [ ] **`raw/so/windows.md`.** Ponerla al nivel de `raw/so/linux.md`: GitHub CLI con su permiso `project`, Java 25 (opcional), OpenCode, qué necesita cada lenguaje, los comandos ya probados (quitar el aviso de la línea 100), la Nitu de diario (instalar, actualizar y quitar), dónde están los datos y la caché, y los límites conocidos. Quitar que la app está por adaptar.
 
 - [ ] **Lista de pruebas de la persona.** Escribir `agents-plan/2812-fase-8-windows/tareas/pruebas.md`, con cabecera `description`: una lista corta, en lenguaje claro, con qué hacer y qué debe pasar. Solo lo que el agente no ha podido comprobar en las partes 1 a 5: que se vea bien en claro y en oscuro, sonidos y notificaciones, pegar una imagen en Claude, teclas y tildes, emojis, y crear, empezar y terminar una issue de verdad. Al final, los límites que quedan y lo que falta por comprobar en Linux.
 

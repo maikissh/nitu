@@ -63,8 +63,8 @@ Atajos:
 - **La app va en blanco y negro.** El verde solo para detalles pequeños (pestaña activa, avisos, botón principal), no para fondos.
 - Paleta de verdes (se puede cambiar): `#01190D` `#09492C` `#166F4A` `#26976D` `#32BD8F` (central) `#54D4B0` `#77E4C9` `#9FF4E3` `#C8FEF5`.
 - El rojo se reserva para errores y borrados.
-- Logo: la N de bloques, en [logo.svg](logo.svg).
-- Paletas completas en [paletas.svg](paletas.svg).
+- Logo: la N de bloques, en [logo.svg](svg/logo.svg).
+- Paletas completas en [paletas.svg](svg/paletas.svg).
 - Letra del título: Liberation Mono, solo para el título (incluirla en la app, porque Windows no la trae).
 - Letra del código y las terminales: JetBrains Mono (en las terminales se puede cambiar).
 - Letra de la interfaz: Figtree.

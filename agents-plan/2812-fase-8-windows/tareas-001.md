@@ -26,10 +26,10 @@ Deja el código de Windows ordenado en `src-tauri/src/windows/`, los tests en ve
 
 - [ ] **Comprobaciones en GitHub.** Crear `.github/workflows/checks.yml`: solo con `push` a `develop`, en `ubuntu-latest` y `windows-latest`, sin que el fallo de uno pare al otro, cancelando la ejecución anterior de la rama y con permisos de solo lectura.
   - Pasos: descargar el código, Node 26 con caché de npm, Rust estable, `npm ci`, `npm run build`, `npx ng test --watch=false` y `cargo test --manifest-path src-tauri/Cargo.toml`. El `build` va antes que Rust, porque Tauri necesita `dist/`.
-  - En Linux, los paquetes de Debian y Ubuntu de `docs/linux.md`, y los programas que usen los tests de Rust y no vengan (mirar los tests: `gio`, `bash`, `getent`, `git`).
+  - En Linux, los paquetes de Debian y Ubuntu de `raw/so/linux.md`, y los programas que usen los tests de Rust y no vengan (mirar los tests: `gio`, `bash`, `getent`, `git`).
   - Solo acciones oficiales de GitHub (`actions/…`); Rust, con `rustup`, que ya viene en sus máquinas. Mirar en la documentación la versión actual de cada una.
   - Está hecho cuando el archivo es YAML válido y sus órdenes de Windows pasan en este equipo. Que funcione en GitHub se verá cuando la persona pida el push: decirlo.
 
-- [ ] **Roadmap y Python.** En `raw/roadmap.md`, fase 8, añadir sin marcar «Compilar y pasar los tests en Windows y Linux con cada push a `develop`, en GitHub Actions». En `docs/windows.md`, añadir Python 3.14 a «Instalar» (`winget install --id Python.Python.3.14 -e`; hace falta para las skills de planes) y a «Comprobar» (`py -3 --version`), diciendo que `python3` puede ser un alias vacío de la Microsoft Store.
+- [ ] **Roadmap y Python.** En `raw/roadmap.md`, fase 8, añadir sin marcar «Compilar y pasar los tests en Windows y Linux con cada push a `develop`, en GitHub Actions». En `raw/so/windows.md`, añadir Python 3.14 a «Instalar» (`winget install --id Python.Python.3.14 -e`; hace falta para las skills de planes) y a «Comprobar» (`py -3 --version`), diciendo que `python3` puede ser un alias vacío de la Microsoft Store.
 
 - [ ] **Comprobar la parte 1.** Todo lo de «Comprobar» del [plan](tareas.md#tareas) pasa en Windows y `npm run tauri dev`, lanzado desde PowerShell, abre la ventana sin errores en la consola.

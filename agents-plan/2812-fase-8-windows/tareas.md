@@ -74,7 +74,7 @@ Para todas:
 - **Descargas comprobadas con `certutil`.** *Por qué:* viene con Windows y sigue la decisión de usar las herramientas del equipo.
 - **Copia de Java con uniones para las carpetas y copias para los archivos sueltos.** *Por qué:* no pide permisos. *Candidata a ADR* (`errors`).
 - **Nitu de diario igual que en Linux:** `npm run install:local`, con acceso en el menú Inicio. El instalador es de la fase 10.
-- **Python** lo ha instalado la persona; se añade a `docs/windows.md`. Las skills no se cambian.
+- **Python** lo ha instalado la persona; se añade a `raw/so/windows.md`. Las skills no se cambian.
 - **La persona prueba al final**, con una lista. La fase 8 no se marca como hecha hasta que la revise.
 
 ## Documentación
@@ -85,7 +85,7 @@ Al acabar cada parte se actualizan sus páginas, `wiki/index.md` si cambia una `
 - `schema/arch/recipes.md`: receta «Código propio de Windows» (autorizado).
 - `raw/roadmap.md` (autorizado): en la fase 8, una línea nueva para las comprobaciones de GitHub en `develop`.
 - `wiki/overview.md`, «Plataformas»: un solo código, la carpeta `windows/` y qué comprueba GitHub y cuándo.
-- `docs/windows.md`: Python.
+- `raw/so/windows.md`: Python.
 
 **Parte 2**
 - `wiki/features/terminals/index.md`: «Abrir», «Agentes», «Teclado y portapapeles», «Cerrar», «Al reabrir», «Medidas y pruebas» y «Pendiente». El uso de Claude sigue sin estar en Windows.
@@ -109,14 +109,14 @@ Al acabar cada parte se actualizan sus páginas, `wiki/index.md` si cambia una `
 
 **Parte 4**
 - `wiki/features/errors/index.md`: requisitos, copia de Java, procesos, límites y pruebas.
-- `docs/windows.md`: Java 25 y lenguajes.
+- `raw/so/windows.md`: Java 25 y lenguajes.
 - ADR nuevo en `errors`:
   - **2026-12-28** · En Windows, la copia de Java usa uniones para las carpetas y copias al día para los archivos sueltos.
     *Por qué:* los enlaces simbólicos piden el Modo de desarrollador. A cambio, no vale para proyectos en carpetas de red.
 
 **Parte 5**
 - `wiki/overview.md`: «Lo que hace hoy», «Las dos apps», «Datos» y «Estado de las pruebas de la app».
-- `docs/windows.md` completa.
+- `raw/so/windows.md` completa.
 - `raw/roadmap.md`: la fase 8 **no** se marca; la marca la persona.
 
 ## Dudas pendientes
