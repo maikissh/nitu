@@ -47,12 +47,12 @@ fn response(status: StatusCode, kind: &str, body: Vec<u8>) -> Response<Vec<u8>> 
             response.headers_mut().insert(name, value);
         }
     }
-    if kind != PDF {
-        if let Ok(value) = POLICY.parse() {
-            response
-                .headers_mut()
-                .insert(header::CONTENT_SECURITY_POLICY, value);
-        }
+    if kind != PDF
+        && let Ok(value) = POLICY.parse()
+    {
+        response
+            .headers_mut()
+            .insert(header::CONTENT_SECURITY_POLICY, value);
     }
     response
 }

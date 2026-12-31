@@ -78,6 +78,8 @@ pub fn remove_leftovers(data: &Path) {
     let _ = fs::remove_dir_all(data.join(FOLDER));
 }
 
+type Prepared = (PathBuf, Vec<(String, String)>, u32);
+
 impl Hooks {
     pub fn prepare(
         &self,
@@ -85,7 +87,7 @@ impl Hooks {
         program: &Path,
         events: Channel<HookEvent>,
         own_status_line: Option<Value>,
-    ) -> io::Result<(PathBuf, Vec<(String, String)>, u32)> {
+    ) -> io::Result<Prepared> {
         let mut server = self.server.lock().unwrap();
         let server = self.started(&mut server, data)?;
         server.launches += 1;
