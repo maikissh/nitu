@@ -16,6 +16,7 @@ import {
 import { DataStore } from '../../../../data/data-store';
 import { formatAgentMessage } from '../../../../data/terminals/agents/agent-message';
 import { suggestSpelling } from '../../../../data/settings/editor/spell-checker';
+import { isOwnWord } from '../../../../data/settings/editor/spelling-settings';
 import { fileName } from '../../../../data/values/paths/file-paths';
 import { Button } from '../../../../shared/button/button';
 import { ContextMenu, MenuAction, MenuItem } from '../../../../shared/context-menu/context-menu';
@@ -46,6 +47,7 @@ interface OpenMenu {
   x: number;
   y: number;
   word: SpelledWord | null;
+  own: boolean;
 }
 
 interface Tool {
@@ -126,15 +128,22 @@ export class MarkdownEditor {
       .map(({ action, label, icon, text }) => ({ id: action, label, icon, text })),
   );
   protected readonly menu = signal<OpenMenu | null>(null);
-  protected readonly menuLead = computed<MenuItem[]>(() =>
-    this.menu()?.word
-      ? [
+  protected readonly menuLead = computed<MenuItem[]>(() => {
+    const menu = this.menu();
+    if (!menu?.word) {
+      return [];
+    }
+    return menu.own
+      ? [{ id: 'remove-word', label: texts().editor.removeWord, icon: 'x' }]
+      : [
           ...this.suggestions().map((label, index) => ({ id: SUGGESTION + index, label })),
           { id: 'add-word', label: texts().editor.addWord, icon: 'plus' },
-        ]
-      : [],
-  );
-  protected readonly suggestionsToCome = computed(() => (this.menu()?.word ? MAX_SUGGESTIONS : 0));
+        ];
+  });
+  protected readonly suggestionsToCome = computed(() => {
+    const menu = this.menu();
+    return menu?.word && !menu.own ? MAX_SUGGESTIONS : 0;
+  });
 
   constructor() {
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
@@ -189,14 +198,17 @@ export class MarkdownEditor {
     }
     event.preventDefault();
     this.menuFailure.set(null);
-    const word = this.view.misspelledAt(this.rightPressed ? event.target : undefined);
+    const clicked = this.rightPressed ? { x: event.clientX, y: event.clientY } : undefined;
+    const under = this.view.wordUnder(clicked);
+    const own = !!under && isOwnWord(this.store.ownWords(), under.text);
+    const word = own ? under : this.view.misspelledAt(this.rightPressed ? event.target : undefined);
     this.rightPressed = false;
     this.view.focus();
     const at = event.clientX ? { x: event.clientX, y: event.clientY } : this.view.cursorPlace();
-    const menu = { ...at, word };
+    const menu = { ...at, word, own };
     this.suggestions.set([]);
     this.menu.set(menu);
-    if (word) {
+    if (word && !own) {
       void this.suggest(menu, word);
     }
   }
@@ -216,6 +228,8 @@ export class MarkdownEditor {
       view.replaceWord(word, this.suggestions()[Number(id.slice(SUGGESTION.length))]);
     } else if (word && id === 'add-word') {
       void this.addWord(word.text);
+    } else if (word && id === 'remove-word') {
+      void this.removeWord(word.text);
     } else if (id === 'send') {
       this.send();
     } else if (id === 'paste') {
@@ -254,6 +268,12 @@ export class MarkdownEditor {
   private async addWord(word: string): Promise<void> {
     if (!(await this.store.addOwnWord(word))) {
       this.menuFailure.set(texts().editor.wordNotAdded(word));
+    }
+  }
+
+  private async removeWord(word: string): Promise<void> {
+    if (!(await this.store.removeOwnWord(word))) {
+      this.menuFailure.set(texts().editor.wordNotRemoved(word));
     }
   }
 

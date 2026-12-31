@@ -37,6 +37,7 @@ import {
   moveCursorOutOfSelection,
   pasteClipboard,
   takeSelection,
+  wordUnder,
 } from './pointer-and-clipboard';
 import { SpelledWord } from './spelled-words';
 import { Spelling, misspelledAt, setSpelling, spellingMarks } from './spelling-marks';
@@ -66,6 +67,7 @@ export interface MarkdownDocument {
   markedBlocks(): MarkedBlocks;
   setSpelling(spelling: Spelling | null): void;
   misspelledAt(target?: EventTarget | null): SpelledWord | null;
+  wordUnder(point?: { x: number; y: number }): SpelledWord | null;
   holdsWord(word: SpelledWord): boolean;
   replaceWord(word: SpelledWord, replacement: string): void;
   setLabel(label: string): void;
@@ -165,6 +167,7 @@ export async function createMarkdownDocument(
     markedBlocks: () => editor.action(readMarkedBlocks),
     setSpelling: (spelling) => inView((view) => setSpelling(view, spelling)),
     misspelledAt: (target) => inView((view) => misspelledAt(view, target)),
+    wordUnder: (point) => inView((view) => wordUnder(view, point)),
     holdsWord: (word) => inView((view) => holdsWord(view.state.doc, word)),
     replaceWord: (word, replacement) => inView((view) => replaceWord(view, word, replacement)),
     setLabel(next) {

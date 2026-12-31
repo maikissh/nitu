@@ -2,6 +2,7 @@ import { Selection } from '@milkdown/kit/prose/state';
 import { EditorView } from '@milkdown/kit/prose/view';
 
 import { readClipboard } from '../../../../data/files/contents/clipboard';
+import { SpelledWord, spelledWordAt } from './spelled-words';
 
 export function cursorPlace(view: EditorView): { x: number; y: number } {
   const { left, bottom } = view.coordsAtPos(view.state.selection.head);
@@ -20,6 +21,31 @@ export function moveCursorOutOfSelection(view: EditorView, x: number, y: number)
   if (!marked) {
     view.dispatch(view.state.tr.setSelection(Selection.near(doc.resolve(found.pos))));
   }
+}
+
+interface Point {
+  x: number;
+  y: number;
+}
+
+export function wordUnder(view: EditorView, point?: Point): SpelledWord | null {
+  if (!point) {
+    return spelledWordAt(view.state.doc, view.state.selection.head);
+  }
+  const found = view.posAtCoords({ left: point.x, top: point.y });
+  const word = found ? spelledWordAt(view.state.doc, found.pos) : null;
+  return word && covers(view, word, point) ? word : null;
+}
+
+function covers(view: EditorView, { from, to }: SpelledWord, { x, y }: Point): boolean {
+  const start = view.domAtPos(from);
+  const end = view.domAtPos(to);
+  const range = view.dom.ownerDocument.createRange();
+  range.setStart(start.node, start.offset);
+  range.setEnd(end.node, end.offset);
+  return Array.from(range.getClientRects()).some(
+    ({ left, right, top, bottom }) => x >= left && x <= right && y >= top && y <= bottom,
+  );
 }
 
 export function takeSelection(view: EditorView, action: 'cut' | 'copy'): void {

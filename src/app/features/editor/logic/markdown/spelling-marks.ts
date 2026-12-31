@@ -3,7 +3,7 @@ import { EditorState, Plugin, PluginKey, Transaction } from '@milkdown/kit/prose
 import { Decoration, DecorationSet, EditorView } from '@milkdown/kit/prose/view';
 import { $prose } from '@milkdown/kit/utils';
 
-import { SpelledWord, spelledWords } from './spelled-words';
+import { SpelledWord, spelledWordAt, spelledWords } from './spelled-words';
 
 export const SPELLING_PAUSE_MS = 500;
 
@@ -234,9 +234,7 @@ function changedRanges({ steps, mapping }: Transaction): Range[] {
 }
 
 function stillWriting(writing: number, { doc, selection }: EditorState): number | null {
-  const word = spelledWords(doc, writing, writing).find(
-    ({ from, to }) => from <= writing && writing <= to,
-  );
+  const word = spelledWordAt(doc, writing);
   const { head, empty } = selection;
   return word && empty && head >= word.from && head <= word.to ? head : null;
 }

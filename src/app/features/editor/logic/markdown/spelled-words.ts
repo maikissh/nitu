@@ -27,6 +27,13 @@ export function spelledWords(doc: Node, from = 0, to = doc.content.size): Spelle
   return words;
 }
 
+export function spelledWordAt(doc: Node, position: number): SpelledWord | null {
+  const found = spelledWords(doc, position, position).find(
+    ({ from, to }) => from <= position && position <= to,
+  );
+  return found ?? null;
+}
+
 function wordsOfBlock(block: Node, start: number): SpelledWord[] {
   const words: SpelledWord[] = [];
   for (const chunk of proseOf(block).matchAll(CHUNK)) {

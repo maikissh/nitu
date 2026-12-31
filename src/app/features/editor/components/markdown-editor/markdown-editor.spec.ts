@@ -2,6 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
 import { Text } from '@codemirror/state';
+import { EditorView } from '@milkdown/kit/prose/view';
 
 import { DataStore } from '../../../../data/data-store';
 import { texts } from '../../../../texts/texts';
@@ -269,9 +270,13 @@ describe('MarkdownEditor', () => {
           return command === 'suggest_spelling' ? suggest() : undefined;
         });
         vi.spyOn(TestBed.inject(DataStore), 'addOwnWord').mockImplementation(async () => saved);
+        vi.spyOn(TestBed.inject(DataStore), 'removeOwnWord').mockImplementation(async () => saved);
       });
 
-      afterEach(() => Reflect.deleteProperty(document, 'elementFromPoint'));
+      afterEach(() => {
+        vi.restoreAllMocks();
+        Reflect.deleteProperty(document, 'elementFromPoint');
+      });
 
       const rightClick = () =>
         new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 5, clientY: 5 });
@@ -338,6 +343,70 @@ describe('MarkdownEditor', () => {
         await editor.openMenu();
 
         expect(editor.lead()).not.toContain('primera');
+        editor.fixture.destroy();
+      });
+
+      async function own(line: string) {
+        vi.spyOn(TestBed.inject(DataStore), 'ownWords').mockReturnValue(['Nitu']);
+        const editor = await open(markdown('/p/a.md', [line]), 'linea');
+        const host = editor.fixture.nativeElement as HTMLElement;
+        document.body.append(host);
+        const paragraph = () => host.querySelector('.ProseMirror p') as HTMLElement;
+        const lead = () =>
+          [...host.querySelectorAll('.context-menu__lead button')].map((entry) =>
+            entry.textContent!.trim(),
+          );
+        const openMenu = async (button: 0 | 2, x = 5) => {
+          if (button === 2) {
+            paragraph().dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button }));
+          }
+          paragraph().dispatchEvent(
+            new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: x, clientY: 5 }),
+          );
+          await editor.fixture.whenStable();
+        };
+        const remove = async () => {
+          host.querySelector<HTMLButtonElement>('.context-menu__lead button')!.click();
+          await editor.fixture.whenStable();
+        };
+        return { ...editor, host, lead, openMenu, remove };
+      }
+
+      it('offers to remove an own word, which is not marked, from the keyboard', async () => {
+        const editor = await own('nitu linea');
+
+        await editor.openMenu(0);
+        expect(editor.lead()).toEqual(['Quitar del diccionario']);
+        await editor.remove();
+
+        expect(TestBed.inject(DataStore).removeOwnWord).toHaveBeenCalledWith('nitu');
+        expect(editor.host.querySelector('[role="alert"]')).toBeNull();
+        editor.fixture.destroy();
+      });
+
+      it('offers it for the own word under the right click and not beside it', async () => {
+        vi.spyOn(EditorView.prototype, 'posAtCoords').mockReturnValue({ pos: 2, inside: 0, affinity: 1 });
+        Range.prototype.getClientRects = () =>
+          [{ left: 0, right: 10, top: 0, bottom: 10 }] as unknown as DOMRectList;
+        const editor = await own('nitu linea');
+
+        await editor.openMenu(2);
+        expect(editor.lead()).toEqual(['Quitar del diccionario']);
+        await editor.openMenu(2, 50);
+        expect(editor.lead()).toEqual([]);
+        editor.fixture.destroy();
+      });
+
+      it('says that a word could not be removed from the dictionary', async () => {
+        saved = false;
+        const editor = await own('nitu linea');
+
+        await editor.openMenu(0);
+        await editor.remove();
+
+        await vi.waitFor(() =>
+          expect(editor.host.querySelector('[role="alert"]')?.textContent).toContain('«nitu»'),
+        );
         editor.fixture.destroy();
       });
 
