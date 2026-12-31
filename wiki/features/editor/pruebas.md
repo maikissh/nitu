@@ -80,3 +80,11 @@ no se ha medido en la app.
 ## Quitar del diccionario
 
 Probado el 2026-12-31 en la app en Linux (X11, en Xvfb). Sin probar: Wayland, Windows y un lector de pantalla.
+
+## Imágenes y enlaces en Markdown
+
+Probado el 2026-12-31 en la app en Linux (X11, en Xvfb), en claro y en oscuro: una `<img>` con ancho, una imagen con
+espacios en la ruta, dos de internet y una que no existe; un bloque centrado; la tarjeta de un enlace y
+`Ctrl` + clic en uno a un apartado. Al editar y guardar solo cambia la línea editada. Con tests, pero sin probar en la
+app: abrir una página en el navegador y otro archivo desde un enlace. Sin probar: Wayland, Windows y un lector de
+pantalla.

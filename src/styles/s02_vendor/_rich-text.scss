@@ -2,6 +2,8 @@
 
 .ProseMirror {
   max-inline-size: var(--nt-sys-size-216);
+  margin-inline: auto;
+  font-size: var(--nt-sys-font-size-4);
   line-height: var(--nt-sys-line-height-7);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -11,7 +13,7 @@
   }
 
   > * + * {
-    margin-block-start: var(--nt-sys-space-3);
+    margin-block-start: var(--nt-sys-space-4);
   }
 
   [data-type='html'][data-value^='<!--'] {
@@ -29,25 +31,37 @@
   }
 
   h1 {
-    font-size: var(--nt-sys-font-size-9);
+    font-size: var(--nt-sys-font-size-12);
   }
 
   h2 {
-    margin-block-start: var(--nt-sys-space-6);
-    font-size: var(--nt-sys-font-size-6);
+    margin-block-start: var(--nt-sys-space-12);
+    padding-block-end: var(--nt-sys-space-2);
+    border-block-end: var(--nt-sys-border-width-1) solid var(--nt-sys-color-border);
+    font-size: var(--nt-sys-font-size-8);
   }
 
   h3 {
-    font-size: var(--nt-sys-font-size-5);
+    margin-block-start: var(--nt-sys-space-8);
+    font-size: var(--nt-sys-font-size-6);
   }
 
   h4 {
-    font-size: var(--nt-sys-font-size-4);
+    margin-block-start: var(--nt-sys-space-6);
+    font-size: var(--nt-sys-font-size-5);
   }
 
   h5,
   h6 {
-    font-size: var(--nt-sys-font-size-3);
+    font-size: var(--nt-sys-font-size-4);
+  }
+
+  h6 {
+    color: var(--nt-sys-color-text-secondary);
+  }
+
+  > :first-child {
+    margin-block-start: 0;
   }
 
   strong {
@@ -61,7 +75,11 @@
 
   a {
     color: var(--nt-sys-color-accent);
-    text-decoration: underline;
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
   }
 
   ul {
@@ -72,6 +90,15 @@
   ol {
     padding-inline-start: var(--nt-sys-space-6);
     list-style: decimal;
+  }
+
+  li::marker {
+    color: var(--nt-sys-color-text-secondary);
+  }
+
+  li + li,
+  li > * + * {
+    margin-block-start: var(--nt-sys-space-1);
   }
 
   li[data-item-type='task'] {
@@ -105,7 +132,7 @@
   }
 
   blockquote {
-    padding: var(--nt-sys-space-2) var(--nt-sys-space-4);
+    padding-inline-start: var(--nt-sys-space-4);
     border-inline-start: var(--nt-sys-border-width-3) solid var(--nt-sys-color-border);
     color: var(--nt-sys-color-text-secondary);
   }
@@ -118,12 +145,16 @@
   }
 
   :not(pre) > code {
+    padding: var(--nt-sys-space-1);
     font-size: 0.9em;
   }
 
   pre {
     overflow: auto;
-    padding: var(--nt-sys-space-3);
+    padding: var(--nt-sys-space-4);
+    border: var(--nt-sys-border-width-1) solid var(--nt-sys-color-border);
+    border-radius: var(--nt-sys-radius-5);
+    line-height: var(--nt-sys-line-height-6);
     font-size: var(--nt-sys-font-size-3);
   }
 
@@ -133,24 +164,63 @@
   }
 
   img {
+    display: inline;
     max-inline-size: 100%;
+    block-size: auto;
+    vertical-align: middle;
+  }
+
+  .ProseMirror-separator {
+    inline-size: 0;
+    block-size: 0;
+  }
+
+  .markdown-centered {
+    text-align: center;
+  }
+
+  .markdown-image img {
+    border-radius: var(--nt-sys-radius-4);
+  }
+
+  .markdown-tag {
+    display: none;
+  }
+
+  .markdown-tag:first-child + * {
+    margin-block-start: 0;
+  }
+
+  .markdown-image--missing {
+    display: inline-block;
+    line-height: var(--nt-sys-line-height-4);
+    padding: var(--nt-sys-space-1) var(--nt-sys-space-3);
+    border-radius: var(--nt-sys-radius-full);
+    background: var(--nt-sys-color-surface-raised);
+    color: var(--nt-sys-color-text-secondary);
+    font-size: var(--nt-sys-font-size-2);
+  }
+
+  .markdown-image.ProseMirror-selectednode {
+    outline: var(--nt-sys-border-width-2) solid var(--nt-sys-color-accent);
   }
 
   table {
     inline-size: 100%;
     border-collapse: collapse;
+    font-size: var(--nt-sys-font-size-3);
   }
 
   th,
   td {
-    padding: var(--nt-sys-space-2) var(--nt-sys-space-3);
-    border: var(--nt-sys-border-width-1) solid var(--nt-sys-color-border);
+    padding: var(--nt-sys-space-3);
+    border-block-end: var(--nt-sys-border-width-1) solid var(--nt-sys-color-border);
     text-align: start;
     vertical-align: top;
   }
 
   th {
-    background: var(--nt-sys-color-surface-raised);
+    color: var(--nt-sys-color-text-secondary);
     font-weight: var(--nt-sys-font-weight-semibold);
   }
 

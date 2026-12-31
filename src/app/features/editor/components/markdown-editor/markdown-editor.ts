@@ -14,7 +14,9 @@ import {
 } from '@angular/core';
 
 import { DataStore } from '../../../../data/data-store';
+import { openPreview } from '../../../../data/files/contents/preview';
 import { formatAgentMessage } from '../../../../data/terminals/agents/agent-message';
+import { isWebLink, openWebLink } from '../../../../data/terminals/session/web-links';
 import { suggestSpelling } from '../../../../data/settings/editor/spell-checker';
 import { isOwnWord } from '../../../../data/settings/editor/spelling-settings';
 import { fileName } from '../../../../data/values/paths/file-paths';
@@ -30,6 +32,8 @@ import { EditorDocument } from '../../logic/documents/editor-document';
 import { EditorDocuments } from '../../logic/documents/editor-documents';
 import { CheckedWords } from '../../logic/markdown/checked-words';
 import { splitFrontMatter } from '../../logic/markdown/front-matter';
+import { headingAt } from '../../logic/markdown/heading-anchor';
+import { linkedPath } from '../../logic/markdown/linked-path';
 import {
   FormatAction,
   MarkdownDocument,
@@ -38,6 +42,7 @@ import {
 import { markedPassage } from '../../logic/markdown/marked-passage';
 import { SpelledWord } from '../../logic/markdown/spelled-words';
 import { editorMenuItems } from '../../logic/view/editor-menu';
+import { LinkCard } from '../link-card/link-card';
 
 const MAX_SUGGESTIONS = 5;
 const REPORT_DELAY_MS = 300;
@@ -48,6 +53,11 @@ interface OpenMenu {
   y: number;
   word: SpelledWord | null;
   own: boolean;
+}
+
+interface ShownLink {
+  address: string;
+  place: DOMRect;
 }
 
 interface Tool {
@@ -81,12 +91,14 @@ function toolTexts(tool: Tool): Tool & { label: string; text?: string } {
 
 @Component({
   selector: 'nt-markdown-editor',
-  imports: [Button, ContextMenu, Icon],
+  imports: [Button, ContextMenu, Icon, LinkCard],
   templateUrl: './markdown-editor.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'markdown-editor',
     '(contextmenu)': 'openMenu($event)',
+    '(document:keydown)': 'following.set($event.ctrlKey)',
+    '(document:keyup)': 'following.set($event.ctrlKey)',
   },
 })
 export class MarkdownEditor {
@@ -115,6 +127,8 @@ export class MarkdownEditor {
       : null,
   );
   protected readonly failed = signal(false);
+  protected readonly following = signal(false);
+  protected readonly link = signal<ShownLink | null>(null);
   protected readonly menuFailure = signal<string | null>(null);
   private readonly suggestions = signal<readonly string[]>([]);
   protected readonly menuItems = computed<MenuItem[]>(() => {
@@ -239,13 +253,53 @@ export class MarkdownEditor {
     }
   }
 
-  protected keepHere(event: Event): void {
-    if ((event.target as HTMLElement).closest('a')) {
-      event.preventDefault();
+  protected followLink(event: MouseEvent): void {
+    const link = (event.target as HTMLElement).closest('a');
+    if (!link) {
+      return;
+    }
+    event.preventDefault();
+    const address = link.getAttribute('href') ?? '';
+    if (event.ctrlKey) {
+      this.follow(address);
+    } else {
+      this.link.set({ address, place: link.getClientRects()[0] ?? link.getBoundingClientRect() });
+    }
+  }
+
+  protected follow(address: string): void {
+    this.link.set(null);
+    this.menuFailure.set(null);
+    this.openLink(address).catch((reason: unknown) => this.menuFailure.set(failureText(reason)));
+  }
+
+  private async openLink(address: string): Promise<void> {
+    const { shown } = this;
+    if (address.startsWith('#')) {
+      this.goToHeading(address);
+    } else if (isWebLink(address)) {
+      await openWebLink(address);
+    } else if (shown) {
+      const path = linkedPath(shown.project, shown.path, address);
+      if (path === null) {
+        this.menuFailure.set(texts().editor.linkNotOpened(address));
+      } else if (!(await this.store.openTab(shown.project, path))) {
+        this.menuFailure.set(texts().editor.tabs.notSaved);
+      }
+    }
+  }
+
+  private goToHeading(anchor: string): void {
+    const page = this.page().nativeElement;
+    const headings = [...page.querySelectorAll('h1, h2, h3, h4, h5, h6')];
+    const heading = headings[headingAt(headings.map(({ textContent }) => textContent ?? ''), anchor)];
+    if (heading) {
+      page.scrollTop += heading.getBoundingClientRect().top - page.getBoundingClientRect().top;
     }
   }
 
   protected keepScroll(): void {
+    this.link.set(null);
     if (this.shown) {
       this.shown.formattedScroll = this.page().nativeElement.scrollTop;
     }
@@ -292,12 +346,22 @@ export class MarkdownEditor {
     }
   }
 
+  private async imageAddress(
+    { project, path }: EditorDocument,
+    source: string,
+    build: number,
+  ): Promise<string | null> {
+    const image = linkedPath(project, path, source);
+    return image && `${await openPreview(project, image)}?${build}`;
+  }
+
   private async render(document: EditorDocument): Promise<void> {
     this.settleShown();
     const build = ++this.build;
     const page = this.page().nativeElement;
     this.shown = null;
     this.menu.set(null);
+    this.link.set(null);
     this.menuFailure.set(null);
     await this.view?.destroy();
     this.view = null;
@@ -325,6 +389,7 @@ export class MarkdownEditor {
             }
           },
         },
+        (source) => this.imageAddress(document, source, build),
       );
       if (build !== this.build) {
         await view.destroy();
@@ -335,8 +400,15 @@ export class MarkdownEditor {
       view.setSpelling(untracked(this.spelling));
       this.head = head;
       this.failed.set(false);
-      page.scrollTop = document.formattedScroll;
+      const left = document.formattedScroll;
+      page.scrollTop = left;
       this.shown = document;
+      const reached = page.scrollTop;
+      void view.imagesSettled().then(() => {
+        if (build === this.build && page.scrollTop === reached) {
+          page.scrollTop = left;
+        }
+      });
     } catch {
       this.failed.set(true);
     }

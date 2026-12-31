@@ -49,6 +49,10 @@ export const editor = {
   imageZoom: 'Cambiar el zoom de la imagen',
   imageBroken: 'No se puede mostrar esta imagen.',
   format: 'Formato',
+  openLink: 'Abrir el enlace',
+  copyLink: 'Copiar el enlace',
+  linkCopied: 'Enlace copiado',
+  linkNotOpened: (address: string) => `«${address}» no está en este proyecto ni es una página web.`,
   formatFailed: 'No se ha podido mostrar con formato. Usa la vista de código.',
   tools: {
     paragraph: 'Texto normal',

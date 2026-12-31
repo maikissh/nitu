@@ -30,6 +30,11 @@
     flex: 1;
     min-block-size: 0;
     overflow: auto;
-    padding: var(--nt-sys-space-4) var(--nt-sys-space-6);
+    padding: var(--nt-sys-space-8) var(--nt-sys-space-8) var(--nt-sys-space-16);
+
+    &--following a {
+      cursor: pointer;
+      text-decoration: underline;
+    }
   }
 }

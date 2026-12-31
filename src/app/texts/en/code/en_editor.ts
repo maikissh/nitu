@@ -38,6 +38,10 @@ export const editor: typeof base = {
   imageZoom: 'Change image zoom',
   imageBroken: 'This image can’t be shown.',
   format: 'Formatting',
+  openLink: 'Open link',
+  copyLink: 'Copy link',
+  linkCopied: 'Link copied',
+  linkNotOpened: (address: string) => `“${address}” isn’t in this project or a web page.`,
   formatFailed: 'Couldn’t show it formatted. Use the code view.',
   tools: {
     paragraph: 'Normal text',

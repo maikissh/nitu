@@ -4,6 +4,8 @@ description: "Decisiones vigentes y su porqué."
 
 # Decisiones
 
+- **2026-12-31** · En Markdown con formato se ven las imágenes del proyecto, no las de internet.
+  *Por qué:* la app solo carga recursos propios, y una imagen remota permite saber quién abre el archivo.
 - **2026-12-26** · En Markdown se edita también con formato, reescribiendo solo lo que se toca.
   *Por qué:* un agente y la persona comparten el archivo, y reformatearlo entero llena el diff de ruido.
 - **2026-12-26** · La vista previa de HTML va aislada y sin red. No es un navegador.

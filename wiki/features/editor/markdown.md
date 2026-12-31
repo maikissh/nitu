@@ -12,17 +12,49 @@ clic. Comparte documento con el editor de código: guardar, conflictos y textos 
 - Solo se reescriben los bloques editados; el resto queda como estaba (`preserveSource`). Al editar una celda se
   reescribe la tabla entera.
 - La cabecera entre `---` no se muestra y se conserva.
-- Las imágenes remotas no se cargan, las locales tampoco, y el código no lleva colores. Los enlaces no se abren.
+- El código no lleva colores. Las [imágenes](#imágenes) del proyecto se ven y los [enlaces](#enlaces) se abren.
+- El texto va en una columna centrada, de 864 px como mucho.
 - Mientras la pestaña está abierta, al volver a ella se ve por donde se dejó (`formattedScroll`, en memoria); es una posición
   aparte de la de la vista de código. Al cerrar la pestaña se empieza desde arriba.
 - Si el archivo cambia en el disco, la vista se vuelve a montar: el cursor y el deshacer no se conservan.
 - Al moverlo o renombrarlo se conservan el texto y la posición, pero no el deshacer ni el cursor.
 
+## Imágenes
+
+- Se ven las del proyecto, escritas como `![texto](ruta)` o como una etiqueta `<img>` sola, de la que solo cuentan `src`,
+  `alt` y `width`. No pasan del ancho del texto, y varias seguidas van en la misma línea.
+- La ruta parte de la carpeta del archivo o, si empieza por `/`, de la del proyecto. Se sirven por `preview:`, como la
+  [vista previa](otras-vistas.md#vista-previa-de-html).
+- Las de internet, las de fuera del proyecto y las que no se pueden cargar enseñan su texto en una etiqueta discreta,
+  con la dirección al pasar el ratón.
+- Solo cambia cómo se ven: el archivo no se toca (`shown-images.ts`).
+- Si una imagen cambia en el disco, se ve la nueva al volver a montar la vista.
+
+## Enlaces
+
+- Un clic enseña encima una tarjeta (`link-card/`) con la dirección y dos botones: copiarla y abrirla. Se quita al pulsar
+  fuera, al escribir, al desplazarse o al salir de la ventana.
+- `Ctrl` + clic lo abre directamente. Con `Ctrl` pulsado, los enlaces se subrayan.
+
+| Dirección | Qué hace |
+| --- | --- |
+| `http://` o `https://` | La abre en el navegador |
+| `#apartado` | Va a ese título, con las anclas de GitHub (`heading-anchor.ts`) |
+| Un archivo del proyecto | Lo abre en una pestaña. La ruta se resuelve como la de las [imágenes](#imágenes); si lleva `#apartado`, se abre por donde se dejó |
+| Otra cosa (`mailto:`, fuera del proyecto) | Dice que no se puede abrir |
+
+## HTML
+
+- `<div align="center">`, `<p align="center">` o `<center>`, cada etiqueta en su propio párrafo y con su cierre, centran
+  lo que hay entre ellas y no se enseñan (`centered-blocks.ts`). Se cambian en la vista de código. Si se borra una, la
+  otra vuelve a verse.
+- El resto del HTML se ve como código.
+
 ## Títulos
 
 - De uno a seis `#` y un espacio al principio de una línea ponen ese nivel, en un párrafo o en un título, para subir
   y para bajar (`heading-rule.ts`). Con siete se queda como texto.
-- Miden 26, 20, 18, 16, 14 y 14 px.
+- Miden 32, 24, 20, 18, 16 y 16 px, y el texto, 16. Los de segundo nivel llevan una línea debajo.
 - El código en línea va a 0,9 del tamaño del texto que lo rodea. Dentro de un título o de la cabecera de una tabla se
   ve más grueso: JetBrains Mono solo está en peso 400.
 

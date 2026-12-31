@@ -1,0 +1,21 @@
+<span class="link-card__address" [title]="address()">{{ address() }}</span>
+<button
+  ntButton
+  variant="icon"
+  type="button"
+  [attr.aria-label]="copied() ? texts().editor.linkCopied : texts().editor.copyLink"
+  [title]="copied() ? texts().editor.linkCopied : texts().editor.copyLink"
+  (click)="copy()"
+>
+  <nt-icon [name]="copied() ? 'check' : 'copy'" small />
+</button>
+<button
+  ntButton
+  variant="icon"
+  type="button"
+  [attr.aria-label]="texts().editor.openLink"
+  [title]="texts().editor.openLink"
+  (click)="opened.emit()"
+>
+  <nt-icon [name]="external() ? 'external-link' : 'arrow-right'" small />
+</button>

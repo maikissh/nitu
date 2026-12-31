@@ -35,8 +35,10 @@
 <div
   #page
   class="markdown-editor__page"
+  [class.markdown-editor__page--following]="following()"
   (mousedown)="pressInPage($event)"
-  (click)="keepHere($event)"
+  (click)="followLink($event)"
+  (mousemove)="following.set($event.ctrlKey)"
   (scroll)="keepScroll()"
 ></div>
 @if (menu(); as at) {
@@ -49,5 +51,13 @@
     [leadToCome]="suggestionsToCome()"
     (chosen)="chooseInMenu($event)"
     (closed)="menu.set(null)"
+  />
+}
+@if (link(); as shown) {
+  <nt-link-card
+    [address]="shown.address"
+    [link]="shown.place"
+    (opened)="follow(shown.address)"
+    (closed)="link.set(null)"
   />
 }

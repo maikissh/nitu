@@ -26,6 +26,7 @@ import { $prose } from '@milkdown/kit/utils';
 
 import { editReports } from './edit-reports';
 
+import { centeredContent } from './centered-blocks';
 import { cleanEmptyBlocks, emptyBlocks } from './empty-items';
 import { commonmarkWithWrittenHeadings } from './heading-rule';
 import { listKeys } from './list-keys';
@@ -39,6 +40,7 @@ import {
   takeSelection,
   wordUnder,
 } from './pointer-and-clipboard';
+import { ImageAddress, shownImages } from './shown-images';
 import { SpelledWord } from './spelled-words';
 import { Spelling, misspelledAt, setSpelling, spellingMarks } from './spelling-marks';
 import { holdsWord, replaceWord } from './word-replacement';
@@ -72,6 +74,7 @@ export interface MarkdownDocument {
   replaceWord(word: SpelledWord, replacement: string): void;
   setLabel(label: string): void;
   markdown(): string;
+  imagesSettled(): Promise<unknown>;
   flush(): void;
   destroy(): Promise<unknown>;
 }
@@ -82,6 +85,7 @@ export async function createMarkdownDocument(
   label: string,
   onChange: (text: string) => void,
   later: { delay: number; edited: () => void } = { delay: 0, edited: () => {} },
+  addressOf: ImageAddress = async () => null,
 ): Promise<MarkdownDocument> {
   const markdown = (): string =>
     editor.action((ctx) => {
@@ -90,6 +94,7 @@ export async function createMarkdownDocument(
       return cleanEmptyBlocks(serialize(state.doc, markdownSourceKey.getState(state)));
     });
   const reports = editReports(() => onChange(markdown()), later.delay, later.edited);
+  const images = shownImages(addressOf);
   const editor: Editor = await Editor.make()
     .config((ctx) => {
       ctx.set(rootCtx, root);
@@ -105,10 +110,12 @@ export async function createMarkdownDocument(
     .use(emptyBlocks)
     .use(markedTasks)
     .use(listKeys)
+    .use(centeredContent)
     .use(spellingMarks)
     .use(taskCheckboxPlugin)
     .use(history)
     .use($prose(() => reports.plugin))
+    .use($prose(() => images.plugin))
     .create();
 
   const toTaskList = () =>
@@ -174,6 +181,7 @@ export async function createMarkdownDocument(
       editor.action((ctx) => ctx.get(editorViewCtx).setProps({ attributes: attributesFor(next) }));
     },
     markdown,
+    imagesSettled: images.settled,
     flush: reports.flush,
     destroy: () => {
       reports.cancel();

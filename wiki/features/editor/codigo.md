@@ -15,6 +15,7 @@ En `src/app/features/editor/`. Datos: [contenido de archivos](../../data/files/c
 | `code-editor` | `nt-code-editor`: CodeMirror; `-problem` el texto del cuadro de un error. |
 | `editor-questions` | `nt-editor-questions`: preguntas de guardar, cerrar (también una fijada) y conflicto. |
 | `markdown-editor` | `nt-markdown-editor`: Markdown con formato. |
+| `link-card` | `nt-link-card`: la tarjeta con la dirección de un enlace. |
 | `file-preview` | `nt-file-preview`: vista previa de HTML y PDF. |
 | `image-view` | `nt-image-view`: imágenes y su zoom. |
 
@@ -50,6 +51,10 @@ En `src/app/features/editor/`. Datos: [contenido de archivos](../../data/files/c
 | `edit-reports` | Avisa de cada edición al momento y manda escribir el Markdown tras una pausa, o antes si se pide. |
 | `empty-items` | Puntos, casillas y líneas vacías sin `<br />`, respetando los escritos. |
 | `marked-tasks` | Las tareas `[✅]` y `[❌]` como casillas, y la casilla vacía. |
+| `centered-blocks` | Centra lo que va entre etiquetas `align="center"` y las esconde, solo al verlo. |
+| `linked-path` | De la dirección de una imagen o un enlace a la ruta del archivo, o nada si es remota o está fuera del proyecto. |
+| `heading-anchor` | El ancla de cada título, como en GitHub, y a cuál lleva una. |
+| `shown-images` | Las imágenes y las etiquetas `<img>`, solo al verlas. |
 | `heading-rule` | `#` y un espacio ponen el nivel escrito. |
 | `list-keys` | `Enter` y `Borrar` en las listas. |
 | `marked-blocks` | Los bloques que toca la selección, su sitio en el archivo y su texto. |

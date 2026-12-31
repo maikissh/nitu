@@ -68,6 +68,114 @@ describe('MarkdownEditor', () => {
     expect(again.page().scrollTop).toBe(120);
   });
 
+  it('asks only for the images inside the project', async () => {
+    setUp();
+    const folders: unknown[] = [];
+    mockIPC((command, args) => {
+      if (command === 'allow_preview') {
+        folders.push((args as { folder: string }).folder);
+      }
+    });
+    Object.assign(window, {
+      __TAURI_INTERNALS__: {
+        ...(window as unknown as { __TAURI_INTERNALS__: object }).__TAURI_INTERNALS__,
+        convertFileSrc: (path: string, protocol: string) => `${protocol}://localhost/${path}`,
+      },
+    });
+
+    const { page } = await open(
+      markdown('/p/docs/a.md', ['hola', '', '![a](../raw/a b.png)', '![b](<../raw/a b.png>)', '![c](../../x.png)']),
+      'hola',
+    );
+
+    await vi.waitFor(() =>
+      expect(page().querySelector('.markdown-image img')?.getAttribute('src')).toMatch(
+        /^preview:\/\/localhost\/p\/raw\/a%20b\.png\?\d+$/,
+      ),
+    );
+    expect(page().querySelectorAll('.markdown-image img')).toHaveLength(1);
+    expect(folders).toEqual(['/p']);
+    clearMocks();
+    vi.unstubAllGlobals();
+  });
+
+  describe('links', () => {
+    const LINES = [
+      '[web](https://x.y/a) [otro](../LEEME.md#uso) [fuera](../../x.md) [correo](mailto:a@b.c) [abajo](#qué-hace)',
+      '',
+      '## Qué hace',
+    ];
+
+    afterEach(() => clearMocks());
+
+    async function click(name: string, ctrlKey = true) {
+      setUp();
+      const opened: unknown[] = [];
+      mockIPC((command, args) => {
+        if (command === 'open_link') {
+          opened.push((args as { url: string }).url);
+        }
+      });
+      const store = TestBed.inject(DataStore);
+      vi.spyOn(store, 'openTab').mockImplementation(async (project, path) => {
+        opened.push([project, path]);
+        return true;
+      });
+      const { fixture, page } = await open(markdown('/p/docs/a.md', LINES), 'web');
+      const link = [...page().querySelectorAll('a')].find(({ textContent }) => textContent === name)!;
+      const event = new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey });
+      link.dispatchEvent(event);
+      await fixture.whenStable();
+      const alert = (fixture.nativeElement as HTMLElement).querySelector('[role="alert"]');
+      return { fixture, opened, page, event, alert: alert?.textContent ?? '' };
+    }
+
+    it('opens a page outside and a file of the project in its tab', async () => {
+      expect((await click('web')).opened).toEqual(['https://x.y/a']);
+      TestBed.resetTestingModule();
+      expect((await click('otro')).opened).toEqual([['/p', '/p/LEEME.md']]);
+    });
+
+    it('goes to a title of the same file', async () => {
+      const rect = Element.prototype.getBoundingClientRect;
+      Element.prototype.getBoundingClientRect = function (this: Element) {
+        return new DOMRect(0, this.tagName === 'H2' ? 300 : 0);
+      };
+      const { opened, page } = await click('abajo');
+      Element.prototype.getBoundingClientRect = rect;
+
+      expect(page().scrollTop).toBe(300);
+      expect(opened).toEqual([]);
+    });
+
+    it('says when it cannot open the link', async () => {
+      for (const [name, address] of [['fuera', '../../x.md'], ['correo', 'mailto:a@b.c']]) {
+        const { opened, alert } = await click(name);
+        expect(opened).toEqual([]);
+        expect(alert).toContain(texts().editor.linkNotOpened(address));
+        TestBed.resetTestingModule();
+      }
+    });
+
+    it('shows where it goes without Ctrl, and opens it from there', async () => {
+      HTMLElement.prototype.showPopover = () => {};
+      const rects = Element.prototype.getClientRects;
+      Element.prototype.getClientRects = () => [new DOMRect(10, 50, 20, 10)] as unknown as DOMRectList;
+      const { opened, event, fixture } = await click('web', false);
+      Element.prototype.getClientRects = rects;
+      const card = () => (fixture.nativeElement as HTMLElement).querySelector('nt-link-card');
+
+      expect(event.defaultPrevented).toBe(true);
+      expect(opened).toEqual([]);
+      expect(card()!.textContent).toContain('https://x.y/a');
+      card()!.querySelector<HTMLElement>(`[aria-label="${texts().editor.openLink}"]`)!.click();
+      await fixture.whenStable();
+
+      expect(opened).toEqual(['https://x.y/a']);
+      expect(card()).toBeNull();
+    });
+  });
+
   describe('menu and sending', () => {
     const NOTE = ['---', 'title: x', '---', '', 'primera linea', '', 'segunda linea'];
 
