@@ -52,17 +52,17 @@ Qué se instala para [ver errores](../errors/lenguajes.md#lenguajes-instalados).
 
 - Hoy se pueden instalar TypeScript y JavaScript, que comparten paquete, HTML, CSS, SCSS, Java y los frameworks
   Angular, que necesita TypeScript, y Spring Boot, que necesita Java y comparte su paquete. Solo sale lo que ya funciona.
-- Van en una rejilla de tarjetas, de tres por fila (menos si no caben): primero los lenguajes, sin título propio, y
+- Van en una rejilla de tarjetas, de dos por fila (una si no caben): primero los lenguajes, sin título propio, y
   debajo los frameworks, bajo «Frameworks».
-- Cada tarjeta: icono, nombre, estado («Comprobando…», «Sin instalar», «Instalando…» o «Instalado») y sus botones:
-  «Instalar», «Desinstalar», «Cancelar» mientras instala y, además, «Actualizar» si Nitu trae otra versión. La
+- Cada tarjeta es una fila: icono, nombre con su estado debajo («Comprobando…», «Sin instalar», «Instalando…» o
+  «Instalado», en verde) y, a la derecha, sus botones: «Instalar», una papelera para desinstalar, «Cancelar» mientras instala y, además, «Actualizar» si Nitu trae otra versión. La
   instalada sigue funcionando hasta actualizarla, y no se descarga nada sin pedirlo.
 - Si algo falla, el motivo sale en la tarjeta y el botón para repetirlo pasa a «Reintentar».
 - Todo va al momento: aquí no sale «Aplicar», y lo pendiente de otros apartados se conserva. La instalación sigue
   aunque se cierre Ajustes.
 - «Preguntar por proyecto» (encendido al empezar) decide el [permiso](../errors/lenguajes.md#permiso) de los proyectos
   sin elegir.
-- Arriba se avisa: «Nitu ocupa más con cada lenguaje que instalas.».
+- «Preguntar por proyecto» va debajo de las tarjetas, y al final, en pequeño, se avisa: «Nitu ocupa más con cada lenguaje que instalas.».
 - Si un framework necesita un lenguaje sin instalar, o se quita uno que otro necesita, se pregunta abajo en
   `language-question/` antes de hacer las dos cosas.
 - Lo elegido es `languages` de `data.json`, y `askErrorCheck`, el interruptor ([datos](../../general/datos.md#datos)). Un

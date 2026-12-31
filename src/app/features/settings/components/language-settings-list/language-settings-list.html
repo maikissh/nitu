@@ -4,6 +4,80 @@
     <p class="c-notice__text">{{ texts().common.settingNotSaved }}</p>
   </div>
 }
+@for (group of groups(); track group.id) {
+  <div class="c-settings-group">
+    @if (group.id !== 'language') {
+      <h4 class="c-settings-group__title">{{ group.name }}</h4>
+    }
+    <div class="l-grid l-grid--wide">
+      @for (row of group.rows; track row.id) {
+        <div class="c-settings-group__card">
+          <div class="c-setting-row c-setting-row--compact">
+            <nt-icon [name]="row.icon" />
+            <span class="c-setting-row__text">
+              <span class="c-setting-row__name">{{ row.name }}</span>
+              <span
+                class="language-settings-list__status"
+                [class.language-settings-list__status--installed]="row.status === 'installed'"
+                role="status"
+              >{{ statusNames()[row.status] }}</span>
+              @if (row.failure; as failure) {
+                <span class="language-settings-list__failure" role="alert">{{ failure }}</span>
+              }
+            </span>
+            <span class="c-setting-row__control">
+              @switch (row.status) {
+                @case ('missing') {
+                  <button
+                    ntButton
+                    type="button"
+                    [attr.aria-label]="row.failure ? texts().languages.retryNamed(row.name) : texts().languages.installNamed(row.name)"
+                    (click)="install(row.id)"
+                  >
+                    {{ row.failure ? texts().languages.retry : texts().languages.install }}
+                  </button>
+                }
+                @case ('installing') {
+                  <button
+                    ntButton
+                    type="button"
+                    [attr.aria-label]="texts().languages.cancelInstallOf(row.name)"
+                    (click)="installs.cancel(row.id)"
+                  >
+                    {{ texts().common.cancel }}
+                  </button>
+                }
+                @case ('installed') {
+                  @if (row.updatable) {
+                    <button
+                      ntButton
+                      variant="primary"
+                      type="button"
+                      [attr.aria-label]="row.failure ? texts().languages.retryNamed(row.name) : texts().languages.updateNamed(row.name)"
+                      (click)="installs.update(row.id)"
+                    >
+                      {{ row.failure ? texts().languages.retry : texts().languages.update }}
+                    </button>
+                  }
+                  <button
+                    ntButton
+                    variant="icon"
+                    type="button"
+                    [title]="texts().languages.uninstall"
+                    [attr.aria-label]="texts().languages.uninstallNamed(row.name)"
+                    (click)="uninstall(row.id)"
+                  >
+                    <nt-icon name="trash" />
+                  </button>
+                }
+              }
+            </span>
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+}
 <div class="c-settings-group">
   <div class="c-settings-group__card">
     <div class="c-setting-row">
@@ -22,80 +96,7 @@
     </div>
   </div>
 </div>
-<div class="c-notice c-notice--neutral" role="note">
-  <span class="c-notice__icon"><nt-icon name="info" /></span>
-  <p class="c-notice__text">{{ texts().languages.size }}</p>
-</div>
-@for (group of groups(); track group.id) {
-  <div class="c-settings-group">
-    @if (group.id !== 'language') {
-      <h4 class="c-settings-group__title">{{ group.name }}</h4>
-    }
-    <div class="l-grid">
-      @for (row of group.rows; track row.id) {
-        <div class="language-settings-list__card">
-          <span class="language-settings-list__name">
-            <nt-icon [name]="row.icon" />
-            <span>{{ row.name }}</span>
-          </span>
-          <span class="language-settings-list__status" role="status">{{ statusNames()[row.status] }}</span>
-          @if (row.failure; as failure) {
-            <span class="language-settings-list__failure" role="alert">{{ failure }}</span>
-          }
-          <span class="language-settings-list__actions">
-            @switch (row.status) {
-              @case ('missing') {
-                <button
-                  ntButton
-                  class="language-settings-list__action"
-                  type="button"
-                  [attr.aria-label]="row.failure ? texts().languages.retryNamed(row.name) : texts().languages.installNamed(row.name)"
-                  (click)="install(row.id)"
-                >
-                  {{ row.failure ? texts().languages.retry : texts().languages.install }}
-                </button>
-              }
-              @case ('installing') {
-                <button
-                  ntButton
-                  class="language-settings-list__action"
-                  type="button"
-                  [attr.aria-label]="texts().languages.cancelInstallOf(row.name)"
-                  (click)="installs.cancel(row.id)"
-                >
-                  {{ texts().common.cancel }}
-                </button>
-              }
-              @case ('installed') {
-                @if (row.updatable) {
-                  <button
-                    ntButton
-                    class="language-settings-list__action"
-                    variant="primary"
-                    type="button"
-                    [attr.aria-label]="row.failure ? texts().languages.retryNamed(row.name) : texts().languages.updateNamed(row.name)"
-                    (click)="installs.update(row.id)"
-                  >
-                    {{ row.failure ? texts().languages.retry : texts().languages.update }}
-                  </button>
-                }
-                <button
-                  ntButton
-                  class="language-settings-list__action"
-                  type="button"
-                  [attr.aria-label]="texts().languages.uninstallNamed(row.name)"
-                  (click)="uninstall(row.id)"
-                >
-                  {{ texts().languages.uninstall }}
-                </button>
-              }
-            }
-          </span>
-        </div>
-      }
-    </div>
-  </div>
-}
+<p class="c-footnote">{{ texts().languages.size }}</p>
 @if (asked(); as asked) {
   <nt-language-question
     [text]="asked.text"

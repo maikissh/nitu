@@ -8,4 +8,8 @@
     minmax(min(100%, max(var(--l-grid-column-min-inline-size), (100% - 2 * var(--l-grid-gap)) / 3)), 1fr)
   );
   gap: var(--l-grid-gap);
+
+  &--wide {
+    --l-grid-column-min-inline-size: var(--nt-sys-size-80);
+  }
 }

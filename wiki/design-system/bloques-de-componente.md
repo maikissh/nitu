@@ -14,12 +14,13 @@ description: "Bloques de estilo de los componentes."
 | `license-text` | La licencia: `__document` (cada archivo, separados por una línea), `__heading` (título centrado), `__section` (apartado), `__item` (punto de una lista) y `__code` (plantilla) | |
 | `welcome-intro` | `__logo`, `__heading`, `__title`, `__name` (un modificador por letra), `__motto`, `__start` | |
 | `editor-view` | `__modes` | |
-| `markdown-editor` | `__toolbar`, `__separator`, `__page` | |
+| `markdown-editor` | `__toolbar`, `__separator`, `__page` `__page--following` subraya los enlaces con `Ctrl` pulsado | |
 | `file-preview` | `__page` | |
 | `image-view` | `__canvas`, `__canvas--zoomed`, `__canvas--last`, `__picture` | |
 | `changes-list` | `__content`, `__row` (`--selected`, `--modified`, `--new`, `--deleted`), `__name`, `__folder`, `__lines`, `__change` | `--changes-list-background-hover`, `--changes-list-background-selected`, `--changes-list-color`, `--changes-list-color-secondary`, `--changes-list-color-modified`, `--changes-list-color-new`, `--changes-list-color-deleted`, `--changes-list-marker-color-selected`, `--changes-list-row-size` |
 | `errors-list` | `__content`, `__row` (`--error`, `--selected`), `__name` (`--warnings`), `__severity` (`--warning`), `__secondary`, `__message`, `__count` (`--warnings`), `__line` | `--errors-list-background-hover`, `--errors-list-background-selected`, `--errors-list-color`, `--errors-list-color-errors`, `--errors-list-color-secondary`, `--errors-list-color-warnings`, `--errors-list-marker-color-selected`, `--errors-list-row-size` |
-| `language-settings-list` | `__card` (la tarjeta de un lenguaje), `__name`, `__status`, `__failure`, `__actions` (botones abajo, que saltan de línea), `__action` | |
+| `link-card` | `__address`. Flota sobre el enlace, con `--link-card-x` y `--link-card-y` | |
+| `language-settings-list` | `__status` (`--installed`, en verde), `__failure`. La tarjeta es de `c-settings-group` y `c-setting-row` | |
 | `language-question` | `__text`. Pregunta con dos botones, pegada abajo de lo que se desplaza | `--language-question-background`, `--language-question-border-color` |
 | `issues-list` | `__item` (`--selected`), `__row` (`--issue`), `__group`, `__title`, `__secondary`, `__column`, `__detail`, `__body` | `--issues-list-background-hover`, `--issues-list-background-selected`, `--issues-list-color`, `--issues-list-color-secondary`, `--issues-list-marker-color-selected`, `--issues-list-row-size` |
 | `issue-board-dialog` | `__boards`, `__field`, `__column` | |

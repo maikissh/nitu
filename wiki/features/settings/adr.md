@@ -39,8 +39,9 @@ description: "Decisiones vigentes y su porqué."
   Beta y la de `install:local`, enseñan el botón y abren la página de la versión.
   *Por qué:* el actualizador podría sobrescribir un binario que no viene de un instalador. Ocultar el botón haría
   que la persona no viera la versión nueva.
-- **2026-12-31** · «Lenguajes» es una rejilla de tarjetas. Se descartaron dos columnas y dos pestañas.
-  *Por qué:* una columna queda casi vacía, o no se ven a la vez los lenguajes y los frameworks.
+- **2026-12-31** · «Lenguajes» es una rejilla de tarjetas anchas, de dos por fila, con la acción a la derecha. Se
+  descartaron tres por fila con el botón debajo, una columna para cada grupo y dos pestañas.
+  *Por qué:* de tres en tres, los botones pesan más que los nombres; una columna por grupo queda casi vacía, o no se ven a la vez los lenguajes y los frameworks.
 - **2026-12-31** · En «Acerca de», cada enlace es la fila entera, con el icono de enlace externo, y no un botón
   «Abrir».
   *Por qué:* lo pide la persona.
