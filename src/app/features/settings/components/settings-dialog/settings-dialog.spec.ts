@@ -45,7 +45,6 @@ describe('SettingsDialog', () => {
       trayIcon = 'logo-white' as TrayIcon,
       spellCheck = true,
       spellingLanguage = null as SpellingLanguage | null,
-      ownWords = [] as string[],
     } = {},
   ) {
     const terminal: Partial<TerminalSettings>[] = [];
@@ -66,11 +65,9 @@ describe('SettingsDialog', () => {
     const trayIcons: TrayIcon[] = [];
     const withoutGit: boolean[] = [];
     const editor: Partial<EditorSettings>[] = [];
-    const removedWords: string[] = [];
     const shortcutChanges: ShortcutChanges[] = [];
     const appLocale = signal<Locale>('es');
     const chosenSpellingLanguage = signal(spellingLanguage);
-    const words = signal<readonly string[]>(ownWords);
     TestBed.configureTestingModule({
       providers: [
         {
@@ -97,13 +94,6 @@ describe('SettingsDialog', () => {
             tabSize: signal<number | null>(null),
             spellCheck: signal(spellCheck),
             spellingLanguage: computed(() => chosenSpellingLanguage() ?? appLocale()),
-            ownWords: words,
-            removeOwnWord: (word: string) => {
-              if (saves) {
-                words.update((all) => all.filter((own) => own !== word));
-              }
-              return afterRender(removedWords.push(word) > 0 && saves);
-            },
             terminalFont: signal(font),
             terminalFontSize: signal(14),
             setLocale: (next: Locale) => {
@@ -183,7 +173,6 @@ describe('SettingsDialog', () => {
       trayIcons,
       withoutGit,
       editor,
-      removedWords,
       terminal,
       shortcutChanges,
       radio,
@@ -417,53 +406,6 @@ describe('SettingsDialog', () => {
     await open(1);
 
     expect(values()[2]).toBe('Spanish');
-  });
-
-  it('shows no own words when there are none', async () => {
-    const { element } = await render('editor');
-
-    expect(element.textContent).not.toContain('Mis palabras');
-  });
-
-  it('removes several own words when applied', async () => {
-    const { action, choose, element, removedWords } = await render('editor', true, {
-      ownWords: ['Nitu', 'tauri', 'zsh'],
-    });
-    const remove = (word: string) => element.querySelector<HTMLButtonElement>(`button[aria-label="Quitar «${word}»"]`)!;
-
-    await choose(remove('Nitu'));
-    await choose(remove('zsh'));
-    expect(remove('Nitu')).toBeNull();
-    expect(removedWords).toEqual([]);
-    await choose(action('Aplicar'));
-
-    expect(removedWords).toEqual(['Nitu', 'zsh']);
-    expect(remove('tauri')).not.toBeNull();
-    expect(action('Aplicar').disabled).toBe(true);
-  });
-
-  it('keeps the focus in the dialog when an own word is removed', async () => {
-    const { choose, element } = await render('editor', true, { ownWords: ['Nitu', 'tauri', 'zsh'] });
-    const remove = (word: string) => element.querySelector<HTMLButtonElement>(`button[aria-label="Quitar «${word}»"]`)!;
-
-    await choose(remove('tauri'));
-    expect(document.activeElement).toBe(remove('zsh'));
-    await choose(remove('zsh'));
-    expect(document.activeElement).toBe(remove('Nitu'));
-    await choose(remove('Nitu'));
-    expect(document.activeElement?.closest('.c-setting-row')!.textContent).toContain('Revisar la ortografía');
-  });
-
-  it('hides the own words once the last one is removed and keeps it if it cannot be saved', async () => {
-    const { action, choose, element, removedWords } = await render('editor', false, { ownWords: ['Nitu'] });
-
-    await choose(element.querySelector<HTMLButtonElement>('button[aria-label="Quitar «Nitu»"]')!);
-    expect(element.textContent).not.toContain('Mis palabras');
-    await choose(action('Aplicar'));
-
-    expect(removedWords).toEqual(['Nitu']);
-    expect(element.querySelector('[role="alert"]')!.textContent).toContain('No se ha podido guardar');
-    expect(action('Aplicar').disabled).toBe(false);
   });
 
   it('lists JetBrains Mono first and only once, then the installed fonts', async () => {

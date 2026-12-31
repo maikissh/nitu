@@ -1,8 +1,12 @@
 import { TestBed } from '@angular/core/testing';
+import { emit } from '@tauri-apps/api/event';
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
 
 import { App } from './app';
+import { TRAY_UPDATE_CHECK_EVENT } from './data/settings/appearance/system-tray';
 import { DataStore } from './data/data-store';
+import { SettingsDialog } from './features/settings/components/settings-dialog/settings-dialog';
+import { UpdateState } from './features/settings/logic/update-state';
 import { useLocale } from './texts/texts';
 
 describe('App', () => {
@@ -68,13 +72,46 @@ describe('App', () => {
     });
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
-    await vi.waitFor(() => expect(menus).toEqual([{ show: 'Abrir Nitu', quit: 'Cerrar Nitu' }]));
+    await vi.waitFor(() => expect(menus).toEqual([{ show: 'Abrir Nitu', check: 'Buscar actualizaciones', quit: 'Cerrar Nitu' }]));
 
     useLocale('en');
     await fixture.whenStable();
 
-    await vi.waitFor(() => expect(menus[1]).toEqual({ show: 'Open Nitu', quit: 'Quit Nitu' }));
+    await vi.waitFor(() => expect(menus[1]).toEqual({ show: 'Open Nitu', check: 'Check for updates', quit: 'Quit Nitu' }));
     expect(menus).toHaveLength(2);
+  });
+
+  it('opens about and searches for updates when the tray asks', async () => {
+    HTMLDialogElement.prototype.showModal = () => undefined;
+    let checks = 0;
+    mockIPC(
+      (command) => {
+        if (command === 'check_for_update') {
+          checks += 1;
+          return { status: 'upToDate' };
+        }
+        if (command === 'read_data_file') {
+          return { kind: 'found', data: { version: 1, agentsChosen: true, languagesChosen: true } };
+        }
+        if (command === 'read_drafts') {
+          return { drafts: [], damaged: [] };
+        }
+        return command === 'find_programs' ? [] : null;
+      },
+      { shouldMockEvents: true },
+    );
+    await TestBed.inject(DataStore).load();
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const before = checks;
+
+    await emit(TRAY_UPDATE_CHECK_EVENT);
+
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect((fixture.nativeElement as HTMLElement).querySelector('nt-about-settings')).not.toBeNull();
+    });
+    expect(checks).toBe(before + 1);
   });
 
   it('shows the damaged data notice instead of the welcome', async () => {
@@ -208,6 +245,22 @@ describe('App', () => {
 
     element.querySelector('nt-settings-dialog dialog')!.dispatchEvent(new Event('cancel'));
     await vi.waitFor(() => expect(element.querySelector('nt-settings-dialog')).toBeNull());
+  });
+
+  it('moves the open settings to About when the tray asks, without a second window', async () => {
+    const { fixture, element } = await renderWithUpdate({ status: 'upToDate' });
+    const settings = TestBed.createComponent(SettingsDialog);
+    await settings.whenStable();
+
+    TestBed.inject(UpdateState).requestCheck();
+    await settings.whenStable();
+
+    expect((settings.nativeElement as HTMLElement).querySelector('nt-about-settings')).not.toBeNull();
+    expect(TestBed.inject(UpdateState).settingsOpen()).toBe(true);
+    expect(element.querySelector('nt-settings-dialog')).toBeNull();
+    settings.destroy();
+    fixture.destroy();
+    expect(TestBed.inject(UpdateState).settingsOpen()).toBe(false);
   });
 
   it('shows no notice without a new version', async () => {

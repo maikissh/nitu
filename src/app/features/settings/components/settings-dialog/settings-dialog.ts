@@ -5,6 +5,7 @@ import {
   ElementRef,
   Injector,
   afterNextRender,
+  effect,
   computed,
   inject,
   input,
@@ -13,12 +14,11 @@ import {
   resource,
   signal,
   viewChild,
-  viewChildren,
 } from '@angular/core';
 
 import { DataStore } from '../../../../data/data-store';
 import { IssueBoard, Locale, SpellingLanguage, Theme, TrayIcon } from '../../../../data/models';
-import { findProject } from '../../../../data/projects/list/projects';
+import { originalProject } from '../../../../data/projects/worktrees/original-project';
 import { trayIconImage } from '../../../../data/settings/appearance/tray-icon';
 import { TAB_SIZES } from '../../../../data/settings/editor/editor-settings';
 import { FONT_SIZES, fontSizeKey } from '../../../../data/settings/appearance/font-sizes';
@@ -38,6 +38,7 @@ import { LanguageSettingsList } from '../language-settings-list/language-setting
 import { ProjectSettingsList } from '../project-settings-list/project-settings-list';
 import { ShortcutSettingsList } from '../shortcut-settings-list/shortcut-settings-list';
 import { readIssueBoard, stageIssueBoard } from '../../logic/issue-board-draft';
+import { UpdateState } from '../../logic/update-state';
 import { SettingsDraft } from '../../logic/settings-draft';
 import { terminalFontOptions } from './settings-dialog-fonts';
 
@@ -80,11 +81,20 @@ export class SettingsDialog {
   protected readonly draft = inject(SettingsDraft);
   private readonly acceptButton = viewChild('acceptance', { read: ElementRef<HTMLButtonElement> });
   private focusBeforeClosing: HTMLElement | null = null;
-  private readonly spellingSwitch = viewChild<ElementRef<HTMLInputElement>>('spelling');
-  private readonly wordRemovals = viewChildren('removal', { read: ElementRef<HTMLButtonElement> });
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => (this.destroyed = true));
+    const updates = inject(UpdateState);
+    const untrack = updates.trackSettings();
+    const earlierRequests = updates.checkRequests();
+    effect(() => {
+      if (updates.checkRequests() > earlierRequests) {
+        this.section.set('about');
+      }
+    });
+    inject(DestroyRef).onDestroy(() => {
+      this.destroyed = true;
+      untrack();
+    });
   }
 
   protected readonly texts = texts;
@@ -136,9 +146,6 @@ export class SettingsDialog {
   );
   protected readonly spellingLanguageOptions = computed(() =>
     SPELLING_LANGUAGES.map((value) => ({ value, label: texts().settings.editor.spellingLanguages[value] })),
-  );
-  protected readonly ownWords = computed(() =>
-    this.store.ownWords().filter((word) => !this.draft.read(`editor.ownWord.${word}`, false)),
   );
   protected readonly sampleFontSize = computed(
     () => `var(--nt-sys-font-size-${fontSizeKey(this.fontSize())})`,
@@ -245,18 +252,6 @@ export class SettingsDialog {
     );
   }
 
-  protected removeOwnWord(word: string): void {
-    const position = this.ownWords().indexOf(word);
-    this.draft.stage(`editor.ownWord.${word}`, true, false, () => this.store.removeOwnWord(word));
-    afterNextRender(() => this.focusAfterRemoval(position), { injector: this.injector });
-  }
-
-  private focusAfterRemoval(position: number): void {
-    const removals = this.wordRemovals();
-    const next = removals[position] ?? removals[position - 1] ?? this.spellingSwitch();
-    next?.nativeElement.focus();
-  }
-
   protected chooseTerminalFont(font: string): void {
     this.draft.stage('terminal.font', font, this.store.terminalFont(), () =>
       this.store.setTerminalSettings({ font }),
@@ -271,7 +266,7 @@ export class SettingsDialog {
   }
 
   protected boardOf(path: string): IssueBoard | null {
-    const stored = findProject(this.store.projects(), path)?.issueBoard ?? null;
+    const stored = originalProject(this.store.projects(), path)?.issueBoard ?? null;
     return readIssueBoard(this.draft, path, stored);
   }
 

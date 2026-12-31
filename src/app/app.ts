@@ -12,7 +12,7 @@ import { RouterOutlet } from '@angular/router';
 
 import { formatLoadProblem } from './app-load-problem';
 import { DataStore } from './data/data-store';
-import { applyTrayIcon, applyTrayMenu } from './data/settings/appearance/system-tray';
+import { applyTrayIcon, applyTrayMenu, onTrayUpdateCheck } from './data/settings/appearance/system-tray';
 import { applyZoom } from './data/settings/appearance/webview-zoom';
 import { ZoomChange } from './data/settings/appearance/zoom';
 import { LanguageId, ShortcutId } from './data/models';
@@ -27,6 +27,7 @@ import { UpdateState } from './features/settings/logic/update-state';
 import { SearchWindow } from './features/search/components/search-window/search-window';
 import { keepsNativeMenu } from './shared/context-menu/native-menu';
 import { showFocusOnlyWithKeyboard } from './shared/focus/keyboard-focus';
+import { pasteWithMiddleClickOnlyInText } from './shared/mouse/middle-paste';
 import { Button } from './shared/button/button';
 import { Icon } from './shared/icon/icon';
 import { systemFor } from './data/values/system/system';
@@ -66,6 +67,7 @@ const ZOOM_SHORTCUTS: Partial<Record<ShortcutId, ZoomChange>> = {
 })
 export class App {
   private readonly store = inject(DataStore);
+  private readonly updates = inject(UpdateState);
   private readonly system = systemFor(navigator.userAgent);
 
   protected readonly texts = texts;
@@ -123,7 +125,9 @@ export class App {
   });
 
   constructor() {
-    inject(UpdateState).start();
+    this.updates.start();
+    const trayCheck = onTrayUpdateCheck(() => this.checkFromTray()).catch(() => undefined);
+    inject(DestroyRef).onDestroy(() => void trayCheck.then((stop) => stop?.()).catch(() => undefined));
     effect(() => {
       const picked = this.pickedLanguages();
       const over = this.step() === 'done' || this.store.projects().length > 0;
@@ -148,6 +152,17 @@ export class App {
     window.addEventListener('wheel', onWheel, { capture: true, passive: false });
     inject(DestroyRef).onDestroy(() => window.removeEventListener('wheel', onWheel, { capture: true }));
     inject(DestroyRef).onDestroy(showFocusOnlyWithKeyboard(document.documentElement));
+    inject(DestroyRef).onDestroy(pasteWithMiddleClickOnlyInText(window));
+  }
+
+  private checkFromTray(): void {
+    if (this.onboarding()) {
+      return;
+    }
+    this.updates.requestCheck();
+    if (!this.updates.settingsOpen()) {
+      this.showingAbout.set(true);
+    }
   }
 
   private dataLost(): boolean {

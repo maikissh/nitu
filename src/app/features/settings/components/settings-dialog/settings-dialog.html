@@ -211,29 +211,6 @@
                 </div>
               </div>
             </div>
-            @if (ownWords().length) {
-              <div class="c-settings-group">
-                <h4 class="c-settings-group__title">{{ texts().settings.editor.ownWords }}</h4>
-                <div class="c-settings-group__card">
-                  @for (word of ownWords(); track word) {
-                    <div class="c-setting-row">
-                      <span class="c-setting-row__text">{{ word }}</span>
-                      <button
-                        #removal
-                        ntButton
-                        variant="icon"
-                        type="button"
-                        [attr.aria-label]="texts().settings.editor.removeWord(word)"
-                        [title]="texts().common.remove"
-                        (click)="removeOwnWord(word)"
-                      >
-                        <nt-icon name="x" />
-                      </button>
-                    </div>
-                  }
-                </div>
-              </div>
-            }
           }
           @case ('terminals') {
             <div class="c-settings-group">

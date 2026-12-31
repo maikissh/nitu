@@ -2,7 +2,7 @@ use std::thread;
 
 use serde::Deserialize;
 use tauri::image::Image;
-use tauri::menu::{IconMenuItem, Menu, PredefinedMenuItem};
+use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::TrayIconBuilder;
 use tauri::{App, AppHandle, Emitter, Wry};
 
@@ -11,11 +11,10 @@ use crate::window_front;
 
 const ID: &str = "main";
 const QUIT_EVENT: &str = "quit-requested";
+const UPDATE_EVENT: &str = "update-check-requested";
 const SHOW: &str = "show";
+const CHECK: &str = "check-updates";
 const QUIT: &str = "quit";
-const ICON_SIZE: u32 = 16;
-const SHOW_ICON: &[u8] = include_bytes!("../icons/menu/open.rgba");
-const QUIT_ICON: &[u8] = include_bytes!("../icons/menu/quit.rgba");
 const TRAY_ICON_SIZE: u32 = 66;
 const NORMAL_ICON: &[u8] = include_bytes!("../icons/tray/normal.rgba");
 const LOGO_WHITE_ICON: &[u8] = include_bytes!("../icons/tray/logo-white.rgba");
@@ -54,39 +53,58 @@ pub fn set_tray_icon(app: AppHandle, icon: TrayIcon) -> Result<(), Failure> {
 }
 
 #[tauri::command]
-pub fn set_tray_menu(app: AppHandle, show: String, quit: String) -> Result<(), Failure> {
+pub fn set_tray_menu(
+    app: AppHandle,
+    show: String,
+    check: String,
+    quit: String,
+) -> Result<(), Failure> {
     let Some(tray) = app.tray_by_id(ID) else {
         return Ok(());
     };
-    menu(&app, show, quit)
+    menu(&app, show, check, quit)
         .and_then(|menu| tray.set_menu(Some(menu)))
         .map_err(Failure::system)
 }
 
-fn menu(app: &AppHandle, show: String, quit: String) -> tauri::Result<Menu<Wry>> {
-    let item = |id: &str, text: String, icon: &'static [u8]| {
-        let icon = Image::new(icon, ICON_SIZE, ICON_SIZE);
-        IconMenuItem::with_id(app, id, text, true, Some(icon), None::<&str>)
-    };
-    let show = item(SHOW, show, SHOW_ICON)?;
-    let quit = item(QUIT, quit, QUIT_ICON)?;
+fn menu(
+    app: &AppHandle,
+    show: String,
+    check: String,
+    quit: String,
+) -> tauri::Result<Menu<Wry>> {
+    let show = MenuItem::with_id(app, SHOW, show, true, None::<&str>)?;
+    let check = MenuItem::with_id(app, CHECK, check, true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, QUIT, quit, true, None::<&str>)?;
     let separator = PredefinedMenuItem::separator(app)?;
-    Menu::with_items(app, &[&show, &separator, &quit])
+    Menu::with_items(app, &[&show, &separator, &check, &quit])
 }
 
 pub fn request_quit(app: &AppHandle) -> tauri::Result<()> {
     app.emit(QUIT_EVENT, ())
 }
 
+fn show_window(app: &AppHandle) {
+    let app = app.clone();
+    thread::spawn(move || window_front::bring_to_front(&app, Vec::new(), String::new()));
+}
+
 pub fn create(app: &App) -> tauri::Result<()> {
     let name = app.package_info().name.clone();
     let mut tray = TrayIconBuilder::with_id(ID)
         .tooltip(&name)
-        .menu(&menu(app.handle(), format!("Open {name}"), format!("Quit {name}"))?)
+        .menu(&menu(
+            app.handle(),
+            format!("Open {name}"),
+            "Check for updates".to_owned(),
+            format!("Quit {name}"),
+        )?)
         .on_menu_event(|app, event| {
             if event.id() == SHOW {
-                let app = app.clone();
-                thread::spawn(move || window_front::bring_to_front(&app, Vec::new(), String::new()));
+                show_window(app);
+            } else if event.id() == CHECK {
+                show_window(app);
+                let _ = app.emit(UPDATE_EVENT, ());
             } else if event.id() == QUIT {
                 let _ = request_quit(app);
             }

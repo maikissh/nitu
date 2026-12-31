@@ -35,10 +35,14 @@ export class UpdateState {
   private readonly checkFailure = signal<{ error: unknown } | null>(null);
   private readonly updateFailure = signal<{ error: unknown } | null>(null);
   private readonly dismissedVersion = signal<string | null>(null);
+  private readonly requestCount = signal(0);
+  private readonly openSettings = signal(0);
   private timer: ReturnType<typeof setInterval> | undefined;
   private downloadChanges = 0;
 
   readonly lastCheck = this.checkState.asReadonly();
+  readonly checkRequests = this.requestCount.asReadonly();
+  readonly settingsOpen = computed(() => this.openSettings() > 0);
   readonly restarting = this.restartingState.asReadonly();
   readonly moment = computed<UpdateMoment>(() => {
     const download = this.downloadState();
@@ -90,6 +94,16 @@ export class UpdateState {
       this.timer = setInterval(() => void this.checkQuietly(), UPDATE_CHECK_INTERVAL_MS);
       void this.checkQuietly();
     }
+  }
+
+  requestCheck(): void {
+    this.requestCount.update((count) => count + 1);
+    void this.check();
+  }
+
+  trackSettings(): () => void {
+    this.openSettings.update((count) => count + 1);
+    return () => this.openSettings.update((count) => count - 1);
   }
 
   async check(): Promise<void> {
