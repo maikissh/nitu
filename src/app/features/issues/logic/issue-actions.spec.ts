@@ -149,4 +149,70 @@ describe('IssueActions', () => {
     expect(await actions.finish('/p', destination, issue)).toEqual({ kind: 'external', error: 'No se ha podido cerrar.' });
     expect(steps).toEqual(['finish_github_issue', 'reload', 'finish_github_issue', 'reload']);
   });
+
+  describe('startInWorktree', () => {
+    const start = () => actions.startInWorktree('/p.worktrees/12', destination, issue, 'claude');
+
+    it('moves the issue and then opens the agent in the worktree with the issue written', async () => {
+      expect(await start()).toEqual({ messages: [], retry: null });
+      expect(steps).toEqual([
+        'start_github_issue',
+        'reload',
+        'open claude in /p.worktrees/12',
+        'send tab Issue #12: New title',
+      ]);
+      expect(actions.notice()).toBeNull();
+    });
+
+    it('opens no agent when GitHub fails and retries the whole of it', async () => {
+      const good = answer;
+      answer = () => {
+        throw 'GitHub no ha respondido a tiempo.';
+      };
+      const step = await start();
+
+      expect(steps).toEqual(['start_github_issue', 'reload']);
+      expect(step.messages).toEqual([
+        'El worktree se ha creado, pero no se ha podido empezar la issue #12.',
+        'GitHub no ha respondido a tiempo.',
+      ]);
+      expect(actions.notice()?.project).toBe('/p.worktrees/12');
+
+      answer = good;
+      steps = [];
+      expect(await step.retry!()).toEqual({ messages: [], retry: null });
+      expect(steps).toContain('open claude in /p.worktrees/12');
+      expect(actions.notice()).toBeNull();
+    });
+
+    it('says why GitHub is not ready', async () => {
+      answer = () => ({ status: 'no-session' });
+
+      const step = await start();
+
+      expect(step.messages[1]).toBe('No has iniciado sesión en gh.');
+      expect(step.retry).not.toBeNull();
+      expect(steps).not.toContain('open claude in /p.worktrees/12');
+    });
+
+    it('retries only the agent when GitHub already moved the issue', async () => {
+      tabId = null;
+      const step = await start();
+
+      expect(step.messages).toEqual(['El worktree se ha creado, pero no se ha podido abrir el agente.']);
+      expect(actions.notice()).toEqual({ project: '/p.worktrees/12', problem: { kind: 'agent-not-opened' } });
+
+      tabId = 'tab';
+      steps = [];
+      expect(await step.retry!()).toEqual({ messages: [], retry: null });
+      expect(steps).toEqual(['open claude in /p.worktrees/12', 'send tab Issue #12: New title']);
+    });
+
+    it('opens the agent and gives the warning of the start', async () => {
+      answer = () => ({ status: 'ready', value: { issue, warning: 'No se te ha podido asignar.' } });
+
+      expect(await start()).toEqual({ messages: ['No se te ha podido asignar.'], retry: null });
+      expect(steps).toContain('open claude in /p.worktrees/12');
+    });
+  });
 });

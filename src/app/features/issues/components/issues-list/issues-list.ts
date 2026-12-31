@@ -2,6 +2,8 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  Injector,
+  afterNextRender,
   afterRenderEffect,
   computed,
   inject,
@@ -16,6 +18,7 @@ import { DataStore } from '../../../../data/data-store';
 import { Issue, IssueDestination } from '../../../../data/issues/github-issues';
 import { hasEveryColumn } from '../../../../data/issues/issue-board';
 import { AgentId, IssueBoard } from '../../../../data/models';
+import { originalProject } from '../../../../data/projects/worktrees/original-project';
 import { openWebLink } from '../../../../data/terminals/session/web-links';
 import { Button } from '../../../../shared/button/button';
 import { ContextMenu, MenuItem } from '../../../../shared/context-menu/context-menu';
@@ -23,6 +26,8 @@ import { Dialog } from '../../../../shared/dialog/dialog';
 import { Icon } from '../../../../shared/icon/icon';
 import { failureText } from '../../../../texts/failures';
 import { texts } from '../../../../texts/texts';
+import { WorktreeForm } from '../../../projects/components/worktree-form/worktree-form';
+import { WorktreeTask } from '../../../projects/logic/worktree-task';
 import { TerminalSessions } from '../../../terminals/logic/terminal-sessions';
 import { IssueGroupKind, groupIssues } from '../../logic/issue-groups';
 import { IssueActions, IssueProblem, issueProblemText } from '../../logic/issue-actions';
@@ -30,6 +35,7 @@ import { ProjectIssues } from '../../logic/project-issues';
 import { GithubAccess } from '../github-access/github-access';
 import { IssueBoardDialog } from '../issue-board-dialog/issue-board-dialog';
 import { IssueForm, IssueTarget } from '../issue-form/issue-form';
+import { buildIssueBranchName } from './issues-list-branch';
 import { issuesListKeyAction } from './issues-list-keys';
 import { buildIssueRows } from './issues-list-rows';
 
@@ -48,7 +54,16 @@ interface AgentMenu {
 
 @Component({
   selector: 'nt-issues-list',
-  imports: [Button, ContextMenu, Dialog, GithubAccess, Icon, IssueBoardDialog, IssueForm],
+  imports: [
+    Button,
+    ContextMenu,
+    Dialog,
+    GithubAccess,
+    Icon,
+    IssueBoardDialog,
+    IssueForm,
+    WorktreeForm,
+  ],
   templateUrl: './issues-list.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'l-flex l-flex--column l-flex--fill l-flex--gap-2' },
@@ -58,6 +73,7 @@ export class IssuesList {
   private readonly issues = inject(ProjectIssues);
   private readonly sessions = inject(TerminalSessions);
   private readonly actions = inject(IssueActions);
+  private readonly injector = inject(Injector);
   private readonly list = viewChild<ElementRef<HTMLElement>>('list');
   private readonly folded = signal<ReadonlySet<IssueGroupKind>>(new Set<IssueGroupKind>(['done']));
   private readonly opened = signal<ReadonlySet<string>>(new Set());
@@ -71,6 +87,7 @@ export class IssuesList {
   protected readonly failureText = failureText;
   protected readonly working = this.actions.working;
   protected readonly menu = signal<AgentMenu | null>(null);
+  protected readonly worktreeStart = signal<{ project: string; task: WorktreeTask } | null>(null);
   protected readonly finishing = signal<Finishing | null>(null);
   protected readonly finishFailure = signal<IssueProblem | null>(null);
   protected readonly root = this.issues.root;
@@ -207,6 +224,41 @@ export class IssuesList {
         this.actions.openAgent(project, issue, agent),
       );
     }
+  }
+
+  protected async requestWorktree(issue: Issue, event: Event): Promise<void> {
+    const target = this.target();
+    const doing = this.stored()?.doing;
+    if (!target || !doing || this.working() !== null) {
+      return;
+    }
+    const project = originalProject(this.store.projects(), target.project)?.path;
+    if (project === undefined) {
+      return;
+    }
+    const destination = { ...target.destination, column: doing };
+    await this.withAgent(target.project, issue, event, async (agent) => {
+      this.worktreeStart.set({
+        project,
+        task: {
+          name: buildIssueBranchName(issue),
+          start: (path) => this.actions.startInWorktree(path, destination, issue, agent),
+        },
+      });
+    });
+  }
+
+  protected showWorktree(): void {
+    this.worktreeStart.set(null);
+    afterNextRender(
+      () => {
+        const tab = this.store.activeProject()?.activeTab;
+        if (tab) {
+          this.sessions.focus(tab);
+        }
+      },
+      { injector: this.injector },
+    );
   }
 
   protected chooseAgent(id: string): void {

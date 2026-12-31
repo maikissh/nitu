@@ -50,7 +50,14 @@ describe('IssuesList', () => {
     const agents = signal<Agent[]>(LAUNCHABLE_AGENTS.slice(0, 1));
     TestBed.configureTestingModule({
       providers: [
-        { provide: DataStore, useValue: {} },
+        {
+          provide: DataStore,
+          useValue: {
+            projects: signal([{ path: '/code', tabs: [], activeTab: null }]),
+            activeProject: signal(null),
+            agentSettings: signal({}),
+          },
+        },
         {
           provide: IssueActions,
           useValue: {
@@ -123,9 +130,9 @@ describe('IssuesList', () => {
     }
 
     expect(seen).toEqual({
-      'Title 1': ['Empezar', 'Terminar', 'Ver en GitHub'],
+      'Title 1': ['Empezar', 'Empezar en un worktree', 'Terminar', 'Ver en GitHub'],
       'Title 2': ['Abrir agente', 'Terminar', 'Ver en GitHub'],
-      'Title 3': ['Empezar', 'Terminar', 'Ver en GitHub'],
+      'Title 3': ['Empezar', 'Empezar en un worktree', 'Terminar', 'Ver en GitHub'],
       'Title 4': ['Ver en GitHub'],
     });
   });
@@ -140,6 +147,17 @@ describe('IssuesList', () => {
       ['start', '/code', { board: 'B', field: 'F', column: '2' }, expect.objectContaining({ number: 1 }), 'claude'],
     ]);
     expect(element.querySelector('nt-context-menu')).toBeNull();
+  });
+
+  it('opens no worktree window without agents', async () => {
+    const { unfold, click, agents, element, done } = await render(state([issue(1, '1')]));
+    agents.set([]);
+
+    await unfold('Title 1');
+    await click('Empezar en un worktree');
+
+    expect(element.querySelector('nt-worktree-form')).toBeNull();
+    expect(done).toEqual([]);
   });
 
   it('asks which agent with several', async () => {

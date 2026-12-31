@@ -103,6 +103,7 @@
                   <button ntButton variant="primary" type="button" [attr.aria-disabled]="working() !== null" (click)="requestStart(row.issue, $event)">
                     {{ working() === row.issue.url ? texts().issues.wait : texts().issues.start }}
                   </button>
+                  <button ntButton type="button" [attr.aria-disabled]="working() !== null" (click)="requestWorktree(row.issue, $event)">{{ texts().issues.startInWorktree }}</button>
                 }
                 @if (row.group === 'doing') {
                   <button ntButton variant="primary" type="button" [attr.aria-disabled]="working() !== null" (click)="requestAgent(row.issue, $event)">
@@ -131,6 +132,9 @@
 }
 @if (creating(); as target) {
   <nt-issue-form [target]="target" (created)="showCreated(target, $event)" (closed)="closeForm()" />
+}
+@if (worktreeStart(); as found) {
+  <nt-worktree-form [project]="found.project" [task]="found.task" (created)="showWorktree()" (closed)="worktreeStart.set(null)" />
 }
 @if (menu(); as open) {
   <nt-context-menu [x]="open.x" [y]="open.y" [items]="open.items" (chosen)="chooseAgent($event)" (closed)="menu.set(null)" />
