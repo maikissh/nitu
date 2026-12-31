@@ -35,9 +35,10 @@ confirmación. Junto a él, «Preguntar al abrir una carpeta sin Git» (activado
 [pregunta por el repositorio](../projects/pantallas.md#carpeta-sin-git). Los dos se guardan con «Aplicar» o
 «Aceptar».
 
-Una tarjeta por proyecto abierto, en el orden de la lista. En cada una:
-su icono con su color, el nombre, la ruta, y para elegir: el nombre que se enseña, el color, el icono. Debajo, una fila para el
-tablero de issues y otra para «Buscar errores». El nombre no cambia la carpeta; vacío, se usa el de la carpeta. Desde «Ajustes del proyecto» se abre con el foco en su nombre.
+Una tarjeta por proyecto abierto, en el orden de la lista; los [worktrees](../projects/datos.md#worktrees) no salen,
+porque usan los ajustes de su proyecto. En cada una:
+su icono con su color, el nombre, la ruta, y para elegir: el nombre que se enseña, el color, el icono. Debajo, una fila para
+«Buscar errores» y, después, otra para el tablero de issues. El nombre no cambia la carpeta; vacío, se usa el de la carpeta. Desde «Ajustes del proyecto» se abre con el foco en su nombre.
 
 | Opción | Valores | Al empezar |
 | --- | --- | --- |
@@ -47,7 +48,7 @@ tablero de issues y otra para «Buscar errores». El nombre no cambia la carpeta
 - Hay doce de cada, para que las dos filas queden alineadas. El color y el icono son radios, con el nombre de cada valor al pasar el ratón y para lectores de pantalla. El elegido lleva borde, y
   «Sin color» es un círculo discontinuo.
 - Dónde se ven y cómo se guardan, en [proyectos](../projects/panel.md#color-e-icono).
-- «Tablero de issues» dice cuál es o «Sin tablero». «Elegir» o «Cambiar» abre su
+- «Tablero de issues» dice cuál es o «Sin tablero». «Elegir» o «Cambiar», botones bajos, abre su
   [ventana](../issues/tablero.md#tablero) y «Quitar» lo quita, sin borrar nada en GitHub. Los dos cambios esperan a
   «Aplicar» o «Aceptar»; crear o enlazar un tablero se hace en GitHub al momento, y la ventana lo avisa.
 - «Buscar errores» es un interruptor: sin haber elegido, está apagado, o encendido si «Preguntar por proyecto» está

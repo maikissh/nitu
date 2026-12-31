@@ -27,6 +27,7 @@ trabajo de Java van en la carpeta de caché de la app ([Java](../features/errors
 | Si se pide permiso en cada proyecto para buscar errores | `askErrorCheck` |
 | Sonidos, volumen y notificaciones | `alerts` |
 | Proyectos y cuál está activo | `projects`, `activeProject` |
+| De cada worktree abierto, de qué proyecto es | `worktreeOf` |
 | De cada proyecto, su color e icono | `color`, `icon` |
 | De cada proyecto, si se buscan sus errores | `checkErrors` |
 | De cada proyecto, su tablero de issues | `issueBoard` |

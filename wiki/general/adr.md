@@ -39,3 +39,6 @@ description: "Decisiones que afectan a toda la app."
   *Por qué:* lo ha decidido la persona.
 - **2026-12-29** · La clave privada que firma las versiones solo la tiene la persona.
   *Por qué:* quien la tenga puede publicar actualizaciones, y si se pierde nadie se puede actualizar.
+- **2026-12-31** · El pegado del botón central se corta al soltarlo (`mouseup`), con [un solo
+  arreglo](../shared/mouse.md) para toda la app. Se descartó escuchar `paste`.
+  *Por qué:* ese evento llega a la propia terminal y no se distingue de un pegado pedido.

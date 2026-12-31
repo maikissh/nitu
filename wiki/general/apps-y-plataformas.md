@@ -7,7 +7,7 @@ description: "Nitu y Nitu Beta, una sola instancia, plataformas, instaladores y 
 ## Las dos apps
 
 Del mismo código salen dos apps, para usar Nitu a diario mientras se cambia. Cómo instalar, actualizar y
-quitar la de diario, en [linux.md](../../docs/linux.md).
+quitar la de diario, en [linux.md](../../raw/so/linux.md).
 
 | | Nitu (diario) | Nitu Beta (pruebas) |
 | --- | --- | --- |

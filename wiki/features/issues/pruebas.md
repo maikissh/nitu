@@ -9,3 +9,4 @@ description: "Cómo se ha probado y sus medidas."
   un `gh` simulado, en claro y en oscuro.
 - Sin probar en la app: «Copiar el texto», dos issues seguidas, cambiar de proyecto mientras arranca y el fallo al
   asignar (solo con tests).
+- «Empezar en un worktree», en las [pruebas de proyectos](../projects/pruebas.md#issues-en-un-worktree).

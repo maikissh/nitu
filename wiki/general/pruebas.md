@@ -64,3 +64,5 @@ En Windows no se tomaron cifras.
     carpeta del sistema y Windows.
 - La ventana tiene fondo negro para evitar un destello blanco al abrir. Con el tema claro se ve un instante
   oscuro.
+- El [botón central](../shared/mouse.md), probado el 2026-12-31 en la app en Linux (X11, en Xvfb). Sin probar en
+  Wayland ni en Windows.

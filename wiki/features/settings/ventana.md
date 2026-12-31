@@ -50,7 +50,7 @@ también el título, los apartados, los desplegables y los avisos que ya estén 
 
 ## Acerca de
 
-En una columna que llena la ventana (`about-settings/`):
+En una columna, con la misma separación entre bloques (`about-settings/`):
 
 1. La cabecera: el logo en grande a la izquierda y, al lado, el nombre de la app con su versión («Nitu 1.0.0», o
    «Nitu Beta 1.0.0» en [la de desarrollo](../../general/apps-y-plataformas.md#las-dos-apps)) y el lema, en inglés en
@@ -60,15 +60,16 @@ En una columna que llena la ventana (`about-settings/`):
 
 | Fila | A la derecha |
 | --- | --- |
-| Informar de un problema | Su botón «Abrir» lleva a `https://github.com/maikissh/nitu/issues/new` |
-| Tablero de issues de Nitu | Su botón «Abrir» lleva al tablero público, `https://github.com/users/maikissh/projects/9` |
-| Código en GitHub | Su botón «Abrir» lleva a `https://github.com/maikissh/nitu` |
+| Informar de un problema | El icono de enlace externo; lleva a `https://github.com/maikissh/nitu/issues/new` |
+| Tablero de issues de Nitu | El mismo icono; lleva al tablero público, `https://github.com/users/maikissh/projects/9` |
+| Código en GitHub | El mismo icono; lleva a `https://github.com/maikissh/nitu` |
 | Stack | Tauri, Angular y Rust, cada uno con su logo |
-| Licencia | «GPL 3.0». Su botón «Ver» abre la licencia en una ventana |
+| Licencia | «GPL 3.0» y el mismo icono; abre la licencia en una ventana |
 
 4. La tarjeta del autor: su foto de GitHub (`public/author.jpg`, va dentro de la app), «Creado por» y «Daniel
-   (@maikissh)», con un botón «Abrir» que lleva a su GitHub.
+   (@maikissh)», con el mismo icono; lleva a su GitHub.
 
+- En las filas con ese icono, toda la fila se pulsa: se llega a ella con `Tab` y se abre con `Enter`.
 - Los enlaces se abren en el navegador predeterminado.
 - El logo y la foto son decorativos: el lector de pantalla no los lee.
 - Con la ventana a su tamaño de inicio (1280 × 800) cabe entero, sin desplazarse.

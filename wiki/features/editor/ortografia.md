@@ -47,5 +47,11 @@ sugerencias y «Añadir al diccionario». También con `Shift + F10` o la tecla 
   (`word-replacement.ts`). Si la palabra ya no está ahí, no hace nada.
 - «Añadir al diccionario» quita la marca de todas las iguales, sin distinguir mayúsculas. Si no se puede guardar, se
   dice.
-- Las palabras propias valen para todos los proyectos y se quitan en [Ajustes](../settings/editor-y-terminales.md#editor).
-  Se [guardan](../../data/settings/editor.md) en Nitu, no en el proyecto.
+- Las palabras propias valen para todos los proyectos. Se [guardan](../../data/settings/editor.md) en Nitu, no en el
+  proyecto.
+- Sobre una palabra propia, que no va subrayada, el menú lleva arriba solo «Quitar del diccionario»
+  (`pointer-and-clipboard.ts`), con el clic derecho encima de ella o, con el teclado, el cursor en ella. No distingue
+  mayúsculas, y sale también con la revisión apagada.
+- Al quitarla se vuelve a revisar: si está mal escrita, se marca. Si no se puede guardar, se dice.
+- Solo se puede quitar desde un `.md` donde esté escrita y [se revise](#qué-palabras-se-miran): no se ofrece en
+  código ni en enlaces, ni escrita toda en mayúsculas.

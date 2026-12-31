@@ -9,7 +9,7 @@ Los [15 agentes](catalogo.md) tienen estado. Cómo llega cada aviso y cómo se r
 ## Estado y avisos
 
 El estado de cada agente se ve en su [pestaña](../editor/pestanas.md#pestañas) y en la
-[tarjeta de su proyecto](../projects/panel.md#panel-de-proyectos) (plegada, junto al nombre). El proyecto enseña el
+[tarjeta de su proyecto o worktree](../projects/panel.md#tarjetas). Plegado el proyecto, junto al nombre sale el
 más urgente, en el orden de la tabla. La marca es `nt-agent-status-mark`: se distingue por la forma además del
 color, y el texto sale al pasar el ratón y se dice a los lectores de pantalla.
 
@@ -59,12 +59,12 @@ uno:
   trabajan o preguntan quitan la marca.
 - En OpenCode no hay «Ha terminado» si en los 5 s anteriores hubo `Esc` o `Ctrl + C`.
 - «Ha terminado» y «Ha fallado» se quitan al ver la pestaña con Nitu en primer plano.
-- Además del icono, el nombre de la rama en la lista de proyectos (o el del proyecto, si está plegado) se tiñe: acento
+- Además del icono, la rama de su tarjeta (o el nombre del proyecto, si está plegado) se tiñe: acento
   al terminar, `warning` con una pregunta y `danger` al fallar. Un fallo avisa como «Ha terminado».
 
 Al pasar a «Tiene una pregunta» o «Ha terminado» sin estar mirando (mirar es tener Nitu con el foco y esa pestaña como activa
 de cualquier [zona](../projects/espacio-de-trabajo.md#zonas) del proyecto activo), suena un aviso corto (Web Audio) y sale una notificación del sistema con el agente, el
-proyecto y qué pasa, sin nada de la conversación. Cada caso, «Ha terminado» y «Tiene una pregunta», usa su sonido y
+proyecto y qué pasa, sin nada de la conversación. En un worktree, dice el proyecto y la rama («proyecto, rama X»). Cada caso, «Ha terminado» y «Tiene una pregunta», usa su sonido y
 su notificación.
 
 - El mismo aviso de una pestaña no se repite en 10 s.

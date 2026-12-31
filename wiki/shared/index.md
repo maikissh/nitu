@@ -12,6 +12,7 @@ description: "Piezas de interfaz que sirven en cualquier pantalla."
 - [icon.md](icon.md): Los iconos.
 - [list-window.md](list-window.md): Listas virtualizadas.
 - [locale.md](locale.md): Aplicar el idioma.
+- [mouse.md](mouse.md): El botón central solo pega en terminales y campos de texto.
 - [reduce-motion.md](reduce-motion.md): Reducir animaciones.
 - [resize-handle.md](resize-handle.md): El tirador para repartir el espacio.
 - [select.md](select.md): El desplegable.

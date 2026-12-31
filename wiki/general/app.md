@@ -10,14 +10,15 @@ agentes de código en terminales. Con Tauri y Angular. El stack está en [stack.
 ## Lo que hace hoy
 
 La app está en la raíz del repositorio (`src/` y `src-tauri/`). Cómo arrancarla y compilarla, en
-[linux.md](../../docs/linux.md) y [windows.md](../../docs/windows.md). Sus estilos y piezas comunes, en el
+[linux.md](../../raw/so/linux.md) y [windows.md](../../raw/so/windows.md). Sus estilos y piezas comunes, en el
 [catálogo](../design-system/index.md).
 
-- Pone un icono en la bandeja del sistema con «Abrir» y «Cerrar» en el [idioma](idiomas.md) activo, cada uno con su icono y separados por una línea (`tray.rs`). El icono se [elige](../features/settings/apariencia.md#icono-de-la-bandeja). La ✕ de la ventana la
+- Pone un icono en la bandeja del sistema con «Abrir», «Buscar actualizaciones» y «Cerrar» en el [idioma](idiomas.md) activo, con una línea tras «Abrir» (`tray.rs`). El icono se [elige](../features/settings/apariencia.md#icono-de-la-bandeja). La ✕ de la ventana la
   esconde ahí, con las terminales y los agentes en marcha; para salir, «Cerrar». Sin icono, la ✕ cierra la app.
 - Abre una ventana de 1280 × 800 (mínimo 900 × 500), con la barra del sistema.
 - Sin proyectos se ve el inicio; con alguno, el espacio de trabajo. Se abren y se quitan carpetas y se cambia
   entre ellas, también con `Ctrl + número` ([proyectos](../features/projects/index.md)).
+- Enseña los worktrees de Git de cada proyecto, y los [crea y los borra](../features/projects/worktrees.md).
 - Muestra el árbol de archivos del proyecto, donde también se crean, mueven, renombran y eliminan
   ([archivos](../features/files/index.md)).
 - Cambia el árbol por la [lista de archivos modificados](../features/changes/index.md) desde el último commit, con
@@ -28,7 +29,7 @@ La app está en la raíz del repositorio (`src/` y `src-tauri/`). Cómo arrancar
   sus archivos, carpetas y pestañas, y los subraya en los archivos abiertos mientras se escribe.
 - Con `gh`, enseña en el bloque derecho las [issues](../features/issues/index.md) de GitHub del proyecto que están en su
   tablero. Desde ahí se [crean](../features/issues/acciones.md#crear), se
-  [empiezan](../features/issues/acciones.md#empezar-y-abrir-agente) con un agente que las recibe escritas y sin enviar, y se
+  [empiezan](../features/issues/acciones.md#empezar-y-abrir-agente) con un agente que las recibe escritas y sin enviar (si se quiere, [en un worktree](../features/issues/acciones.md#empezar-en-un-worktree)), y se
   [terminan](../features/issues/acciones.md#terminar).
 - Abre archivos en pestañas y los edita y guarda ([editor](../features/editor/index.md)). Se ponen al día solos
   cuando [cambian en el disco](../features/editor/guardado.md#cuando-cambia-en-el-disco), y avisan si hay algo sin

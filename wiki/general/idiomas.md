@@ -44,14 +44,20 @@ En `src/app/texts/`. Cómo se añade uno: [receta](../../schema/arch/recipes.md#
 | Fichero | Qué hace |
 | --- | --- |
 | `texts.ts` | El idioma activo, `useLocale`, `texts` (los textos de ese idioma) y `LOCALE_OPTIONS`. |
-| `es/` | La base: un archivo por parte de la app y un `index.ts` que los une, con el tipo `Texts`. |
-| `en/` | Los mismos archivos, con el tipo de los de `es/`: si falta o sobra un texto, no compila. |
+| `es/` | La base: un archivo por parte de la app y un `es_index.ts` que los une, con el tipo `Texts`. |
+| `en/` | Los mismos archivos, con `en_` en vez de `es_` y el tipo de los de `es/`: si falta o sobra un texto, no compila. |
 | `failures.ts` | `failureText`: la frase de un [error de Rust](../rust/errores.md#la-frase). |
 | `web-problems.ts` | `problemMessage`: la frase de un [error de HTML y estilos](../rust/errores.md#errores-de-html-css-y-scss). |
 
-Los archivos de `es/` y `en/` son `common`, `changes`, `editor`, `errors`, `failures`, `files`, `issues`,
-`languages`, `notices`, `projects`, `search`, `settings`, `shortcuts`, `terminals`, `tray`, `web-problems` y
-`welcome`.
+Cada archivo lleva delante el idioma de su carpeta (`es_common.ts`, `en_common.ts`). El índice está en la raíz de
+`es/` y `en/`; los demás, en una carpeta por tema:
+
+| Carpeta | Archivos |
+| --- | --- |
+| `general/` | `common`, `notices`, `failures`, `tray` |
+| `workspace/` | `projects`, `welcome`, `terminals`, `issues` |
+| `code/` | `editor`, `files`, `changes`, `search`, `errors`, `web-problems` |
+| `settings/` | `settings`, `shortcuts`, `languages` |
 
 - `texts()` es un signal: lo que lo lee al pintar o en un `computed` cambia con el idioma. Lo que tiene que cambiar
   estando en pantalla se guarda como dato (un id, un tipo de fallo), no como frase.

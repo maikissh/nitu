@@ -28,6 +28,7 @@ Lo usan la salida de la app y el instalador de [Windows](actualizaciones.md#en-w
 
 ## La bandeja
 
-El menú se crea en inglés, el idioma por defecto. Angular manda «Abrir» y «Cerrar» al arrancar y al cambiar de
-[idioma](../general/idiomas.md) (`set_tray_menu`), y el menú cambia sin crear otro icono. Sin bandeja, los dos
+El menú se crea en inglés, el idioma por defecto. Angular manda «Abrir», «Buscar actualizaciones» y «Cerrar» al arrancar y al cambiar de
+[idioma](../general/idiomas.md) (`set_tray_menu`), y el menú cambia sin crear otro icono. «Buscar actualizaciones» trae la ventana al frente y avisa a
+Angular (`update-check-requested`), que [busca](../features/settings/actualizaciones.md#desde-la-bandeja). Sin bandeja, los dos
 comandos no hacen nada.

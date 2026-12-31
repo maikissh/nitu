@@ -68,5 +68,6 @@ permiso antes. Sin permiso no se ejecuta nada del proyecto ni hay errores en nin
 - Se cambia también en [Ajustes](../settings/notificaciones-y-proyectos.md#proyectos), con «Buscar errores». Al apagarlo se corta la
   comprobación en marcha, se cierra el servidor y desaparecen los errores.
 - Rust no ejecuta `tsc` ni las revisiones, ni arranca un servidor, sin comprobar antes el permiso en `data.json`, con la misma regla.
-- Se guarda con el proyecto ([datos](../projects/datos.md#datos)): al quitarlo de la lista se pierde.
+- Se guarda con el proyecto ([datos](../projects/datos.md#datos)): al quitarlo de la lista se pierde. Un
+  [worktree](../projects/datos.md#worktrees) usa el de su proyecto.
 - Si no se puede guardar al pulsar el botón, sale «No se ha podido guardar el ajuste.».

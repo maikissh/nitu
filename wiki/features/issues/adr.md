@@ -4,6 +4,8 @@ description: "Decisiones vigentes y su porqué."
 
 # Decisiones
 
+- **2026-12-31** · Al empezar una issue en un worktree, primero se crea el worktree y después se mueve la issue.
+  *Por qué:* si falla, GitHub no queda a medias.
 - **2026-12-27** · Las issues van con `gh` y su sesión; Nitu no pide ni guarda credenciales.
   *Por qué:* es la herramienta oficial, y así no hay tokens que proteger en Nitu.
 - **2026-12-27** · Son las del remoto `origin`, no las del repositorio que elija `gh`.

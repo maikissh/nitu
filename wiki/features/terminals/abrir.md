@@ -56,19 +56,21 @@ lista. Sin ninguno, solo «▶», que abre la lista.
 - En la lista, cada comando se ejecuta, duplica, edita o borra (sin preguntar), y «Agregar comando…» abre la
   ventana: etiqueta, comando de una o varias líneas, si sale solo en el proyecto (por defecto) o en
   todos, y «Agregar Enter». Se guarda con «Guardar» o con `Ctrl + Enter`, que se ve en el botón.
-- Se ejecuta siempre en una terminal nueva, en la carpeta del proyecto y en la zona activa. La pestaña lleva la
+- Se ejecuta siempre en una terminal nueva, en la carpeta del proyecto o worktree activo y en la zona activa. La pestaña lleva la
   etiqueta.
 - El texto se pega cuando la shell lleva 300 ms sin escribir (5 s como mucho). Sin «Agregar Enter» queda escrito sin
   ejecutar.
 - Al reabrir, la pestaña vuelve como una shell limpia: el comando no se repite.
 - Se guardan en `quickCommands` y el último usado en `lastQuickCommand` (`data/terminals/session/quick-commands.ts`).
+- Los de un proyecto valen en todos sus [worktrees](../projects/datos.md#worktrees).
 - No hay acción de agente.
 
 ## Cerrar
 
 Pestañas, shells, agentes, proyectos y la ventana se cierran sin preguntar: se corta lo que haya en marcha.
 Solo preguntan los [textos sin guardar](../editor/guardado.md#textos-sin-guardar), cerrar una
-[pestaña fijada](../editor/ordenar-y-fijar.md#fijar) y quitar un proyecto.
+[pestaña fijada](../editor/ordenar-y-fijar.md#fijar), quitar un proyecto y
+[borrar un worktree](../projects/worktrees.md#borrar).
 
 - Al cerrar se manda `SIGHUP` a toda la sesión de la shell y, si no basta, `SIGKILL`. También al salir de la
   app y al recargarse la página.

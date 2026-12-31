@@ -15,7 +15,7 @@ pegar o moverse, son fijas. En el resto de la wiki, las teclas de estos atajos s
 - Mientras espera, ningún atajo de Nitu actúa, tampoco los del zoom.
 - Pulsar solo un modificador sigue esperando. `Esc`, `Tab` o perder el foco cancelan; `Esc` no cierra Ajustes.
 - Valen con `Ctrl` o `Alt`, con o sin `Shift`, y de `F1` a `F12`, solas o con modificadores.
-- En «Ir a la pestaña» y «al proyecto» el número es la posición: se cambian los modificadores, pulsados con cualquier
+- En «Ir a la pestaña» y «al proyecto o worktree» el número es la posición: se cambian los modificadores, pulsados con cualquier
   número del 1 al 9. También admiten `Shift`.
 - Las teclas de fábrica de un atajo siempre valen para él, salvo que las tenga otro.
 

@@ -19,7 +19,8 @@ añade errores propios de Spring.
 
 - Mientras el proyecto está activo, haya o no un `.java` abierto. Arranca cuando acaba la primera comprobación del
   proyecto y se le da 1 GB de montón como mucho (`-Xmx1G`).
-- Se cierra al cambiar de proyecto, apagar la búsqueda, quitar el proyecto, desinstalar, recargar o salir. Si se
+- Se cierra al cambiar de proyecto, apagar la búsqueda, quitar el proyecto,
+  [borrar su worktree](../projects/worktrees.md#cerrar-antes-de-borrar), desinstalar, recargar o salir. Si se
   cierra solo, se reintenta una vez; a la segunda se dice y «Actualizar» lo vuelve a intentar.
 - El demonio de Gradle que arranca es propio de Nitu: se cierra tras 30 s en reposo y, en Linux, con `jdtls`.
 

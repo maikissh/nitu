@@ -32,4 +32,4 @@ la vista las anteriores; las de cada proyecto se guardan en memoria hasta cerrar
 
 `projects[].issueBoard`, en `data.json` ([datos de los proyectos](../projects/datos.md#datos)): `id` y `title` del
 tablero, y `todo`, `doing` y `done`, los identificadores de sus columnas. Si no vale, el proyecto queda sin tablero.
-Las issues no se guardan.
+Un [worktree](../projects/datos.md#worktrees) usa el de su proyecto. Las issues no se guardan.

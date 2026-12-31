@@ -21,7 +21,7 @@ En `src/app/features/terminals/`. Datos: [terminales](../../data/terminals/index
 
 | Fichero | Qué hace |
 | --- | --- |
-| `terminal-sessions` | `TerminalSessions`: las terminales vivas y cómo se abren. |
+| `terminal-sessions` | `TerminalSessions`: las terminales vivas, cómo se abren y cómo se cierran las de una carpeta. |
 | `terminal-session` | `TerminalSession`: una terminal, su xterm y su proceso. |
 | `agent-states` | `AgentStates`: el estado de cada agente. |
 | `agent-sending` | `AgentSending`: enviar texto a un agente. |

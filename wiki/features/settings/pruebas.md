@@ -21,6 +21,11 @@ A 1280 × 800 y en claro, la pantalla cabe entera.
 
 Sin probar: Windows, un escritorio real y el lector de pantalla.
 
+## Lenguajes, tablero y enlaces
+
+La rejilla de lenguajes, el orden y los botones del tablero y los enlaces de «Acerca de», probados el 2026-12-31 en la
+app en Linux (X11, en Xvfb). Sin probar: Wayland, Windows y un lector de pantalla.
+
 ## Actualizaciones
 
 Probado el 29/12/2026 en Linux, con `Nitu Beta` en pantalla virtual y versiones simuladas en un servidor local:

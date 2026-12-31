@@ -68,3 +68,6 @@ description: "Decisiones vigentes y su porqué."
 - **2026-12-30** · Las sugerencias que llegan no mueven lo que ya se ve del menú, aunque al crecer hacia arriba tape la
   palabra.
   *Por qué:* lo que está bajo el ratón no puede cambiar de sitio antes del clic.
+- **2026-12-31** · Las palabras propias se quitan desde el editor, donde se añaden, y no en Ajustes. Se descartó
+  quitar «Mis palabras» sin dar otra forma.
+  *Por qué:* lo pide la persona, y una palabra añadida por error solo se podría quitar editando `data.json`.

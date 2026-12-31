@@ -33,7 +33,7 @@ sin más. No se guarda la elección, así que otro día vuelve a preguntar.
 **Programas.** Después sale «¿Con qué programas?» (`languages-choice/`), con los lenguajes de
 [«Lenguajes»](agentes-y-lenguajes.md#lenguajes) sin marcar. A quien ya usaba Nitu le sale solo esta, una vez.
 Bajo el título dice para qué son: «Instalarlos te permite ver los errores del código en tiempo real.»
-Las tarjetas van en tres columnas. De entrada se ven Java, JavaScript y TypeScript; «Ver todos», abajo a la izquierda, despliega el resto y pone los títulos «Lenguajes», que encabeza también los tres primeros, y «Frameworks», desplegándose, y «Ver menos» lo recoge igual.
+Las tarjetas van en tres columnas, o menos si no caben. De entrada se ven Java, JavaScript y TypeScript; «Ver todos», abajo a la izquierda, despliega el resto y pone los títulos «Lenguajes», que encabeza también los tres primeros, y «Frameworks», desplegándose, y «Ver menos» lo recoge igual.
 
 - «Continuar» instala lo marcado en segundo plano; si algo falla, lo dice un aviso flotante que no bloquea.
 - «Saltar» y `Esc` no instalan nada. Las dos formas guardan `languagesChosen`.

@@ -10,6 +10,7 @@ En `src-tauri/src/`. Cómo encajan los avisos: [conexion.md](../features/termina
 | --- | --- |
 | `terminals.rs` | Los comandos de las terminales. |
 | `pty.rs` | Los procesos con `portable-pty`. |
+| `folder_use.rs` | Qué terminales usan una carpeta, y [cerrarlas](#cerrar-lo-que-usa-una-carpeta). |
 | `programs.rs` | Buscar programas en el `PATH` del usuario; de un agente con varios nombres, el primero que esté. |
 | `agent_hooks.rs` | El servidor local de los avisos de cualquier agente y el archivo de ajustes de Claude, con las variables con las que su hook de comando llama a Nitu. |
 | `hook_messenger.rs` | El modo `--nitu-hook`: entrega un aviso al servidor. |
@@ -38,6 +39,17 @@ agentes ni los demás programas que lanza Nitu.
 
 Con [`close_everything`](app.md#al-cerrar), `Hooks::mute` calla los avisos antes de cerrar y `close_all` (`pty.rs`)
 no manda la salida de cada terminal. Cerrar una pestaña o recargar la página no cambia.
+
+## Cerrar lo que usa una carpeta
+
+Para [borrar un worktree](../features/projects/worktrees.md#cerrar-antes-de-borrar).
+
+- `terminals_in_folder` da las terminales con algún proceso cuya carpeta actual está dentro.
+- `close_folder_processes` cierra esas y las que se le pasen, mata los procesos suyos que sigan dentro y espera 3 s a
+  que quede libre. Si no, `folderInUse`, con el nombre y el número de cada programa. No mata los que no son de sus
+  terminales.
+- Esto es en Linux. En los demás sistemas cuenta la carpeta en la que arrancó cada terminal; Windows comprueba si
+  está en uso [de otra forma](windows.md) y macOS no lo comprueba.
 
 ## `agent_folder.rs`
 

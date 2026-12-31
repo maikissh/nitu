@@ -19,9 +19,8 @@ description: "Ajustes del editor y de las terminales."
   [ortografía](../editor/ortografia.md).
 - Mientras no se elige idioma, sigue al de la app. Elegir el que ya se ve no lo fija.
 - Con la ortografía apagada, el idioma está desactivado.
-- «Mis palabras» solo sale si hay alguna, cada una con una ✕ para quitarla. Al quitarla, el foco pasa a la ✕ siguiente
-  o a la anterior, y sin ninguna, a «Revisar la ortografía».
-- Todo se guarda con «Aplicar» o «Aceptar», también las palabras quitadas.
+- Las palabras añadidas al diccionario no salen aquí: se [quitan desde el editor](../editor/ortografia.md#sugerencias-y-diccionario-propio).
+- Todo se guarda con «Aplicar» o «Aceptar».
 - Se guardan en `editor` de `data.json`, solo lo que difiere del valor inicial
   (`data/settings/editor/editor-settings.ts`).
 

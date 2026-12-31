@@ -29,7 +29,7 @@ a 14 px.
 ## Teclado y portapapeles
 
 Con el foco en una terminal, Nitu solo se queda `Ctrl + T`, `Ctrl + W`, ir a una pestaña (`Alt + 1…9`; en
-Windows, `Ctrl`) o a un [proyecto](../projects/panel.md#panel-de-proyectos) (`Ctrl + 1…9`; en Windows, `Alt`),
+Windows, `Ctrl`) o a un [proyecto o worktree](../projects/panel.md#tarjetas) (`Ctrl + 1…9`; en Windows, `Alt`),
 `Ctrl + Shift + F`, `Ctrl + ,` y el zoom. El resto va a la shell, también `Ctrl + P` y `Ctrl + S`.
 `Ctrl + Shift + -` se lo queda el zoom. Son las teclas de fábrica: con las
 [cambiadas](../settings/atajos.md), Nitu se queda los mismos atajos.
@@ -40,6 +40,9 @@ Windows, `Ctrl`) o a un [proyecto](../projects/panel.md#panel-de-proyectos) (`Ct
 | `Ctrl + Shift + C` | Copia la selección |
 | `Ctrl + V`, `Ctrl + Shift + V` | Pega el texto |
 | `Ctrl + V` sin texto en el portapapeles | Se envía al programa, para que pegue él una imagen |
+
+El botón central dentro de la terminal pega el portapapeles, el de `Ctrl + C`, no el texto seleccionado. Fuera de
+ella y de los campos de texto [no pega nada](../../shared/mouse.md).
 
 ## Enlaces
 

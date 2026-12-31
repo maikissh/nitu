@@ -23,6 +23,7 @@ En `src/app/features/errors/`. Datos: [lenguaje](../../data/files/language.md). 
 | `language-text` | Posiciones y diagnósticos de LSP, convertidos a errores de Nitu. |
 | `java-errors` | `JavaErrors`: `jdtls`, del arranque a sus errores. |
 | `java-diagnostics` | El espejo de Java y la colocación de sus errores. |
+| `pending-tasks` | `PendingTasks`: esperar a que acaben los arranques y las paradas de servidores. |
 | `disk-changes` | Qué archivos han cambiado, para contárselo al servidor. |
 
 ## Por parte

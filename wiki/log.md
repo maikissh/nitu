@@ -1,5 +1,51 @@
 # Registro
 
+## [2026-12-31] update | Acerca de más junto
+- Los bloques van con la misma separación, sin repartirse por toda la ventana, y la licencia se abre desde toda su
+  fila, con la flecha de las demás.
+
+## [2026-12-31] update | logo nuevo
+- La diagonal de la N arranca y acaba a la altura de las barras, con curva. Cambiados `raw/svg/logo.svg`, el logo de la app, los iconos de Nitu y Nitu Beta y los tres de la bandeja.
+
+## [2026-12-31] update | guías y capturas a raw
+- `docs/linux.md` y `docs/windows.md` pasan a `raw/so/`, y `docs/caps/` a `raw/caps/`. Enlaces actualizados y fuera la fila `docs/` de `CLAUDE.md`.
+- `logo.svg` y `paletas.svg` están en `raw/svg/`: ajustados `raw/statement.md` y `scripts/install-local.mjs`.
+
+## [2026-12-31] update | bandeja: menú sin iconos
+- «Abrir» y «Cerrar» ya no llevan icono.
+- Opción nueva, «Buscar actualizaciones»: abre «Acerca de» y busca.
+
+## [2026-12-31] update | texts: carpetas por tema
+- `texts/es/` y `texts/en/` se reparten en `general/`, `workspace/`, `code/` y `settings/`.
+
+## [2026-12-31] schema | naming: prefijo de idioma en los textos
+- Los archivos de `texts/es/` y `texts/en/` son la excepción al kebab-case: empiezan por `es_` y `en_`.
+
+## [2026-12-31] update | texts: el idioma en el nombre de los archivos
+- Los archivos de `texts/es/` y `texts/en/` empiezan por `es_` y `en_`, también los índices.
+
+## [2026-12-31] update | projects: aviso de borrado más corto
+- El aviso de «Borrar worktree» queda en una frase corta, sin mencionar lo que Git ignora.
+
+## [2026-12-31] update | projects e issues: retoques de los worktrees
+- Las tarjetas cuelgan del proyecto con líneas de árbol, «Nuevo worktree» ya no pregunta el agente, la ruta y la rama del borrado van en `c-code` y el detalle de una issue pierde el recuadro. Capturas rehechas.
+
+## [2026-12-31] update | issues: empezar en un worktree
+- «Empezar en un worktree»: worktree, GitHub y agente, con «Reintentar». Decisión sobre el orden en `features/issues/adr.md`.
+- Pruebas y capturas en `features/projects/pruebas.md`. Borrada `features/projects/pendiente.md`, sin nada pendiente.
+
+## [2026-12-31] update | projects: crear y borrar worktrees
+- Ventana «Nuevo worktree», copia de `.worktreeinclude` y borrado con avisos, cerrando antes lo que usa la carpeta. Nueva `features/projects/worktrees.md`.
+- Comandos de Rust para ramas, crear, borrar y cerrar procesos. Desaparece la ventana vacía de Worktrees. Decisiones y pruebas.
+
+## [2026-12-31] update | projects: ver los worktrees
+- Una tarjeta por worktree bajo su proyecto, con pestañas propias y ajustes compartidos (`worktreeOf`, `git_worktrees`, `ProjectWorktrees`). Nueva `data/projects/worktrees.md`.
+- `Ctrl + número` cuenta tarjetas, los avisos dicen la rama y añadir una carpeta que es worktree abre su tarjeta. Decisiones y pruebas.
+
+## [2026-12-31] update | shared, editor y settings: botón central y Ajustes
+- El botón central solo pega en terminales y campos de texto (`shared/mouse.md`). «Mis palabras» sale de Ajustes y el editor ofrece «Quitar del diccionario».
+- Ajustes: lenguajes en rejilla (`l-grid`), «Buscar errores» antes del tablero, botones compactos y enlaces en «Acerca de». Decisiones y pruebas.
+
 ## [2026-12-30] update | projects: once colores
 - Cinco colores nuevos (rojo, lima, violeta, rosa y gris), con las gamas `lime`, `violet` y `pink`. Con «Sin color» son doce, como los iconos.
 

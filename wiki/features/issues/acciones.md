@@ -90,6 +90,27 @@ descripción
 - Los avisos salen encima de la lista, en la de su proyecto, con «Cerrar». Si la lista ya enseña el mismo motivo, no se
   repite. Se quitan también al pedir otra acción.
 
+## Empezar en un worktree
+
+Sale donde «Empezar», que no cambia. Abre la ventana [«Nuevo worktree»](../projects/worktrees.md#crear) con el proyecto
+de la issue, fijo, y de nombre el número y el título: en minúsculas, sin tildes, con guiones y hasta 40 caracteres sin
+cortar palabras (`42-exportar-csv`; si la primera no cabe, se corta). Se puede cambiar.
+
+- El agente se elige antes de abrir la ventana, [como en «Empezar»](#empezar-y-abrir-agente): con uno solo, sin
+  preguntar; con varios, en un menú. Sin ninguno, se avisa y la ventana no se abre.
+- Orden: se crea el worktree, se mueve la issue [como al empezar](#empezar-y-abrir-agente), con el tablero del
+  proyecto original, y se abre el agente en el worktree con la issue escrita.
+- Si el worktree no se crea o Nitu no puede guardarlo, no se toca GitHub.
+- Los archivos que no se hayan podido copiar se dicen, sin frenar lo demás.
+
+| Si falla después | La ventana lo dice y «Reintentar» |
+| --- | --- |
+| Leer o mover la issue | Repite GitHub y abre el agente, sin crear otro worktree |
+| Solo abrir el agente | Solo abre el agente |
+
+Que no se pueda asignar no es un fallo: la ventana lo dice y queda solo «Cerrar». Al cerrar con algo pendiente, el
+worktree se queda.
+
 ## Terminar
 
 Pregunta antes, en una ventana: «¿Terminar la issue #12?», su título y «Se cerrará en GitHub. Nitu no sube tus

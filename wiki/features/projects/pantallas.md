@@ -32,6 +32,8 @@ En el inicio es el botón «Abrir carpeta»; en el panel de proyectos, el icono 
   Una subcarpeta de un repo cuenta como repo: basta que ella o una superior tenga `.git`, y para saberlo no hace
   falta tener `git` instalado.
 - Una carpeta que ya está en la lista no se repite: pasa a ser la activa.
+- Si la carpeta es un worktree de un proyecto de la lista (su raíz, o la subcarpeta que abre su tarjeta), se abre esa
+  [tarjeta](panel.md#tarjetas) en vez de añadir otro proyecto. Si el original no está, se añade como proyecto suelto.
 - La carpeta añadida queda como proyecto activo.
 
 ### Carpeta sin Git

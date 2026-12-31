@@ -51,11 +51,13 @@ Qué se instala para [ver errores](../errors/lenguajes.md#lenguajes-instalados).
 `logic/language-installs.ts`.
 
 - Hoy se pueden instalar TypeScript y JavaScript, que comparten paquete, HTML, CSS, SCSS, Java y los frameworks
-  Angular, que necesita TypeScript, y Spring Boot, que necesita Java y comparte su paquete. Solo sale lo que ya funciona, bajo los títulos «Lenguajes» y «Frameworks».
-- Cada fila: icono, nombre, estado («Comprobando…», «Sin instalar», «Instalando…» o «Instalado») y sus botones:
+  Angular, que necesita TypeScript, y Spring Boot, que necesita Java y comparte su paquete. Solo sale lo que ya funciona.
+- Van en una rejilla de tarjetas, de tres por fila (menos si no caben): primero los lenguajes, sin título propio, y
+  debajo los frameworks, bajo «Frameworks».
+- Cada tarjeta: icono, nombre, estado («Comprobando…», «Sin instalar», «Instalando…» o «Instalado») y sus botones:
   «Instalar», «Desinstalar», «Cancelar» mientras instala y, además, «Actualizar» si Nitu trae otra versión. La
   instalada sigue funcionando hasta actualizarla, y no se descarga nada sin pedirlo.
-- Si algo falla, el motivo sale en la fila y el botón para repetirlo pasa a «Reintentar».
+- Si algo falla, el motivo sale en la tarjeta y el botón para repetirlo pasa a «Reintentar».
 - Todo va al momento: aquí no sale «Aplicar», y lo pendiente de otros apartados se conserva. La instalación sigue
   aunque se cierre Ajustes.
 - «Preguntar por proyecto» (encendido al empezar) decide el [permiso](../errors/lenguajes.md#permiso) de los proyectos

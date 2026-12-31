@@ -32,8 +32,8 @@ El de TypeScript depende de la versión del proyecto:
 - En el de TypeScript se abren los `.ts`, `.tsx`, `.js`, `.jsx`, `.mts`, `.cts`, `.mjs` y `.cjs` que el editor ya
   ha cargado, si su lenguaje está instalado. En el de Angular, los `.ts` y `.html`; en el de HTML y estilos, los
   `.html`, `.css` y `.scss`. Un `.md` no arranca ninguno.
-- Se cierra al cerrar su último archivo, desinstalar, cambiar de proyecto, apagar la búsqueda, recargar la página o salir de la
-  app: se le pide que acabe y, si no responde, se mata con sus hijos.
+- Se cierra al cerrar su último archivo, desinstalar, cambiar de proyecto, apagar la búsqueda,
+  [borrar su worktree](../projects/worktrees.md#cerrar-antes-de-borrar), recargar la página o salir de la app: se le pide que acabe y, si no responde, se mata con sus hijos.
 - Si se cierra solo o no arranca, se reintenta una vez. A la segunda se dice en la lista y en esos archivos quedan los
   errores de `tsc`, hasta cambiar de proyecto, apagar y encender la búsqueda o instalar o quitar un lenguaje.
 

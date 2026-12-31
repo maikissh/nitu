@@ -61,10 +61,10 @@ desde Ajustes, con «Aplicar» o «Aceptar». Nitu no borra ni desenlaza tablero
 
 | Grupo | Botones |
 | --- | --- |
-| «Por hacer» y «Otras» | [«Empezar»](acciones.md#empezar-y-abrir-agente), [«Terminar»](acciones.md#terminar) y «Ver en GitHub», que abre el navegador |
+| «Por hacer» y «Otras» | [«Empezar»](acciones.md#empezar-y-abrir-agente), [«Empezar en un worktree»](acciones.md#empezar-en-un-worktree), [«Terminar»](acciones.md#terminar) y «Ver en GitHub», que abre el navegador |
 | «Haciendo» | [«Abrir agente»](acciones.md#empezar-y-abrir-agente), «Terminar» y «Ver en GitHub» |
 | «Hecho» | «Ver en GitHub» |
 
-- «Empezar» y «Terminar» solo salen con el tablero listo, como «Nueva issue» ([crear](acciones.md#crear)).
+- «Empezar», «Empezar en un worktree» y «Terminar» solo salen con el tablero listo, como «Nueva issue» ([crear](acciones.md#crear)).
 - `↑` `↓` `Inicio` `Fin` mueven la selección. `←` pliega o sube al grupo; `→` despliega o entra en el grupo.
 - Al actualizarse conserva la posición, la fila elegida, lo desplegado y lo plegado. Nada de eso se guarda al cerrar.

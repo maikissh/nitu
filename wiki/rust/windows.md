@@ -8,7 +8,8 @@ En `src-tauri/src/`.
 | Fichero | Qué hace |
 | --- | --- |
 | `windows/mod.rs` | Los módulos de Windows. |
-| `windows/links.rs` | Enlaces simbólicos. |
+| `windows/folders.rs` | Saber si una carpeta está en uso, renombrándola y devolviéndole su nombre. |
+| `windows/links.rs` | Crear y copiar enlaces simbólicos. |
 | `windows/moving.rs` | Renombrar sin pisar. |
 | `windows/processes.rs` | Grupos y árbol de procesos. |
 | `windows/scripts.rs` | Ejecutar guiones. |

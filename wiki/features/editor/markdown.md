@@ -49,7 +49,8 @@ estas reglas.
 
 Sobre el texto, también con `Shift + F10` o la tecla de menú. Sustituye al del sistema.
 
-- Sobre una palabra mal escrita, encima de todo, sus [sugerencias](ortografia.md#sugerencias-y-diccionario-propio).
+- Sobre una palabra mal escrita, encima de todo, sus [sugerencias](ortografia.md#sugerencias-y-diccionario-propio); sobre
+  una añadida al diccionario, «Quitar del diccionario».
 - Arriba (o bajo las sugerencias), una [fila de iconos](../../shared/context-menu.md) con las mismas doce opciones que la barra.
 - Debajo, «Cortar», «Copiar», «Pegar» y, separado, «Enviar al agente». Sin nada marcado, «Cortar» y «Copiar» no
   hacen nada.

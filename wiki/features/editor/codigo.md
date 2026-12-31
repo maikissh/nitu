@@ -54,9 +54,9 @@ En `src/app/features/editor/`. Datos: [contenido de archivos](../../data/files/c
 | `list-keys` | `Enter` y `Borrar` en las listas. |
 | `marked-blocks` | Los bloques que toca la selección, su sitio en el archivo y su texto. |
 | `marked-passage` | Esos bloques convertidos en líneas del archivo y su texto. |
-| `pointer-and-clipboard` | El cursor del menú, cortar, copiar y pegar. |
+| `pointer-and-clipboard` | El cursor del menú, la palabra que hay bajo él, cortar, copiar y pegar. |
 | `front-matter` | Separa el frontmatter del texto. |
-| `spelled-words` | Las palabras del documento que se revisan, con su sitio. |
+| `spelled-words` | Las palabras del documento que se revisan, con su sitio, y la que hay en una posición. |
 | `spelling-marks` | El subrayado de las mal escritas y la que hay bajo el menú o el cursor. |
 | `checked-words` | `CheckedWords`: pregunta a Rust, recuerda lo respondido y descarta las palabras propias. |
 | `word-replacement` | Cambia una palabra por una sugerencia. |

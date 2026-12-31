@@ -1,5 +1,5 @@
 ---
-description: "Cambios y git init, e issues con gh."
+description: "Cambios, git init y worktrees, e issues con gh."
 ---
 
 # git-y-github
@@ -9,6 +9,8 @@ En `src-tauri/src/`.
 | --- | --- |
 | `changes.rs` | Lista de cambios, diff y crear el repositorio. |
 | `repository.rs` | La raíz y la rama. |
+| `worktrees.rs` | Listar los worktrees y las ramas, y crear y borrar worktrees. |
+| `worktree_include.rs` | Copiar a un worktree nuevo lo que diga [`.worktreeinclude`](../features/projects/worktrees.md#worktreeinclude). |
 | `github_cli.rs` | Buscar y ejecutar `gh`. |
 | `issues.rs` | Issues, tableros, crear, empezar y terminar. |
 
@@ -19,3 +21,39 @@ En `src-tauri/src/`.
 - No pasa rama inicial ni crea archivos: vale lo que la persona tenga configurado en Git.
 - Si la carpeta ya está en un repositorio, no hace nada y va bien.
 - Sus [errores](errores.md): `folderMissing`, `programMissing` (sin `git`) y `createFailed`, con lo que dice git.
+
+## Worktrees
+
+`git_worktrees` (`worktrees.rs`) lee `git worktree list --porcelain -z`, que pide Git 2.36 o más nuevo. De cada
+worktree da la carpeta que se abre, su raíz, la rama, el commit corto, si es el original, el motivo si está bloqueado
+y si falta.
+
+- El original es el primero de la lista. Un submódulo no es un worktree, y un repositorio `bare` no sale.
+- La carpeta que se abre es la misma subcarpeta que la del proyecto, o la raíz si no existe.
+- Con `known`, las rutas que Nitu tiene guardadas, responde con ellas aunque pasen por enlaces simbólicos.
+- Sin `git` o fuera de un repositorio, la lista sale vacía. Si Git falla, es un [error](errores.md) (`gitRunFailed`),
+  para no dar nada por desaparecido. Con un Git anterior a 2.36 queda, por tanto, una sola tarjeta.
+
+## Crear un worktree
+
+- `git_branches` da las ramas locales y las remotas ya descargadas, en qué worktree está abierta cada local, la actual
+  del original y la carpeta `.worktrees`. Sin Git, sin repositorio o sin commits, lo dice en la respuesta.
+- `git_add_worktree` ejecuta `git worktree add --quiet`: con rama nueva, `--no-track -b`, para que no siga a una base
+  remota; desde una rama solo remota, `--track -b`; con una local, sin `-b`. Sin límite de tiempo.
+- El nombre se valida con `git check-ref-format --branch`, y ninguna rama puede pasar por una opción de Git.
+- Si falla, quita la carpeta, la rama y la carpeta `.worktrees` que haya creado él.
+- [Errores](errores.md): `repositoryWithoutCommits`, `branchNameInvalid`, `branchExists`, `branchInUse`, `branchGone`
+  (la rama elegida ya no está), `folderExists` y `worktreeFailed`, con lo que dicen las líneas `fatal:` y `error:` de
+  Git.
+
+## Borrar un worktree
+
+`git_remove_worktree` ejecuta `git worktree remove`, con `--force` solo si se pide. Antes comprueba que la carpeta es
+un worktree enlazado de ese repositorio.
+
+- No borra el original ni otra carpeta (`notAWorktree`), uno bloqueado (`worktreeLocked`) ni uno que tenga dentro
+  otro worktree o los datos del repositorio (`worktreeHoldsRepository`).
+- Los archivos nuevos cuentan como cambios aunque Git esté configurado para no enseñarlos.
+- Si Git falla pero la carpeta ya no está, va bien. Si no, `worktreeNotRemoved`.
+- `git_worktree_has_submodules` dice si tiene submódulos con datos: Git solo borra entonces con `--force`.
+

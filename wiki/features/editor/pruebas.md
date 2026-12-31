@@ -35,8 +35,7 @@ Sin probar: Windows, GNOME, un lector de pantalla, un agente real, ni «Copiar»
 
 Probado el 2026-12-30 en la app en Linux, compilada en release, en Xvfb:
 
-- Español, inglés y los dos; corregir, deshacer y rehacer; `Shift + F10`; añadir y quitar palabras, también varias
-  ✕ pendientes, y cancelar; apagar y encender; reabrir.
+- Español, inglés y los dos; corregir, deshacer y rehacer; `Shift + F10`; añadir palabras; apagar y encender; reabrir.
 - En claro y en oscuro, en español y en inglés.
 - Los diccionarios van dentro del binario.
 
@@ -77,3 +76,7 @@ cada tecla. Medido en la app (binario de depuración, Xvfb): mediana de 11 ms po
 comprobó que justo después de escribir se guarda con `Ctrl + S`, se conserva al cambiar de pestaña y a la vista de
 código, se avisa al cerrar y queda la copia sin guardar en disco. La escritura de la pausa, unos 200 ms en ese tamaño,
 no se ha medido en la app.
+
+## Quitar del diccionario
+
+Probado el 2026-12-31 en la app en Linux (X11, en Xvfb). Sin probar: Wayland, Windows y un lector de pantalla.

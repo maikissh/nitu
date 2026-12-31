@@ -21,6 +21,8 @@ barra de pestañas la comparte con las [terminales](../terminals/index.md) y el 
   Las de terminal, además, se [renombran](ordenar-y-fijar.md#cambiar-el-nombre) y se [fijan](ordenar-y-fijar.md#fijar).
 - Un Markdown creado desde el «+» que se cierra vacío va a la papelera (`newFiles` en los datos).
 - El botón central sobre un archivo del árbol lo abre en una pestaña sin salir de la actual.
+- El botón central sobre una pestaña o sobre el árbol no pega nada: [solo pega](../../shared/mouse.md) en terminales
+  y campos de texto.
 - Al final de la barra, «+» abre el [menú de pestaña nueva](../terminals/abrir.md#menú-). Lo que sigue sobre nombres y
   cambios sin guardar es de las de archivo.
 - Cada una lleva icono, nombre, un punto si tiene cambios sin guardar (también dicho a los lectores de

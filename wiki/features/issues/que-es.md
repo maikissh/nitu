@@ -6,8 +6,9 @@ description: "Qué son las issues, sus requisitos, avisos y límites."
 
 Las issues de GitHub del proyecto activo que están en su tablero (un proyecto de GitHub), en el bloque derecho del
 [espacio de trabajo](../projects/espacio-de-trabajo.md#espacio-de-trabajo). Son opcionales. Desde Nitu se ven, se
-[crean](acciones.md#crear), se [empiezan](acciones.md#empezar-y-abrir-agente) con un agente y se [terminan](acciones.md#terminar). Nitu no hace commits,
-ramas ni push al hacerlo. No tiene ruta propia.
+[crean](acciones.md#crear), se [empiezan](acciones.md#empezar-y-abrir-agente) con un agente y se [terminan](acciones.md#terminar). Nitu no hace commits ni
+push al hacerlo, y solo crea una rama al [empezar en un worktree](acciones.md#empezar-en-un-worktree). No tiene ruta
+propia.
 
 ## Requisitos
 
@@ -62,6 +63,8 @@ botones van debajo.
 | Empezar o terminar: falta algo de `gh` o del repositorio | «No se ha podido empezar la issue #N.» o «No se ha podido terminar la issue #N. Cierra esta ventana para ver qué falta.» |
 | Empezar: movida sin asignar | «La issue #N ha pasado a «Haciendo», pero no se te ha podido asignar.» y el motivo |
 | Empezar: el agente no se abre | «No se ha podido abrir el agente.» |
+| Empezar en un worktree: GitHub falla | «El worktree se ha creado, pero no se ha podido empezar la issue #N.» y el motivo |
+| Empezar en un worktree: el agente no se abre | «El worktree se ha creado, pero no se ha podido abrir el agente.» |
 | Terminar: movida sin cerrar | «La issue #N ha pasado a «Hecho», pero no se ha podido cerrar.» y el motivo |
 
 ## Límites

@@ -33,6 +33,12 @@ nombre:
   aún no han arrancado.
 - El momento se conserva al cerrar y abrir Ajustes, y la descarga sigue (`logic/update-state.ts`).
 
+## Desde la bandeja
+
+«Buscar actualizaciones», en el menú de la [bandeja](../../rust/app.md#la-bandeja), trae la ventana al frente, abre
+«Acerca de» y busca. Con Ajustes ya abierto, salta a «Acerca de» sin abrir otra ventana. Durante la
+[primera apertura](primera-apertura.md) o sus preguntas solo trae la ventana.
+
 ## Qué copias se actualizan solas
 
 | Copia | Se actualiza sola |
