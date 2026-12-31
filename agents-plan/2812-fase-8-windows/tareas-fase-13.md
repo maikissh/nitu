@@ -29,6 +29,10 @@ Sale de leer el código el 31/12/2026, en Linux. **Nada se ha ejecutado en Windo
 - Los atajos de fábrica ya distinguen Windows. Los programas `.cmd` ya se lanzan con `cmd` (`windows/scripts.rs`).
 - `windows/folders.rs` y `copy_link` no se han compilado nunca. Los tests de Rust han pasado de unos 117 ejecutados en Windows a 339 en total.
 
+### Antes de empezar
+
+- En Markdown con formato ya se ven las imágenes y se abren los enlaces en Linux (31/12/2026). En Windows se comprueban en la fase 4 y se arregla lo que falle.
+
 ### El equipo
 
 El de [tareas.md](tareas.md#el-equipo), con Windows 11. Lo que importa: PowerShell 7 no estaba instalado, el Modo de desarrollador y las rutas largas están desactivados, `core.autocrlf=true`, y `python3` es un alias vacío (se usa `py -3`). El repositorio ya es público. **Nitu se prueba abierta desde PowerShell o el menú Inicio, no desde Git Bash**, que trae programas que Windows no tiene.
