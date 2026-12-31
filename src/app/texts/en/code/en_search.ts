@@ -1,4 +1,4 @@
-import type { search as base } from '../es/search';
+import type { search as base } from '../../es/code/es_search';
 
 export const search: typeof base = {
   modeLabel: 'Search mode',

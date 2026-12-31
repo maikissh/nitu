@@ -1,5 +1,5 @@
-import { common } from './common';
-import { languages } from './languages';
+import { common } from '../general/es_common';
+import { languages } from './es_languages';
 
 export const settings = {
   title: 'Ajustes',
@@ -38,8 +38,6 @@ export const settings = {
     spellCheck: 'Revisar la ortografía',
     spellingLanguage: 'Idioma de la ortografía',
     spellingLanguages: { es: 'Español', en: 'Inglés', both: 'Los dos' },
-    ownWords: 'Mis palabras',
-    removeWord: (word: string) => `Quitar «${word}»`,
     sample: { name: 'hola', parameter: 'nombre', greeting: 'Hola' },
   },
   terminals: {
@@ -69,6 +67,7 @@ export const settings = {
     sameSound: 'El mismo sonido para todo',
     sound: 'Sonido',
     cases: { done: 'Ha terminado', asking: 'Tiene una pregunta' },
+    inBranch: (project: string, branch: string) => `${project}, rama ${branch}`,
     soundNames: {
       classic: 'Clásico',
       bell: 'Campana',
@@ -140,8 +139,6 @@ export const settings = {
   },
   about: {
     unavailable: 'No disponible',
-    open: 'Abrir',
-    view: 'Ver',
     license: 'Licencia',
     updates: 'Actualizaciones',
     check: 'Buscar',

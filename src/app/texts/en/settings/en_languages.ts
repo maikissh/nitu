@@ -1,4 +1,4 @@
-import type { languages as base } from '../es/languages';
+import type { languages as base } from '../../es/settings/es_languages';
 
 export const languages: typeof base = {
   groups: { language: 'Languages', framework: 'Frameworks' },

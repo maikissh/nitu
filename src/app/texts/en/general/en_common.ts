@@ -1,4 +1,4 @@
-import type { common as base } from '../es/common';
+import type { common as base } from '../../es/general/es_common';
 
 export const common: typeof base = {
   back: 'Back',

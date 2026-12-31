@@ -1,4 +1,4 @@
-import type { failures as base } from '../es/failures';
+import type { failures as base } from '../../es/general/es_failures';
 
 export const failures: typeof base = {
   system: ({ detail }) => detail,
@@ -66,6 +66,20 @@ export const failures: typeof base = {
   notARepository: 'This folder isn’t a git repository',
   fileOutsideProject: 'The file is outside the project',
 
+  repositoryWithoutCommits: 'The repository doesn’t have any commits yet',
+  branchNameInvalid: 'The branch name isn’t valid',
+  branchExists: ({ branch }) => `The branch “${branch}” already exists`,
+  branchInUse: ({ branch, path }) => `The branch “${branch}” is already open in another worktree: ${path}`,
+  branchGone: ({ branch }) => `The branch “${branch}” no longer exists`,
+  folderExists: ({ path }) => `The folder already exists: ${path}`,
+  worktreeFailed: ({ cause }) => `Couldn’t create the worktree: ${cause}`,
+  notAWorktree: 'That folder is not a worktree of this repository. Nothing was deleted.',
+  worktreeLocked: ({ reason }) =>
+    reason ? `The worktree is locked in Git: ${reason}` : 'The worktree is locked in Git.',
+  worktreeHoldsRepository: ({ path }) =>
+    `The worktree holds another folder of the repository and is not deleted: ${path}`,
+  worktreeNotRemoved: ({ cause }) => `Couldn’t delete the worktree: ${cause}`,
+
   githubOffline: 'Can’t connect to GitHub. Check your connection.',
   githubTimedOut: 'GitHub didn’t respond in time.',
   githubRateLimited: 'You’ve hit GitHub’s request limit. Try again later.',
@@ -98,6 +112,10 @@ export const failures: typeof base = {
   terminalWriteFailed: ({ cause }) => `Couldn’t write to the terminal: ${cause}`,
   terminalTooMuchText: 'The terminal can’t take that much text at once',
   processNotEnded: 'The process hasn’t ended',
+  folderInUse: ({ programs }) =>
+    programs.length
+      ? `The folder is still in use: ${programs.join(', ')}. Close it and try again.`
+      : 'Another program is still using the folder. Close it and try again.',
   workingFolderInvalid: ({ path }) => `The working folder doesn’t exist or isn’t a full path: ${path}`,
 
   downloadOffline: 'Couldn’t download: check your internet connection.',

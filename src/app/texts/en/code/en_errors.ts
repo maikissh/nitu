@@ -1,4 +1,4 @@
-import type { errors as base } from '../es/errors';
+import type { errors as base } from '../../es/code/es_errors';
 
 const runInstall = 'run “npm install”';
 

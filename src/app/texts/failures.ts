@@ -1,4 +1,4 @@
-import { es } from './es';
+import { es } from './es/es_index';
 import { texts } from './texts';
 
 export type FailureCode = keyof typeof es.failures;

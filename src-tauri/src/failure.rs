@@ -83,6 +83,18 @@ failures! {
     NotARepository,
     FileOutsideProject,
 
+    RepositoryWithoutCommits,
+    BranchNameInvalid,
+    BranchExists { branch: String },
+    BranchInUse { branch: String, path: String },
+    BranchGone { branch: String },
+    FolderExists { path: String },
+    WorktreeFailed { cause: Box<Failure> },
+    NotAWorktree,
+    WorktreeLocked { reason: String },
+    WorktreeHoldsRepository { path: String },
+    WorktreeNotRemoved { cause: Box<Failure> },
+
     GithubOffline,
     GithubTimedOut,
     GithubRateLimited,
@@ -113,6 +125,7 @@ failures! {
     TerminalWriteFailed { cause: Box<Failure> },
     TerminalTooMuchText,
     ProcessNotEnded,
+    FolderInUse { programs: Vec<String> },
     WorkingFolderInvalid { path: String },
 
     DownloadOffline,
@@ -197,7 +210,7 @@ mod tests {
     use super::*;
     use serde_json::json;
 
-    const TEXTS: &str = include_str!("../../src/app/texts/es/failures.ts");
+    const TEXTS: &str = include_str!("../../src/app/texts/es/general/es_failures.ts");
 
     fn camel_case(name: &str) -> String {
         let mut letters = name.chars();

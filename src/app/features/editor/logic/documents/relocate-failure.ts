@@ -1,5 +1,5 @@
 import { texts } from '../../../../texts/texts';
-import { Texts } from '../../../../texts/es';
+import { Texts } from '../../../../texts/es/es_index';
 
 export class RelocateFailure {
   constructor(

@@ -19,7 +19,8 @@ La única excepción son las gamas de `$palette` (`green`, `neutral`): se llaman
 
 ## Ficheros
 
-Siempre en kebab-case. No hay ficheros `utils` ni `helpers`.
+Siempre en kebab-case. No hay ficheros `utils` ni `helpers`. La excepción son los de `texts/es/` y `texts/en/`, que
+empiezan por `es_` y `en_` para distinguirlos al buscarlos: `es_projects.ts`, `en_projects.ts`.
 
 | Qué es | Nombre | Ejemplo |
 | --- | --- | --- |

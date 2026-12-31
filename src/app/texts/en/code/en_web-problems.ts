@@ -1,4 +1,4 @@
-import type { webProblems as base } from '../es/web-problems';
+import type { webProblems as base } from '../../es/code/es_web-problems';
 
 export const webProblems: typeof base = {
   htmlTruncated: 'The file ends too soon: a quote, a tag, a comment or a brace is still open.',

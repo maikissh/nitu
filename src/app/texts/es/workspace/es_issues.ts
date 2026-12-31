@@ -70,6 +70,8 @@ export const issues = {
   assignedTo: (names: readonly string[]) => `Asignada a ${names.join(', ')}`,
   unassigned: 'Sin asignar',
   start: 'Empezar',
+  startInWorktree: 'Empezar en un worktree',
+  notStartedInWorktree: (number: number) => `El worktree se ha creado, pero no se ha podido empezar la issue #${number}.`,
   openAgent: 'Abrir agente',
   finish: 'Terminar',
   finishQuestion: (number: number) => `¿Terminar la issue #${number}?`,

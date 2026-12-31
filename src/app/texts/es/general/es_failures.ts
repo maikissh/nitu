@@ -65,6 +65,21 @@ export const failures = {
   notARepository: 'Esta carpeta no es un repositorio de git',
   fileOutsideProject: 'El archivo está fuera del proyecto',
 
+  repositoryWithoutCommits: 'El repositorio todavía no tiene ningún commit',
+  branchNameInvalid: 'El nombre de la rama no es válido',
+  branchExists: ({ branch }: { branch: string }) => `La rama «${branch}» ya existe`,
+  branchInUse: ({ branch, path }: { branch: string; path: string }) =>
+    `La rama «${branch}» ya está abierta en otro worktree: ${path}`,
+  branchGone: ({ branch }: { branch: string }) => `La rama «${branch}» ya no existe`,
+  folderExists: ({ path }: { path: string }) => `La carpeta ya existe: ${path}`,
+  worktreeFailed: ({ cause }: { cause: string }) => `No se ha podido crear el worktree: ${cause}`,
+  notAWorktree: 'Esa carpeta no es un worktree de este repositorio. No se ha borrado nada.',
+  worktreeLocked: ({ reason }: { reason: string }) =>
+    reason ? `El worktree está bloqueado en Git: ${reason}` : 'El worktree está bloqueado en Git.',
+  worktreeHoldsRepository: ({ path }: { path: string }) =>
+    `El worktree tiene dentro otra carpeta del repositorio y no se borra: ${path}`,
+  worktreeNotRemoved: ({ cause }: { cause: string }) => `No se ha podido borrar el worktree: ${cause}`,
+
   githubOffline: 'No se puede conectar con GitHub. Comprueba la conexión.',
   githubTimedOut: 'GitHub no ha respondido a tiempo.',
   githubRateLimited: 'Se ha agotado el límite de consultas de GitHub. Vuelve a intentarlo más tarde.',
@@ -99,6 +114,10 @@ export const failures = {
   terminalWriteFailed: ({ cause }: { cause: string }) => `No se ha podido escribir en la terminal: ${cause}`,
   terminalTooMuchText: 'La terminal no admite tanto texto de golpe',
   processNotEnded: 'El proceso no ha terminado',
+  folderInUse: ({ programs }: { programs: readonly string[] }) =>
+    programs.length
+      ? `La carpeta sigue en uso: ${programs.join(', ')}. Ciérralo y vuelve a intentarlo.`
+      : 'La carpeta sigue en uso por otro programa. Ciérralo y vuelve a intentarlo.',
   workingFolderInvalid: ({ path }: { path: string }) =>
     `La carpeta de trabajo no existe o no es una ruta completa: ${path}`,
 

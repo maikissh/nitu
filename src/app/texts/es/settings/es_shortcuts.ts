@@ -36,7 +36,7 @@ export const shortcuts = {
     'zoom-out': 'Alejar',
     'zoom-reset': 'Tamaño normal',
     'go-to-tab': 'Ir a la pestaña 1, 2, 3…',
-    'go-to-project': 'Ir al proyecto 1, 2, 3…',
+    'go-to-project': 'Ir al proyecto o worktree 1, 2, 3…',
     'open-settings': 'Abrir los ajustes',
     'find-text': 'Buscar texto',
   },

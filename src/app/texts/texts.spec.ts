@@ -1,5 +1,5 @@
-import { en } from './en';
-import { es } from './es';
+import { en } from './en/en_index';
+import { es } from './es/es_index';
 import { locale, texts, useLocale } from './texts';
 
 describe('texts', () => {

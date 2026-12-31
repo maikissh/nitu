@@ -1,4 +1,4 @@
-import type { files as base } from '../es/files';
+import type { files as base } from '../../es/code/es_files';
 
 export const files: typeof base = {
   searchLabel: 'Find a file in the project',

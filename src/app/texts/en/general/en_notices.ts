@@ -1,4 +1,4 @@
-import type { notices as base } from '../es/notices';
+import type { notices as base } from '../../es/general/es_notices';
 
 export const notices: typeof base = {
   draftFailed: 'Couldn’t keep your unsaved text. Save your files before closing Nitu.',

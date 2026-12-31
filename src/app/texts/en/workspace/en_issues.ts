@@ -1,4 +1,4 @@
-import type { issues as base } from '../es/issues';
+import type { issues as base } from '../../es/workspace/es_issues';
 
 export const issues: typeof base = {
   columns: { todo: 'To do', doing: 'In progress', done: 'Done' },
@@ -71,6 +71,8 @@ export const issues: typeof base = {
   assignedTo: (names: readonly string[]) => `Assigned to ${names.join(', ')}`,
   unassigned: 'Unassigned',
   start: 'Start',
+  startInWorktree: 'Start in a worktree',
+  notStartedInWorktree: (number: number) => `The worktree was created, but issue #${number} couldn’t be started.`,
   openAgent: 'Open agent',
   finish: 'Finish',
   finishQuestion: (number: number) => `Finish issue #${number}?`,

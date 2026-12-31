@@ -1,0 +1,20 @@
+import { Texts } from '../es/es_index';
+import { changes } from './code/en_changes';
+import { common } from './general/en_common';
+import { editor } from './code/en_editor';
+import { errors } from './code/en_errors';
+import { failures } from './general/en_failures';
+import { files } from './code/en_files';
+import { issues } from './workspace/en_issues';
+import { languages } from './settings/en_languages';
+import { notices } from './general/en_notices';
+import { projects } from './workspace/en_projects';
+import { search } from './code/en_search';
+import { settings } from './settings/en_settings';
+import { shortcuts } from './settings/en_shortcuts';
+import { terminals } from './workspace/en_terminals';
+import { tray } from './general/en_tray';
+import { webProblems } from './code/en_web-problems';
+import { welcome } from './workspace/en_welcome';
+
+export const en: Texts = { changes, common, editor, errors, failures, files, issues, languages, notices, projects, search, settings, shortcuts, terminals, tray, webProblems, welcome };

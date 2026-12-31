@@ -1,4 +1,4 @@
-import type { editor as base } from '../es/editor';
+import type { editor as base } from '../../es/code/es_editor';
 
 export const editor: typeof base = {
   phrases: {},
@@ -53,6 +53,8 @@ export const editor: typeof base = {
     quote: 'Quote',
   },
   addWord: 'Add to dictionary',
+  removeWord: 'Remove from dictionary',
+  wordNotRemoved: (word: string) => `Couldn’t remove “${word}” from the dictionary.`,
   wordNotAdded: (word: string) => `Couldn’t add “${word}” to the dictionary.`,
   boldGlyph: 'B',
   italicGlyph: 'I',

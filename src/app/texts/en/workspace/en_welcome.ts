@@ -1,4 +1,4 @@
-import type { welcome as base } from '../es/welcome';
+import type { welcome as base } from '../../es/workspace/es_welcome';
 
 export const welcome: typeof base = {
   greeting: 'Welcome to',

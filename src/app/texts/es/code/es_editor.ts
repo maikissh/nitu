@@ -64,6 +64,8 @@ export const editor = {
     quote: 'Cita',
   },
   addWord: 'Añadir al diccionario',
+  removeWord: 'Quitar del diccionario',
+  wordNotRemoved: (word: string) => `No se ha podido quitar «${word}» del diccionario.`,
   wordNotAdded: (word: string) => `No se ha podido añadir «${word}» al diccionario.`,
   boldGlyph: 'N',
   italicGlyph: 'K',

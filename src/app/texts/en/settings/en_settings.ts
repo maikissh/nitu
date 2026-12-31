@@ -1,6 +1,6 @@
-import type { settings as base } from '../es/settings';
-import { common } from './common';
-import { languages } from './languages';
+import type { settings as base } from '../../es/settings/es_settings';
+import { common } from '../general/en_common';
+import { languages } from './en_languages';
 
 export const settings: typeof base = {
   title: 'Settings',
@@ -39,8 +39,6 @@ export const settings: typeof base = {
     spellCheck: 'Check spelling',
     spellingLanguage: 'Spelling language',
     spellingLanguages: { es: 'Spanish', en: 'English', both: 'Both' },
-    ownWords: 'My words',
-    removeWord: (word: string) => `Remove “${word}”`,
     sample: { name: 'hello', parameter: 'name', greeting: 'Hello' },
   },
   terminals: {
@@ -70,6 +68,7 @@ export const settings: typeof base = {
     sameSound: 'Same sound for everything',
     sound: 'Sound',
     cases: { done: 'It has finished', asking: 'It has a question' },
+    inBranch: (project: string, branch: string) => `${project}, branch ${branch}`,
     soundNames: {
       classic: 'Classic',
       bell: 'Bell',
@@ -141,8 +140,6 @@ export const settings: typeof base = {
   },
   about: {
     unavailable: 'Not available',
-    open: 'Open',
-    view: 'View',
     license: 'License',
     updates: 'Updates',
     check: 'Check',

@@ -1,4 +1,4 @@
-import type { terminals as base } from '../es/terminals';
+import type { terminals as base } from '../../es/workspace/es_terminals';
 
 export const terminals: typeof base = {
   linkHint: (url: string) => `Ctrl + click to open ${url}`,

@@ -1,4 +1,4 @@
-import type { shortcuts as base } from '../es/shortcuts';
+import type { shortcuts as base } from '../../es/settings/es_shortcuts';
 
 export const shortcuts: typeof base = {
   groups: {
@@ -38,7 +38,7 @@ export const shortcuts: typeof base = {
     'zoom-out': 'Zoom out',
     'zoom-reset': 'Actual size',
     'go-to-tab': 'Go to tab 1, 2, 3…',
-    'go-to-project': 'Go to project 1, 2, 3…',
+    'go-to-project': 'Go to project or worktree 1, 2, 3…',
     'open-settings': 'Open settings',
     'find-text': 'Find text',
   },

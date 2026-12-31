@@ -4,7 +4,7 @@ import { DataStore } from '../../../data/data-store';
 import { agentToSendTo, findTerminal, isAgentTab } from '../../../data/projects/workspace/tabs';
 import { findProject } from '../../../data/projects/list/projects';
 import { findAgent } from '../../../data/terminals/agents/agents';
-import type { Texts } from '../../../texts/es';
+import type { Texts } from '../../../texts/es/es_index';
 import { texts } from '../../../texts/texts';
 import { AgentStates } from './agent-states';
 import { TerminalSessions } from './terminal-sessions';

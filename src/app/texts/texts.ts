@@ -1,8 +1,8 @@
 import { computed, signal } from '@angular/core';
 
 import { Locale } from '../data/models';
-import { en } from './en';
-import { Texts, es } from './es';
+import { en } from './en/en_index';
+import { Texts, es } from './es/es_index';
 
 const TEXTS: Record<Locale, Texts> = { en, es };
 

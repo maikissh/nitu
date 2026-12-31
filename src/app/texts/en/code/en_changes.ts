@@ -1,4 +1,4 @@
-import type { changes as base } from '../es/changes';
+import type { changes as base } from '../../es/code/es_changes';
 
 export const changes: typeof base = {
   listLabel: 'Changed files',
