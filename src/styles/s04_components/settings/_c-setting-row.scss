@@ -1,3 +1,5 @@
+@use '../../s01_utilities' as u;
+
 .c-setting-row {
   --setting-row-field-inline-size: var(--nt-sys-size-56);
 
@@ -13,6 +15,26 @@
     gap: var(--nt-sys-space-4);
     min-block-size: var(--nt-sys-size-12);
     padding: var(--nt-sys-space-2) var(--nt-sys-space-4);
+  }
+
+  &:is(a, button) {
+    text-decoration: none;
+
+    @include u.inset-outline;
+
+    &:hover {
+      background: var(--nt-sys-color-surface-raised);
+    }
+
+    &:first-child {
+      border-start-start-radius: var(--nt-sys-radius-5);
+      border-start-end-radius: var(--nt-sys-radius-5);
+    }
+
+    &:last-child {
+      border-end-start-radius: var(--nt-sys-radius-5);
+      border-end-end-radius: var(--nt-sys-radius-5);
+    }
   }
 
   & + & {
@@ -50,10 +72,6 @@
     display: flex;
     align-items: center;
     gap: var(--nt-sys-space-2);
-
-    &--even > * {
-      min-inline-size: var(--nt-sys-size-24);
-    }
 
     &--field {
       inline-size: var(--setting-row-field-inline-size);

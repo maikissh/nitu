@@ -28,25 +28,26 @@
 </div>
 @for (group of groups(); track group.id) {
   <div class="c-settings-group">
-    @if (groups().length > 1) {
+    @if (group.id !== 'language') {
       <h4 class="c-settings-group__title">{{ group.name }}</h4>
     }
-    <div class="c-settings-group__card">
+    <div class="l-grid">
       @for (row of group.rows; track row.id) {
-        <div class="c-setting-row">
-          <nt-icon [name]="row.icon" />
-          <span class="c-setting-row__text">
-            <span class="c-setting-row__name">{{ row.name }}</span>
-            <span class="c-setting-row__help" role="status">{{ statusNames()[row.status] }}</span>
-            @if (row.failure; as failure) {
-              <span class="c-setting-row__help g--color-danger" role="alert">{{ failure }}</span>
-            }
+        <div class="language-settings-list__card">
+          <span class="language-settings-list__name">
+            <nt-icon [name]="row.icon" />
+            <span>{{ row.name }}</span>
           </span>
-          <span class="c-setting-row__control c-setting-row__control--even">
+          <span class="language-settings-list__status" role="status">{{ statusNames()[row.status] }}</span>
+          @if (row.failure; as failure) {
+            <span class="language-settings-list__failure" role="alert">{{ failure }}</span>
+          }
+          <span class="language-settings-list__actions">
             @switch (row.status) {
               @case ('missing') {
                 <button
                   ntButton
+                  class="language-settings-list__action"
                   type="button"
                   [attr.aria-label]="row.failure ? texts().languages.retryNamed(row.name) : texts().languages.installNamed(row.name)"
                   (click)="install(row.id)"
@@ -57,6 +58,7 @@
               @case ('installing') {
                 <button
                   ntButton
+                  class="language-settings-list__action"
                   type="button"
                   [attr.aria-label]="texts().languages.cancelInstallOf(row.name)"
                   (click)="installs.cancel(row.id)"
@@ -68,6 +70,7 @@
                 @if (row.updatable) {
                   <button
                     ntButton
+                    class="language-settings-list__action"
                     variant="primary"
                     type="button"
                     [attr.aria-label]="row.failure ? texts().languages.retryNamed(row.name) : texts().languages.updateNamed(row.name)"
@@ -78,6 +81,7 @@
                 }
                 <button
                   ntButton
+                  class="language-settings-list__action"
                   type="button"
                   [attr.aria-label]="texts().languages.uninstallNamed(row.name)"
                   (click)="uninstall(row.id)"

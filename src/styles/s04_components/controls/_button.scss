@@ -138,6 +138,12 @@
     pointer-events: none;
   }
 
+  &--compact {
+    --button-padding: 0 var(--nt-sys-space-3);
+
+    font-size: var(--nt-sys-font-size-2);
+  }
+
   &--large {
     --button-padding: var(--nt-sys-space-4) var(--nt-sys-space-8);
 

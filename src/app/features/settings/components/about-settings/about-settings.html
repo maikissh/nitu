@@ -26,24 +26,24 @@
 </div>
 <div class="c-settings-group">
   <div class="c-settings-group__card">
-    <div class="c-setting-row c-setting-row--compact">
+    <a class="c-setting-row c-setting-row--compact" [href]="newIssueUrl" (click)="open($event, newIssueUrl)">
       <span class="c-setting-row__text">
-        <span class="c-setting-row__name" id="about-report">{{ texts().settings.about.reportProblem }}</span>
+        <span class="c-setting-row__name">{{ texts().settings.about.reportProblem }}</span>
       </span>
-      <button ntButton type="button" aria-describedby="about-report" (click)="open($event, newIssueUrl)">{{ texts().settings.about.open }}</button>
-    </div>
-    <div class="c-setting-row c-setting-row--compact">
+      <nt-icon name="external-link" />
+    </a>
+    <a class="c-setting-row c-setting-row--compact" [href]="issueBoardUrl" (click)="open($event, issueBoardUrl)">
       <span class="c-setting-row__text">
-        <span class="c-setting-row__name" id="about-board">{{ texts().settings.about.issueBoard }}</span>
+        <span class="c-setting-row__name">{{ texts().settings.about.issueBoard }}</span>
       </span>
-      <button ntButton type="button" aria-describedby="about-board" (click)="open($event, issueBoardUrl)">{{ texts().settings.about.open }}</button>
-    </div>
-    <div class="c-setting-row c-setting-row--compact">
+      <nt-icon name="external-link" />
+    </a>
+    <a class="c-setting-row c-setting-row--compact" [href]="repositoryUrl" (click)="open($event, repositoryUrl)">
       <span class="c-setting-row__text">
-        <span class="c-setting-row__name" id="about-source">{{ texts().settings.about.sourceCode }}</span>
+        <span class="c-setting-row__name">{{ texts().settings.about.sourceCode }}</span>
       </span>
-      <button ntButton type="button" aria-describedby="about-source" (click)="open($event, repositoryUrl)">{{ texts().settings.about.open }}</button>
-    </div>
+      <nt-icon name="external-link" />
+    </a>
     <div class="c-setting-row c-setting-row--compact">
       <span class="c-setting-row__text">
         <span class="c-setting-row__name">{{ texts().settings.about.stack }}</span>
@@ -57,24 +57,24 @@
         }
       </ul>
     </div>
-    <div class="c-setting-row c-setting-row--compact">
+    <button class="c-setting-row c-setting-row--compact" type="button" aria-haspopup="dialog" (click)="licenseRequested.emit()">
       <span class="c-setting-row__text">
-        <span class="c-setting-row__name" id="about-license">{{ texts().settings.about.license }}</span>
+        <span class="c-setting-row__name">{{ texts().settings.about.license }}</span>
       </span>
       <span class="c-setting-row__value">GPL 3.0</span>
-      <button ntButton type="button" aria-haspopup="dialog" aria-describedby="about-license" (click)="licenseRequested.emit()">{{ texts().settings.about.view }}</button>
-    </div>
+      <nt-icon name="external-link" />
+    </button>
   </div>
 </div>
 <div class="c-settings-group">
   <div class="c-settings-group__card">
-    <div class="c-setting-row c-setting-row--compact">
+    <a class="c-setting-row c-setting-row--compact" [href]="authorUrl" (click)="open($event, authorUrl)">
       <img class="about-settings__avatar" src="/author.jpg" alt="" width="40" height="40">
       <span class="c-setting-row__text">
         <span class="c-setting-row__help">{{ texts().settings.about.createdBy }}</span>
-        <span class="c-setting-row__name" id="about-author">Daniel (@maikissh)</span>
+        <span class="c-setting-row__name">Daniel (@maikissh)</span>
       </span>
-      <button ntButton type="button" aria-describedby="about-author" (click)="open($event, authorUrl)">{{ texts().settings.about.open }}</button>
-    </div>
+      <nt-icon name="external-link" />
+    </a>
   </div>
 </div>

@@ -35,7 +35,7 @@ interface UpdateRow {
   imports: [Button, Icon],
   templateUrl: './about-settings.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'l-flex l-flex--column l-flex--fill l-flex--gap-6 l-flex--justify-content-space-between' },
+  host: { class: 'l-flex l-flex--column l-flex--gap-6' },
 })
 export class AboutSettings {
   private readonly updates = inject(UpdateState);

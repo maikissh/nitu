@@ -1,0 +1,11 @@
+.l-grid {
+  --l-grid-gap: var(--nt-sys-space-3);
+  --l-grid-column-min-inline-size: var(--nt-sys-size-44);
+
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(100%, max(var(--l-grid-column-min-inline-size), (100% - 2 * var(--l-grid-gap)) / 3)), 1fr)
+  );
+  gap: var(--l-grid-gap);
+}

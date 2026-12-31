@@ -47,24 +47,24 @@ describe('AboutSettings', () => {
       'es',
       [
         ['Actualizaciones', null],
-        ['Informar de un problema', null],
-        ['Tablero de issues de Nitu', null],
-        ['Código en GitHub', null],
+        ['Informar de un problema', 'https://github.com/maikissh/nitu/issues/new'],
+        ['Tablero de issues de Nitu', 'https://github.com/users/maikissh/projects/9'],
+        ['Código en GitHub', 'https://github.com/maikissh/nitu'],
         ['Stack', 'Tauri Angular Rust'],
         ['Licencia', 'GPL 3.0'],
-        ['Daniel (@maikissh)', null],
+        ['Daniel (@maikissh)', 'https://github.com/maikissh'],
       ],
     ],
     [
       'en',
       [
         ['Updates', null],
-        ['Report a problem', null],
-        ['Nitu issue board', null],
-        ['Code on GitHub', null],
+        ['Report a problem', 'https://github.com/maikissh/nitu/issues/new'],
+        ['Nitu issue board', 'https://github.com/users/maikissh/projects/9'],
+        ['Code on GitHub', 'https://github.com/maikissh/nitu'],
         ['Stack', 'Tauri Angular Rust'],
         ['License', 'GPL 3.0'],
-        ['Daniel (@maikissh)', null],
+        ['Daniel (@maikissh)', 'https://github.com/maikissh'],
       ],
     ],
   ])('shows the app and every row in %s', async (locale, expected) => {
@@ -256,16 +256,14 @@ describe('AboutSettings', () => {
     let asked = 0;
     fixture.componentInstance.licenseRequested.subscribe(() => asked++);
 
-    element.querySelector<HTMLButtonElement>('button[aria-describedby="about-license"]')!.click();
+    element.querySelector<HTMLButtonElement>('button.c-setting-row[aria-haspopup="dialog"]')!.click();
 
     expect(asked).toBe(1);
   });
 
   it.each<Locale>(['es', 'en'])('opens where every link leads in %s', async (locale) => {
     const { element, opened } = await render(locale);
-    const buttons = ['about-report', 'about-board', 'about-source', 'about-author'].map(
-      (row) => element.querySelector<HTMLButtonElement>(`button[aria-describedby="${row}"]`)!,
-    );
+    const links = [...element.querySelectorAll('a')];
     const urls = [
       'https://github.com/maikissh/nitu/issues/new',
       'https://github.com/users/maikissh/projects/9',
@@ -273,7 +271,9 @@ describe('AboutSettings', () => {
       'https://github.com/maikissh',
     ];
 
-    buttons.forEach((button) => button.click());
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(urls);
+    expect(links.map((link) => link.querySelector('nt-icon .icon__drawing') !== null)).toEqual([true, true, true, true]);
+    links.forEach((link) => link.click());
     await new Promise((resolve) => setTimeout(resolve, 20));
 
     expect(opened).toEqual(urls);

@@ -23,12 +23,6 @@
     padding-block-start: var(--nt-sys-space-1);
   }
 
-  &__grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--nt-sys-space-3);
-  }
-
   &__more {
     padding-inline: var(--nt-sys-space-2);
     color: var(--nt-sys-color-text-secondary);
