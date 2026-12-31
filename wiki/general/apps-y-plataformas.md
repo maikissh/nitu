@@ -52,6 +52,8 @@ macOS es la fase 14.
   Windows y deja un borrador en las releases de GitHub. Se para si la versión de `package.json` ya está publicada.
 - El repositorio es público. `main` es su rama principal y está vacía hasta la primera versión; se desarrolla en
   `develop`.
+- Las capturas de la app están en `raw/caps/en/` y `raw/caps/es/`. Las rehace `scripts/caps/capture.sh`, con la Nitu instalada, un
+  proyecto inventado y Claude Code contra un servidor local; no toca los datos de la persona.
 - Todavía no hay versiones publicadas ni README. Sin probar: el proceso en GitHub Actions y una actualización con
   una versión publicada.
 
