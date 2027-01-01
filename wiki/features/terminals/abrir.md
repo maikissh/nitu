@@ -12,7 +12,7 @@ adelante.
 
 - `Ctrl + T` abre la shell de la persona en la carpeta del proyecto, en la
   [zona activa](../projects/espacio-de-trabajo.md#zonas). En Linux es la de su cuenta (`getpwuid_r`) y, de reserva,
-  `$SHELL` y `/bin/sh`; en Windows, PowerShell 7 (`pwsh`) si está y, si no, la 5.1, con su ruta completa. El «+» de la barra abre el [menú](#menú-), donde en Windows
+  `$SHELL` y `/bin/sh`; en macOS, `$SHELL`, la de su cuenta y `/bin/zsh`, como de inicio de sesión; en Windows, PowerShell 7 (`pwsh`) si está y, si no, la 5.1, con su ruta completa. El «+» de la barra abre el [menú](#menú-), donde en Windows
   también se puede elegir [CMD](#cmd-en-windows).
 - La pestaña de una shell lleva su nombre; la de un agente, el del agente y su logo, con el título de la
   conversación al pasar el ratón. Con varias iguales en un proyecto, un número según su orden.

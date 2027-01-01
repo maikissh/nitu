@@ -26,7 +26,7 @@ sin dependencias nuevas.
 | `processes.rs` | Lanzar sin ventana, árbol de procesos (Toolhelp) y orden de cada uno. |
 | `program_status.rs` | Contestar a la pregunta de estado (OSC 7501) de Claude. |
 | `scripts.rs` | Ejecutar un `.cmd`. |
-| `shell.rs` | Qué PowerShell se abre, dónde está `cmd` y la carpeta que va diciendo cada uno. |
+| `shell.rs` | Qué PowerShell se abre, dónde está `cmd`, la carpeta que va diciendo cada uno y la función `claude` de PowerShell. |
 | `terminal.rs` | Colgar y cerrar la terminal. |
 | `trash.rs` | Mandar a la papelera con `IFileOperation`. |
 | `tray.rs` | Clic izquierdo en la bandeja. |

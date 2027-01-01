@@ -53,7 +53,7 @@ Con clic derecho: además de crear, «Abrir» (archivos), «Cortar» y «Pegar»
 pisa: `nombre copia`, o `nombre copy` en inglés), «Abrir carpeta contenedora», «Renombrar» y «Eliminar». En el hueco libre, «Nuevo archivo»,
 «Nueva carpeta» y «Pegar».
 
-- «Eliminar» manda a la papelera ([cómo](../../rust/archivos.md#en-windows)), sin preguntar. No borra del todo.
+- «Eliminar» manda a la papelera (cómo, en [Windows](../../rust/archivos.md#en-windows) y en [macOS](../../rust/archivos.md#en-macos)), sin preguntar. No borra del todo.
 - En Windows se rechazan los nombres que el sistema no admite. «Duplicar» avisa de los enlaces que no ha podido copiar.
 - «Renombrar» edita el nombre en la propia fila, con todo seleccionado menos la extensión. `Intro` confirma; `Esc` o
   pulsar fuera cancela. Las pestañas abiertas [pasan al nombre nuevo](mover.md#lo-que-sigue-a-la-ruta-nueva).

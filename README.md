@@ -149,6 +149,14 @@ Development happens on the `develop` branch (`git switch develop`).
 
 Bugs and suggestions are tracked in the [repository issues](https://github.com/maikissh/nitu/issues).
 
+## About this project
+
+Nitu is a personal project: I develop it on my own. I am a student interested in creating and developing apps and websites with AI, and Nitu has been made using AI, with [Karpathy's LLM wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f) adapted to my own way.
+
+It is my first project and **it may contain bugs**. It is inspired by [Orca](https://github.com/stablyai/orca), without trying to copy it. If something looks off, write to me in the [issues](https://github.com/maikissh/nitu/issues).
+
+The skills and scripts, mine or adapted from others, are in the repository. Feel free to use them.
+
 ## License
 
 Nitu is free software under the [GPL 3.0](LICENSE) license, with the additional terms in [NOTICE](NOTICE): modified versions must keep the author attribution and use a different name and logo.

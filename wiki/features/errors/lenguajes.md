@@ -42,13 +42,13 @@ Nitu no trae ninguno: se instalan desde [Ajustes](../settings/agentes-y-lenguaje
 - Angular no cuenta como instalado si falta TypeScript.
 - Para los de `npm` se usa el `npm` de la persona: `npm ci --ignore-scripts`, con el `package.json` y el `package-lock.json` que van
   dentro de Nitu. La versión está en esos dos archivos y en `language_packages.rs`.
-- El de Java se descarga con `curl`, solo por HTTPS, se comprueba con `sha256sum` o, en Windows, con `certutil` (su SHA-256 va en
+- El de Java se descarga con `curl`, solo por HTTPS, se comprueba con `sha256sum` (en macOS, `shasum`; en Windows, `certutil`) (su SHA-256 va en
   `language_packages.rs`) y se abre con `tar`.
 - Se instala en una carpeta temporal que se renombra al final: una descarga cortada no parece instalada, y al
   actualizar la anterior se queda hasta que la nueva está entera.
 - Al actualizar o quitar un paquete, antes se cierran sus servidores; mientras, ese lenguaje no cuenta como usable
   (HTML, CSS y SCSS comparten servidor) y después sus errores vuelven solos.
-- En Windows, si falta Node o Java, el mensaje dice la orden de `winget` para instalarlo.
+- En Windows, si falta Node o Java, el mensaje dice la orden de `winget` para instalarlo. En macOS, la de `brew`.
 - La interfaz manda solo el id del lenguaje.
 - Se puede cancelar. Recargar la página y salir de la app cortan la instalación con sus procesos, y al arrancar se
   borran los restos.

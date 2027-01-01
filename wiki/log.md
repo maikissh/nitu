@@ -1,5 +1,38 @@
 # Registro
 
+## [2027-01-01] update | settings: «Acerca de» pide una estrella
+- `settings/ventana.md`: fila que abre el repositorio en GitHub.
+
+## [2027-01-01] update | fase 14: Unstable en «Acerca de» y pruebas de macOS
+- `features/settings/ventana.md`: en macOS, «Unstable» y enlace a las issues. `general/pruebas.md`: apartado «macOS»;
+  `general/apps-y-plataformas.md` lo enlaza.
+
+## [2027-01-01] fix | files: lo ignorado ya no sale también como nuevo
+- `files/marcas.md`: en una carpeta nueva, lo que git ignora solo lleva la **I**.
+
+## [2027-01-01] update | fase 14: instalar y actualizar en Linux y macOS
+- `general/apps-y-plataformas.md` (instaladores, scripts y publicación), `features/settings/actualizaciones.md` y
+  `rust/actualizaciones.md` (actualizarse en macOS), y tres ADR en `general/adr.md`. Nada probado en Mac.
+
+## [2027-01-01] update | fase 14: teclado, menú y ventana en macOS
+- `features/` (atajos, apariencia, terminales, pestañas, panel; ADR de `Cmd`), `rust/app.md` (menú, Dock y salida),
+  `data/` (`app-menu.ts`, `command-key.ts`) y `general/apps-y-plataformas.md`. Nada probado en Mac.
+
+## [2027-01-01] update | general: sin documento de instalación aparte
+- `general/apps-y-plataformas.md`: la instalación remite al README. El documento de `raw/` se quitó porque el README y la web, ya escritos, explican la instalación y no hace falta repetirla.
+
+## [2027-01-01] update | fase 14: terminales, procesos y archivos en macOS
+- `rust/` (terminales, archivos, git-y-github, lenguajes), `features/` (terminals con su ADR, errors, files) y
+  `general/apps-y-plataformas.md`. Nada compilado ni probado en Mac.
+
+## [2027-01-01] update | general: readme
+- Nuevos `README.md` y `README.es.md`, con un banner y tiras de iconos en `.github/readme/`.
+
+## [2027-01-01] update | fase 14: Nitu preparada para compilar en macOS
+- `general/apps-y-plataformas.md`: macOS a medias (lo que no funciona), máquinas de Mac en las comprobaciones.
+  `general/adr.md`: las comprobaciones incluyen macOS.
+- `files/mover.md`: en macOS tampoco se pisa al mover (`renamex_np`). Nada se ha compilado ni probado en Mac.
+
 ## [2027-01-01] update | settings: la barra de título en Linux se aplica al volver a abrir
 - Con la de Nitu salían dos barras en Wayland. Las opciones pasan a ser «Sistema» y «Nitu».
 - Botón «Reiniciar» para aplicar el cambio.
@@ -621,3 +654,8 @@
 - La ventana de la licencia destaca los títulos y sangra las listas (`license-text`).
 - Los comentarios del código y de los `.md` van en el verde de la app. También las líneas con `#` de `.gitignore`, `.env`,
   `Dockerfile`, `Makefile`, shell, `.toml`, `.properties` y `.conf`.
+
+## [2027-01-01] update | `claude` escrito a mano
+- Una terminal normal también tiene estado y avisos cuando en ella se escribe `claude`, en Linux, macOS y Windows.
+- Probado en la app en Linux con fish y un `claude` simulado; la función, además, en bash y zsh. Sin probar en Windows
+  ni en macOS.

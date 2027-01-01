@@ -16,4 +16,5 @@ En `src/app/data/settings/appearance/`.
 | `window-frame.ts` | Pone o quita la barra del sistema (solo en Windows), dice si la ventana la tiene, minimiza, maximiza, cierra y reinicia. |
 | `tray-icon.ts` | El icono de la bandeja elegido y la imagen de cada uno. |
 | `system-tray.ts` | Pide a Rust que cambie el icono y los textos del menú, y escucha «Buscar actualizaciones». |
+| `app-menu.ts` | Manda a Rust los textos del [menú de macOS](../../rust/app.md#el-menú-de-macos) y escucha «Acerca de» y «Ajustes…». |
 | `font-sizes.ts` | Los tamaños de letra que se pueden elegir. |

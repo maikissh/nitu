@@ -41,7 +41,7 @@ también los creados fuera de Nitu. Sin más worktrees, sin Git o fuera de un re
 - Cada una lleva el [estado de sus agentes](../terminals/agentes.md#estado-y-avisos). Plegado, junto al nombre sale el
   más urgente de todas.
 - A los lectores de pantalla se les dice el proyecto, «rama» y, en la de la casita, «carpeta original».
-- `Ctrl + 1…9` (Windows, `Alt`) va a la tarjeta de esa posición contando de arriba abajo, también las de proyectos
+- `Ctrl + 1…9` (Windows, `Alt`; macOS, `⌥⌘`) va a la tarjeta de esa posición contando de arriba abajo, también las de proyectos
   plegados o que «Buscar» oculta. También con el foco en una terminal, así que esas teclas no llegan al programa. Con
   un diálogo abierto no actúa.
 - Con ese atajo el foco pasa a la pestaña activa: terminal, diff o editor de código; no en Markdown con formato,

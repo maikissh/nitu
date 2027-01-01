@@ -33,9 +33,13 @@ description: "Decisiones que afectan a toda la app."
   *Por qué:* la persona quiere que Nitu se pueda modificar, pero con créditos. Acepta que se distribuya.
 - **2026-12-29** · En Linux solo se publica AppImage.
   *Por qué:* vale para casi cualquier distribución y se actualiza sin contraseña.
-- **2026-12-31** · En Linux, Nitu se instalará solo con una orden de `curl` o con `paru` (AUR), las dos a partir del
-  AppImage. Sin `.deb`, `.rpm` ni repositorios propios. Se hará en la fase 15 del [roadmap](../../raw/roadmap.md).
-  *Por qué:* descargar el AppImage a mano son demasiados pasos y no deja Nitu en el menú de aplicaciones.
+- **2027-01-01** · En Linux y macOS, Nitu se instala solo con una orden de `curl`. Se descartaron `.dmg`, AUR,
+  Homebrew, `.deb`, `.rpm` y repositorios propios.
+  *Por qué:* es una sola forma que explicar y mantener; en Mac evita el aviso de Apple, que un `.dmg` no evita sin pagar.
+- **2027-01-01** · Los scripts de instalación se publican con cada release, no en la página web.
+  *Por qué:* así corresponden siempre a la versión que instalan.
+- **2027-01-01** · La versión de macOS se publica como Unstable, en la misma release que Linux y Windows.
+  *Por qué:* nadie la ha probado en un Mac; quien la use cuenta los fallos.
 - **2026-12-29** · El instalador de Windows no enseña pantalla de licencia.
   *Por qué:* lo ha decidido la persona.
 - **2026-12-31** · En Windows, la Nitu de diario se instala con el instalador; si está abierta, solo se cambia su
@@ -43,8 +47,8 @@ description: "Decisiones que afectan a toda la app."
   *Por qué:* Nitu se cambia desde Nitu, y el instalador en silencio la cerraría con sus terminales y agentes.
 - **2026-12-31** · En Windows, Nitu se asegura solo en discos del equipo, no en carpetas de red ni de WSL.
   *Por qué:* lo ha decidido la persona; nadie las usa hoy y Java y los worktrees ahí piden otro trabajo.
-- **2026-12-31** · GitHub compila y pasa los tests en Windows y Linux con cada push a `develop`. Se descartó hacerlo
-  solo al publicar o a mano.
+- **2027-01-01** · GitHub compila y pasa los tests en Linux, Windows y macOS (Apple Silicon e Intel) con cada push a
+  `develop`. Se descartó hacerlo solo al publicar o a mano.
   *Por qué:* un fallo en el otro sistema se ve enseguida, y en un repositorio público es gratis.
 - **2026-12-29** · Las versiones se publican a mano desde `main` y salen en borrador.
   *Por qué:* la persona decide qué sale y cuándo.

@@ -52,6 +52,9 @@ Las de guardar, terminal, cerrar e ir a una pestaña son de fábrica y se [cambi
 | `←` `→` `Inicio` `Fin`, en la barra | Moverse y activar |
 | `Supr`, en la barra | Cerrar la pestaña con el foco |
 
+En macOS es `Cmd` en vez de `Ctrl`, ir a una pestaña es `⌘1…9` ([atajos](../settings/atajos.md#en-macos)) y `Borrar`,
+en la barra, también cierra la pestaña.
+
 La ✕ y la chincheta son solo para el ratón, y el botón central sobre una pestaña también la cierra. `Ctrl + S`, `Ctrl + W` y `Alt + 1…9` necesitan una
 pestaña abierta, y ninguno de ellos ni `Ctrl + T` actúa con un diálogo delante. Todos actúan en la zona activa. Con el foco en una terminal,
 `Ctrl + S` [es de la shell](../terminals/pantalla.md#teclado-y-portapapeles).

@@ -15,6 +15,12 @@ En `src-tauri/src/`.
 | `search.rs` | Recorrer el proyecto y buscar texto. |
 | `preview.rs` | La vista previa de HTML y PDF. |
 
+## En macOS
+
+- `trash_entry` usa la papelera del sistema (`macos/trash.rs`, con `NSFileManager trashItemAtURL`). De un enlace va el
+  enlace. Si falla no se borra nada.
+- `open_containing_folder` usa `open -R`, que enseña la propia entrada marcada en Finder.
+
 ## En Windows
 
 - `trash_entry` usa la papelera del sistema ([`windows/trash.rs`](windows.md)), sin ventanas y sin preguntar. Lo que no

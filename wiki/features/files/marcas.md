@@ -30,6 +30,7 @@ Sale todo menos `.git`. Lo ignorado va en gris, con una **I**, y los lectores de
 - Se calcula con la biblioteca `ignore`: los `.gitignore` desde la raíz del repo hasta la carpeta,
   `info/exclude` y el ignorado global de git.
 - Dentro de una carpeta ignorada, todo está ignorado.
+- Lo ignorado no lleva la marca de nuevo ni la de modificado, aunque esté dentro de una carpeta nueva.
 - Fuera de un repositorio no se marca nada.
 - No lee el índice de git: un archivo versionado que coincida con una regla sale en gris.
 - No lee el `core.excludesFile` de la configuración del repo.

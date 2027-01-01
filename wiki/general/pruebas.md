@@ -91,3 +91,25 @@ Falta que lo pruebe la persona:
 - `Ctrl + R`, `F5`, `F12`, `F3` y `Ctrl + J` en la app instalada.
 - Emojis en una terminal y en el editor.
 - Crear, empezar (también en un worktree) y terminar una issue de verdad. Antes, `gh auth refresh -s project`.
+
+## macOS
+
+Fase 14. No hay un Mac a mano: lo que se compruebe será en las máquinas de GitHub.
+
+### Comprobado en GitHub
+
+Nada todavía.
+
+### Sin probar
+
+- Compilación y tests, en Apple Silicon e Intel.
+- Instalación y publicación: `install-macos.sh`, el aviso de Apple, la firma ad hoc, `release.yml` y su prueba de
+  arranque.
+- La actualización sola.
+- Terminales y procesos: el shell de inicio de sesión, el cierre, el estado, el uso de un worktree y `git` con el
+  `PATH`.
+- Archivos y lenguajes: la papelera, Finder, las mayúsculas en los nombres, Java, las descargas y `brew`.
+- Teclado: `Cmd`, la terminal y los acentos.
+- Ventana: el menú, el Dock, la barra de menús y las notificaciones. Salir desde el Dock
+  [no garantiza guardar](../rust/app.md#el-dock-y-la-salida-en-macos).
+- Cómo se ve en WebKit.

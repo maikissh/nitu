@@ -146,7 +146,7 @@ Usa `gh`, la herramienta oficial de GitHub, con la sesión de cada persona.
 Este plan debe partir del plan actual que se encuentra en `agents-plan`, para no repetir las 4 primeras tareas, ya hechas.
 
 - [x] Adaptar a Windows lo hecho en las fases 1 a 12 y probarlo. Las terminales y las rutas se comportan distinto.
-- [ ] Compilar y pasar los tests en Windows y Linux con cada push a `develop`, en GitHub Actions.
+- [x] Compilar y pasar los tests en Windows y Linux con cada push a `develop`, en GitHub Actions.
 - [x] En Windows, abrir CMD además de PowerShell desde el menú de pestaña nueva.
 - [x] Barra de título propia: siempre en Windows y, en Linux, a elegir en Ajustes (de partida, la del sistema).
 
@@ -155,23 +155,31 @@ Este plan debe partir del plan actual que se encuentra en `agents-plan`, para no
 Fase aparte. Sin cuenta de pago de Apple: todo en GitHub.
 
 - [ ] Compilar para Mac con Intel y para Apple Silicon en GitHub Actions (runners de macOS).
-- [ ] Firma ad hoc, gratis, en vez de la firma de Apple Developer.
-- [ ] Instalador `.dmg`.
-- [ ] Probarla en un Mac de alguien: la persona no tiene Mac.
-- [ ] Añadir macOS al README y a la página web: cómo instalarla y abrirla con Gatekeeper, que avisa de una app sin firmar.
+- [x] Firma ad hoc, gratis, en vez de la firma de Apple Developer.
+- [x] Adaptar a macOS lo hecho en las fases 1 a 12.
+- [x] Instalar con una orden de `curl` en Mac y en Linux: un script para cada uno.
+- [x] Escribir la prueba de arranque en Mac para GitHub Actions.
+- [x] Avisar en «Acerca de», en macOS, de que la versión de Mac es Unstable.
+- [x] Añadir macOS al README y a la página web: cómo instalarla y abrirla con Gatekeeper, que avisa de una app sin firmar. A cargo de la persona.
 
 ### 15. Primera publicación
 
-La primera release y el README esperan a que Nitu esté en Linux, Windows y macOS (si se puede). La página web se prepara antes, escrita como si ya se pudiera descargar, y se publica con ella.
+La primera release y el README esperan a que Nitu esté en Linux, Windows y macOS (si se puede).\
+La página web se prepara antes, escrita como si ya se pudiera descargar, y se publica con ella.
 
 - [ ] Publicar en las releases de GitHub los instaladores de Linux, Windows y macOS (si se puede).
-- [ ] En Linux, dos formas de instalar Nitu, las únicas que se explican:
-  - Con una orden de `curl`, en cualquier distribución: descarga el AppImage y pone Nitu en el menú con su icono.
-  - Con `paru -S nitu-bin` (AUR), en Arch y derivadas. Esa copia la actualiza `paru`, no el botón «Actualizar».
-- [ ] README, en inglés y en español.
-- [ ] Página web, también sin macOS.
+- [x] En Linux, una sola forma de instalar Nitu: la orden de `curl`, hecha en la fase 14.
+- [x] README, en inglés y en español.
 - [ ] Pasar todo a `main` al sacar la release.
-- [ ] Probar una actualización entre dos versiones publicadas.
+- [ ] Guardar fuera de GitHub una copia de la clave de firma y su contraseña: sin ellas, las copias instaladas no se pueden actualizar solas.
+- [ ] Probar una actualización entre dos versiones publicadas: tras la 1.0.0, publicar una 1.0.1 pequeña antes de anunciar la app.
+
+Cada versión posterior:
+
+1. Subir la versión en `package.json` y guardar en `develop`.
+2. Pasar a `main` con `git flow-publish`.
+3. En GitHub Actions, lanzar «Publicar versión» sobre `main`.
+4. Revisar el borrador y publicarlo, sin marcarlo como *pre-release*.
 
 ## Fuera
 
@@ -185,3 +193,4 @@ La primera release y el README esperan a que Nitu esté en Linux, Windows y macO
   - Se integra agente por agente, y es bastante más trabajo que la terminal.
 - [x] Quitar los tirones al escribir en un `.md` con formato muy largo (unas 10.000 palabras, 0,19 s por tecla):
   - Hoy se reescribe el Markdown entero en cada tecla.
+- [ ] Añadir más lenguajes de programación.

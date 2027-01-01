@@ -11,7 +11,8 @@ añade errores propios de Spring.
 **Qué pide**
 
 - Java (o Spring Boot) instalado en Nitu y [permiso](lenguajes.md#permiso) en el proyecto.
-- Java 25 o posterior: el de `JAVA_HOME` y, si ahí no hay ninguno, el del `PATH`. Nitu no lo descarga.
+- Java 25 o posterior: el de `JAVA_HOME` y, si ahí no hay ninguno, el del `PATH`. En macOS
+  también valen el que dé `java_home` y el de Homebrew. Nitu no lo descarga.
 - Un `pom.xml`, `build.gradle` o `build.gradle.kts` que git no ignore. Sin ninguno no arranca.
 - Internet la primera vez, para las dependencias, que van donde las dejan Maven y Gradle (`~/.m2`, `~/.gradle`).
 

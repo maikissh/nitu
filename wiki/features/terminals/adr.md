@@ -4,6 +4,15 @@ description: "Decisiones vigentes y su porqué."
 
 # Decisiones
 
+- **2027-01-01** · Un `claude` escrito a mano recibe los ajustes de Nitu por una función o macro de la shell, puesta
+  al abrir la terminal, y sin línea de estado. La pestaña no se convierte en pestaña de agente.
+  *Por qué:* un programa en el `PATH` no basta, porque los archivos de la shell anteponen carpetas; así no se toca nada
+  de la persona. Con línea de estado se taparía la de un proyecto al que se llegue con `cd`.
+- **2027-01-01** · En macOS, las shells se abren como de inicio de sesión.
+  *Por qué:* así lo hace la app Terminal, y Homebrew deja su configuración en `.zprofile`.
+- **2027-01-01** · En macOS, `Cmd` copia y pega, y `Ctrl` llega entero a la terminal. `Alt` escribe símbolos, no hace
+  de Meta.
+  *Por qué:* es lo normal en Mac, y en un teclado español `@`, `#` y los corchetes se escriben con `Alt`.
 - **2026-12-31** · En Windows, `Ctrl + T` abre PowerShell 7 si está instalado y, si no, la 5.1. No se elige en Ajustes.
   *Por qué:* la 7 va mejor con emojis y pegando varias líneas, y no todo el mundo la tiene.
 - **2026-12-31** · En Windows, la carpeta de una shell la dice PowerShell en cada línea, con un añadido que Nitu le pasa

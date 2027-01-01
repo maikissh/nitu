@@ -45,7 +45,11 @@ nombre:
 | --- | --- |
 | AppImage (Linux) | Sí |
 | Instalador `.exe` (Windows) | Sí |
+| `Nitu.app` (macOS) | Sí, salvo abierta desde un disco (`/Volumes`), desde la copia aislada de macOS (`AppTranslocation`) o sin permiso para escribir en ella o en su carpeta. Sin probar en un Mac |
 | Las demás: Nitu Beta, la de `install:local`, MSI, `.deb`, `.rpm`… | No: avisan y abren GitHub |
+
+El AppImage que instala el [script de Linux](../../general/apps-y-plataformas.md#los-scripts-de-linux-y-macos) se
+actualiza solo.
 
 ## Buscar sola y el aviso
 

@@ -14,6 +14,7 @@ ventana abierta. Se guarda sin «Aplicar»; si no se puede, lo avisa y sigue el 
 
 ## Barra de título
 
+- En macOS la ventana usa siempre la barra del sistema, sin opción para cambiarla.
 - En Windows la ventana usa siempre la barra de Nitu: una franja con minimizar, maximizar o restaurar y cerrar, sin
   logo ni nombre. Se arrastra desde ella, y con doble clic se maximiza. La ✕ hace lo mismo que la del sistema.
 - En Linux hay un desplegable bajo el idioma, «Sistema» (la inicial) o «Nitu». Se guarda al momento y **se aplica al
@@ -46,7 +47,8 @@ Toda la interfaz, del 50 % al 250 % por los escalones habituales de un navegador
 `Ctrl + -` y `Ctrl + 0` ([atajos](atajos.md)). No tiene fila propia en Ajustes. Con «Zoom con la rueda» (desactivado al
 empezar, con la tecla `Ctrl` al lado), también con `Ctrl` y la rueda. Se guarda como `zoom` y `wheelZoom` en `data.json`. Al cambiarlo sale un momento
 el porcentaje abajo en el centro (`c-zoom-badge`), siempre del mismo tamaño. Dentro de la vista previa de HTML
-estos atajos no actúan.
+estos atajos no actúan. En macOS es `⌘` en vez de `Ctrl`, también con la rueda; el pellizco del panel táctil llega
+como `Ctrl` + rueda y por eso no hace zoom.
 
 ## Reducir animaciones
 
@@ -59,6 +61,8 @@ Desactivado al empezar. Deja sin movimiento la interfaz, como la preferencia del
 - Se guarda como `reduceMotion` en `data.json`.
 
 ## Icono de la bandeja
+
+En macOS se llama «Icono de la barra de menús».
 
 Las tres opciones están a la vista (son radios), solo con su imagen, en un azulejo gris que deja ver el blanco y el
 negro en los dos temas. Su nombre es la etiqueta accesible y sale al pasar el ratón.

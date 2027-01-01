@@ -16,6 +16,8 @@ description: "Decisiones vigentes y su porqué."
   aceptan.
   *Por qué:* cambiar los básicos rompería la escritura y la accesibilidad, y así no se pierde un atajo sin querer. Se
   descartó quitarle las teclas al otro atajo.
+- **2027-01-01** · En macOS los atajos usan `Cmd`; `Cmd + número` va a la pestaña y `Cmd + Alt + número`, al proyecto.
+  *Por qué:* `Alt + número` escribe símbolos, y macOS puede usar `Ctrl + número` para cambiar de escritorio.
 - **2026-12-26** · El zoom va del 50 % al 250 %.
   *Por qué:* fuera de ahí la interfaz deja de ser usable.
 - **2026-12-26** · Lo que aún no funciona sale en su apartado, desactivado y con «Próximamente», y solo si está

@@ -53,8 +53,21 @@ En Windows:
 El botón central dentro de la terminal pega el portapapeles, el de `Ctrl + C`, no el texto seleccionado. Fuera de
 ella y de los campos de texto [no pega nada](../../shared/mouse.md).
 
+### En macOS
+
+Nitu se queda los mismos atajos, [con `Cmd`](../settings/atajos.md#en-macos). `Ctrl` llega entero al programa,
+también `Ctrl + C` y `Ctrl + V`, y `Alt` escribe símbolos, no hace de Meta (`macOptionIsMeta: false`).
+
+| Con | Qué hace |
+| --- | --- |
+| `⌘C` | Copia la selección y la quita |
+| `⌘V` | Pega el texto, por el evento `paste` del sistema, así que una sola vez |
+| `⌘V` con solo una imagen en el portapapeles | Envía `\x16` al programa, para que la pegue él |
+| `⌥Borrar` | Borra la palabra anterior |
+| `⌘Borrar` | Borra la línea |
+
 ## Enlaces
 
 Se abren con `Ctrl + clic` en el navegador predeterminado, solo `http` y `https`, también los que marca el
 programa (OSC 8). Al pasar por encima se dice cómo abrirlo y a dónde va. El permiso de la ventana solo deja
-abrir esas direcciones.
+abrir esas direcciones. En macOS es `⌘` + clic.

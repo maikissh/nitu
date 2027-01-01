@@ -28,6 +28,9 @@ El avance llega a Angular con el evento `update-download`.
 - Se actualiza sola la copia del instalador NSIS y la de un AppImage (`bundle_type`). En el AppImage se exige además
   que `APPIMAGE` sea un archivo y que el ejecutable esté dentro de `APPDIR`: esas variables se heredan de otros
   AppImage.
+- En macOS (`BundleType::App`, que también recibe un binario suelto) el ejecutable tiene que estar dentro de un
+  `.app/Contents/MacOS`, fuera de `/Volumes` y de `AppTranslocation`, y se tiene que poder escribir en la app y en la
+  carpeta que la contiene (`access`): al actualizar se mueve entera. Sin probar en un Mac.
 
 ## Reiniciar y salir
 

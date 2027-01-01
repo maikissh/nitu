@@ -22,6 +22,16 @@ En `src-tauri/src/`.
   `core.autocrlf` salían como cambiadas todas las líneas. Lo ignorado se compara sin distinguir mayúsculas.
 - `gh` y los `.cmd` se lanzan como en [Windows](windows.md#cmd).
 
+## En macOS
+
+Todas las órdenes de git salen de `git_command` (`changes.rs`), que en macOS usa `macos/git.rs`.
+
+- `git`, y lo que él lance (hooks, `git-lfs`), se busca en el `PATH` de la persona: abierta desde el Dock, Nitu no tiene
+  el de Homebrew.
+- El `/usr/bin/git` de Apple sin sus herramientas solo pide instalarlas: cuenta como que falta `git` y no se ejecuta.
+- El `git` encontrado y el `PATH` se guardan hasta reiniciar Nitu mientras ese `git` exista. Si falta, se vuelve a
+  buscar pasados 30 s.
+
 ## Crear el repositorio
 
 `git_init` (`changes.rs`) ejecuta `git init --quiet` en la carpeta.

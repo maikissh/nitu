@@ -54,7 +54,9 @@ En una columna, con la misma separación entre bloques (`about-settings/`):
 
 1. La cabecera: el logo en grande a la izquierda y, al lado, el nombre de la app con su versión («Nitu 1.0.0», o
    «Nitu Beta 1.0.0» en [la de desarrollo](../../general/apps-y-plataformas.md#las-dos-apps)) y el lema, en inglés en
-   los dos idiomas.
+   los dos idiomas. En macOS lleva al lado la etiqueta «Unstable» y, debajo de la cabecera, una tarjeta que enlaza a
+   las issues (`https://github.com/maikissh/nitu/issues`): «En Mac no se ha probado a mano» y «Cuenta los fallos en
+   GitHub».
 2. La tarjeta «Actualizaciones», con [su botón](actualizaciones.md#el-botón).
 3. Una tarjeta de filas:
 
@@ -68,6 +70,8 @@ En una columna, con la misma separación entre bloques (`about-settings/`):
 
 4. La tarjeta del autor: su foto de GitHub (`public/author.jpg`, va dentro de la app), «Creado por» y «Daniel
    (@maikissh)», con el mismo icono; lleva a su GitHub.
+   Debajo, «Dale una estrella al proyecto», con una estrella y «Si te gusta Nitu, apóyalo en GitHub»; lleva al
+   repositorio.
 
 - En las filas con ese icono, toda la fila se pulsa: se llega a ella con `Tab` y se abre con `Enter`.
 - Los enlaces se abren en el navegador predeterminado.

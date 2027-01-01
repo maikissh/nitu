@@ -13,6 +13,9 @@ El estado de cada agente se ve en su [pestaña](../editor/pestanas.md#pestañas)
 más urgente, en el orden de la tabla. La marca es `nt-agent-status-mark`: se distingue por la forma además del
 color, y el texto sale al pasar el ratón y se dice a los lectores de pantalla.
 
+Lo tiene la pestaña de un agente y también una terminal normal en la que se haya escrito `claude`
+([cómo](conexion.md#claude-escrito-a-mano)).
+
 | Estado | Icono |
 | --- | --- |
 | Tiene una pregunta | `message-question` |

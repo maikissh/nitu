@@ -41,8 +41,8 @@ y sus 10 s siguen contando. Los lectores de pantalla lo oyen.
 
 `move_entry` (`file_actions.rs`):
 
-- Nunca pisa: si en el destino ya hay algo con ese nombre, no se mueve. En Linux se hace en un solo paso
-  (`renameat2`); donde el sistema de archivos no lo admite, comprueba antes de mover.
+- Nunca pisa: si en el destino ya hay algo con ese nombre, no se mueve. Se hace en un solo paso, con `renameat2` en
+  Linux y `renamex_np` en macOS; donde el sistema de archivos no lo admite, comprueba antes de mover.
 - Solo dentro del proyecto, también a través de un enlace. No se mueven la raíz, `.git` ni nada de dentro, ni una
   carpeta dentro de sí misma.
 - De un enlace simbólico se mueve el enlace, no lo que señala.

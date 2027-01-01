@@ -103,6 +103,33 @@ Code avisan ejecutando un programa: el propio Nitu, con `--nitu-hook` (`hook_mes
   esa variable no se entiende, se abre sin avisos.
 - No manda OSC 7501. Es una beta: es la conexión que antes puede romperse.
 
+## Claude escrito a mano
+
+Claude avisa también si se escribe `claude` en una terminal normal, en Linux, macOS y Windows. La pestaña no pasa a
+ser de agente ni guarda la conversación: solo tiene estado y avisos mientras dura Claude, hasta su `SessionEnd`.
+
+- Al abrir la terminal, Nitu registra sus hooks HTTP como en un lanzamiento y deja la ruta del archivo de ajustes en
+  `NITU_CLAUDE_SETTINGS` (`typed_claude.rs`). Se libera al cerrar la terminal. Si algo falla, se abre igual.
+- En la shell, `claude` pasa a ser el Claude de siempre con `--settings` delante. No se tocan los archivos de la shell
+  ni los de Claude.
+
+| Shell | Cómo se define `claude` |
+| --- | --- |
+| fish | Función en `vendor_conf.d`, con una carpeta de Nitu añadida a `XDG_DATA_DIRS` |
+| bash | Función exportada en `BASH_FUNC_claude%%`. En macOS, sin probar con el `bash` 3.2 de Apple |
+| zsh | `ZDOTDIR` apunta a un `.zshenv` que lo devuelve, carga el de la persona y define la función |
+| PowerShell | Función en la orden con la que ya se abre |
+| CMD | Macro de `doskey`, con `/k` |
+
+- No se añade `--settings` si la persona ya lo pasa ni, salvo en CMD, dentro de otro Claude (`CLAUDECODE`). En CMD,
+  si lo pasa, vale el suyo.
+- Su archivo no lleva línea de estado: la de la persona queda como está, y de un Claude escrito a mano no sale el
+  [uso](agentes.md#uso-de-claude).
+- No avisa si `claude` es ya un alias o una función de la persona (en bash y zsh, un alias que llame a `claude` por su
+  nombre sí), si se llama por su ruta o desde un programa, ni en otra shell abierta dentro de la terminal, salvo bash.
+  En CMD solo vale escrito al principio de la línea.
+- Una Nitu abierta desde una terminal de Nitu no pasa a sus terminales lo que recibió de la otra.
+
 ## Retomar
 
 - Al retomar otra conversación con `/resume` en Claude, se guarda en el acto: lo dice su hook `SessionStart`, que solo
