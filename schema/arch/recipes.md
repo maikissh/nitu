@@ -54,7 +54,7 @@ Para lo que guarda Nitu: proyectos abiertos, pestañas y ajustes.
 1. Función pura en `data/<dominio>/<grupo>/`: recibe los datos y devuelve unos nuevos, o `null` si el cambio no es válido.
 2. Los ids y la fecha se reciben, no se crean dentro.
 3. Test: el cambio válido, cada `null` y que la entrada no cambia.
-4. Método en la parte de `data/store/` de ese tema, que pasa la función a `commit`: primero guarda y después actualiza el signal.
+4. Método en la parte de `data/store/` de ese tema, que pasa la función a `StoreState.commit`: primero guarda y después actualiza el signal.
 5. El componente llama al método y avisa si no se ha podido guardar.
 
 ```ts
@@ -133,7 +133,7 @@ Una sola vez, al empezar la fase 1.
 | Inventar un valor, usar `rem` o escribir un hexadecimal | Usar las escalas y las funciones de color |
 | Copiar una función | [Moverla](#receta-lógica-compartida) |
 | Importar algo de la carpeta de una página | Moverlo a `components/`, `logic/` o `data/` |
-| Reglas o cálculos dentro de `DataStore` | Función pura en su dominio |
+| Reglas o cálculos dentro de `DataStore` o de `data/store/` | Función pura en su dominio |
 | Explicar el código con comentarios | Buscar un nombre mejor. El porqué va en la wiki |
 
 ## Lista de revisión

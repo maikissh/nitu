@@ -111,7 +111,7 @@ Nunca se llaman como un evento del navegador (`click`).
 | Botón o envío de un formulario | La acción | `save`, `startIssue` |
 | El usuario escribe o pulsa una tecla | `on…` | `onQuery`, `onKeydown` |
 | Acción que pide confirmación | `request…`, `confirm…`, `close…` | `requestDelete` |
-| Cambio en `DataStore` | Verbo y dato | `addProject`, `setTheme` |
+| Cambio en `data/store/` | Verbo y dato | `addProject`, `setTheme` |
 
 `delete` borra el dato y `remove` solo lo quita de una lista (`removeProject` no borra la carpeta).
 

@@ -46,8 +46,11 @@ Las tecnologías, sus versiones y su estado están en [stack.md](stack.md).
 
 - **Interfaz propia con HTML nativo.** Se usan los elementos del navegador (`<dialog>`, `<button>`, `<input>` con su
   `inputmode`…) antes que reinventarlos.
-- **Un solo estado.** Un único servicio con signals, `DataStore` (sus partes, en `data/store/`, se heredan una de otra), carga los datos al arrancar y los guarda en cada
-  cambio. Los componentes leen sus signals y llaman a sus métodos; no tocan el almacenamiento directamente.
+- **Un solo estado.** `StoreState` guarda los datos en signals y es lo único que los escribe. Encima van servicios
+  independientes, uno por tema (`SettingsStore`, `ProjectsStore`, `TabsStore`, `TerminalsStore` y `DraftsStore`, en
+  `data/store/`). Cada componente inyecta solo los que usa, lee sus signals y llama a sus métodos; no toca el
+  almacenamiento. `DataStore` solo carga al arrancar y escribe lo pendiente al cerrar. Solo `data-store.ts` y `store/`
+  usan `StoreState`.
 - **La lógica va fuera de los componentes:** los cálculos, en funciones puras, para poder probarlas.
   [Dónde va cada función](#dónde-va-cada-función) dice en qué carpeta.
 - Si la app es móvil: móvil primero, `viewport-fit=cover`, `env(safe-area-inset-*)`, zonas táctiles de al menos 48 px y
@@ -66,8 +69,8 @@ src/
     ├── app.config.ts        Arranque: datos, tema y transiciones entre páginas.
     ├── app.routes.ts        Rutas: qué página abre cada URL.
     ├── data/                Los datos y sus reglas. Nada de interfaz.
-    │   ├── data-store.ts    `DataStore`: el estado, la carga y el guardado.
-    │   ├── store/           Las partes de `DataStore`, una por tema.
+    │   ├── data-store.ts    `DataStore`: la carga al arrancar y el cierre.
+    │   ├── store/           El estado (`StoreState`) y un servicio por tema.
     │   ├── models.ts        Tipos de los datos guardados y en memoria.
     │   ├── <dominio>/       Una carpeta por dominio (orders/, products/, settings/).
     │   │   └── <grupo>/     Con varios temas, una carpeta por tema (settings/alerts/).
@@ -152,7 +155,7 @@ su uso. Para cambiar un dibujo se sustituye su archivo, sin tocar código.
 | `app.*`                        | `data/`, `texts/`, `shared/` y `features/`. Las páginas, solo `app.routes.ts`        |                                        |
 | `pages/` y `components/`       | `data/` menos `storage/`, `texts/`, `shared/`, y `components/` y `logic/` de cualquier feature | Una página, suya o de otra feature     |
 | `logic/`                       | `data/` menos `storage/`, `texts/`, `shared/` y `logic/` de cualquier feature        | `pages/` ni `components/`              |
-| `shared/`                      | Otras piezas de `shared/`, `data-store.ts`, `models.ts`, `values/` y `texts/`        | `features/` ni los dominios de `data/` |
+| `shared/`                      | Otras piezas de `shared/`, `data-store.ts`, `store/` (sin `StoreState`), `models.ts`, `values/` y `texts/`        | `features/` ni los dominios de `data/` |
 | `data-store.ts` y `store/`     | Todo `data/` y `texts/`                                                              | `features/` ni `shared/`               |
 | `data/<dominio>/` y `storage/` | `models.ts`, `values/`, `texts/` y otro dominio                                      | `data-store.ts`, `features/` ni `shared/` |
 | `values/`                      | Otros ficheros de `values/`, `texts/` y los tipos de `models.ts`                     | Todo lo demás                          |
@@ -196,9 +199,10 @@ Busca la primera fila que encaje:
 
 ### Datos
 
-- **`DataStore` no decide: guarda.** Cada cambio es una función pura de su dominio. Recibe los datos y devuelve los
-  nuevos, o `null` si no son válidos. `DataStore` la llama, guarda y después actualiza el signal.
-- Hay un solo estado: no se divide en varios stores.
+- **Los servicios de `store/` no deciden: guardan.** Cada cambio es una función pura de su dominio. Recibe los datos y
+  devuelve los nuevos, o `null` si no son válidos. El servicio se la pasa a `StoreState.commit`, que guarda y después
+  actualiza el signal.
+- Hay un solo estado: los datos no se copian en otro sitio.
 - Una función pura no crea ids ni mira qué día es hoy: se le pasan. Así el test siempre da lo mismo.
 - Los datos guardados llevan un campo `version` para poder migrarlos.
 - Fechas como texto ISO (`2026-10-15`), meses como `2026-10`.
