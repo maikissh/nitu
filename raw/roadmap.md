@@ -153,7 +153,7 @@ Este plan debe partir del plan actual que se encuentra en `agents-plan`, para no
 
 Fase aparte. Sin cuenta de pago de Apple: todo en GitHub.
 
-- [ ] Compilar para Mac con Intel y para Apple Silicon en GitHub Actions (runners de macOS).
+- [x] Compilar para Mac con Intel y para Apple Silicon en GitHub Actions (runners de macOS).
 - [x] Firma ad hoc, gratis, en vez de la firma de Apple Developer.
 - [x] Adaptar a macOS lo hecho en las fases 1 a 12.
 - [x] Instalar con una orden de `curl` en Mac y en Linux: un script para cada uno.
@@ -166,10 +166,10 @@ Fase aparte. Sin cuenta de pago de Apple: todo en GitHub.
 La primera release y el README esperan a que Nitu esté en Linux, Windows y macOS (si se puede).\
 La página web se prepara antes, escrita como si ya se pudiera descargar, y se publica con ella.
 
-- [ ] Publicar en las releases de GitHub los instaladores de Linux, Windows y macOS (si se puede).
 - [x] En Linux, una sola forma de instalar Nitu: la orden de `curl`, hecha en la fase 14.
 - [x] README, en inglés y en español.
 - [ ] Pasar todo a `main` al sacar la release.
+- [ ] Publicar en las releases de GitHub los instaladores de Linux, Windows y macOS.
 - [ ] Guardar fuera de GitHub una copia de la clave de firma y su contraseña: sin ellas, las copias instaladas no se pueden actualizar solas.
 - [ ] Probar una actualización entre dos versiones publicadas: tras la 1.0.0, publicar una 1.0.1 pequeña antes de anunciar la app.
 
