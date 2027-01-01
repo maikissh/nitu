@@ -4,7 +4,7 @@
 
 </div>
 
-<sub><b>English</b> · <a href="README.es.md">Español</a></sub>
+<sub><b>English</b> · <a href="README.es.md">Español</a> · <a href="https://maikissh.github.io/nitu/">Website</a></sub>
 
 <!-- PROVISIONAL: delete this block when the first release is published -->
 > No version has been published yet. The installers and install commands in this document will work from the first release on.
