@@ -13,7 +13,7 @@ export function markTreeEntry(
   changes: Parameters<typeof changeFor>[0],
   marks: ErrorMarks,
 ) {
-  const change = entry && changeFor(changes, entry.id);
+  const change = entry && !entry.ignored ? changeFor(changes, entry.id) : null;
   const errorCount = entry?.kind === 'file' ? errorCountAt(marks, entry.id) : 0;
   const failing = errorCount > 0 || (entry?.kind === 'folder' && hasErrorsInside(marks, entry.id));
   const warned =
