@@ -6,77 +6,116 @@
       <div class="home__opening">
         <div>
           <p class="home__motto">Native IDE for Terminal Users</p>
-          <h1 class="home__headline">Archivos, terminales y agentes.<br><em class="home__highlight">Deja de saltar entre ventanas.</em></h1>
+          <h1 class="home__headline">{{ text().headline }}<br><em class="home__highlight">{{ text().headlineHighlight }}</em></h1>
           <div class="home__tagline">
-            <p class="c-lede">Nitu es un IDE de escritorio ligero para trabajar con agentes de código en terminales.</p>
+            <p class="c-lede">{{ text().lede }}</p>
           </div>
         </div>
-        <img class="home__logo" src="logo-n.svg" alt="Logo de Nitu" width="160" height="160">
+        <img class="home__logo" src="logo-n.svg" [alt]="text().logoAlt" width="160" height="160">
       </div>
     </div>
 
     <div class="home__showcase">
-      <img class="home__screenshot" src="img/oscura.webp" width="2200" height="1375" alt="Nitu con la lista de proyectos, el editor, dos terminales y el árbol de archivos">
+      <img class="home__screenshot" [src]="text().screenshot" width="2200" height="1375" [alt]="text().screenshotAlt">
     </div>
   </header>
 
   <section class="c-section">
-    <h2 class="home__story-title">Nitu se programó <em class="home__highlight">con Nitu.</em></h2>
-    <p class="c-lede">Desde su primera versión usable no he vuelto a salir de ella para construirla.</p>
+    <h2 class="home__story-title">{{ text().storyTitle }} <em class="home__highlight">{{ text().storyHighlight }}</em></h2>
+    <p class="c-lede">{{ text().storyText }}</p>
   </section>
 
   <section class="c-section">
-    <h2 class="c-title">Lo justo, bien puesto</h2>
+    <h2 class="c-title">{{ text().featuresTitle }}</h2>
     <div class="c-section__content">
       <div class="home__features">
         <div class="home__feature home__feature--wide">
           <article class="c-card">
-            <h3 class="c-card__title">Tus agentes, a un clic</h3>
-            <p class="c-card__text">Claude y OpenCode, cada uno en su propia terminal. El menú «+» solo enseña los que usas.</p>
-            <img class="c-card__image" src="img/detalle-menu.webp" width="630" height="430" loading="lazy" alt="Menú para abrir una terminal, un Markdown, Claude u OpenCode">
+            <h3 class="c-card__title">{{ text().agentsTitle }}</h3>
+            <p class="c-card__text">{{ text().agentsText }}</p>
+            <img class="c-card__image" [src]="text().agentsImage" width="630" height="430" loading="lazy" [alt]="text().agentsAlt">
           </article>
         </div>
         <div class="home__feature home__feature--wide">
           <article class="c-card">
-            <h3 class="c-card__title">Los errores, donde trabaja el agente</h3>
-            <p class="c-card__text">Marcados en el editor y reunidos en una lista del proyecto. Un clic y el agente tiene el error delante.</p>
+            <h3 class="c-card__title">{{ text().errorsTitle }}</h3>
+            <p class="c-card__text">{{ text().errorsText }}</p>
             <div class="c-diagnostics">
               <div class="c-diagnostics__row">
                 <span class="c-diagnostics__mark" aria-hidden="true">✕</span>
                 <span class="c-diagnostics__file">forecast.ts:21</span>
-                <span class="c-diagnostics__message">La propiedad 'gust' no existe en 'Reading'.</span>
+                <span class="c-diagnostics__message">{{ text().errorProperty }}</span>
               </div>
               <div class="c-diagnostics__row">
                 <span class="c-diagnostics__mark" aria-hidden="true">✕</span>
                 <span class="c-diagnostics__file">harbours.ts:8</span>
-                <span class="c-diagnostics__message">El tipo 'string' no se puede asignar a 'number'.</span>
+                <span class="c-diagnostics__message">{{ text().errorType }}</span>
               </div>
               <div class="c-diagnostics__row">
                 <span class="c-diagnostics__mark" aria-hidden="true">✕</span>
                 <span class="c-diagnostics__file">cli.ts:13</span>
-                <span class="c-diagnostics__message">No se encuentra el nombre 'formatDay'.</span>
+                <span class="c-diagnostics__message">{{ text().errorName }}</span>
               </div>
-              <p class="c-diagnostics__action">Enviar al agente →</p>
+              <p class="c-diagnostics__action">{{ text().sendError }}</p>
+            </div>
+          </article>
+        </div>
+        <div class="home__feature home__feature--full">
+          <article class="c-card">
+            <h3 class="c-card__title">{{ text().issuesTitle }}</h3>
+            <p class="c-card__text">{{ text().issuesText }}</p>
+            <div class="c-board">
+              <div class="c-board__column">
+                <p class="c-board__name">{{ text().todo }}</p>
+                <p class="c-board__issue"><span class="c-board__number">#14</span> {{ text().issueCsv }}</p>
+                <p class="c-board__issue"><span class="c-board__number">#15</span> {{ text().issuePort }}</p>
+              </div>
+              <div class="c-board__column">
+                <p class="c-board__name">{{ text().doing }}</p>
+                <p class="c-board__issue c-board__issue--active"><span class="c-board__number">#12</span> {{ text().issueWind }}</p>
+              </div>
+              <div class="c-board__column">
+                <p class="c-board__name">{{ text().done }}</p>
+                <p class="c-board__issue"><span class="c-board__number">#9</span> {{ text().issueSea }}</p>
+              </div>
             </div>
           </article>
         </div>
         <div class="home__feature">
           <article class="c-card">
             <p class="c-card__keys"><kbd class="c-key">Ctrl</kbd><kbd class="c-key">L</kbd></p>
-            <h3 class="c-card__title">Enviar al agente</h3>
-            <p class="c-card__text">Marca el código y mándalo con su archivo y sus líneas. El mensaje lo envías tú.</p>
+            <h3 class="c-card__title">{{ text().sendTitle }}</h3>
+            <p class="c-card__text">{{ text().sendText }}</p>
           </article>
         </div>
         <div class="home__feature">
           <article class="c-card">
-            <h3 class="c-card__title">Ligero de raíz</h3>
-            <p class="c-card__text">Con un núcleo en Rust y la vista web de tu sistema, sin cargar un navegador a cuestas.</p>
+            <h3 class="c-card__title">{{ text().lightTitle }}</h3>
+            <p class="c-card__text">{{ text().lightText }}</p>
           </article>
         </div>
         <div class="home__feature">
           <article class="c-card">
-            <h3 class="c-card__title">Sin conexiones propias</h3>
-            <p class="c-card__text">La app no se conecta a internet por su cuenta. Los agentes que abras sí hablan con sus servicios.</p>
+            <h3 class="c-card__title">{{ text().privacyTitle }}</h3>
+            <p class="c-card__text">{{ text().privacyText }}</p>
+          </article>
+        </div>
+        <div class="home__feature">
+          <article class="c-card">
+            <h3 class="c-card__title">{{ text().changesTitle }}</h3>
+            <p class="c-card__text">{{ text().changesText }}</p>
+          </article>
+        </div>
+        <div class="home__feature">
+          <article class="c-card">
+            <h3 class="c-card__title">{{ text().worktreesTitle }}</h3>
+            <p class="c-card__text">{{ text().worktreesText }}</p>
+          </article>
+        </div>
+        <div class="home__feature">
+          <article class="c-card">
+            <h3 class="c-card__title">{{ text().alertsTitle }}</h3>
+            <p class="c-card__text">{{ text().alertsText }}</p>
           </article>
         </div>
       </div>
@@ -84,40 +123,40 @@
   </section>
 
   <section class="c-section">
-    <h2 class="c-title">Cambia de luz, <em class="home__highlight">no de sitio.</em></h2>
+    <h2 class="c-title">{{ text().themeTitle }} <em class="home__highlight">{{ text().themeHighlight }}</em></h2>
     <div class="c-section__content">
       <nt-theme-compare />
     </div>
   </section>
 
   <section class="c-section">
-    <h2 class="c-title">Pruébalo en tu equipo</h2>
+    <h2 class="c-title">{{ text().platformsTitle }}</h2>
     <div class="c-section__content">
       <div class="home__platforms">
         <a class="c-card c-card--link" routerLink="/linux">
           <h3 class="c-card__title">Linux →</h3>
-          <p class="c-card__text">Arch, Debian, Ubuntu y Fedora.</p>
+          <p class="c-card__text">{{ text().linuxText }}</p>
         </a>
         <a class="c-card c-card--link" routerLink="/windows">
           <h3 class="c-card__title">Windows →</h3>
-          <p class="c-card__text">Windows 11 de 64 bits.</p>
+          <p class="c-card__text">{{ text().windowsText }}</p>
         </a>
         <a class="c-card c-card--link" routerLink="/macos">
           <h3 class="c-card__title">macOS →</h3>
-          <p class="c-card__text">Intel y Apple Silicon.</p>
+          <p class="c-card__text">{{ text().macosText }}</p>
         </a>
       </div>
     </div>
   </section>
 
   <section class="c-section">
-    <h2 class="c-title">Contacto</h2>
-    <p class="c-lede">¿Has encontrado un error o tienes una sugerencia? Escríbeme.</p>
+    <h2 class="c-title">{{ text().contactTitle }}</h2>
+    <p class="c-lede">{{ text().contactText }}</p>
     <div class="c-section__content">
       <div class="home__contact">
         <a class="c-card c-card--link" href="mailto:daninvv6&#64;gmail.com">
           <svg class="c-card__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>
-          <h3 class="c-card__title">Correo →</h3>
+          <h3 class="c-card__title">{{ text().mail }}</h3>
           <p class="c-card__text">daninvv6&#64;gmail.com</p>
         </a>
         <a class="c-card c-card--link" href="https://x.com/ilymaiki" target="_blank" rel="noopener">
@@ -136,11 +175,11 @@
 
   <footer class="c-section home__end">
     <div class="c-about">
-      <h2 class="c-about__title">Sobre este proyecto</h2>
+      <h2 class="c-about__title">{{ text().aboutTitle }}</h2>
       <div class="c-about__body">
-        <p>Soy un estudiante interesado en la creación y el desarrollo de aplicaciones y webs mediante IA. Nitu está hecho con la <a class="c-about__link" href="https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f" target="_blank" rel="noopener">wiki para LLM de Karpathy</a>, adaptada a mi manera.</p>
-        <p>Es mi primer proyecto y puede tener fallos. Se inspira en <a class="c-about__link" href="https://github.com/stablyai/orca" target="_blank" rel="noopener">Orca</a>, sin pretender copiarlo. Si algo no cuadra, escríbeme.</p>
-        <p>Las skills y los scripts, míos o adaptados de otros, están en el <a class="c-about__link" href="https://github.com/maikissh/nitu" target="_blank" rel="noopener">repositorio</a>. Úsalos sin problema.</p>
+        <p>{{ text().aboutStudent }} <a class="c-about__link" href="https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f" target="_blank" rel="noopener">{{ text().aboutWiki }}</a>{{ text().aboutAdapted }}</p>
+        <p>{{ text().aboutFirst }} <a class="c-about__link" href="https://github.com/stablyai/orca" target="_blank" rel="noopener">Orca</a>{{ text().aboutCopy }}</p>
+        <p>{{ text().aboutSkills }} <a class="c-about__link" href="https://github.com/maikissh/nitu" target="_blank" rel="noopener">{{ text().aboutRepo }}</a>{{ text().aboutUse }}</p>
       </div>
     </div>
   </footer>

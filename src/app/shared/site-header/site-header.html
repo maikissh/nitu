@@ -4,6 +4,10 @@
       <div class="l-flex l-flex--align-items-center l-flex--gap-3">
         <nt-brand />
         <a class="site-header__link" href="https://github.com/maikissh/nitu" target="_blank" rel="noopener" aria-label="GitHub" title="GitHub"><nt-github-mark /></a>
+        <button type="button" class="site-header__language" [class.site-header__language--spanish]="language.current() === 'es'" translate="no" [attr.aria-label]="text().switchLabel" [title]="text().switchLabel" (click)="language.toggle()">
+          <span class="site-header__option" [class.site-header__option--active]="language.current() === 'en'">EN</span>
+          <span class="site-header__option" [class.site-header__option--active]="language.current() === 'es'">ES</span>
+        </button>
       </div>
       <nt-platform-tabs />
     </div>

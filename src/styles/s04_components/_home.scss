@@ -146,6 +146,12 @@
     }
   }
 
+  &__feature--full {
+    @include u.from(tablet) {
+      grid-column: 1 / -1;
+    }
+  }
+
   &__story-title {
     margin-block-end: var(--nt-sys-space-4);
     font-family: var(--nt-sys-font-family-display);

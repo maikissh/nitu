@@ -1,5 +1,5 @@
 <div class="theme-compare" [style.--theme-compare-cut]="cut() + '%'">
-  <img class="theme-compare__image" src="img/clara.webp" width="2200" height="1375" loading="lazy" alt="Nitu en tema claro">
-  <img class="theme-compare__image theme-compare__image--over" src="img/oscura.webp" width="2200" height="1375" loading="lazy" alt="Nitu en tema oscuro">
-  <input class="theme-compare__control" type="range" min="0" max="100" [value]="cut()" (input)="onCut($event)" aria-label="Cuánto se ve del tema oscuro">
+  <img class="theme-compare__image" [src]="text().lightImage" width="2200" height="1375" loading="lazy" [alt]="text().lightAlt">
+  <img class="theme-compare__image theme-compare__image--over" [src]="text().darkImage" width="2200" height="1375" loading="lazy" [alt]="text().darkAlt">
+  <input class="theme-compare__control" type="range" min="0" max="100" [value]="cut()" (input)="onCut($event)" [attr.aria-label]="text().control">
 </div>

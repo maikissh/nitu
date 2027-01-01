@@ -20,6 +20,6 @@ describe('CommandBlock', () => {
     await fixture.whenStable();
 
     expect(writeText).toHaveBeenCalledWith('cd nitu &&\n  npm ci');
-    expect(button.getAttribute('aria-label')).toBe('Copiado');
+    expect(button.getAttribute('aria-label')).toBe('Copied');
   });
 });

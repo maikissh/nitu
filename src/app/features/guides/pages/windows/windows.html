@@ -1,0 +1,24 @@
+<article class="c-prose">
+<h1>{{ text().title }}</h1>
+<p>{{ text().versions }}</p>
+<p>{{ text().download }} <code translate="no">-setup.exe</code> {{ text().fromThe }} <a href="https://github.com/maikissh/nitu/releases/latest" target="_blank" rel="noopener">{{ text().release }}</a>.</p>
+<p>{{ text().open }}</p>
+<p>{{ text().wizard }}</p>
+
+<h2>{{ text().needTitle }}</h2>
+<p>{{ text().needText }}</p>
+<nt-command-block command="winget install --id Git.Git -e" />
+<nt-command-block command="irm https://claude.ai/install.ps1 | iex" />
+<h2>{{ text().issuesTitle }}</h2>
+<p>{{ text().install }} <a href="https://cli.github.com" target="_blank" rel="noopener">GitHub CLI</a> {{ text().signIn }}</p>
+<nt-command-block command="gh auth login" />
+<nt-command-block command="gh auth refresh -s project" />
+
+<h2>{{ text().failTitle }}</h2>
+<h3><code translate="no">claude</code> {{ text().notRecognized }}</h3>
+<p>{{ text().add }} <code translate="no">%USERPROFILE%\.local\bin</code> {{ text().toVariable }} <code translate="no">Path</code> {{ text().openAnother }}</p>
+<h3>{{ text().notificationsTitle }}</h3>
+<p>{{ text().notificationsText }}</p>
+<h3>{{ text().networkTitle }}</h3>
+<p>{{ text().networkText }}</p>
+</article>

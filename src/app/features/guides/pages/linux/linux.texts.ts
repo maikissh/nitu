@@ -1,0 +1,28 @@
+export const LINUX_TEXTS = {
+  en: {
+    versions: 'For any current 64-bit (x86_64) distribution, such as Arch or Ubuntu 22.04 or later.',
+    paste: 'Paste it into a terminal and wait.',
+    needTitle: 'What you need',
+    needText: 'Git and the agent you want to use. To install Claude Code:',
+    title: 'Install on Linux',
+    issuesTitle: 'For issues (optional)',
+    install: 'Install',
+    signIn: 'and sign in with the project board permission:',
+    failTitle: 'If something fails',
+    graphicsTitle: 'Blank window, flickering or crashes (mostly with NVIDIA)',
+    graphicsText: 'Try them one at a time, in this order:',
+  },
+  es: {
+    versions: 'Para cualquier distribución actual de 64 bits (x86_64), como Arch o Ubuntu 22.04 o posterior.',
+    paste: 'Pégalo en una terminal y espera.',
+    needTitle: 'Lo que necesitas',
+    needText: 'Git y el agente que quieras usar. Para instalar Claude Code:',
+    title: 'Instalar en Linux',
+    issuesTitle: 'Para las issues (opcional)',
+    install: 'Instala',
+    signIn: 'e inicia sesión con el permiso de tableros:',
+    failTitle: 'Si algo falla',
+    graphicsTitle: 'Ventana en blanco, parpadeos o cierres (sobre todo con NVIDIA)',
+    graphicsText: 'Prueba de una en una, en este orden:',
+  },
+};

@@ -1,4 +1,4 @@
-<nav class="c-tabs c-tabs--quiet" aria-label="Documentación">
+<nav class="c-tabs c-tabs--quiet" [attr.aria-label]="text().label">
   <a class="c-tabs__tab" routerLink="/linux" routerLinkActive="c-tabs__tab--active" ariaCurrentWhenActive="page">Linux</a>
   <a class="c-tabs__tab" routerLink="/windows" routerLinkActive="c-tabs__tab--active" ariaCurrentWhenActive="page">Windows</a>
   <a class="c-tabs__tab" routerLink="/macos" routerLinkActive="c-tabs__tab--active" ariaCurrentWhenActive="page">macOS</a>

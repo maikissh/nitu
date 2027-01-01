@@ -1,0 +1,39 @@
+@use '../s01_utilities' as u;
+
+.c-board {
+  display: grid;
+  gap: var(--nt-sys-space-3);
+  padding-block-start: var(--nt-sys-space-5);
+  font-size: var(--nt-sys-font-size-3);
+
+  @include u.from(tablet) {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  &__column {
+    display: flex;
+    flex-direction: column;
+    gap: var(--nt-sys-space-2);
+    padding-block-start: var(--nt-sys-space-3);
+    border-block-start: var(--nt-sys-border-width-1) solid var(--nt-sys-color-border);
+  }
+
+  &__name {
+    color: var(--nt-sys-color-text-secondary);
+  }
+
+  &__issue {
+    padding: var(--nt-sys-space-3);
+    border: var(--nt-sys-border-width-1) solid var(--nt-sys-color-border);
+    border-radius: var(--nt-sys-radius-4);
+
+    &--active {
+      border-color: var(--nt-sys-color-accent);
+    }
+  }
+
+  &__number {
+    color: var(--nt-sys-color-text-secondary);
+    font-family: var(--nt-sys-font-family-numeric);
+  }
+}

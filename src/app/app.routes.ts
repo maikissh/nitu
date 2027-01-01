@@ -13,13 +13,13 @@ export const routes: Routes = [
   },
   {
     path: 'windows',
-    title: 'Nitu · Error 500',
-    loadComponent: () => import('./features/guides/pages/unavailable/unavailable').then((m) => m.Unavailable),
+    title: 'Nitu · Windows',
+    loadComponent: () => import('./features/guides/pages/windows/windows').then((m) => m.Windows),
   },
   {
     path: 'macos',
-    title: 'Nitu · Error 500',
-    loadComponent: () => import('./features/guides/pages/unavailable/unavailable').then((m) => m.Unavailable),
+    title: 'Nitu · macOS',
+    loadComponent: () => import('./features/guides/pages/macos/macos').then((m) => m.Macos),
   },
   { path: '**', redirectTo: '' },
 ];
