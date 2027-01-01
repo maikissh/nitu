@@ -4,10 +4,11 @@ description: "Portada: presentación, «Nitu se programó con Nitu», funciones,
 
 # Portada
 
-Ruta `#/`. En orden: lema, presentación y captura, «Nitu se programó con Nitu», funciones, comparador de tema
+Ruta `#/`. En orden: lema, presentación y captura, «Nitu se programó con Nitu», funciones (agentes, errores, issues, enviar al agente, ligereza, privacidad, revisión de cambios, worktrees y avisos; con un tablero de issues de muestra), comparador de tema
 claro y oscuro (`nt-theme-compare`), plataformas, que llevan a las guías, contacto (correo, Twitter y el repositorio). Al final, el pie «Sobre este proyecto»: tres columnas cortas con enlaces a la wiki de Karpathy, Orca y el repositorio.
 
-Las capturas están en `public/img/`.
+Las capturas están en `public/img/en/` y `public/img/es/`, sacadas de `raw/caps/` de `develop` (reducidas a webp;
+`detalle-menu` es un recorte de `menu-agentes`). El logo es el de `raw/svg/logo.svg` de `develop`.
 
 ## Decisiones
 

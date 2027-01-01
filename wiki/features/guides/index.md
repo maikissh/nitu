@@ -1,23 +1,24 @@
 ---
-description: "Guías: instalar en Linux; Windows y macOS dan error 500."
+description: "Guías: instalar en Linux, Windows y macOS."
 ---
 
 # Guías
 
-Al cambiar de sistema o de distribución, la pestaña se desliza y los comandos cambian con un fundido, y lo de debajo sube o baja suavemente hasta la nueva altura (`nt-command-swap`); con
-«reducir movimiento», no.
+Ruta `#/linux`: un comando de `curl` que instala Nitu en cualquier distribución, lo que hace falta (Git y un
+agente) y los fallos gráficos que más afectan, con el ejecutable en `~/.local/share/nitu-app/nitu`.
 
-Ruta `#/linux`: se elige la distribución (Arch, Debian y Ubuntu, Fedora) y sale un único comando que lo
-instala todo, con botón de copiar (`nt-command-block`) y sin scroll. Debajo, los fallos que más afectan.
+Ruta `#/windows`: pasos del instalador `.exe`, lo que hace falta (Git y un agente) y los fallos que más afectan.
 
-Rutas `#/windows` y `#/macos`: por ahora muestran «Error 500» y nada más.
+Ruta `#/macos`: un comando que instala Nitu, lo que hace falta y el aviso de que todavía es inestable.
 
-Los comandos salen de `docs/linux.md` de `develop`; no se actualizan solos.
+El contenido sale de `README.es.md`; lo de Windows, también de `raw/so/windows.md` de `develop`. No se actualiza
+solo.
 
 ## Decisiones
 
 - **2026-12-27** · Las guías solo llevan lo imprescindible para instalar.
   *Por qué:* lo pidió la persona.
-- **2026-12-27** · Windows y macOS quedan como error 500. Cuando haya guía de Windows, será la instalación normal
-  con el `.exe` o el `.msi`.
-  *Por qué:* lo pidió la persona.
+- **2027-01-01** · Windows se instala con el `.exe` y macOS con el comando del README.
+  *Por qué:* la persona pidió adaptar las guías al README.
+- **2027-01-01** · En Linux y macOS, Nitu se instala solo con `curl`. No se ofrece `paru` ni AUR.
+  *Por qué:* lo decidió la persona.

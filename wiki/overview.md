@@ -17,8 +17,15 @@ Cualquier otra ruta lleva a la portada.
 `npm start` la sirve en `localhost:4200`. `npm run build` pasa `check-styles` y la deja en
 `dist/nitu-web/browser/`.
 
+## Idiomas
+
+Inglés por defecto y español, con un botón en la cabecera. `Language` (`shared/language/`) guarda la elección en
+el navegador; cada pantalla tiene sus textos en un `*.texts.ts` al lado. Las capturas también cambian con el idioma.
+
 ## Decisiones
 
+- **2027-01-01** · La web está en inglés y en español, con inglés por defecto y sin librería de traducción.
+  *Por qué:* la persona pidió el botón e inglés por defecto.
 - **2026-12-26** · La web es una app de Angular, con las mismas reglas y comprobaciones que la app.
   *Por qué:* lo pidió la persona, para desarrollar las dos igual.
 - **2026-12-26** · Rutas con `#` y `<base href="./">`.
@@ -31,7 +38,5 @@ Cualquier otra ruta lleva a la portada.
 
 ## Pendiente
 
-- Renovar las capturas de `public/img/`: son de una versión preliminar.
-- Escribir la guía de macOS.
 
 - Publicarla: GitHub Pages no está activado ([cómo se activa](../schema/git/git.md#publicar-la-web)).

@@ -61,9 +61,10 @@ git show develop:docs/linux.md
 - Se anuncia lo del roadmap, sin marcarlo como «próximamente». No se inventa nada fuera de él.
 - Se cuenta que está para Linux, Windows y macOS.
 - Se destaca lo que Nitu hace distinto (`raw/novedades.md`), **sin nombrar a Orca ni compararse**. La única mención es la de «Sobre este proyecto», como inspiración.
-- Las guías son cortas: instalar y los fallos que más afectan. Los comandos de Linux salen de `docs/linux.md`
-  de `develop`; si allí cambian, se cambian aquí. Windows y macOS muestran un error 500 hasta que la persona pida sus guías.
-- Textos en español, claros, con un tono profesional y sin exagerar.
+- Las guías son cortas: instalar y los fallos que más afectan. Los comandos salen de `README.es.md`;
+  en Linux y macOS se instala solo con `curl`.
+- Textos en inglés (por defecto) y en español, en los `*.texts.ts`; todo texto nuevo va en los dos. Claros, con un
+  tono profesional y sin exagerar.
 
 ## Cómo se hace un cambio
 

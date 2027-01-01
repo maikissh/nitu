@@ -1,5 +1,20 @@
 # Registro de cambios de la wiki
 
+## [2027-01-01] update | Linux solo con curl
+- La guía es un comando; se quitan las pestañas de distribución y `command-swap`.
+
+## [2027-01-01] update | capturas, logo y botón de idioma
+- Capturas nuevas por idioma y logo redibujado; se borra `detalle-busqueda`, que no se usaba. El botón es un selector EN | ES.
+
+## [2027-01-01] update | novedades en la portada
+- 15 agentes, revisión de cambios, worktrees, avisos, lenguajes con errores y privacidad al día.
+
+## [2027-01-01] update | inglés y español
+- Botón de idioma en la cabecera; inglés por defecto.
+
+## [2027-01-01] update | guías de Windows y macOS
+- Sustituyen al error 500. El README (inglés y español) está también en esta rama.
+
 ## [2026-12-27] update | usuario de GitHub
 - Los enlaces de la web apuntan a `maikissh`. El de X no cambia.
 
@@ -61,6 +76,10 @@
 
 ## [2026-12-27] update | cabecera de documentación y portada más limpia
 - La cabecera lleva Linux, Windows y macOS en vez de los apartados. Lema, tres tarjetas menos y títulos sin saltos.
+
+## [2026-12-27] update | issues en la portada
+- Tarjeta a todo el ancho con las issues y un tablero de muestra. La de conexiones dice que solo consulta GitHub si se
+  usan las issues. La guía de Linux añade `gh`, opcional.
 
 ## [2026-12-27] update | rediseño de la portada y las guías
 - Letra del título como la app, barra fija, sin botones en la presentación, errores y diferencias en las

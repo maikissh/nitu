@@ -26,10 +26,10 @@ Reglas en [styles.md](../schema/arch/styles.md). El tema sigue al dispositivo (`
 | --- | --- |
 | `c-card`, `--link` | Tarjeta |
 | `command-block` | Comando que se ve entero, con un icono para copiar |
-| `command-swap` | De `nt-command-swap`: apila los comandos, funde uno en otro y anima la altura |
-| `c-tabs`, `--quiet` (cabecera) | Tres pestañas iguales con una pastilla que se desliza: sistema en la cabecera y distribución en la guía de Linux |
+| `c-tabs`, `--quiet` (cabecera) | Tres pestañas iguales con una pastilla que se desliza: sistema, en la cabecera |
 | `c-about` | Pie con el texto sobre el proyecto |
 | `c-diagnostics` | Lista de errores de muestra |
+| `c-board` | Tablero de issues de muestra, en tres columnas |
 | `c-title` | Título de apartado, con la letra del título |
 | `c-key` | Tecla |
 | `c-lede` | Entradilla |
@@ -45,7 +45,7 @@ Reglas en [styles.md](../schema/arch/styles.md). El tema sigue al dispositivo (`
 
 - `nt-github-mark`: logo de GitHub, en la cabecera y en Contacto.
 - `nt-brand`: el logo, enlace a la portada.
-- `nt-site-header`: barra flotante y fija de arriba, con la marca y GitHub a la izquierda y las pestañas de documentación a la derecha.
+- `nt-site-header`: barra flotante y fija de arriba, con la marca y GitHub a la izquierda y las pestañas de documentación a la derecha. Junto a GitHub, el botón de idioma.
 - `nt-platform-tabs`: pestañas Linux, Windows y macOS de la cabecera.
 
 Letras: texto en Figtree, títulos en Liberation Mono, código en JetBrains Mono.
