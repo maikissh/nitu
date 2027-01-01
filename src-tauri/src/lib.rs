@@ -42,7 +42,7 @@ mod worktrees;
 mod windows;
 
 use tauri::webview::PageLoadEvent;
-use tauri::{Manager, RunEvent};
+use tauri::{Manager, RunEvent, WebviewWindowBuilder};
 
 pub fn run() {
     #[cfg(target_os = "linux")]
@@ -76,13 +76,21 @@ pub fn run() {
                 agent_hooks::remove_leftovers(&data);
                 language_packages::remove_leftovers(&data);
             }
-            if let Some(window) = app.get_webview_window("main") {
-                window.set_title(&app.package_info().name)?;
-                if cfg!(windows) {
-                    window.set_decorations(false)?;
-                }
-                window_size::restore(&window);
+            // En Wayland la barra del sistema solo se quita si la ventana nace sin ella.
+            let own_title_bar = cfg!(target_os = "linux")
+                && app
+                    .path()
+                    .app_data_dir()
+                    .is_ok_and(|data| data_file::chose_own_title_bar(&data));
+            let config = app.config().app.windows[0].clone();
+            let window = WebviewWindowBuilder::from_config(app, &config)?
+                .decorations(config.decorations && !own_title_bar)
+                .build()?;
+            window.set_title(&app.package_info().name)?;
+            if cfg!(windows) {
+                window.set_decorations(false)?;
             }
+            window_size::restore(&window);
             if let Err(error) = tray::create(app) {
                 eprintln!("Could not add the tray icon: {error}");
             }

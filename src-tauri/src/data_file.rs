@@ -64,6 +64,10 @@ pub(crate) fn data_dir(app: &AppHandle) -> Result<PathBuf, Failure> {
         })
 }
 
+pub(crate) fn chose_own_title_bar(dir: &Path) -> bool {
+    matches!(read(dir), Ok(DataFile::Found { data }) if data["titleBar"] == "nitu")
+}
+
 fn read(dir: &Path) -> io::Result<DataFile> {
     match fs::read(dir.join(FILE_NAME)) {
         Ok(bytes) => Ok(serde_json::from_slice(&bytes)
@@ -150,6 +154,18 @@ mod tests {
 
     use super::*;
     use crate::temporary_dir::TemporaryDir;
+
+    #[test]
+    fn only_a_stored_choice_asks_for_the_title_bar_of_nitu() {
+        let dir = TemporaryDir::new();
+        assert!(!chose_own_title_bar(&dir.0));
+
+        write(&dir.0, &json!({ "version": 1 })).unwrap();
+        assert!(!chose_own_title_bar(&dir.0));
+
+        write(&dir.0, &json!({ "titleBar": "nitu" })).unwrap();
+        assert!(chose_own_title_bar(&dir.0));
+    }
 
     #[test]
     fn replaces_the_saved_data_and_leaves_no_temporary_file() {

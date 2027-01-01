@@ -211,7 +211,7 @@ describe('SettingsDialog', () => {
   it('offers the language first and changes every text at once', async () => {
     const { pick, element, locales, selects, values, action } = await render('appearance');
     expect(element.querySelector('.settings-dialog__page nt-select')).toBe(selects()[0].parentElement);
-    expect(values()).toEqual(['Español', 'La del sistema']);
+    expect(values()).toEqual(['Español', 'Sistema']);
 
     await pick(selects()[0], 'English');
 

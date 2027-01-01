@@ -14,7 +14,7 @@ import { formatLoadProblem } from './app-load-problem';
 import { DataStore } from './data/data-store';
 import { applyTrayIcon, applyTrayMenu, onTrayUpdateCheck } from './data/settings/appearance/system-tray';
 import { usesOwnTitleBar } from './data/settings/appearance/title-bar';
-import { applyWindowFrame } from './data/settings/appearance/window-frame';
+import { applyWindowFrame, isWindowDecorated } from './data/settings/appearance/window-frame';
 import { applyZoom } from './data/settings/appearance/webview-zoom';
 import { ZoomChange } from './data/settings/appearance/zoom';
 import { LanguageId, ShortcutId } from './data/models';
@@ -116,8 +116,9 @@ export class App {
   protected readonly onboarding = computed(
     () => this.showIntro() || this.askAgents() || this.askLanguages() || this.askProject(),
   );
-  protected readonly ownTitleBar = computed(
-    () => usesOwnTitleBar(this.store.titleBar(), this.system) && !this.onboarding(),
+  private readonly decorated = signal(true);
+  protected readonly ownTitleBar = computed(() =>
+    usesOwnTitleBar(this.system, this.decorated(), this.onboarding()),
   );
   protected readonly showingAbout = signal(false);
   protected readonly pickedLanguages = signal<readonly LanguageId[]>([]);
@@ -145,7 +146,13 @@ export class App {
         });
       }
     });
-    effect(() => void applyWindowFrame(!this.ownTitleBar()).catch(() => undefined));
+    if (this.system === 'windows') {
+      effect(() => void applyWindowFrame(!this.ownTitleBar()).catch(() => undefined));
+    } else {
+      void isWindowDecorated()
+        .then((decorated) => this.decorated.set(decorated))
+        .catch(() => undefined);
+    }
     effect(() => void applyZoom(this.store.zoom()).catch(() => undefined));
     effect(() => void applyTrayIcon(this.store.trayIcon()).catch(() => undefined));
     effect(() => void applyTrayMenu(texts().tray).catch(() => undefined));

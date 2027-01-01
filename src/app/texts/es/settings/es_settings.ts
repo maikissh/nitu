@@ -30,7 +30,8 @@ export const settings = {
     trayIcon: 'Icono de la bandeja',
     trayIcons: { normal: 'Negro', 'logo-white': 'Blanco', 'logo-green': 'Verde' },
     titleBar: 'Barra de título',
-    titleBars: { system: 'La del sistema', nitu: 'La de Nitu' },
+    titleBars: { system: 'Sistema', nitu: 'Nitu' },
+    titleBarRestart: 'Se aplica al salir de Nitu y volver a abrirlo.',
   },
   editor: {
     fontSize: 'Tamaño de letra',

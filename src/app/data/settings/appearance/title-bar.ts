@@ -8,8 +8,8 @@ export function parseTitleBar(value: unknown): TitleBar {
   return TITLE_BARS.find((titleBar) => titleBar === value) ?? DEFAULT_TITLE_BAR;
 }
 
-export function usesOwnTitleBar(titleBar: TitleBar, system: System): boolean {
-  return system === 'windows' || titleBar === 'nitu';
+export function usesOwnTitleBar(system: System, decorated: boolean, onboarding: boolean): boolean {
+  return system === 'windows' ? !onboarding : !decorated;
 }
 
 export function setTitleBar(data: AppData, titleBar: TitleBar): AppData | null {

@@ -4,6 +4,10 @@ export async function applyWindowFrame(system: boolean): Promise<void> {
   await getCurrentWindow().setDecorations(system);
 }
 
+export async function isWindowDecorated(): Promise<boolean> {
+  return getCurrentWindow().isDecorated();
+}
+
 export async function minimizeWindow(): Promise<void> {
   await getCurrentWindow().minimize();
 }

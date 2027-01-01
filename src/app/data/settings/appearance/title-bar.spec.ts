@@ -13,13 +13,15 @@ describe('parseTitleBar', () => {
 });
 
 describe('usesOwnTitleBar', () => {
-  it('always uses the one of Nitu on Windows', () => {
-    expect(usesOwnTitleBar('system', 'windows')).toBe(true);
+  it('uses the one of Nitu on Windows except during onboarding', () => {
+    expect(usesOwnTitleBar('windows', true, false)).toBe(true);
+    expect(usesOwnTitleBar('windows', false, true)).toBe(false);
   });
 
-  it('follows the choice on Linux', () => {
-    expect(usesOwnTitleBar('system', 'linux')).toBe(false);
-    expect(usesOwnTitleBar('nitu', 'linux')).toBe(true);
+  it('follows how the window was opened on Linux', () => {
+    expect(usesOwnTitleBar('linux', true, false)).toBe(false);
+    expect(usesOwnTitleBar('linux', false, false)).toBe(true);
+    expect(usesOwnTitleBar('linux', false, true)).toBe(true);
   });
 });
 
