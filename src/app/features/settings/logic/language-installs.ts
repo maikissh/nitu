@@ -26,6 +26,11 @@ export interface LanguageRow extends Language {
 
 type Failure = { kind: 'save' } | { kind: 'reported'; error: unknown };
 
+const SHARED_SERVER: readonly string[] = ['html', 'css', 'scss'];
+
+const sameIds = (first: ReadonlySet<LanguageId>, second: ReadonlySet<LanguageId>) =>
+  first.size === second.size && [...first].every((id) => second.has(id));
+
 const SAVE_FAILURE: Failure = { kind: 'save' };
 
 function reasonOf(failure: Failure): string {
@@ -41,6 +46,7 @@ export class LanguageInstalls {
   private readonly failures = signal<ReadonlyMap<LanguageId, Failure>>(new Map());
   private readonly unnoticed = signal<readonly { name: string; failure: Failure }[]>([]);
   private readonly downloads = new Map<string, Promise<void>>();
+  private readonly replacing = signal<readonly string[]>([]);
 
   readonly offered = this.catalog.filter((language) => language.available);
   readonly backgroundFailure = computed(() => {
@@ -51,7 +57,16 @@ export class LanguageInstalls {
   });
   readonly installed = computed<ReadonlySet<LanguageId>>(
     () => new Set(this.store.languages().filter((id) => this.isUsable(id))),
-    { equal: (first, second) => first.size === second.size && [...first].every((id) => second.has(id)) },
+    { equal: sameIds },
+  );
+  readonly usable = computed<ReadonlySet<LanguageId>>(
+    () => {
+      const paused = this.replacing().flatMap((used) =>
+        SHARED_SERVER.includes(used) ? SHARED_SERVER : [used],
+      );
+      return new Set(this.store.languages().filter((id) => this.isUsable(id, paused)));
+    },
+    { equal: sameIds },
   );
   readonly rows = computed<LanguageRow[]>(() => {
     const installing = new Set([...this.running().values()].flatMap((ids) => [...ids]));
@@ -114,14 +129,16 @@ export class LanguageInstalls {
 
   async uninstall(ids: readonly LanguageId[]): Promise<void> {
     this.forgetFailures(ids);
-    if (!(await this.store.removeLanguages(ids))) {
-      this.fail(ids, SAVE_FAILURE);
-      return;
-    }
-    for (const id of ids) {
-      await removeLanguage(id).catch((error) => this.fail([id], { kind: 'reported', error }));
-    }
-    await this.refresh();
+    await this.whileReplacing(ids.map((id) => this.packageOf(id)), async () => {
+      if (!(await this.store.removeLanguages(ids))) {
+        this.fail(ids, SAVE_FAILURE);
+        return;
+      }
+      for (const id of ids) {
+        await removeLanguage(id).catch((error) => this.fail([id], { kind: 'reported', error }));
+      }
+      await this.refresh();
+    });
   }
 
   private async download(ids: readonly LanguageId[]): Promise<void> {
@@ -148,12 +165,17 @@ export class LanguageInstalls {
   private async fetch(used: string, id: LanguageId): Promise<void> {
     let result: InstallResult | null = null;
     let failure: unknown = null;
-    try {
-      result = await installLanguage(id);
-    } catch (error) {
-      failure = error;
-    }
-    await this.refresh();
+    const replaces = this.states()?.some(
+      (state) => state.package === used && state.installed != null,
+    );
+    await this.whileReplacing(replaces ? [used] : [], async () => {
+      try {
+        result = await installLanguage(id);
+      } catch (error) {
+        failure = error;
+      }
+      await this.refresh();
+    });
     const waiting = [...(this.running().get(used) ?? [])];
     if (result === 'installed') {
       await this.choose(waiting);
@@ -164,6 +186,19 @@ export class LanguageInstalls {
     this.running.update((running) => new Map([...running].filter(([key]) => key !== used)));
     if (result === 'cancelled' && waiting.length) {
       await this.download(waiting);
+    }
+  }
+
+  private async whileReplacing(packages: string[], work: () => Promise<void>): Promise<void> {
+    this.replacing.update((all) => [...all, ...packages]);
+    try {
+      await work();
+    } finally {
+      this.replacing.update((all) => {
+        const left = [...all];
+        packages.forEach((used) => left.splice(left.indexOf(used), 1));
+        return left;
+      });
     }
   }
 
@@ -178,11 +213,12 @@ export class LanguageInstalls {
     this.states.set(await readLanguagePackages().catch(() => []));
   }
 
-  private isUsable(id: LanguageId): boolean {
+  private isUsable(id: LanguageId, paused: readonly string[] = []): boolean {
     const required = this.catalog.find((language) => language.id === id)?.requires;
     return (
       this.stateOf(id)?.installed != null &&
-      (!required || (this.store.languages().includes(required) && this.isUsable(required)))
+      !paused.includes(this.packageOf(id)) &&
+      (!required || (this.store.languages().includes(required) && this.isUsable(required, paused)))
     );
   }
 

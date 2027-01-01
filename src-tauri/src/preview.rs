@@ -131,4 +131,41 @@ mod tests {
         assert!(find(&allowed, &address(&dir.0.join("secret"))).is_none());
         assert!(find(&allowed, &address(&root)).is_none());
     }
+
+    #[test]
+    fn serves_names_with_spaces_accents_and_signs() {
+        let dir = TemporaryDir::new();
+        let root = dir.0.join("mi web");
+        fs::create_dir_all(root.join("año #1 al 100%")).unwrap();
+        fs::write(root.join("año #1 al 100%/dibujo.svg"), "<svg/>").unwrap();
+        let allowed = HashSet::from([root.canonicalize().unwrap()]);
+        let address = root
+            .join("año #1 al 100%/dibujo.svg")
+            .to_string_lossy()
+            .replace('%', "%25")
+            .replace(' ', "%20")
+            .replace('#', "%23")
+            .replace('ñ', "%C3%B1")
+            .replace('\\', "/")
+            .replace(':', "%3A");
+
+        assert!(find(&allowed, &format!("/{}", address.trim_start_matches('/'))).is_some());
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn does_not_leave_the_folder_through_a_junction() {
+        let dir = TemporaryDir::new();
+        let root = dir.0.join("web");
+        let outside = dir.0.join("outside");
+        fs::create_dir_all(&root).unwrap();
+        fs::create_dir_all(&outside).unwrap();
+        fs::write(outside.join("secret.html"), "b").unwrap();
+        crate::windows::links::junction(&outside, &root.join("link")).unwrap();
+        let allowed = HashSet::from([root.canonicalize().unwrap()]);
+
+        let address = root.join("link/secret.html").to_string_lossy().into_owned();
+
+        assert!(find(&allowed, &address).is_none());
+    }
 }

@@ -1,9 +1,10 @@
 import { sendNotification } from '@tauri-apps/plugin-notification';
 
 import { texts } from '../../../texts/texts';
-import { AlertSoundChoice } from '../../models';
+import { AlertSoundChoice, System } from '../../models';
 import { AgentStatus } from '../agents/agent-status';
 import { ALERT_SOUNDS } from './alert-sounds';
+import { systemFor } from '../../values/system/system';
 
 export type AlertKind = Extract<AgentStatus, 'asking' | 'done'>;
 
@@ -15,7 +16,7 @@ export interface SentAlert {
 const QUIET_MS = 10_000;
 const MAX_GAIN = 0.4;
 const SILENCE = 0.001;
-const SYSTEM_SOUND = 'message-new-instant';
+const SYSTEM_SOUNDS: Record<System, string> = { linux: 'message-new-instant', windows: 'IM' };
 
 export function alertFor(
   previous: AgentStatus | null,
@@ -50,7 +51,8 @@ export function showSystemNotification(
   withSound: boolean,
 ): void {
   try {
-    sendNotification(withSound ? { ...alert, sound: SYSTEM_SOUND } : alert);
+    const sound = SYSTEM_SOUNDS[systemFor(navigator.userAgent)];
+    sendNotification(withSound ? { ...alert, sound } : alert);
   } catch {
     return;
   }

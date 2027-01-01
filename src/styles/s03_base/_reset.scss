@@ -39,6 +39,10 @@ svg {
   max-inline-size: 100%;
 }
 
+html {
+  overscroll-behavior: none;
+}
+
 body {
   min-block-size: var(--nt-sys-size-screen);
   background: var(--nt-sys-color-background);

@@ -39,7 +39,6 @@ mod updates;
 mod window_size;
 mod worktree_include;
 mod worktrees;
-#[cfg(windows)]
 mod windows;
 
 use tauri::webview::PageLoadEvent;
@@ -79,6 +78,9 @@ pub fn run() {
             }
             if let Some(window) = app.get_webview_window("main") {
                 window.set_title(&app.package_info().name)?;
+                if cfg!(windows) {
+                    window.set_decorations(false)?;
+                }
                 window_size::restore(&window);
             }
             if let Err(error) = tray::create(app) {
@@ -132,6 +134,7 @@ pub fn run() {
             terminals::resize_terminal,
             terminals::acknowledge_terminal,
             terminals::read_terminal_state,
+            terminals::windows_build,
             terminals::close_terminal,
             folder_use::terminals_in_folder,
             folder_use::close_folder_processes,

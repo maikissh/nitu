@@ -18,7 +18,8 @@
         "minWidth": 900,
         "minHeight": 500,
         "decorations": true,
-        "backgroundColor": "#000000"
+        "backgroundColor": "#000000",
+        "browserAcceleratorKeys": false
       }
     ],
     "security": {
@@ -38,6 +39,7 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "publisher": "Daniel (@maikissh)",
     "resources": {
       "dictionaries/es/license": "licenses/dictionary-es.txt",
       "dictionaries/en/license": "licenses/dictionary-en.txt"

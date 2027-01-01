@@ -1,6 +1,6 @@
 import { Channel, invoke } from '@tauri-apps/api/core';
 
-import { AgentId } from '../../models';
+import { AgentId, TerminalShell } from '../../models';
 
 export interface TerminalSize {
   cols: number;
@@ -42,8 +42,15 @@ export function openTerminalProcess(
   cwd: string,
   { cols, rows }: TerminalSize,
   listeners: TerminalListeners,
+  shell?: TerminalShell,
 ): Promise<number> {
-  return invoke<number>('open_terminal', { cwd, cols, rows, output: outputChannel(listeners) });
+  return invoke<number>('open_terminal', {
+    cwd,
+    cols,
+    rows,
+    output: outputChannel(listeners),
+    ...(shell ? { shell } : {}),
+  });
 }
 
 export function openAgentProcess(
@@ -104,6 +111,10 @@ export function readTerminalState(id: number): Promise<TerminalProcessState> {
 
 export function closeTerminalProcess(id: number): Promise<void> {
   return invoke('close_terminal', { id });
+}
+
+export function readWindowsBuild(): Promise<number | null> {
+  return invoke<number | null>('windows_build');
 }
 
 export function readShellName(): Promise<string> {

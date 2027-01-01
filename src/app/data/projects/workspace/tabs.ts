@@ -6,6 +6,7 @@ import {
   SplitDirection,
   Tab,
   TabAgent,
+  TerminalShell,
   TerminalTab,
   ZoneSplit,
 } from '../../models';
@@ -124,6 +125,7 @@ export function openTerminalTab(
   cwd: string,
   agent?: TabAgent,
   label?: string,
+  shell?: TerminalShell,
 ): AppData | null {
   const project = findProject(data.projects, projectPath);
   if (!project || !isFreeTerminalId(project, id) || !isAbsolutePath(cwd)) {
@@ -133,7 +135,14 @@ export function openTerminalTab(
     ...project,
     tabs: [
       ...project.tabs,
-      { kind: 'terminal' as const, id, cwd, ...agent, ...(label ? { label } : {}) },
+      {
+        kind: 'terminal' as const,
+        id,
+        cwd,
+        ...agent,
+        ...(label ? { label } : {}),
+        ...(shell ? { shell } : {}),
+      },
     ],
   };
   return replaceProject(data, project, placeTab(added, id, activeZone(project).id));
@@ -151,7 +160,14 @@ export function splitWithTerminal(
   if (!project || !isFreeTerminalId(project, id)) {
     return null;
   }
-  const terminal: TerminalTab = { kind: 'terminal', id, cwd: project.path };
+  const source = zonesOf(project).find((zone) => zone.id === zoneId)?.active;
+  const shell = source ? findTerminal(data.projects, projectPath, source)?.shell : undefined;
+  const terminal: TerminalTab = {
+    kind: 'terminal',
+    id,
+    cwd: project.path,
+    ...(shell ? { shell } : {}),
+  };
   const added = { ...project, tabs: [...project.tabs, terminal] };
   const split = splitZone(added, zoneId, direction, newZoneId, id);
   return split && replaceProject(data, project, split);

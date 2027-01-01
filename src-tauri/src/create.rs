@@ -3,6 +3,8 @@ use std::io::{self, ErrorKind};
 use std::path::{Component, Path, PathBuf};
 
 use crate::failure::Failure;
+#[cfg(windows)]
+use crate::windows::names::check_name;
 
 #[tauri::command(async)]
 pub fn create_entry(folder: PathBuf, name: String, is_folder: bool) -> Result<String, Failure> {
@@ -13,6 +15,8 @@ pub fn create_entry(folder: PathBuf, name: String, is_folder: bool) -> Result<St
 
 fn target(folder: &Path, name: &str) -> Result<PathBuf, Failure> {
     let name = name.trim();
+    #[cfg(windows)]
+    name.split(['/', '\\']).try_for_each(check_name)?;
     let relative = Path::new(name);
     let valid = !name.is_empty()
         && relative.components().all(|part| match part {
@@ -70,6 +74,17 @@ mod tests {
 
         assert!(dir.0.join("src/app/a.ts").is_file());
         assert!(dir.0.join("docs").is_dir());
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn refuses_names_that_windows_cannot_have_in_any_part() {
+        let dir = TemporaryDir::new();
+
+        for name in ["a/CON/b", "a./b", "a /b", "x:y", ".git./hooks", "GIT~1/hooks/x", "a?"] {
+            assert!(create_entry(dir.0.clone(), name.to_owned(), false).is_err(), "{name}");
+        }
+        assert_eq!(fs::read_dir(&dir.0).unwrap().count(), 0);
     }
 
     #[test]

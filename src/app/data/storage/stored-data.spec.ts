@@ -488,3 +488,22 @@ describe('parseStoredData with a diff tab', () => {
     expect(tabs({ kind: 'diff', path: '/elsewhere' }, { kind: 'diff' })).toEqual([]);
   });
 });
+
+describe('parseStoredData with the shell of a terminal', () => {
+  const read = (extra: object) =>
+    parseStoredData({
+      version: 1,
+      projects: [{ path: '/code/a', tabs: [{ kind: 'terminal', id: 't', cwd: '/code/a', ...extra }] }],
+    })!.projects[0].tabs[0];
+
+  it('keeps CMD', () => {
+    expect(read({ shell: 'cmd' })).toEqual({ kind: 'terminal', id: 't', cwd: '/code/a', shell: 'cmd' });
+  });
+
+  it.each([{}, { shell: 'bash' }, { shell: 7 }, { shell: null }, { shell: '' }])(
+    'reads %o as a terminal of the usual shell',
+    (extra) => {
+      expect(read(extra)).toEqual({ kind: 'terminal', id: 't', cwd: '/code/a' });
+    },
+  );
+});

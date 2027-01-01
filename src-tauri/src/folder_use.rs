@@ -132,7 +132,10 @@ pub(crate) fn tree(leader: u32) -> Vec<u32> {
     tree
 }
 
-#[cfg(not(target_os = "linux"))]
+#[cfg(windows)]
+pub(crate) use crate::windows::processes::tree;
+
+#[cfg(not(any(target_os = "linux", windows)))]
 pub(crate) fn tree(_leader: u32) -> Vec<u32> {
     Vec::new()
 }
@@ -141,11 +144,19 @@ fn is_inside(folder: &Path, process: u32) -> bool {
     current_folder(process).is_some_and(|current| current.starts_with(folder))
 }
 
-pub(crate) fn uses(folder: &Path, started_in: &Path, processes: &[u32]) -> bool {
+pub(crate) fn uses(
+    folder: &Path,
+    started_in: &Path,
+    told: Option<&Path>,
+    processes: &[u32],
+) -> bool {
     if cfg!(target_os = "linux") {
         processes.iter().any(|&process| is_inside(folder, process))
     } else {
-        fs::canonicalize(started_in).is_ok_and(|started| started.starts_with(folder))
+        [Some(started_in), told]
+            .into_iter()
+            .flatten()
+            .any(|used| fs::canonicalize(used).is_ok_and(|used| used.starts_with(folder)))
     }
 }
 
@@ -183,12 +194,16 @@ fn kill(process: u32) {
     }
 }
 
-#[cfg(not(unix))]
+#[cfg(windows)]
+use crate::windows::processes::kill;
+
+#[cfg(not(any(unix, windows)))]
 fn kill(_process: u32) {}
 
-#[cfg(all(test, target_os = "linux"))]
+#[cfg(all(test, any(target_os = "linux", windows)))]
 mod tests {
-    use std::process::{Child, Command};
+    use std::io::Read;
+    use std::process::{Child, Command, Stdio};
 
     use super::*;
     use crate::pty::Launch;
@@ -204,7 +219,7 @@ mod tests {
 
     fn folders() -> Folders {
         let dir = TemporaryDir::new();
-        let root = fs::canonicalize(&dir.0).unwrap();
+        let root = dir.0.clone();
         let worktree = root.join("worktree");
         let other = root.join("worktree-other");
         fs::create_dir_all(worktree.join("app")).unwrap();
@@ -216,16 +231,33 @@ mod tests {
         }
     }
 
+    #[cfg(unix)]
+    fn shell(script: &str) -> (&'static str, Vec<String>) {
+        ("/bin/bash", ["--norc", "-c", script].map(str::to_owned).into())
+    }
+
+    #[cfg(windows)]
+    fn shell(script: &str) -> (&'static str, Vec<String>) {
+        let [stay, command, report] = crate::windows::shell::arguments();
+        let script = format!("{report}; {script}");
+        ("powershell.exe", ["-NoProfile", stay, command, &script].map(str::to_owned).into())
+    }
+
     fn open(terminals: &Terminals, cwd: &Path, script: &str) -> u32 {
+        let (program, args) = shell(script);
         let launch = Launch {
-            program: Some("/bin/bash".into()),
-            args: vec!["--norc".into(), "-c".into(), script.into()],
+            program: Some(program.into()),
+            args,
             cwd: cwd.into(),
             env: Vec::new(),
             cols: 80,
             rows: 24,
         };
-        terminals.spawn(launch, |_| {}).unwrap()
+        let id = terminals.spawn(launch, |_| {}).unwrap();
+        if cfg!(windows) {
+            terminals.write(id, b"\x1b[1;1R".to_vec()).unwrap();
+        }
+        id
     }
 
     fn eventually(mut check: impl FnMut() -> bool) -> bool {
@@ -245,6 +277,31 @@ mod tests {
         ids
     }
 
+    #[cfg(windows)]
+    #[test]
+    fn closes_the_terminals_that_are_or_started_inside() {
+        let folders = folders();
+        let terminals = Terminals::default();
+        let inside = folders.worktree.join("app");
+        let moved = |to: &Path| format!("Set-Location '{}'", to.display());
+        let entered = open(&terminals, &folders.other, &moved(&inside));
+        let left = open(&terminals, &folders.worktree, &moved(&folders.other));
+        let apart = open(&terminals, &folders.other, &moved(&folders.other));
+        let folder = fs::canonicalize(&folders.worktree).unwrap();
+
+        let mut wanted = vec![entered, left];
+        wanted.sort_unstable();
+        assert!(eventually(|| ids(&terminals, &folder) == wanted));
+        close(&terminals, &folders.worktree, &[], GRACE).unwrap();
+
+        assert_eq!(users(&folders.worktree), None);
+        assert!(eventually(|| terminals.processes(entered).is_empty()));
+        assert!(eventually(|| terminals.processes(left).is_empty()));
+        assert!(!terminals.processes(apart).is_empty());
+        terminals.close_all();
+    }
+
+    #[cfg(unix)]
     #[test]
     fn closes_the_terminals_whose_current_folder_or_children_are_inside() {
         let folders = folders();
@@ -279,7 +336,11 @@ mod tests {
     fn closes_the_given_terminals_although_they_left_the_folder() {
         let folders = folders();
         let terminals = Terminals::default();
-        let away = format!("cd '{}' && sleep 60", folders.other.display());
+        let away = if cfg!(windows) {
+            format!("Set-Location '{}'", folders.other.display())
+        } else {
+            format!("cd '{}' && sleep 60", folders.other.display())
+        };
         let id = open(&terminals, &folders.worktree, &away);
 
         close(&terminals, &folders.worktree, &[id], GRACE).unwrap();
@@ -290,15 +351,28 @@ mod tests {
     #[test]
     fn says_which_other_program_keeps_the_folder() {
         let folders = folders();
-        let mut outside: Child = Command::new("sleep")
-            .arg("60")
+        let (program, args): (&str, &[&str]) = if cfg!(windows) {
+            ("ping", &["-n", "60", "127.0.0.1"])
+        } else {
+            ("sleep", &["60"])
+        };
+        let mut outside: Child = Command::new(program)
+            .args(args)
             .current_dir(&folders.worktree)
+            .stdout(Stdio::piped())
             .spawn()
             .unwrap();
+        if cfg!(windows) {
+            outside.stdout.as_mut().unwrap().read_exact(&mut [0]).unwrap();
+        }
 
         let result = close(&Terminals::default(), &folders.worktree, &[], SHORT);
 
-        let programs = vec![format!("sleep ({})", outside.id())];
+        let programs = if cfg!(windows) {
+            Vec::new()
+        } else {
+            vec![format!("sleep ({})", outside.id())]
+        };
         assert_eq!(result, Err(Failure::FolderInUse { programs }));
         assert!(outside.try_wait().unwrap().is_none());
         outside.kill().unwrap();

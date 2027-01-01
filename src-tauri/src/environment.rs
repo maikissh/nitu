@@ -42,6 +42,8 @@ pub fn command(program: impl AsRef<OsStr>) -> Command {
     if let Some(folder) = opening_folder() {
         command.current_dir(folder);
     }
+    #[cfg(test)]
+    crate::temporary_dir::isolate_home(&mut command);
     command
 }
 

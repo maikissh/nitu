@@ -1,0 +1,30 @@
+<button
+  type="button"
+  class="title-bar__button"
+  [attr.aria-label]="texts().common.window.minimize"
+  [title]="texts().common.window.minimize"
+  (mousedown)="$event.preventDefault()"
+  (click)="minimize()"
+>
+  <nt-icon name="window-minimize" />
+</button>
+<button
+  type="button"
+  class="title-bar__button"
+  [attr.aria-label]="maximized() ? texts().common.window.restore : texts().common.window.maximize"
+  [title]="maximized() ? texts().common.window.restore : texts().common.window.maximize"
+  (mousedown)="$event.preventDefault()"
+  (click)="toggleMaximize()"
+>
+  <nt-icon [name]="maximized() ? 'window-restore' : 'window-maximize'" />
+</button>
+<button
+  type="button"
+  class="title-bar__button title-bar__button--close"
+  [attr.aria-label]="texts().common.close"
+  [title]="texts().common.close"
+  (mousedown)="$event.preventDefault()"
+  (click)="close()"
+>
+  <nt-icon name="x" />
+</button>

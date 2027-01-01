@@ -31,7 +31,7 @@ fn close(
     installs.close();
 }
 
-#[cfg(all(test, unix))]
+#[cfg(all(test, any(unix, windows)))]
 mod tests {
     use std::path::Path;
     use std::sync::mpsc::{RecvTimeoutError, channel};
@@ -55,19 +55,27 @@ mod tests {
             .unwrap();
         let file = hooks.file(launch, "settings", "").unwrap();
         let (sender, output) = channel();
+        let (program, args) = if cfg!(windows) {
+            ("powershell.exe", ["-NoProfile", "-Command", "Write-Output open; Start-Sleep 60"])
+        } else {
+            ("/bin/bash", ["--norc", "-c", "echo open; sleep 60"])
+        };
         let shell = Launch {
-            program: Some("/bin/bash".into()),
-            args: vec!["--norc".into(), "-c".into(), "echo open; sleep 60".into()],
+            program: Some(program.into()),
+            args: args.map(str::to_owned).into(),
             cwd: data.0.clone(),
             env: Vec::new(),
             cols: 80,
             rows: 24,
         };
-        terminals
+        let id = terminals
             .spawn(shell, move |message| {
                 let _ = sender.send(message);
             })
             .unwrap();
+        if cfg!(windows) {
+            terminals.write(id, b"\x1b[1;1R".to_vec()).unwrap();
+        }
         assert!(matches!(output.recv_timeout(WAIT), Ok(Output::Data(_))));
 
         close(

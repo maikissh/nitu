@@ -86,6 +86,7 @@ describe('SettingsDialog', () => {
             setOpenWithoutGitUnasked: (unasked: boolean) => afterRender(withoutGit.push(unasked) > 0 && saves),
             reduceMotion: signal(false),
             trayIcon: signal(trayIcon),
+            titleBar: signal('system'),
             shortcuts: signal(SHORTCUTS),
             customShortcuts: signal({}),
             setShortcuts: (changes: ShortcutChanges) => afterRender(shortcutChanges.push(changes) > 0 && saves),
@@ -210,7 +211,7 @@ describe('SettingsDialog', () => {
   it('offers the language first and changes every text at once', async () => {
     const { pick, element, locales, selects, values, action } = await render('appearance');
     expect(element.querySelector('.settings-dialog__page nt-select')).toBe(selects()[0].parentElement);
-    expect(values()).toEqual(['Español']);
+    expect(values()).toEqual(['Español', 'La del sistema']);
 
     await pick(selects()[0], 'English');
 

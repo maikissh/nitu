@@ -1,3 +1,4 @@
+use std::ops::{Deref, DerefMut};
 use std::collections::VecDeque;
 use std::collections::hash_map::DefaultHasher;
 use std::ffi::OsStr;
@@ -22,7 +23,7 @@ use crate::language_packages;
 use crate::programs;
 use crate::search;
 #[cfg(windows)]
-pub(crate) use crate::windows::processes::{in_own_group, kill_tree};
+pub(crate) use crate::windows::processes::in_own_group;
 
 const TSCONFIG: &str = "tsconfig.json";
 const JSCONFIG: &str = "jsconfig.json";
@@ -94,7 +95,7 @@ struct Report {
 #[derive(Default)]
 struct Running {
     cancelled: u64,
-    child: Option<(u64, Child)>,
+    child: Option<(u64, Group)>,
 }
 
 #[derive(Default)]
@@ -110,14 +111,15 @@ pub struct TypeChecks(Arc<Shared>);
 impl TypeChecks {
     pub(crate) fn node(&self) -> Option<(PathBuf, String)> {
         let kept = lock(&self.0.user_path).clone();
-        if let Some(path) = kept
-            && let Some(node) = programs::find("node", &path)
-        {
-            return Some((node, path));
-        }
-        let path = programs::user_path();
-        *lock(&self.0.user_path) = Some(path.clone());
-        programs::find("node", &path).map(|node| (node, path))
+        let found = kept.and_then(|path| programs::find("node", &path).map(|node| (node, path)));
+        let found = found.or_else(|| {
+            let path = programs::user_path();
+            *lock(&self.0.user_path) = Some(path.clone());
+            programs::find("node", &path).map(|node| (node, path))
+        });
+        #[cfg(windows)]
+        let found = found.map(|(node, path)| (crate::windows::node::real(node, &path), path));
+        found
     }
 
     fn run(&self, id: u64, command: &mut Command) -> io::Result<Option<(ExitStatus, String)>> {
@@ -132,7 +134,7 @@ impl TypeChecks {
                 .stdout(Stdio::piped())
                 .stderr(Stdio::piped());
             in_own_group(command);
-            let mut child = command.spawn()?;
+            let mut child = Group::spawn(command)?;
             let pipes = (child.stdout.take(), child.stderr.take());
             running.child = Some((id, child));
             pipes
@@ -500,8 +502,55 @@ pub(crate) fn in_own_group(command: &mut Command) {
     command.process_group(0);
 }
 
+pub(crate) struct Group {
+    child: Child,
+    #[cfg(windows)]
+    job: Option<crate::windows::job::Job>,
+}
+
+impl Group {
+    #[cfg(windows)]
+    pub(crate) fn job(&self) -> Option<crate::windows::job::Job> {
+        self.job.as_ref().and_then(crate::windows::job::Job::share)
+    }
+
+    pub(crate) fn spawn(command: &mut Command) -> io::Result<Self> {
+        let child = command.spawn()?;
+        #[cfg(windows)]
+        let job = {
+            use std::os::windows::io::AsRawHandle;
+            crate::windows::job::Job::holding(child.as_raw_handle()).ok()
+        };
+        Ok(Self {
+            child,
+            #[cfg(windows)]
+            job,
+        })
+    }
+}
+
+impl Deref for Group {
+    type Target = Child;
+
+    fn deref(&self) -> &Child {
+        &self.child
+    }
+}
+
+impl DerefMut for Group {
+    fn deref_mut(&mut self) -> &mut Child {
+        &mut self.child
+    }
+}
+
+#[cfg(windows)]
+pub(crate) fn kill_tree(group: Group) {
+    crate::windows::processes::kill_tree(group.child, group.job);
+}
+
 #[cfg(unix)]
-pub(crate) fn kill_tree(mut child: Child) {
+pub(crate) fn kill_tree(group: Group) {
+    let mut child = group.child;
     unsafe extern "C" {
         fn kill(pid: i32, signal: i32) -> i32;
     }
@@ -902,7 +951,6 @@ mod tests {
         assert_eq!(ready(&project).0.len(), 1);
     }
 
-    #[cfg(unix)]
     fn error(path: &str, line: u32, column: u32, code: &str, message: &str) -> CodeError {
         CodeError {
             path: path.to_owned(),
@@ -916,7 +964,6 @@ mod tests {
         }
     }
 
-    #[cfg(unix)]
     #[test]
     fn reads_the_errors_of_the_output() {
         let output = "src/a b (x)/año(1).ts(3,7): error TS2322: Type 'A' is not assignable to type 'B'.\n  Property 'x' is missing.\n    More.\n../shared/b.ts(1,1): error TS2304: Cannot find name '(1,2): error TS1'.\nC:/code/web/c.ts(2,3): error TS1005: ';' expected.\nerror TS5023: Unknown option.\nsomething else\n  indented noise\n";
@@ -925,13 +972,13 @@ mod tests {
             parse_errors(Path::new("/code/web"), Path::new("/code/web/tsconfig.json"), output),
             vec![
                 error(
-                    "/code/web/src/a b (x)/año(1).ts",
+                    &path(Path::new("/code/web"), "src/a b (x)/año(1).ts"),
                     3,
                     7,
                     "TS2322",
                     "Type 'A' is not assignable to type 'B'.\n  Property 'x' is missing.\n    More."
                 ),
-                error("/code/shared/b.ts", 1, 1, "TS2304", "Cannot find name '(1,2): error TS1'."),
+                error(&path(Path::new("/code"), "shared/b.ts"), 1, 1, "TS2304", "Cannot find name '(1,2): error TS1'."),
                 error("C:/code/web/c.ts", 2, 3, "TS1005", "';' expected."),
                 error("/code/web/tsconfig.json", 1, 1, "TS5023", "Unknown option."),
             ]
@@ -988,23 +1035,39 @@ mod tests {
         assert_eq!(app.parent(), Some(cache));
     }
 
+    #[cfg(windows)]
+    use crate::temporary_dir::is_running as alive;
+
     #[cfg(unix)]
     fn alive(pid: &str) -> bool {
         fs::read_to_string(format!("/proc/{}/stat", pid.trim()))
             .is_ok_and(|stat| !stat.contains(") Z "))
     }
 
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", windows))]
     #[test]
     fn cancels_a_running_check_with_its_children() {
         let dir = TemporaryDir::new();
         let checks = TypeChecks::default();
         let file = dir.0.join("pid");
-        let script = format!("sleep 30 & echo $! > '{}'; wait", file.display());
+        #[cfg(unix)]
+        let waiting = {
+            let script = format!("sleep 30 & echo $! > '{}'; wait", file.display());
+            ("sh", ["-c".to_owned(), script])
+        };
+        #[cfg(windows)]
+        let waiting = {
+            let script = format!(
+                "const child = require('child_process').spawn(process.execPath, ['-e', 'setTimeout(() => {{}}, 30000)'], {{ detached: true, stdio: 'ignore' }}); \
+                 require('fs').writeFileSync('{}', child.pid + '\\n'); setInterval(() => {{}}, 1000)",
+                file.display().to_string().replace('\\', "/")
+            );
+            ("node", ["-e".to_owned(), script])
+        };
         let running = checks.clone();
         let started = thread::spawn(move || {
             running
-                .run(5, Command::new("sh").args(["-c", &script]))
+                .run(5, Command::new(waiting.0).args(waiting.1))
                 .unwrap()
         });
         let pid = loop {
@@ -1024,17 +1087,24 @@ mod tests {
             thread::sleep(WAIT_STEP);
         }
         assert!(!alive(&pid));
-        assert!(checks.run(5, &mut Command::new("true")).unwrap().is_none());
-        assert!(checks.run(6, &mut Command::new("true")).unwrap().is_some());
+        let nothing = || {
+            let mut command = Command::new("node");
+            command.args(["-e", ""]);
+            command
+        };
+        assert!(checks.run(5, &mut nothing()).unwrap().is_none());
+        assert!(checks.run(6, &mut nothing()).unwrap().is_some());
         checks.close();
-        assert!(checks.run(7, &mut Command::new("true")).unwrap().is_none());
+        assert!(checks.run(7, &mut nothing()).unwrap().is_none());
     }
 
-    #[cfg(unix)]
     fn angular_app(files: &[(&str, &str)]) -> TemporaryDir {
         let dir = TemporaryDir::new();
         let installed = Path::new(env!("CARGO_MANIFEST_DIR")).join("../node_modules");
+        #[cfg(unix)]
         std::os::unix::fs::symlink(installed, dir.0.join(DEPENDENCIES)).unwrap();
+        #[cfg(windows)]
+        crate::windows::links::junction(&normalize(&installed), &dir.0.join(DEPENDENCIES)).unwrap();
         write(
             &dir.0,
             TSCONFIG,
@@ -1046,7 +1116,6 @@ mod tests {
         dir
     }
 
-    #[cfg(unix)]
     fn checked(dir: &Path, with_angular: bool) -> Vec<(String, u32, String, &'static str)> {
         let checks = TypeChecks::default();
         *lock(&checks.0.user_path) = std::env::var("PATH").ok();
@@ -1060,7 +1129,7 @@ mod tests {
             .into_iter()
             .map(|error| {
                 let file = Path::new(&error.path).strip_prefix(dir).unwrap();
-                let file = file.to_string_lossy().into_owned();
+                let file = file.to_string_lossy().replace('\\', "/");
                 (file, error.line, error.code, error.source)
             })
             .collect();
@@ -1068,7 +1137,6 @@ mod tests {
         found
     }
 
-    #[cfg(unix)]
     #[test]
     fn gives_template_and_typescript_errors_in_one_pass_without_writing() {
         let dir = angular_app(&[
@@ -1102,21 +1170,22 @@ mod tests {
         assert_eq!(checked(&dir.0, false), [entry("src/app.ts", 12, "TS2322", "typescript")]);
     }
 
-    #[cfg(unix)]
     #[test]
     fn says_why_angular_failed_and_cancels_it() {
         let checks = TypeChecks::default();
-        let run = |id, script: &str| check_angular(&checks, id, Command::new("sh").args(["-c", script]));
+        let run = |id, script: &str| {
+            check_angular(&checks, id, Command::new("node").args(["-e", script]))
+        };
 
-        assert_eq!(run(1, "echo; echo '[]'"), Ok(TypeCheck::Ok { errors: Vec::new() }));
+        assert_eq!(run(1, "console.log('\\n[]')"), Ok(TypeCheck::Ok { errors: Vec::new() }));
         assert_eq!(
-            run(2, "echo 'The Angular Compiler requires TypeScript' >&2; exit 1"),
+            run(2, "console.error('The Angular Compiler requires TypeScript'); process.exit(1)"),
             Err(Failure::AngularFailed {
                 cause: Box::new(Failure::system("The Angular Compiler requires TypeScript"))
             })
         );
         checks.cancel(3);
-        assert_eq!(run(3, "echo '[]'"), Ok(TypeCheck::Cancelled));
+        assert_eq!(run(3, "console.log('[]')"), Ok(TypeCheck::Cancelled));
     }
 
     #[test]
@@ -1138,7 +1207,6 @@ mod tests {
         assert!(lacking(&dir.0).is_empty());
     }
 
-    #[cfg(unix)]
     #[test]
     fn lists_the_web_files_without_dependencies_or_ignored_ones() {
         let dir = TemporaryDir::new();
@@ -1170,7 +1238,6 @@ mod tests {
         assert_eq!(found[0].code, "");
     }
 
-    #[cfg(unix)]
     #[test]
     fn checks_html_and_scss_without_writing_in_the_project() {
         let dir = TemporaryDir::new();
@@ -1217,5 +1284,35 @@ mod tests {
             ]
         );
         assert_eq!(fs::read_dir(&project).unwrap().count(), 3);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn reads_the_styles_of_a_project_written_with_other_capitals() {
+        let dir = TemporaryDir::new();
+        let project = dir.0.join("Mi Web ñ");
+        write(&project, "a.scss", "@use 'Part';\n");
+        write(&project, "_part.scss", "\n.b { color: $none; }\n");
+        let installed = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        let request = dir.0.join("request.json");
+        let contents = serde_json::json!({
+            "root": project.to_str().unwrap().to_uppercase(),
+            "files": [path(&project, "a.scss")],
+            "packages": { "css": installed, "scss": installed },
+        });
+        fs::write(&request, contents.to_string()).unwrap();
+
+        let output = Command::new("node")
+            .args(["--input-type=module", "--eval", WEB_SCRIPT, "--", "--check"])
+            .arg(&request)
+            .output()
+            .unwrap();
+
+        let found: Vec<_> = parse_report(&String::from_utf8_lossy(&output.stdout), |_| "web")
+            .unwrap()
+            .into_iter()
+            .map(|error| (error.path.to_lowercase(), error.line))
+            .collect();
+        assert_eq!(found, [(path(&project, "_part.scss").to_lowercase(), 2)]);
     }
 }

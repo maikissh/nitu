@@ -25,7 +25,7 @@ export function movePaths(
     !project ||
     !isPathInside(from, project.path) ||
     !isPathInside(to, project.path) ||
-    isSamePath(from, to) ||
+    normalizePath(from) === normalizePath(to) ||
     isPathInside(to, from)
   ) {
     return null;

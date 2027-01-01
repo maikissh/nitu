@@ -87,6 +87,18 @@ describe('validateShortcutKeys', () => {
     }
   });
 
+  it('reserves on Windows the keys the system keeps, but not on Linux', () => {
+    const taken = [
+      'Alt F4', 'Alt Shift F4', 'Alt Space', 'Alt Shift Space', 'Alt Tab', 'Alt Shift Tab',
+      'Ctrl Alt Tab', 'Ctrl Alt Shift Tab', 'Ctrl Alt Delete',
+    ];
+    for (const keys of taken) {
+      expect(validateShortcutKeys({}, 'save', keys.split(' '), 'windows')).toEqual({ kind: 'reserved' });
+      expect(problem('save', keys.split(' '))).toBeNull();
+    }
+    expect(validateShortcutKeys({}, 'save', ['Ctrl', 'F4'], 'windows')).toBeNull();
+  });
+
   it('says which shortcut already uses the keys', () => {
     expect(problem('save', ['Ctrl', 'w'])).toEqual({ kind: 'taken', by: 'close-tab' });
     expect(problem('close-tab', ['Ctrl', 'K'], { save: ['Ctrl', 'K'] })).toEqual({ kind: 'taken', by: 'save' });
@@ -190,6 +202,11 @@ describe('cleanCustomShortcuts', () => {
         'new-terminal': ['Alt', 't'],
       }),
     ).toEqual({ 'new-terminal': ['Alt', 'T'] });
+  });
+
+  it('drops on Windows the keys the system keeps', () => {
+    expect(cleanCustomShortcuts({ save: ['Alt', 'F4'] }, 'windows')).toEqual({});
+    expect(cleanCustomShortcuts({ save: ['Alt', 'F4'] }, 'linux')).toEqual({ save: ['Alt', 'F4'] });
   });
 
   it('keeps swapped keys', () => {

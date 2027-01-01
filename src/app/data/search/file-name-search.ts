@@ -7,6 +7,7 @@ const WORD_START_SCORE = 6;
 const RUN_SCORE = 8;
 const IN_NAME_SCORE = 3;
 const WHOLE_IN_NAME_SCORE = 10_000;
+const BACKSLASH = '\\'.charCodeAt(0);
 const WORD_SEPARATORS = new Set(Array.from('/._- ', (separator) => separator.charCodeAt(0)));
 
 const comparableFiles = new WeakMap<readonly string[], string[]>();
@@ -116,7 +117,10 @@ function isWordStart(text: string, path: string, index: number): boolean {
   if (WORD_SEPARATORS.has(before)) {
     return true;
   }
-  return path.charCodeAt(index) !== text.charCodeAt(index) && path.charCodeAt(index - 1) === before;
+  const written = path.charCodeAt(index);
+  return (
+    written !== BACKSLASH && written !== text.charCodeAt(index) && path.charCodeAt(index - 1) === before
+  );
 }
 
 function scorePositions(

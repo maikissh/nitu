@@ -1,3 +1,16 @@
+import { systemFor } from '../../../data/values/system/system';
+
+const onWindows = () => systemFor(navigator.userAgent) === 'windows';
+const NODE_PROGRAMS: readonly string[] = ['Node', 'node', 'npm'];
+const nodeHelp = (program: string) =>
+  onWindows() && NODE_PROGRAMS.includes(program)
+    ? ': instala Node.js (en PowerShell, «winget install OpenJS.NodeJS.LTS») y vuelve a abrir Nitu'
+    : '';
+const javaHelp = (version: number) =>
+  onWindows()
+    ? `instálalo (en PowerShell, «winget install EclipseAdoptium.Temurin.${version}.JDK») y vuelve a abrir Nitu.`
+    : 'instálalo con el gestor de paquetes de tu sistema y vuelve a abrir Nitu.';
+
 export const failures = {
   system: ({ detail }: { detail: string }) => detail,
   noReason: 'se ha cerrado sin decir por qué',
@@ -5,6 +18,10 @@ export const failures = {
   nameInvalid: 'Escribe solo un nombre válido',
   nameWithPath: 'Escribe un nombre válido, sin «..» ni rutas completas',
   nameTaken: 'Ya existe algo con ese nombre',
+  nameCharacter: ({ character }: { character: string }) => `Windows no admite «${character}» en los nombres`,
+  nameControlCharacter: 'Windows no admite caracteres de control en los nombres',
+  nameReserved: ({ name }: { name: string }) => `«${name}» es un nombre reservado por Windows`,
+  nameEnding: 'Windows no admite nombres acabados en punto o espacio',
   nameTakenIn: ({ name, place }: { name: string; place: string }) => `Ya hay un «${name}» en ${place}`,
   folderMissing: 'La carpeta no existe',
   notAFolder: 'Esto no es una carpeta',
@@ -14,6 +31,7 @@ export const failures = {
   createDenied: 'No hay permiso para crear aquí',
   createFailed: ({ cause }: { cause: string }) => `No se ha podido crear: ${cause}`,
   renameFailed: ({ cause }: { cause: string }) => `No se ha podido renombrar: ${cause}`,
+  entryInUse: ({ name }: { name: string }) => `«${name}» está en uso: cierra las terminales o los programas que lo tengan abierto`,
   duplicateFailed: ({ cause }: { cause: string }) => `No se ha podido duplicar: ${cause}`,
   projectMissing: 'No se encuentra el proyecto',
   cannotMove: 'Eso no se puede mover',
@@ -26,7 +44,9 @@ export const failures = {
   moveAcrossDisks: ({ name }: { name: string }) => `«${name}» no se puede mover a otro disco`,
   moveDenied: ({ name }: { name: string }) => `No hay permiso para mover «${name}»`,
   moveFailed: ({ name, cause }: { name: string; cause: string }) => `No se ha podido mover «${name}»: ${cause}`,
-  trashUnavailable: 'Eliminar todavía no está disponible en Windows',
+  trashNotRecyclable: 'No cabe en la papelera o esta unidad no la tiene: no se ha eliminado',
+  trashInUse: 'Está en uso por otro programa: no se ha eliminado',
+  trashDenied: 'No tienes permiso para eliminarlo',
   trashFailed: ({ cause }: { cause: string }) => `No se ha podido usar la papelera: ${cause}`,
   notTrashed: 'No se ha podido mover a la papelera',
   noContainingFolder: 'No tiene carpeta contenedora',
@@ -51,11 +71,14 @@ export const failures = {
   writeDraftFailed: ({ cause }: { cause: string }) => `No se ha podido conservar el texto sin guardar: ${cause}`,
   deleteDraftFailed: ({ cause }: { cause: string }) => `No se ha podido borrar el texto sin guardar: ${cause}`,
 
-  programMissing: ({ program }: { program: string }) => `No se encuentra ${program}`,
-  programNotFound: ({ program }: { program: string }) => `No se encuentra ${program}.`,
+  programMissing: ({ program }: { program: string }) => `No se encuentra ${program}${nodeHelp(program)}`,
+  programNotFound: ({ program }: { program: string }) => `No se encuentra ${program}${nodeHelp(program)}.`,
   programFailed: ({ program, cause }: { program: string; cause: string }) => `${program} ha fallado: ${cause}`,
   programsNotFound: ({ programs }: { programs: readonly string[] }) =>
     `No se ha encontrado «${programs.join('» ni «')}» en el PATH.`,
+  argumentNotSafe: ({ argument }: { argument: string }) =>
+    `No se puede pasar «${argument}» a un .cmd de forma segura: no admite comillas dobles ni saltos de línea.`,
+  argumentsTooLong: 'Los argumentos son demasiado largos para un .cmd.',
   programNotOpened: ({ program, cause }: { program: string; cause: string }) => `No se pudo abrir ${program}: ${cause}`,
 
   gitRunFailed: ({ cause }: { cause: string }) => `No se ha podido ejecutar git: ${cause}`,
@@ -127,6 +150,7 @@ export const failures = {
   installFailed: ({ cause }: { cause: string }) => `No se ha podido instalar: ${cause}`,
   uninstallFailed: ({ cause }: { cause: string }) => `No se ha podido desinstalar: ${cause}`,
   alreadyInstalling: 'Ya se está instalando',
+  packageInUse: 'el paquete está en uso por otro programa. Ciérralo y vuelve a intentarlo.',
   languageNotInstallable: 'Ese lenguaje todavía no se puede instalar',
 
   serverGone: 'El servidor de lenguaje ya no está en marcha',
@@ -135,9 +159,10 @@ export const failures = {
   typescriptServerMissing: 'El servidor de TypeScript no está instalado',
   angularServerMissing: 'El servidor de Angular no está instalado',
   javaMissing: ({ minimum }: { minimum: number }) =>
-    `Falta Java ${minimum} o posterior para ver los errores de Java: instálalo con el gestor de paquetes de tu sistema y vuelve a abrir Nitu.`,
+    `Falta Java ${minimum} o posterior para ver los errores de Java: ${javaHelp(minimum)}`,
   javaTooOld: ({ version, minimum }: { version: number; minimum: number }) =>
-    `Tienes Java ${version} y hace falta Java ${minimum} o posterior: instálalo con el gestor de paquetes de tu sistema y vuelve a abrir Nitu.`,
+    `Tienes Java ${version} y hace falta Java ${minimum} o posterior: ${javaHelp(minimum)}`,
+  javaDataKept: ({ cause }: { cause: string }) => `No se han podido borrar los datos de Java del proyecto: ${cause}`,
   javaPackageMissing: 'El paquete de Java no está instalado',
   javaDependenciesOffline: 'no hay conexión a internet para descargar sus dependencias.',
 

@@ -1,0 +1,31 @@
+.title-bar {
+  --title-bar-block-size: var(--nt-sys-size-8);
+  --title-bar-button-inline-size: var(--nt-sys-size-12);
+
+  --icon-size: var(--nt-sys-size-4);
+
+  display: flex;
+  flex: none;
+  justify-content: flex-end;
+  block-size: var(--title-bar-block-size);
+  user-select: none;
+
+  &__button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: var(--title-bar-button-inline-size);
+    color: var(--nt-sys-color-text-secondary);
+    cursor: default;
+
+    &:hover {
+      background: var(--nt-sys-color-surface-raised);
+      color: var(--nt-sys-color-text);
+    }
+
+    &--close:hover {
+      background: var(--nt-sys-color-danger);
+      color: var(--nt-sys-color-on-danger);
+    }
+  }
+}

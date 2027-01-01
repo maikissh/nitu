@@ -20,6 +20,16 @@ describe('linkedPath', () => {
     expect(linkedPath('C:\\p', 'C:\\p\\a.md', '..\\x.png')).toBeNull();
   });
 
+  it('works with the root of a drive as the project', () => {
+    const inDrive = (file: string, source: string) => linkedPath('D:\\', file, source);
+
+    expect(inDrive('D:\\a.md', 'b%20c.md#uno')).toBe('D:\\b c.md');
+    expect(inDrive('D:\\docs\\a.md', '../mi foto.png')).toBe('D:\\mi foto.png');
+    expect(inDrive('D:\\docs\\a.md', '/raw/a.png')).toBe('D:\\raw\\a.png');
+    expect(inDrive('D:\\a.md', '../../b.md')).toBe('D:\\b.md');
+    expect(inDrive('D:\\a.md', 'C:/b.md')).toBeNull();
+  });
+
   it('leaves out what is remote, outside the project or empty', () => {
     for (const source of [
       'https://x.y/a.png', 'HTTP://x.y/a.png', '//x.y/a.png', 'data:image/png;base64,AA', 'file:///p/a.png',

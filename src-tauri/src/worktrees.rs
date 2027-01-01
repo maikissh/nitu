@@ -8,8 +8,10 @@ use serde::{Deserialize, Serialize};
 
 use crate::changes::{GitError, git, read};
 use crate::failure::Failure;
-use crate::folders::{describe, exists};
+use crate::folders::{describe, exists, real};
 use crate::repository::{SHORT_HASH, common_git_dir, git_dir, repository_root};
+#[cfg(windows)]
+use crate::windows::names::folder_name;
 use crate::worktree_include::{NotCopied, copy_included};
 
 #[derive(Debug, PartialEq, Serialize)]
@@ -138,7 +140,7 @@ fn branch_list(program: &str, project: &Path) -> Result<Branches, Failure> {
 }
 
 fn repository(program: &str, project: &Path) -> Result<Repository, Failure> {
-    let real_project = fs::canonicalize(project).map_err(|error| describe(&error))?;
+    let real_project = real(project).map_err(|error| describe(&error))?;
     let current = repository_root(&real_project).ok_or(Failure::NotARepository)?;
     let commit = answer(
         program,
@@ -260,7 +262,7 @@ fn add(program: &str, project: &Path, wanted: &WorktreeBranch) -> Result<NewWork
         _ => {}
     }
     let parent = worktrees_folder(&root);
-    let folder = parent.join(name.replace('/', "-"));
+    let folder = parent.join(folder_name(name));
     if folder.symlink_metadata().is_ok() {
         return Err(Failure::FolderExists {
             path: folder.to_string_lossy().into_owned(),
@@ -268,6 +270,8 @@ fn add(program: &str, project: &Path, wanted: &WorktreeBranch) -> Result<NewWork
     }
     let had_parent = parent.exists();
     let mut command = git(program, &root);
+    #[cfg(windows)]
+    crate::windows::folders::long_paths(&mut command);
     command
         .env("GIT_TERMINAL_PROMPT", "0")
         .args(["worktree", "add", "--quiet"]);
@@ -336,7 +340,19 @@ fn remove(program: &str, project: &Path, root: &Path, force: bool) -> Result<(),
             path: other.to_string_lossy().into_owned(),
         });
     }
-    let mut command = git(program, &common);
+    #[cfg(windows)]
+    if crate::windows::folders::is_in_use(folder) {
+        return Err(Failure::FolderInUse {
+            programs: Vec::new(),
+        });
+    }
+    remove_folder(program, &common, folder, force)
+}
+
+fn remove_folder(program: &str, common: &Path, folder: &Path, force: bool) -> Result<(), Failure> {
+    let mut command = git(program, common);
+    #[cfg(windows)]
+    crate::windows::folders::long_paths(&mut command);
     command.args(["-c", "status.showUntrackedFiles=all", "worktree", "remove"]);
     if force {
         command.arg("--force");
@@ -345,16 +361,32 @@ fn remove(program: &str, project: &Path, root: &Path, force: bool) -> Result<(),
     let failed = |cause| Failure::WorktreeNotRemoved {
         cause: Box::new(cause),
     };
+    #[cfg(windows)]
+    let registration = crate::windows::folders::Registration::of(folder);
     let output = command.output().map_err(|error| failed(error.into()))?;
+    #[cfg(windows)]
+    if output.status.success() && folder.symlink_metadata().is_ok() {
+        return fs::remove_dir_all(folder).map_err(|error| {
+            registration.restore();
+            failed(error.into())
+        });
+    }
     if output.status.success() || folder.symlink_metadata().is_err() {
         return Ok(());
     }
+    #[cfg(windows)]
+    registration.restore();
     Err(failed(reason(&String::from_utf8_lossy(&output.stderr))))
 }
 
 fn shared_git_folder(folder: &Path) -> Option<PathBuf> {
-    let real = fs::canonicalize(folder).ok()?;
-    fs::canonicalize(common_git_dir(repository_root(&real)?)?).ok()
+    let folder = real(folder).ok()?;
+    real(&common_git_dir(repository_root(&folder)?)?).ok()
+}
+
+#[cfg(not(windows))]
+fn folder_name(branch: &str) -> String {
+    branch.replace('/', "-")
 }
 
 fn worktrees_folder(root: &Path) -> PathBuf {
@@ -434,7 +466,7 @@ fn undo_add(program: &str, root: &Path, folder: &Path, branch: Option<&str>) {
 }
 
 fn list(program: &str, project: &Path, known: &[PathBuf]) -> Result<Vec<Worktree>, Failure> {
-    let real_project = fs::canonicalize(project).map_err(|error| describe(&error))?;
+    let real_project = real(project).map_err(|error| describe(&error))?;
     let Some(current) = repository_root(&real_project) else {
         return Ok(Vec::new());
     };
@@ -475,6 +507,10 @@ fn list(program: &str, project: &Path, known: &[PathBuf]) -> Result<Vec<Worktree
             }
         }
         let root: PathBuf = record.folder.components().collect();
+        #[cfg(windows)]
+        if crate::windows::folders::recover(&root) {
+            record.prunable = false;
+        }
         let inside: PathBuf = root.join(offset).components().collect();
         let opened = as_known(&inside)
             .or_else(|| as_known(&root))
@@ -546,8 +582,8 @@ fn main_folder(
 fn real_path(path: &Path) -> PathBuf {
     path.ancestors()
         .find_map(|ancestor| {
-            let real = fs::canonicalize(ancestor).ok()?;
-            Some(real.join(path.strip_prefix(ancestor).ok()?))
+            let found = real(ancestor).ok()?;
+            Some(found.join(path.strip_prefix(ancestor).ok()?))
         })
         .unwrap_or_else(|| path.to_path_buf())
 }
@@ -558,7 +594,7 @@ mod tests {
     use crate::temporary_dir::TemporaryDir;
 
     fn run(dir: &Path, args: &[&str]) {
-        let output = Command::new("git")
+        let output = crate::environment::command("git")
             .arg("-C")
             .arg(dir)
             .args(["-c", "user.email=test@example.com", "-c", "user.name=test"])
@@ -924,6 +960,23 @@ mod tests {
     }
 
     #[test]
+    fn copies_what_a_list_with_crlf_and_accents_says() {
+        let dir = TemporaryDir::new();
+        let main = repository(&dir.0, "mi año");
+        fs::write(main.join(".gitignore"), "*.local\r\nconfiguración/\r\n").unwrap();
+        fs::write(main.join(".worktreeinclude"), "*.local\r\nconfiguración/\r\n").unwrap();
+        fs::create_dir_all(main.join("configuración")).unwrap();
+        fs::write(main.join("configuración").join("clave año.txt"), "a").unwrap();
+        fs::write(main.join("app").join("uno.local"), "b").unwrap();
+
+        let new = create(&main, new_branch("otra", "main", false)).unwrap();
+
+        let root = Path::new(&new.root);
+        assert_eq!(fs::read_to_string(root.join("configuración").join("clave año.txt")).unwrap(), "a");
+        assert_eq!(fs::read_to_string(root.join("app").join("uno.local")).unwrap(), "b");
+    }
+
+    #[test]
     fn does_not_follow_a_remote_base() {
         let dir = TemporaryDir::new();
         let main = with_remote(&dir.0);
@@ -1083,6 +1136,42 @@ mod tests {
         git_remove_worktree(project.to_path_buf(), root.to_path_buf(), force)
     }
 
+    #[test]
+    fn creates_lists_and_removes_with_plain_paths_in_a_folder_with_spaces_and_accents() {
+        let dir = TemporaryDir::new();
+        let main = repository(&dir.0, "mi código año");
+        let plain = |path: &str| !path.starts_with(r"\\?\");
+
+        let new = create(&main, new_branch("dev/café", "main", false)).unwrap();
+
+        let folder = dir.0.join("mi código año.worktrees").join("dev-café");
+        assert_eq!(new.root, text(&folder));
+        let found = worktrees(&main.join("app"), &[]);
+        assert_eq!(found.len(), 2);
+        assert!(found.iter().all(|one| plain(&one.path) && plain(&one.root)));
+        let Ok(Branches::Ok { folder: parent, branches, .. }) = branch_list("git", &main) else {
+            panic!("there are branches");
+        };
+        assert!(plain(&parent));
+        assert!(branches.iter().filter_map(|one| one.worktree.as_deref()).all(plain));
+        delete(&main, &folder, false).unwrap();
+        assert!(!folder.exists());
+    }
+
+    #[test]
+    fn creates_a_worktree_for_a_repository_without_an_original_folder() {
+        let dir = TemporaryDir::new();
+        let main = repository(&dir.0, "repo");
+        let bare = dir.0.join("bare.git");
+        run(&main, &["clone", "-q", "--bare", ".", bare.to_str().unwrap()]);
+        let copy = dir.0.join("copy");
+        add(&bare, &copy, &[]);
+
+        let new = create(&copy, new_branch("next", "main", false)).unwrap();
+
+        assert_eq!(new.root, text(&dir.0.join("copy.worktrees").join("next")));
+    }
+
     fn with_worktree(dir: &Path) -> (PathBuf, PathBuf) {
         let project = repository(dir, "code");
         let folder = dir.join("fix");
@@ -1230,4 +1319,176 @@ mod tests {
         assert!(matches!(refused, Err(Failure::WorktreeHoldsRepository { .. })));
         assert!(inner.join("app").join("main.ts").exists());
     }
+
+    fn join_folder(target: &Path, link: &Path) {
+        #[cfg(windows)]
+        crate::windows::links::junction(target, link).unwrap();
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(target, link).unwrap();
+    }
+
+    fn outside(dir: &Path) -> PathBuf {
+        let outside = dir.join("de fuera");
+        fs::create_dir_all(outside.join("sub")).unwrap();
+        fs::write(outside.join("main.ts"), "main").unwrap();
+        fs::write(outside.join("sub").join("b.txt"), "b").unwrap();
+        outside
+    }
+
+    fn intact(outside: &Path) {
+        assert_eq!(fs::read_to_string(outside.join("main.ts")).unwrap(), "main");
+        assert_eq!(fs::read_to_string(outside.join("sub").join("b.txt")).unwrap(), "b");
+    }
+
+    fn link_outside(worktree: &Path, outside: &Path) {
+        fs::create_dir_all(worktree.join("deep")).unwrap();
+        join_folder(outside, &worktree.join("node_modules"));
+        join_folder(outside, &worktree.join("deep").join("joined"));
+        #[cfg(windows)]
+        let _ = std::os::windows::fs::symlink_dir(outside, worktree.join("linked"));
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(outside, worktree.join("linked")).unwrap();
+    }
+
+    fn ignore_node_modules(project: &Path) {
+        let exclude = project.join(".git").join("info").join("exclude");
+        fs::write(exclude, "node_modules\n").unwrap();
+    }
+
+    #[test]
+    fn removing_a_worktree_deletes_nothing_behind_its_junctions_and_links() {
+        let dir = TemporaryDir::new();
+        let outside = outside(&dir.0);
+        let (project, folder) = with_worktree(&dir.0);
+        ignore_node_modules(&project);
+        link_outside(&folder, &outside);
+
+        assert!(delete(&project, &folder, false).is_err());
+        intact(&outside);
+        delete(&project, &folder, true).unwrap();
+
+        intact(&outside);
+        assert!(folder.symlink_metadata().is_err());
+        assert_eq!(worktrees(&project, &[]).len(), 1);
+    }
+
+    #[test]
+    fn removing_without_force_leaves_no_ignored_junction_behind() {
+        let dir = TemporaryDir::new();
+        let outside = outside(&dir.0);
+        let (project, folder) = with_worktree(&dir.0);
+        ignore_node_modules(&project);
+        join_folder(&outside, &folder.join("node_modules"));
+
+        delete(&project, &folder, false).unwrap();
+
+        intact(&outside);
+        assert!(folder.symlink_metadata().is_err());
+    }
+
+    #[test]
+    fn removing_deletes_nothing_behind_a_tracked_folder_turned_into_a_junction() {
+        let dir = TemporaryDir::new();
+        let outside = outside(&dir.0);
+        let (project, folder) = with_worktree(&dir.0);
+        fs::remove_dir_all(folder.join("app")).unwrap();
+        join_folder(&outside, &folder.join("app"));
+
+        delete(&project, &folder, true).unwrap();
+
+        intact(&outside);
+        assert!(folder.symlink_metadata().is_err());
+    }
+
+    #[test]
+    fn undoing_a_failed_creation_deletes_nothing_behind_its_junctions() {
+        let dir = TemporaryDir::new();
+        let outside = outside(&dir.0);
+        let (project, folder) = with_worktree(&dir.0);
+        link_outside(&folder, &outside);
+
+        undo_add("git", &project, &folder, Some("fix"));
+
+        intact(&outside);
+        assert!(folder.symlink_metadata().is_err());
+        assert_eq!(local_branches(&project), "main");
+    }
+
+    #[cfg(windows)]
+    fn held(file: &Path) -> fs::File {
+        use std::os::windows::fs::OpenOptionsExt;
+        const SHARE_READ: u32 = 1;
+        fs::OpenOptions::new().read(true).share_mode(SHARE_READ).open(file).unwrap()
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn deletes_nothing_of_a_worktree_that_another_program_is_using() {
+        let dir = TemporaryDir::new();
+        let (project, folder) = with_worktree(&dir.0);
+        let file = held(&folder.join("app").join("main.ts"));
+
+        let refused = delete(&project, &folder, true);
+
+        assert_eq!(refused, Err(Failure::FolderInUse { programs: Vec::new() }));
+        assert!(folder.join(".git").is_file());
+        drop(file);
+        delete(&project, &folder, false).unwrap();
+        assert!(folder.symlink_metadata().is_err());
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn can_try_again_when_git_leaves_a_worktree_half_removed() {
+        let dir = TemporaryDir::new();
+        let outside = outside(&dir.0);
+        let (project, folder) = with_worktree(&dir.0);
+        join_folder(&outside, &folder.join("node_modules"));
+        let file = held(&folder.join("app").join("main.ts"));
+        let common = shared_git_folder(&project).unwrap();
+
+        let half = remove_folder("git", &common, &folder, true);
+
+        assert!(matches!(half, Err(Failure::WorktreeNotRemoved { .. })));
+        assert_eq!(worktrees(&project, &[]).len(), 2);
+        intact(&outside);
+        drop(file);
+        delete(&project, &folder, true).unwrap();
+        intact(&outside);
+        assert!(folder.symlink_metadata().is_err());
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn brings_back_a_worktree_left_with_the_name_of_the_check() {
+        let dir = TemporaryDir::new();
+        let (project, folder) = with_worktree(&dir.0);
+        fs::rename(&folder, dir.0.join("fix.nitu-closing")).unwrap();
+
+        let found = worktrees(&project, &[]);
+
+        assert!(!found[1].missing);
+        assert!(folder.join(".git").is_file());
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn creates_and_removes_a_worktree_with_paths_of_more_than_260_letters() {
+        let dir = TemporaryDir::new();
+        let main = repository(&dir.0, "repo");
+        let deep: PathBuf = std::iter::repeat_n("una carpeta larga de año", 10).collect();
+        fs::create_dir_all(main.join(&deep)).unwrap();
+        fs::write(main.join(&deep).join("archivo.txt"), "largo").unwrap();
+        run(&main, &["-c", "core.longpaths=true", "add", "-A"]);
+        run(&main, &["commit", "-qm", "long"]);
+
+        let new = create(&main, new_branch("larga", "main", false)).unwrap();
+
+        let file = Path::new(&new.root).join(&deep).join("archivo.txt");
+        assert!(file.as_os_str().len() > 260);
+        assert_eq!(fs::read_to_string(&file).unwrap(), "largo");
+        delete(&main, Path::new(&new.root), false).unwrap();
+        assert!(Path::new(&new.root).symlink_metadata().is_err());
+    }
+
 }

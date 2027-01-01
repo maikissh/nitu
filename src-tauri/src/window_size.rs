@@ -16,6 +16,19 @@ pub struct WindowSize {
     maximized: bool,
 }
 
+impl WindowSize {
+    fn resize(&mut self, minimized: bool, maximized: bool, size: Option<LogicalSize<f64>>) {
+        if minimized {
+            return;
+        }
+        self.maximized = maximized;
+        if let Some(size) = size.filter(|size| !maximized && size.width > 0.0) {
+            self.width = size.width;
+            self.height = size.height;
+        }
+    }
+}
+
 #[derive(Default)]
 pub struct LastWindowSize(Mutex<WindowSize>);
 
@@ -39,16 +52,14 @@ pub fn follow(window: &Window, event: &WindowEvent) {
     };
     match event {
         WindowEvent::Resized(_) => {
-            last.maximized = window.is_maximized().unwrap_or(false);
             let size = window
                 .inner_size()
                 .ok()
                 .zip(window.scale_factor().ok())
                 .map(|(size, scale)| size.to_logical::<f64>(scale));
-            if let Some(size) = size.filter(|size| !last.maximized && size.width > 0.0) {
-                last.width = size.width;
-                last.height = size.height;
-            }
+            let minimized = window.is_minimized().unwrap_or(false);
+            let maximized = window.is_maximized().unwrap_or(false);
+            last.resize(minimized, maximized, size);
         }
         WindowEvent::CloseRequested { .. } if last.width > 0.0 => {
             if let Ok(dir) = data_dir(window.app_handle()) {
@@ -72,6 +83,19 @@ fn write(dir: &Path, size: WindowSize) -> std::io::Result<()> {
 mod tests {
     use super::*;
     use crate::temporary_dir::TemporaryDir;
+
+    #[test]
+    fn remembers_that_it_was_maximized_while_it_is_minimized() {
+        let mut last = WindowSize::default();
+
+        last.resize(false, false, Some(LogicalSize::new(1000.0, 700.0)));
+        last.resize(false, true, Some(LogicalSize::new(1920.0, 1040.0)));
+        last.resize(true, false, Some(LogicalSize::new(0.0, 0.0)));
+
+        assert_eq!((last.width, last.height, last.maximized), (1000.0, 700.0, true));
+        last.resize(false, false, Some(LogicalSize::new(800.0, 600.0)));
+        assert_eq!((last.width, last.height, last.maximized), (800.0, 600.0, false));
+    }
 
     #[test]
     fn keeps_the_size_and_ignores_what_is_not_one() {

@@ -1,5 +1,5 @@
 import { GitChangeKind, ListedChange } from '../../../../data/models';
-import { fileName, normalizePath } from '../../../../data/values/paths/file-paths';
+import { fileName, relativePath } from '../../../../data/values/paths/file-paths';
 import { locale, texts } from '../../../../texts/texts';
 
 export interface ChangeRow {
@@ -16,8 +16,7 @@ export interface ChangeRow {
 
 const LETTERS: Record<GitChangeKind, string> = { modified: 'M', new: 'U', deleted: 'D' };
 export function buildChangeRows(root: string, changes: readonly ListedChange[]): ChangeRow[] {
-  const prefix = normalizePath(root);
-  const relative = (path: string) => normalizePath(path).slice(prefix.length).replace(/^[\\/]/, '');
+  const relative = (path: string) => relativePath(path, root);
   return changes
     .map((change) => ({ change, from: relative(change.path) }))
     .sort((first, second) => first.from.localeCompare(second.from, locale(), { numeric: true }))

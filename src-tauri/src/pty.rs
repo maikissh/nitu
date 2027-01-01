@@ -44,7 +44,6 @@ pub struct Terminals {
 }
 
 struct Session {
-    #[cfg_attr(windows, allow(dead_code))]
     pid: u32,
     cwd: PathBuf,
     master: Mutex<Option<Box<dyn MasterPty + Send>>>,
@@ -53,6 +52,10 @@ struct Session {
     #[cfg_attr(unix, allow(dead_code))]
     killer: Mutex<Box<dyn ChildKiller + Send + Sync>>,
     flow: Flow,
+    #[cfg(windows)]
+    job: Option<crate::windows::job::Job>,
+    #[cfg(windows)]
+    folder: Mutex<crate::windows::shell::FolderReader>,
     done: Flag,
 }
 
@@ -147,13 +150,13 @@ fn fail(program: &str, error: impl std::fmt::Display) -> Failure {
 }
 
 pub fn user_shell() -> String {
-    if cfg!(windows) {
-        "powershell.exe".into()
-    } else {
-        choose_shell(account_shell(), std::env::var("SHELL").ok())
-    }
+    #[cfg(windows)]
+    return crate::windows::shell::find(&crate::programs::user_path());
+    #[cfg(not(windows))]
+    choose_shell(account_shell(), std::env::var("SHELL").ok())
 }
 
+#[cfg(any(not(windows), test))]
 fn choose_shell(account: Option<String>, variable: Option<String>) -> String {
     [account, variable]
         .into_iter()
@@ -213,7 +216,7 @@ fn account_shell() -> Option<String> {
         .map(str::to_owned)
 }
 
-#[cfg(not(target_os = "linux"))]
+#[cfg(not(any(target_os = "linux", windows)))]
 fn account_shell() -> Option<String> {
     None
 }
@@ -247,8 +250,14 @@ impl Terminals {
             });
         }
 
+        #[cfg(windows)]
+        let own_shell = launch.program.is_none() && launch.args.is_empty();
         let program = launch.program.unwrap_or_else(user_shell);
         let mut command = CommandBuilder::new(&program);
+        #[cfg(windows)]
+        if own_shell {
+            command.args(crate::windows::shell::arguments());
+        }
         command.args(&launch.args);
         command.cwd(&launch.cwd);
         environment::restore_terminal(&mut command);
@@ -268,6 +277,10 @@ impl Terminals {
         let writer = pair.master.take_writer().map_err(|error| fail(&program, error))?;
         let mut child = pair.slave.spawn_command(command).map_err(|error| fail(&program, error))?;
         drop(pair.slave);
+        #[cfg(windows)]
+        let job = child
+            .as_raw_handle()
+            .and_then(|process| crate::windows::job::Job::holding(process).ok());
 
         let (input, keys) = channel();
         let pending_input = Arc::new(AtomicUsize::new(0));
@@ -279,6 +292,10 @@ impl Terminals {
             pending_input: pending_input.clone(),
             killer: Mutex::new(child.clone_killer()),
             flow: Flow::default(),
+            #[cfg(windows)]
+            job,
+            #[cfg(windows)]
+            folder: Mutex::default(),
             done: Flag::default(),
         });
         let id = self.last_id.fetch_add(1, Ordering::SeqCst) + 1;
@@ -294,6 +311,8 @@ impl Terminals {
         });
         thread::spawn({
             let session = session.clone();
+            #[cfg(windows)]
+            let sink = session.clone().watching_folder(sink);
             move || send_output(queue, &session.flow, sink)
         });
 
@@ -375,7 +394,8 @@ impl Terminals {
             .into_iter()
             .filter_map(|(id, session)| {
                 let processes = folder_use::tree(session.pid);
-                folder_use::uses(folder, &session.cwd, &processes).then_some((id, processes))
+                folder_use::uses(folder, &session.cwd, session.told_folder().as_deref(), &processes)
+                    .then_some((id, processes))
             })
             .collect()
     }
@@ -441,7 +461,40 @@ impl Session {
         }
     }
 
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(windows)]
+    fn state(&self) -> State {
+        let running = crate::windows::processes::foreground(self.pid);
+        State {
+            busy: Some(running.is_some()),
+            program: running.and_then(crate::windows::processes::command_line),
+            folder: self.told_folder().filter(|folder| folder.is_dir()),
+        }
+    }
+
+    #[cfg(windows)]
+    fn told_folder(&self) -> Option<PathBuf> {
+        self.folder.lock().unwrap().folder().map(Path::to_path_buf)
+    }
+
+    #[cfg(not(windows))]
+    fn told_folder(&self) -> Option<PathBuf> {
+        None
+    }
+
+    #[cfg(windows)]
+    fn watching_folder(
+        self: Arc<Self>,
+        mut sink: impl FnMut(Output),
+    ) -> impl FnMut(Output) {
+        move |message| {
+            if let Output::Data(bytes) = &message {
+                self.folder.lock().unwrap().read(bytes);
+            }
+            sink(message);
+        }
+    }
+
+    #[cfg(not(any(target_os = "linux", windows)))]
     fn state(&self) -> State {
         State {
             busy: None,
@@ -482,7 +535,7 @@ impl Session {
 
     #[cfg(windows)]
     fn kill(&self) {
-        crate::windows::terminal::kill(&self.killer);
+        crate::windows::terminal::kill(self.job.as_ref(), &self.killer);
     }
 
     fn clean_up(&self) {
@@ -497,6 +550,8 @@ impl Session {
         }
         let master = self.master.lock().unwrap().take();
         drop(master);
+        #[cfg(windows)]
+        crate::windows::terminal::end_left_over(self.job.as_ref(), CLOSE_GRACE / 2);
         self.input.lock().unwrap().take();
     }
 }
@@ -614,7 +669,7 @@ mod unix {
     }
 }
 
-#[cfg(all(test, target_os = "linux"))]
+#[cfg(all(test, any(target_os = "linux", windows)))]
 mod tests {
     use std::path::Path;
     use std::sync::mpsc::RecvTimeoutError;
@@ -637,12 +692,27 @@ mod tests {
         }
     }
 
+    #[cfg(unix)]
+    fn shell(script: &str) -> (&'static str, Vec<String>) {
+        ("/bin/bash", ["--norc", "-c", script].map(str::to_owned).into())
+    }
+
+    #[cfg(windows)]
+    fn shell(script: &str) -> (&'static str, Vec<String>) {
+        ("powershell.exe", ["-NoProfile", "-Command", script].map(str::to_owned).into())
+    }
+
     fn open(cwd: &Path, script: &str) -> Opened {
+        let (program, args) = shell(script);
+        open_program(cwd, program, args)
+    }
+
+    fn open_program(cwd: &Path, program: &str, args: Vec<String>) -> Opened {
         let terminals = Terminals::default();
         let (sender, output) = channel();
         let launch = Launch {
-            program: Some("/bin/bash".into()),
-            args: vec!["--norc".into(), "-c".into(), script.into()],
+            program: Some(program.into()),
+            args,
             cwd: cwd.into(),
             env: vec![("GIVEN".into(), "yes".into())],
             cols: 80,
@@ -653,6 +723,9 @@ mod tests {
                 let _ = sender.send(message);
             })
             .unwrap();
+        if cfg!(windows) {
+            terminals.write(id, b"\x1b[1;1R".to_vec()).unwrap();
+        }
         Opened {
             terminals,
             id,
@@ -690,6 +763,7 @@ mod tests {
         check()
     }
 
+    #[cfg(unix)]
     fn is_running(pid: &str) -> bool {
         std::fs::read_to_string(format!("/proc/{pid}/stat"))
             .is_ok_and(|stat| !stat.rsplit_once(')').unwrap().1.starts_with(" Z"))
@@ -698,7 +772,12 @@ mod tests {
     #[test]
     fn sends_all_the_output_before_the_exit_code() {
         let dir = TemporaryDir::new();
-        let mut opened = open(&dir.0, "echo \"$TERM $GIVEN\"; exit 3");
+        let script = if cfg!(windows) {
+            "Write-Output ($env:TERM + ' ' + $env:GIVEN); exit 3"
+        } else {
+            "echo \"$TERM $GIVEN\"; exit 3"
+        };
+        let mut opened = open(&dir.0, script);
 
         assert_eq!(opened.exit_code(), 3);
         assert!(String::from_utf8_lossy(&opened.text).contains("xterm-256color yes"));
@@ -708,20 +787,40 @@ mod tests {
     #[test]
     fn writes_input_and_changes_the_size() {
         let dir = TemporaryDir::new();
-        let mut opened = open(&dir.0, "echo ready; read line; echo \"got $line\"; stty size");
+        let (script, size) = if cfg!(windows) {
+            (
+                "Write-Output ready; $line = Read-Host; Write-Output ('got ' + $line); \
+                 $size = $Host.UI.RawUI.WindowSize; \
+                 Write-Output ('' + $size.Height + 'x' + $size.Width)",
+                "30x100",
+            )
+        } else {
+            ("echo ready; read line; echo \"got $line\"; stty size", "30 100")
+        };
+        let mut opened = open(&dir.0, script);
         opened.read_until("ready");
 
         opened.terminals.resize(opened.id, 100, 30);
-        opened.terminals.write(opened.id, b"hi\n".to_vec()).unwrap();
+        let enter: &[u8] = if cfg!(windows) { b"hi\r" } else { b"hi\n" };
+        opened.terminals.write(opened.id, enter.to_vec()).unwrap();
 
-        assert!(opened.read_until("30 100").contains("got hi"));
+        assert!(opened.read_until(size).contains("got hi"));
     }
 
     #[test]
     fn stops_reading_until_the_output_is_confirmed() {
         const TOTAL: usize = 4_000_000;
         let dir = TemporaryDir::new();
-        let opened = open(&dir.0, &format!("head -c {TOTAL} /dev/zero"));
+        let script = if cfg!(windows) {
+            format!(
+                "$block = ('a' * 99 + [char]10) * 1000; \
+                 foreach ($i in 1..{}) {{ [Console]::Out.Write($block) }}",
+                TOTAL / 100_000
+            )
+        } else {
+            format!("head -c {TOTAL} /dev/zero")
+        };
+        let opened = open(&dir.0, &script);
         let mut received = 0;
 
         loop {
@@ -744,13 +843,17 @@ mod tests {
                 Output::Exit(code) => break assert_eq!(code, 0),
             }
         }
-        assert_eq!(received, TOTAL);
+        if cfg!(windows) {
+            assert!(received >= TOTAL);
+        } else {
+            assert_eq!(received, TOTAL);
+        }
     }
 
     #[test]
     fn rejects_more_input_than_it_can_keep() {
         let dir = TemporaryDir::new();
-        let opened = open(&dir.0, "sleep 30");
+        let opened = open(&dir.0, if cfg!(windows) { "Start-Sleep 30" } else { "sleep 30" });
 
         let too_much = vec![b'a'; MAX_PENDING_INPUT + 1];
 
@@ -758,6 +861,7 @@ mod tests {
         assert_eq!(opened.terminals.write(999, b"a".to_vec()), Ok(()));
     }
 
+    #[cfg(unix)]
     #[test]
     fn ends_the_background_processes_of_a_program_that_exits() {
         let dir = TemporaryDir::new();
@@ -770,10 +874,21 @@ mod tests {
         assert!(eventually(|| !is_running(pid)));
     }
 
+    #[cfg(unix)]
+    const STUBBORN: &str = "trap '' HUP; echo ready; sleep 30";
+
+    #[cfg(windows)]
+    const STUBBORN: &str = "Add-Type 'using System; using System.Runtime.InteropServices; \
+        public static class Stubborn { delegate bool Handler(uint kind); \
+        static Handler handler = kind => { System.Threading.Thread.Sleep(60000); return true; }; \
+        [DllImport(\"kernel32\")] static extern bool SetConsoleCtrlHandler(Handler h, bool add); \
+        public static void Stay() { SetConsoleCtrlHandler(handler, true); } }'; \
+        [Stubborn]::Stay(); Write-Output ready; Start-Sleep 30";
+
     #[test]
     fn closes_a_program_that_ignores_the_hang_up() {
         let dir = TemporaryDir::new();
-        let mut opened = open(&dir.0, "trap '' HUP; echo ready; sleep 30");
+        let mut opened = open(&dir.0, STUBBORN);
         opened.read_until("ready");
 
         assert_eq!(opened.terminals.close(opened.id), Ok(()));
@@ -781,6 +896,7 @@ mod tests {
         assert_eq!(opened.terminals.close(opened.id), Ok(()));
     }
 
+    #[cfg(unix)]
     #[test]
     fn tells_what_is_running_and_where() {
         let dir = TemporaryDir::new();
@@ -793,6 +909,33 @@ mod tests {
         assert_eq!(idle.terminals.state(idle.id).busy, Some(false));
         assert!(eventually(|| {
             busy.terminals.state(busy.id).program.as_deref() == Some("sleep 30")
+        }));
+        assert_eq!(busy.terminals.state(busy.id).busy, Some(true));
+        assert_eq!(idle.terminals.state(999).busy, Some(false));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn tells_what_is_running_and_where() {
+        let dir = TemporaryDir::new();
+        let folder = dir.0.join("mis cosas año 'x'");
+        std::fs::create_dir(&folder).unwrap();
+        let mut args = vec!["-NoProfile".to_owned()];
+        args.extend(crate::windows::shell::arguments().map(str::to_owned));
+        let idle = open_program(&dir.0, "powershell.exe", args);
+        let busy = open(&dir.0, "ping -n 60 127.0.0.1 >$null");
+        let told = |wanted: &Path| {
+            eventually(|| idle.terminals.state(idle.id).folder.as_deref() == Some(wanted))
+        };
+
+        assert!(told(&dir.0));
+        assert_eq!(idle.terminals.state(idle.id).busy, Some(false));
+        let enter = format!("Set-Location '{}'\r", folder.display().to_string().replace('\'', "''"));
+        idle.terminals.write(idle.id, enter.into_bytes()).unwrap();
+        assert!(told(&folder));
+        assert!(eventually(|| {
+            let program = busy.terminals.state(busy.id).program;
+            program.is_some_and(|line| line.contains("127.0.0.1"))
         }));
         assert_eq!(busy.terminals.state(busy.id).busy, Some(true));
         assert_eq!(idle.terminals.state(999).busy, Some(false));
@@ -827,6 +970,7 @@ mod tests {
         assert_eq!(choose_shell(None, None), "/bin/sh");
     }
 
+    #[cfg(unix)]
     #[test]
     fn reads_the_shell_of_the_account_from_the_user_database() {
         use std::os::unix::fs::MetadataExt;

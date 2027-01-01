@@ -11,6 +11,7 @@ import { OpenText } from '../../editor/logic/documents/editor-document';
 import { EditorDocuments } from '../../editor/logic/documents/editor-documents';
 import { EditorProblem } from '../../editor/logic/view/editor-problems';
 import { LanguageInstalls } from '../../settings/logic/language-installs';
+import { HeldFolders } from '../../projects/logic/held-folders';
 import { JAVA_SETTINGS, JAVA_SETTLE_MS, JavaErrors } from './java-errors';
 import { TYPING_PAUSE_MS } from './server-errors';
 
@@ -43,6 +44,8 @@ describe('JavaErrors', () => {
   let failing: string | null;
   let problem: string | null;
 
+  let copying: Promise<void>;
+
   beforeEach(() => {
     vi.useFakeTimers();
     projects.set([project(ROOT, true), project('/other', true)]);
@@ -57,6 +60,7 @@ describe('JavaErrors', () => {
     isJava = true;
     failing = null;
     problem = null;
+    copying = Promise.resolve();
     mockIPC((command, args) => {
       const given = args as Record<string, unknown>;
       commands.push(command);
@@ -78,7 +82,7 @@ describe('JavaErrors', () => {
         sent.push(JSON.parse(given['message'] as string) as Message);
       }
       if (command === 'sync_java_mirror') {
-        return [{ folder: ROOT, buildFile: `${ROOT}/pom.xml` }];
+        return copying.then(() => [{ folder: ROOT, buildFile: `${ROOT}/pom.xml` }]);
       }
       return command === 'java_load_problem' ? problem : null;
     });
@@ -99,7 +103,7 @@ describe('JavaErrors', () => {
   async function create(): Promise<JavaErrors> {
     TestBed.configureTestingModule({
       providers: [
-        { provide: LanguageInstalls, useValue: { installed } },
+        { provide: LanguageInstalls, useValue: { installed, usable: installed } },
         {
           provide: DataStore,
           useValue: {
@@ -283,6 +287,27 @@ describe('JavaErrors', () => {
     await ready([]);
 
     expect(java.failure()).toBe(`No se ha podido cargar el proyecto de Java: ${problem}`);
+  });
+
+  it('lets a folder go only once it has stopped copying it', async () => {
+    const java = await create();
+    java.checked(ROOT);
+    await settle();
+    await ready();
+    let copied = () => {};
+    copying = new Promise((resolve) => (copied = resolve));
+    java.filesChanged(ROOT, [{ path: `${ROOT}/pom.xml`, kind: 'changed' }]);
+
+    TestBed.inject(HeldFolders).hold(ROOT);
+    let stopped = false;
+    void java.stop().then(() => (stopped = true));
+    await settle();
+
+    expect(commands).toContain('stop_language_server');
+    expect(stopped).toBe(false);
+    copied();
+    await settle();
+    expect(stopped).toBe(true);
   });
 
   it('removes the data of a project that is taken off the app', async () => {

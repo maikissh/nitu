@@ -40,7 +40,8 @@ describe('NewTabMenu', () => {
         {
           provide: TerminalSessions,
           useValue: {
-            openShell: () => Promise.resolve(opened.push('shell') > 0 && works),
+            openShell: (_project: string, shell?: string) =>
+              Promise.resolve(opened.push(shell ?? 'shell') > 0 && works),
             openAgent: (_project: string, agent: string) =>
               Promise.resolve(opened.push(agent) > 0 && works ? 'tab' : null),
           },
@@ -150,6 +151,50 @@ describe('NewTabMenu', () => {
       expect(element.querySelector('[role="alert"]')!.textContent).toContain(
         'You don’t have permission to create here',
       );
+    });
+  });
+
+  describe('the terminals of Windows', () => {
+    const system = (userAgent: string) =>
+      vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(userAgent);
+
+    afterEach(() => vi.restoreAllMocks());
+
+    it('offers PowerShell and then CMD first, as two different icons', async () => {
+      system('Mozilla/5.0 (Windows NT 10.0)');
+      const element = await render();
+
+      expect(labels(element).slice(0, 2)).toEqual(['PowerShell', 'CMD']);
+      expect(labels(element)).not.toContain('Nueva terminal');
+      const drawings = [...element.querySelectorAll<HTMLElement>('[role="option"] .icon__drawing')]
+        .slice(0, 2)
+        .map((drawing) => drawing.style.getPropertyValue('--icon-source'));
+      expect(drawings).toEqual([
+        'url(/icons/projects/terminal.svg)',
+        'url(/icons/actions/square-terminal.svg)',
+      ]);
+    });
+
+    it.each([
+      [[] as string[], 'shell'],
+      [['ArrowDown'], 'cmd'],
+    ])('opens after %j the terminal %s', async (moves, expected) => {
+      system('Mozilla/5.0 (Windows NT 10.0)');
+      const element = await render();
+
+      await press(element, ...moves, 'Enter');
+
+      expect(opened).toEqual([expected]);
+      expect(closed).toBe(1);
+    });
+
+    it('are not offered on Linux', async () => {
+      system('Mozilla/5.0 (X11; Linux x86_64)');
+      const element = await render();
+
+      expect(labels(element)).not.toContain('PowerShell');
+      expect(labels(element)).not.toContain('CMD');
+      expect(labels(element)).toContain('Nueva terminal');
     });
   });
 

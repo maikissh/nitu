@@ -11,7 +11,7 @@ use serde_json::{Value, json};
 use crate::environment;
 use crate::failure::Failure;
 use crate::programs;
-use crate::type_errors::{in_own_group, kill_tree, lock};
+use crate::type_errors::{Group, in_own_group, kill_tree, lock};
 
 const PROGRAM: &str = "gh";
 const HOST: &str = "github.com";
@@ -119,10 +119,12 @@ impl Gh {
             .cloned()
             .chain(args.iter().map(|&arg| arg.to_owned()))
             .collect();
-        let (program, args) = programs::command_line(&self.program, args);
-        let mut command = environment::command(program);
+        let line = programs::command_line(&self.program, args)
+            .map_err(|failure| RunError::Io(io::Error::other(failure)))?;
+        let mut command = environment::command(line.program);
         command
-            .args(args)
+            .args(line.args)
+            .envs(line.env)
             .current_dir(std::env::temp_dir())
             .env("PATH", &self.path)
             .env("GH_PROMPT_DISABLED", "1")
@@ -135,7 +137,7 @@ impl Gh {
             .stderr(Stdio::piped());
         in_own_group(&mut command);
         let deadline = Instant::now() + self.timeout;
-        let mut child = command.spawn().map_err(|error| match error.kind() {
+        let mut child = Group::spawn(&mut command).map_err(|error| match error.kind() {
             io::ErrorKind::NotFound => RunError::Missing,
             _ => RunError::Io(error),
         })?;
@@ -329,7 +331,7 @@ fn read_in_background(pipe: Option<impl Read + Send + 'static>) -> Receiver<Stri
     receive
 }
 
-#[cfg(all(test, unix))]
+#[cfg(test)]
 pub(crate) mod tests {
     use std::fs;
     use std::path::Path;
@@ -340,12 +342,29 @@ pub(crate) mod tests {
     pub(crate) fn fake_gh(dir: &Path, script: &str) -> Gh {
         let file = dir.join("gh.sh");
         fs::write(&file, script).unwrap();
+        let (program, path) = shell();
         Gh {
-            program: PathBuf::from("/bin/sh"),
+            program,
             prefix: vec![file.display().to_string()],
-            path: std::env::var("PATH").unwrap_or_default(),
+            path,
             timeout: Duration::from_secs(10),
         }
+    }
+
+    #[cfg(unix)]
+    fn shell() -> (PathBuf, String) {
+        (PathBuf::from("/bin/sh"), std::env::var("PATH").unwrap_or_default())
+    }
+
+    #[cfg(windows)]
+    fn shell() -> (PathBuf, String) {
+        let git = programs::find("git", &std::env::var("PATH").unwrap_or_default()).unwrap();
+        let tools = git
+            .ancestors()
+            .map(|folder| folder.join("usr").join("bin"))
+            .find(|folder| folder.join("sh.exe").is_file())
+            .unwrap();
+        (tools.join("sh.exe"), tools.display().to_string())
     }
 
     fn auth(account: &str) -> Result<(), GhFailure> {

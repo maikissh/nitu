@@ -107,13 +107,15 @@ mod tests {
     fn ends_soon_when_nitu_does_not_answer() {
         let silent = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
         let address = format!("{}/hook/1", silent.local_addr().unwrap());
-        let started = Instant::now();
+        let ends_soon = |address: String| {
+            let started = Instant::now();
+            deliver(Some(address), Some("k".into()), Cursor::new("{}"));
+            assert!(started.elapsed() < Duration::from_secs(2));
+        };
 
-        deliver(Some(address), Some("k".into()), Cursor::new("{}"));
+        ends_soon(address);
         drop(silent);
-        deliver(Some("127.0.0.1:1/hook/1".into()), Some("k".into()), Cursor::new("{}"));
-
-        assert!(started.elapsed() < Duration::from_secs(2));
+        ends_soon("127.0.0.1:1/hook/1".into());
     }
 
     #[test]

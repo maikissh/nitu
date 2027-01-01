@@ -13,6 +13,7 @@ export const files = {
   untracked: 'nuevo sin commit',
   modified: 'modificado sin commit',
   unsaved: 'Hay cambios sin guardar: guárdalos o ciérralos antes.',
+  linksMissing: (names: string) => `Copia hecha, pero faltan estos enlaces: ${names}`,
   moved: (name: string, folder: string) => `«${name}» se ha movido a ${folder}`,
   movedBack: (name: string, folder: string) => `«${name}» ha vuelto a ${folder}`,
   menu: {

@@ -9,6 +9,7 @@ import {
   EditorSettings,
   TerminalSettings,
   Theme,
+  TitleBar,
   TrayIcon,
   CustomShortcuts,
 } from '../models';
@@ -33,6 +34,7 @@ import { setTerminalSettings, terminalSettings } from '../settings/terminals/ter
 import { UNSTORED_LOCALE, setLocale } from '../settings/appearance/locale';
 import { setReduceMotion } from '../settings/appearance/motion';
 import { setTheme } from '../settings/appearance/theme';
+import { DEFAULT_TITLE_BAR, setTitleBar } from '../settings/appearance/title-bar';
 import { DEFAULT_TRAY_ICON, setTrayIcon } from '../settings/appearance/tray-icon';
 import { DEFAULT_ZOOM, ZoomChange, changeZoom, setWheelZoom } from '../settings/appearance/zoom';
 import { AGENTS } from '../terminals/agents/agents';
@@ -46,6 +48,7 @@ export abstract class SettingsStore extends StoreBase {
   readonly zoom = computed(() => this.dataState().zoom ?? DEFAULT_ZOOM);
   readonly wheelZoom = computed(() => this.dataState().wheelZoom ?? false);
   readonly reduceMotion = computed(() => this.dataState().reduceMotion ?? false);
+  readonly titleBar = computed(() => this.dataState().titleBar ?? DEFAULT_TITLE_BAR);
   readonly trayIcon = computed(() => this.dataState().trayIcon ?? DEFAULT_TRAY_ICON);
   readonly locale = computed(() => this.dataState().locale ?? UNSTORED_LOCALE);
   readonly editorFontSize = computed(() => editorSettings(this.dataState()).fontSize);
@@ -88,6 +91,10 @@ export abstract class SettingsStore extends StoreBase {
 
   setReduceMotion(reduceMotion: boolean): Promise<boolean> {
     return this.commit((data) => setReduceMotion(data, reduceMotion));
+  }
+
+  setTitleBar(titleBar: TitleBar): Promise<boolean> {
+    return this.commit((data) => setTitleBar(data, titleBar));
   }
 
   setTrayIcon(trayIcon: TrayIcon): Promise<boolean> {

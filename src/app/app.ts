@@ -13,12 +13,15 @@ import { RouterOutlet } from '@angular/router';
 import { formatLoadProblem } from './app-load-problem';
 import { DataStore } from './data/data-store';
 import { applyTrayIcon, applyTrayMenu, onTrayUpdateCheck } from './data/settings/appearance/system-tray';
+import { usesOwnTitleBar } from './data/settings/appearance/title-bar';
+import { applyWindowFrame } from './data/settings/appearance/window-frame';
 import { applyZoom } from './data/settings/appearance/webview-zoom';
 import { ZoomChange } from './data/settings/appearance/zoom';
 import { LanguageId, ShortcutId } from './data/models';
 import { AgentsChoice } from './features/settings/components/agents-choice/agents-choice';
 import { LanguagesChoice } from './features/settings/components/languages-choice/languages-choice';
 import { SettingsDialog } from './features/settings/components/settings-dialog/settings-dialog';
+import { TitleBar } from './features/settings/components/title-bar/title-bar';
 import { UpdateNotice } from './features/settings/components/update-notice/update-notice';
 import { WelcomeIntro } from './features/settings/components/welcome-intro/welcome-intro';
 import { ProjectQuestion } from './features/projects/components/project-question/project-question';
@@ -55,6 +58,7 @@ const ZOOM_SHORTCUTS: Partial<Record<ShortcutId, ZoomChange>> = {
     RouterOutlet,
     SearchWindow,
     SettingsDialog,
+    TitleBar,
     UpdateNotice,
     WelcomeIntro,
   ],
@@ -112,6 +116,9 @@ export class App {
   protected readonly onboarding = computed(
     () => this.showIntro() || this.askAgents() || this.askLanguages() || this.askProject(),
   );
+  protected readonly ownTitleBar = computed(
+    () => usesOwnTitleBar(this.store.titleBar(), this.system) && !this.onboarding(),
+  );
   protected readonly showingAbout = signal(false);
   protected readonly pickedLanguages = signal<readonly LanguageId[]>([]);
   protected readonly zoomPercent = computed(() => Math.round(this.zoom() * 100));
@@ -138,6 +145,7 @@ export class App {
         });
       }
     });
+    effect(() => void applyWindowFrame(!this.ownTitleBar()).catch(() => undefined));
     effect(() => void applyZoom(this.store.zoom()).catch(() => undefined));
     effect(() => void applyTrayIcon(this.store.trayIcon()).catch(() => undefined));
     effect(() => void applyTrayMenu(texts().tray).catch(() => undefined));

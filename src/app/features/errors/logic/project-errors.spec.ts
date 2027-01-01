@@ -99,7 +99,7 @@ describe('ProjectErrors', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: DataStore, useValue: { activeProject, activeOriginal, projects, askErrorCheck: ask } },
-        { provide: LanguageInstalls, useValue: { installed, loaded: Promise.resolve() } },
+        { provide: LanguageInstalls, useValue: { installed, usable: installed, loaded: Promise.resolve() } },
         { provide: EditorDocuments, useValue: { writes, changes: 0 } },
         {
           provide: JavaErrors,

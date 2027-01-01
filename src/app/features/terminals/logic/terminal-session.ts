@@ -5,13 +5,14 @@ import { WebLinksAddon } from '@xterm/addon-web-links';
 import { WebglAddon } from '@xterm/addon-webgl';
 import { Terminal } from '@xterm/xterm';
 
-import { Shortcut, TerminalSettings } from '../../../data/models';
+import { Shortcut, TerminalSettings, TerminalShell } from '../../../data/models';
 import { folderExists } from '../../../data/projects/folders/project-folders';
 import {
   TerminalProcessState,
   acknowledgeTerminalOutput,
   closeTerminalProcess,
   readTerminalState,
+  readWindowsBuild,
   TerminalListeners,
   TerminalSize,
   resizeTerminalProcess,
@@ -25,7 +26,14 @@ import { SHORTCUTS } from '../../../data/values/shortcuts/default-shortcuts';
 import { isKeptInTerminal } from '../../../shared/shortcuts/shortcuts';
 import { failureText } from '../../../texts/failures';
 import { texts } from '../../../texts/texts';
-import { bindClipboard } from './terminal-clipboard';
+import {
+  ADD_LINE,
+  ENTER_KEY,
+  ESCAPE_KEY,
+  NEW_LINE,
+  PASTE_KEY,
+  bindClipboard,
+} from './terminal-clipboard';
 import { bindComposition } from './terminal-composition';
 import { terminalFontFamily } from './terminal-font';
 import { terminalTheme } from './terminal-theme';
@@ -43,12 +51,14 @@ const PROGRESS_OSC = 9;
 const PROGRESS_REPORT = /^4;(\d)(;|$)/;
 const ESCAPE = '\x1b';
 const CONTROL_C = '\x03';
+const LINE_BREAK = /\r\n?|\n/;
 const LEAVE_ALTERNATE_SCREEN = '\x1b[?1047l';
 const RESET_MODES =
   '\x1b[?1000l\x1b[?1002l\x1b[?1003l\x1b[?1006l\x1b[?1004l\x1b[?2004l\x1b[?1l\x1b>\x1b[?25h\x1b[0m\x1b7\x1b[?6l\x1b[r\x1b8\x1b[?7h\r\n';
 
 export interface AgentWatcher {
   reportsStatus: boolean;
+  windowsImageKey?: string;
   status: (status: ProgramStatus) => void;
   progress: (state: number) => void;
   title: (title: string) => void;
@@ -77,7 +87,6 @@ export class TerminalSession {
   outputSeen: () => void = () => undefined;
 
   private watcher: AgentWatcher | null = null;
-  private ready: Promise<number> | null = null;
   private readonly xterm: Terminal;
   private readonly fitting = new FitAddon();
   private readonly observer = new ResizeObserver(() => {
@@ -88,6 +97,7 @@ export class TerminalSession {
   private readonly encoder = new TextEncoder();
   private webgl: WebglAddon | null = null;
   private process: number | null = null;
+  private early: Uint8Array[] | null = null;
   private starting = false;
   private startingDone: Promise<unknown> = Promise.resolve();
   private opened = false;
@@ -102,6 +112,7 @@ export class TerminalSession {
     cursorBlink = true,
     font: TerminalSettings = DEFAULT_TERMINAL_SETTINGS,
     private readonly shortcuts: () => readonly Shortcut[] = () => SHORTCUTS,
+    readonly shell?: TerminalShell,
   ) {
     this.font = font;
     this.element.className = 'terminal-view__screen';
@@ -119,6 +130,9 @@ export class TerminalSession {
       },
     });
     this.applyTheme();
+    if (systemFor(navigator.userAgent) === 'windows') {
+      void this.matchWindowsConsole();
+    }
     this.xterm.loadAddon(this.fitting);
     this.xterm.loadAddon(new UnicodeGraphemesAddon());
     this.xterm.unicode.activeVersion = '15-graphemes';
@@ -132,7 +146,8 @@ export class TerminalSession {
       if (data === ESCAPE || data === CONTROL_C) {
         this.watcher?.interrupted();
       }
-      this.send(this.encoder.encode(data));
+      const held = data === ESCAPE && systemFor(navigator.userAgent) === 'windows';
+      this.send(this.encoder.encode(held ? ESCAPE_KEY : data));
     });
     this.xterm.onBinary((data) =>
       this.send(Uint8Array.from(data, (character) => character.charCodeAt(0))),
@@ -145,6 +160,13 @@ export class TerminalSession {
         void resizeTerminalProcess(this.process, size).catch(() => undefined);
       }
     });
+  }
+
+  private async matchWindowsConsole(): Promise<void> {
+    const buildNumber = await readWindowsBuild().catch(() => null);
+    if (buildNumber && !this.disposed) {
+      this.xterm.options.windowsPty = { backend: 'conpty', buildNumber };
+    }
   }
 
   applyTheme(): void {
@@ -183,6 +205,8 @@ export class TerminalSession {
         this.element,
         (data) => this.send(this.encoder.encode(data)),
         (event) => isKeptInTerminal(event, this.shortcuts(), system),
+        () => this.newLineKeys(),
+        () => (system === 'windows' && this.watcher?.windowsImageKey) || PASTE_KEY,
       );
       if (system === 'linux') {
         bindComposition(this.element, (data) => this.send(this.encoder.encode(data)));
@@ -244,6 +268,7 @@ export class TerminalSession {
       return null;
     }
     this.starting = true;
+    this.early = [];
     this.reportedAt = null;
     this.outputAt = 0;
     this.watcher = watcher;
@@ -254,7 +279,6 @@ export class TerminalSession {
       let unacknowledged = 0;
       let opened!: (id: number) => void;
       const ready = new Promise<number>((resolve) => (opened = resolve));
-      this.ready = ready;
       const id = await open(
         cwd,
         { cols, rows },
@@ -289,6 +313,7 @@ export class TerminalSession {
       }
       this.process = id;
       opened(id);
+      this.sendEarly();
       if (this.xterm.cols !== cols || this.xterm.rows !== rows) {
         void resizeTerminalProcess(id, { cols: this.xterm.cols, rows: this.xterm.rows }).catch(
           () => undefined,
@@ -300,6 +325,7 @@ export class TerminalSession {
       this.problem.set({ opening: true, error });
       return { error };
     } finally {
+      this.early = null;
       this.starting = false;
     }
   }
@@ -342,10 +368,29 @@ export class TerminalSession {
     if (this.disposed || this.process === null) {
       return;
     }
-    this.xterm.paste(text);
-    if (enter) {
-      this.send(this.encoder.encode('\r'));
+    if (this.shell !== 'cmd' && this.isAtWindowsShell()) {
+      this.send(this.encoder.encode(text.split(LINE_BREAK).join(ADD_LINE)));
+    } else {
+      this.xterm.paste(text);
     }
+    if (enter) {
+      this.send(this.encoder.encode(ENTER_KEY));
+    }
+  }
+
+  private newLineKeys(): string {
+    if (!this.isAtWindowsShell()) {
+      return NEW_LINE;
+    }
+    return this.shell === 'cmd' ? ENTER_KEY : ADD_LINE;
+  }
+
+  private isAtWindowsShell(): boolean {
+    return (
+      this.watcher === null &&
+      !this.xterm.modes.bracketedPasteMode &&
+      systemFor(navigator.userAgent) === 'windows'
+    );
   }
 
   readState(): Promise<TerminalProcessState> {
@@ -382,7 +427,15 @@ export class TerminalSession {
         () => this.problem.set(null),
         (error) => this.problem.set({ opening: false, error }),
       );
+    } else {
+      this.early?.push(data);
     }
+  }
+
+  private sendEarly(): void {
+    const early = this.early ?? [];
+    this.early = null;
+    early.forEach((data) => this.send(data));
   }
 
   private onStatus(data: string): boolean {
@@ -390,12 +443,9 @@ export class TerminalSession {
       return true;
     }
     if (data === '?') {
-      const reply = this.encoder.encode(`\x1b]${PROGRAM_STATUS_OSC};?\x1b\\`);
-      if (this.process === null) {
-        void this.ready?.then(() => this.send(reply));
-      } else {
-        this.send(reply);
-      }
+      const reply = `\x1b]${PROGRAM_STATUS_OSC};?\x1b\\`;
+      const windows = systemFor(navigator.userAgent) === 'windows';
+      this.send(this.encoder.encode(windows ? asWindowsKeys(reply) : reply));
       return true;
     }
     const status = parseProgramStatus(data);
@@ -423,7 +473,7 @@ export class TerminalSession {
       return quiet;
     }
     if (this.reportedAt === null) {
-      return false;
+      return quiet && systemFor(navigator.userAgent) === 'windows';
     }
     const since = now - this.reportedAt;
     return since >= PASTE_LATEST_MS || (since >= PASTE_QUIET_MS && quiet);
@@ -464,6 +514,10 @@ export class TerminalSession {
       void openWebLink(url).catch((error) => this.problem.set({ opening: false, error }));
     }
   }
+}
+
+function asWindowsKeys(text: string): string {
+  return Array.from(text, (character) => `\x1b[0;0;${character.charCodeAt(0)};1;0;1_`).join('');
 }
 
 function loadFont(size: number, family: string): Promise<unknown> {

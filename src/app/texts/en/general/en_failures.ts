@@ -1,4 +1,16 @@
+import { systemFor } from '../../../data/values/system/system';
 import type { failures as base } from '../../es/general/es_failures';
+
+const onWindows = () => systemFor(navigator.userAgent) === 'windows';
+const NODE_PROGRAMS: readonly string[] = ['Node', 'node', 'npm'];
+const nodeHelp = (program: string) =>
+  onWindows() && NODE_PROGRAMS.includes(program)
+    ? ': install Node.js (in PowerShell, “winget install OpenJS.NodeJS.LTS”) and reopen Nitu'
+    : '';
+const javaHelp = (version: number) =>
+  onWindows()
+    ? `install it (in PowerShell, “winget install EclipseAdoptium.Temurin.${version}.JDK”) and reopen Nitu.`
+    : 'install it with your system’s package manager and reopen Nitu.';
 
 export const failures: typeof base = {
   system: ({ detail }) => detail,
@@ -7,6 +19,10 @@ export const failures: typeof base = {
   nameInvalid: 'Type just a valid name',
   nameWithPath: 'Type a valid name, without “..” or full paths',
   nameTaken: 'Something with that name already exists',
+  nameCharacter: ({ character }) => `Windows doesn’t allow “${character}” in names`,
+  nameControlCharacter: 'Windows doesn’t allow control characters in names',
+  nameReserved: ({ name }) => `“${name}” is a name reserved by Windows`,
+  nameEnding: 'Windows doesn’t allow names ending in a dot or a space',
   nameTakenIn: ({ name, place }) => `There’s already a “${name}” in ${place}`,
   folderMissing: 'The folder doesn’t exist',
   notAFolder: 'This isn’t a folder',
@@ -16,6 +32,7 @@ export const failures: typeof base = {
   createDenied: 'You don’t have permission to create here',
   createFailed: ({ cause }) => `Couldn’t create it: ${cause}`,
   renameFailed: ({ cause }) => `Couldn’t rename: ${cause}`,
+  entryInUse: ({ name }) => `“${name}” is in use: close the terminals or programs that have it open`,
   duplicateFailed: ({ cause }) => `Couldn’t duplicate: ${cause}`,
   projectMissing: 'The project can’t be found',
   cannotMove: 'That can’t be moved',
@@ -28,7 +45,9 @@ export const failures: typeof base = {
   moveAcrossDisks: ({ name }) => `“${name}” can’t be moved to another disk`,
   moveDenied: ({ name }) => `You don’t have permission to move “${name}”`,
   moveFailed: ({ name, cause }) => `Couldn’t move “${name}”: ${cause}`,
-  trashUnavailable: 'Deleting isn’t available on Windows yet',
+  trashNotRecyclable: 'It doesn’t fit in the trash or this drive has none: it wasn’t deleted',
+  trashInUse: 'Another program is using it: it wasn’t deleted',
+  trashDenied: 'You don’t have permission to delete it',
   trashFailed: ({ cause }) => `Couldn’t use the trash: ${cause}`,
   notTrashed: 'Couldn’t move it to the trash',
   noContainingFolder: 'It has no containing folder',
@@ -53,10 +72,13 @@ export const failures: typeof base = {
   writeDraftFailed: ({ cause }) => `Couldn’t keep the unsaved text: ${cause}`,
   deleteDraftFailed: ({ cause }) => `Couldn’t delete the unsaved text: ${cause}`,
 
-  programMissing: ({ program }) => `${program} wasn’t found`,
-  programNotFound: ({ program }) => `${program} wasn’t found.`,
+  programMissing: ({ program }) => `${program} wasn’t found${nodeHelp(program)}`,
+  programNotFound: ({ program }) => `${program} wasn’t found${nodeHelp(program)}.`,
   programFailed: ({ program, cause }) => `${program} failed: ${cause}`,
   programsNotFound: ({ programs }) => `Couldn’t find “${programs.join('” or “')}” in the PATH.`,
+  argumentNotSafe: ({ argument }) =>
+    `“${argument}” can’t be passed safely to a .cmd: double quotes and line breaks aren’t allowed.`,
+  argumentsTooLong: 'The arguments are too long for a .cmd.',
   programNotOpened: ({ program, cause }) => `Couldn’t open ${program}: ${cause}`,
 
   gitRunFailed: ({ cause }) => `Couldn’t run git: ${cause}`,
@@ -124,6 +146,7 @@ export const failures: typeof base = {
   installFailed: ({ cause }) => `Couldn’t install: ${cause}`,
   uninstallFailed: ({ cause }) => `Couldn’t uninstall: ${cause}`,
   alreadyInstalling: 'Already installing',
+  packageInUse: 'the package is in use by another program. Close it and try again.',
   languageNotInstallable: 'That language can’t be installed yet',
 
   serverGone: 'The language server is no longer running',
@@ -132,9 +155,10 @@ export const failures: typeof base = {
   typescriptServerMissing: 'The TypeScript server isn’t installed',
   angularServerMissing: 'The Angular server isn’t installed',
   javaMissing: ({ minimum }) =>
-    `Java ${minimum} or later is needed to see Java errors: install it with your system’s package manager and reopen Nitu.`,
+    `Java ${minimum} or later is needed to see Java errors: ${javaHelp(minimum)}`,
   javaTooOld: ({ version, minimum }) =>
-    `You have Java ${version} and Java ${minimum} or later is needed: install it with your system’s package manager and reopen Nitu.`,
+    `You have Java ${version} and Java ${minimum} or later is needed: ${javaHelp(minimum)}`,
+  javaDataKept: ({ cause }) => `Couldn’t delete the project’s Java data: ${cause}`,
   javaPackageMissing: 'The Java package isn’t installed',
   javaDependenciesOffline: 'there’s no internet connection to download its dependencies.',
 

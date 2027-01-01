@@ -2,6 +2,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use crate::environment;
+use crate::failure::Failure;
 
 pub fn find(program: &str, path: &str) -> Option<PathBuf> {
     if program.is_empty() || program.contains(['/', '\\']) {
@@ -35,17 +36,31 @@ fn is_executable(path: &Path) -> bool {
 }
 
 pub fn is_script(program: &Path) -> bool {
-    program
-        .extension()
-        .is_some_and(|extension| extension.eq_ignore_ascii_case("cmd"))
+    #[cfg(windows)]
+    return crate::windows::scripts::is_script(program);
+    #[cfg(not(windows))]
+    {
+        let _ = program;
+        false
+    }
 }
 
-pub fn command_line(program: &Path, args: Vec<String>) -> (String, Vec<String>) {
+pub struct Line {
+    pub program: String,
+    pub args: Vec<String>,
+    pub env: Vec<(String, String)>,
+}
+
+pub fn command_line(program: &Path, args: Vec<String>) -> Result<Line, Failure> {
     #[cfg(windows)]
-    if let Some(line) = crate::windows::scripts::shell_command_line(program, &args) {
-        return line;
+    if is_script(program) {
+        return crate::windows::scripts::shell_command_line(program, &args);
     }
-    (program.display().to_string(), args)
+    Ok(Line {
+        program: program.display().to_string(),
+        args,
+        env: Vec::new(),
+    })
 }
 
 pub fn user_path() -> String {
@@ -136,10 +151,9 @@ fn shell_variables(_names: &[&str]) -> HashMap<String, String> {
     HashMap::new()
 }
 
-#[cfg(all(test, unix))]
+#[cfg(test)]
 mod tests {
     use std::fs;
-    use std::os::unix::fs::PermissionsExt;
 
     use super::*;
     use crate::temporary_dir::TemporaryDir;
@@ -147,9 +161,16 @@ mod tests {
     fn file(path: &Path, mode: u32) {
         fs::create_dir_all(path.parent().unwrap()).unwrap();
         fs::write(path, "").unwrap();
-        fs::set_permissions(path, fs::Permissions::from_mode(mode)).unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::set_permissions(path, fs::Permissions::from_mode(mode)).unwrap();
+        }
+        #[cfg(not(unix))]
+        let _ = mode;
     }
 
+    #[cfg(unix)]
     #[test]
     fn finds_the_first_executable_in_the_full_folders_of_the_path() {
         let dir = TemporaryDir::new();
@@ -168,11 +189,12 @@ mod tests {
     #[test]
     fn takes_the_first_name_that_is_installed() {
         let dir = TemporaryDir::new();
-        file(&dir.0.join("kimi-code"), 0o755);
+        let installed = dir.0.join(format!("kimi-code{}", std::env::consts::EXE_SUFFIX));
+        file(&installed, 0o755);
         let path = dir.0.display().to_string();
         let names = ["kimi", "kimi-code"].map(str::to_owned);
 
-        assert_eq!(find_first(&names, &path), Some(dir.0.join("kimi-code")));
+        assert_eq!(find_first(&names, &path), Some(installed));
         assert_eq!(find_first(&names[..1], &path), None);
     }
 
@@ -185,5 +207,40 @@ mod tests {
         for program in ["", "bin/claude", "bin\\claude", "/bin/sh"] {
             assert_eq!(find(program, &path), None);
         }
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn finds_exe_and_cmd_programs_and_not_a_name_without_extension() {
+        let dir = TemporaryDir::new();
+        let [first, second] = ["first", "my bin"].map(|name| dir.0.join(name));
+        file(&first.join("claude"), 0o755);
+        file(&second.join("claude.exe"), 0o755);
+        file(&second.join("claude.cmd"), 0o755);
+        file(&second.join("codex.cmd"), 0o755);
+        let path = format!("relative;;{};{}", first.display(), second.display());
+
+        assert_eq!(find("claude", &path), Some(second.join("claude.exe")));
+        assert_eq!(find("codex", &path), Some(second.join("codex.cmd")));
+        assert_eq!(find("opencode", &path), None);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn runs_a_cmd_with_spaces_in_its_path_and_its_arguments() {
+        let dir = TemporaryDir::new();
+        let script = dir.0.join("my bin").join("my agent.cmd");
+        file(&script, 0o755);
+        fs::write(&script, "@echo off\r\necho [%~1][%~2]\r\n").unwrap();
+
+        let line = command_line(&script, vec!["a b".to_owned(), "c".to_owned()]).unwrap();
+        let output = crate::environment::command(line.program)
+            .args(line.args)
+            .envs(line.env)
+            .output()
+            .unwrap();
+
+        assert!(output.status.success());
+        assert_eq!(String::from_utf8_lossy(&output.stdout), "[a b][c]\r\n");
     }
 }

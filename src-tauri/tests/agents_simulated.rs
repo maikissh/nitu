@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Stdio};
+use std::process::{Child, Stdio};
 use std::sync::mpsc::{Receiver, channel};
 
 use nitu_lib::agent_folder;
@@ -9,6 +9,8 @@ use nitu_lib::agent_hooks::Hooks;
 use nitu_lib::launch_hooks::{self, Opening, Places};
 use serde_json::{Value, json};
 use tauri::ipc::{Channel, InvokeResponseBody};
+
+mod agents;
 
 struct Run {
     events: Vec<Value>,
@@ -84,26 +86,16 @@ fn start(
         args: Vec::new(),
         env: Vec::new(),
     };
-    let launch = launch_hooks::prepare(hooks, agent, false, &places, events, &mut opening)
+    let launch = launch_hooks::prepare(hooks, agent, &places, events, &mut opening)
         .unwrap()
         .unwrap();
     opening.args.extend(resume.iter().map(|arg| (*arg).to_owned()));
 
-    let child = Command::new("node")
-        .arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/agents/simulator.mjs"))
+    let child = agents::simulator(home)
         .args(&opening.args)
-        .env_remove("GEMINI_CLI_HOME")
-        .env_remove("QWEN_HOME")
-        .env_remove("GROK_HOME")
-        .env_remove("KIMI_CODE_HOME")
-        .env_remove("XDG_CONFIG_HOME")
         .envs(opening.env.iter().cloned())
         .env("NITU_SIMULATOR_AGENT", simulated)
         .env("NITU_SIMULATOR_STEPS", steps)
-        .env("HOME", home)
-        .env("SHELL", "/bin/sh")
-        .env_remove("DISPLAY")
-        .env_remove("WAYLAND_DISPLAY")
         .stdin(Stdio::null())
         .spawn()
         .expect("hace falta Node para el simulador");
@@ -356,7 +348,11 @@ fn receives_each_notice_of_grok_once_although_it_also_reads_those_of_cursor() {
 #[test]
 fn receives_the_notices_of_antigravity_and_keeps_those_of_the_person() {
     let home = Home::new("antigravity");
-    let own = r#"{"mine":{"Stop":[{"command":"echo '{\"decision\":\"stop\"}'"}]}}"#;
+    let own = if cfg!(windows) {
+        r#"{"mine":{"Stop":[{"command":"echo {\"decision\":\"stop\"}"}]}}"#
+    } else {
+        r#"{"mine":{"Stop":[{"command":"echo '{\"decision\":\"stop\"}'"}]}}"#
+    };
     let file = own_file(&home.0, ".gemini/config/hooks.json", own);
     let steps = "message,tool,permission,question,end,failure,interrupt,subagent";
 
@@ -449,7 +445,11 @@ fn receives_the_notices_of_muse_through_the_variables_it_lets_through() {
 #[test]
 fn receives_the_notices_of_zcode_and_keeps_those_of_the_person() {
     let home = Home::new("zcode");
-    let own = r#"{"hooks":{"enabled":true,"events":{"Stop":[{"hooks":[{"command":"true","type":"command"}]}]}},"model":"m"}"#;
+    let own = if cfg!(windows) {
+        r#"{"hooks":{"enabled":true,"events":{"Stop":[{"hooks":[{"command":"ver >nul","type":"command"}]}]}},"model":"m"}"#
+    } else {
+        r#"{"hooks":{"enabled":true,"events":{"Stop":[{"hooks":[{"command":"true","type":"command"}]}]}},"model":"m"}"#
+    };
     let file = own_file(&home.0, ".zcode/cli/config.json", own);
     let steps = "message,tool,permission,question,end,interrupt";
 

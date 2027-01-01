@@ -1,6 +1,6 @@
 import { computed } from '@angular/core';
 
-import { QuickCommand, TabAgent } from '../models';
+import { QuickCommand, TabAgent, TerminalShell } from '../models';
 import {
   endAgentTab,
   findTerminal,
@@ -55,8 +55,14 @@ export abstract class TerminalsStore extends TabsStore {
     return this.commit((data) => endAgentTab(data, project, id));
   }
 
-  openTerminal(project: string, id: string, cwd: string, label?: string): Promise<boolean> {
-    return this.commit((data) => openTerminalTab(data, project, id, cwd, undefined, label));
+  openTerminal(
+    project: string,
+    id: string,
+    cwd: string,
+    label?: string,
+    shell?: TerminalShell,
+  ): Promise<boolean> {
+    return this.commit((data) => openTerminalTab(data, project, id, cwd, undefined, label, shell));
   }
 
   saveQuickCommand(command: QuickCommand): Promise<boolean> {

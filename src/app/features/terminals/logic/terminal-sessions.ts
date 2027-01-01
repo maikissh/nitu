@@ -1,7 +1,13 @@
 import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 
 import { DataStore } from '../../../data/data-store';
-import { AgentId, AgentTab, QuickCommand, SplitDirection } from '../../../data/models';
+import {
+  AgentId,
+  AgentTab,
+  QuickCommand,
+  SplitDirection,
+  TerminalShell,
+} from '../../../data/models';
 import { statFiles } from '../../../data/files/contents/text-files';
 import {
   closeFolderProcesses,
@@ -146,6 +152,7 @@ export class TerminalSessions {
       !this.store.reduceMotion(),
       untracked(this.font),
       () => untracked(this.store.shortcuts),
+      findTerminal(untracked(this.store.projects), project, id)?.shell,
     );
     session.element.addEventListener('focusin', () => void this.store.useAgent(project, id));
     session.outputSeen = () => this.checkProgramSoon(session);
@@ -153,10 +160,10 @@ export class TerminalSessions {
     return session;
   }
 
-  async openShell(project: string): Promise<boolean> {
+  async openShell(project: string, shell?: TerminalShell): Promise<boolean> {
     const id = crypto.randomUUID();
     this.focus(id);
-    return this.store.openTerminal(project, id, project);
+    return this.store.openTerminal(project, id, project, undefined, shell);
   }
 
   async runCommand(project: string, command: QuickCommand): Promise<boolean> {
@@ -260,7 +267,7 @@ export class TerminalSessions {
     const started = session.start(
       folder,
       project,
-      openTerminalProcess,
+      (cwd, size, listeners) => openTerminalProcess(cwd, size, listeners, session.shell),
       () => void this.store.closeTab(project, id),
     );
     const command = this.pendingCommands.get(id);
@@ -362,6 +369,7 @@ export class TerminalSessions {
     const active = new Set<string>();
     return {
       reportsStatus: !!launch.report,
+      windowsImageKey: launch.windowsImageKey,
       interrupted: () =>
         this.states.update(project, id, agent, (activity) =>
           launch.stopsOnEscape

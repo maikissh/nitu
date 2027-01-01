@@ -13,8 +13,10 @@ import {
 } from '@angular/core';
 
 import { DataStore } from '../../../../data/data-store';
+import { TerminalShell } from '../../../../data/models';
 import { createEntry } from '../../../../data/files/actions/new-entry';
 import { offeredAgents } from '../../../../data/terminals/agents/agents';
+import { systemFor } from '../../../../data/values/system/system';
 import { Icon, IconName } from '../../../../shared/icon/icon';
 import { menuStart } from '../../../../shared/context-menu/menu-position';
 import { EditorReveal } from '../../../editor/logic/view/editor-reveal';
@@ -63,6 +65,7 @@ export class NewTabMenu {
   private readonly availability = inject(AgentAvailability);
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly list = viewChild.required<ElementRef<HTMLElement>>('list');
+  private readonly system = systemFor(navigator.userAgent);
 
   readonly x = input.required<number>();
   readonly y = input.required<number>();
@@ -147,14 +150,15 @@ export class NewTabMenu {
   private start(): MenuGroup[] {
     const agents = offeredAgents(this.store.agentSettings(), this.availability.installed());
     const { newTab } = texts().terminals;
+    const windows = this.system === 'windows';
     const groups: MenuGroup[] = [
       {
         label: newTab.actions,
         kind: 'icons',
         options: [
-          this.option('terminal', texts().shortcuts.labels['new-terminal'], 'terminal', () =>
-            this.sessions.openShell(this.project()),
-          ),
+          ...(windows
+            ? this.windowsShells()
+            : [this.shellOption('terminal', texts().shortcuts.labels['new-terminal'])]),
           this.option('file', newTab.markdownFile, 'markdown', () => this.createFile()),
           { ...this.settingsOption('settings', newTab.agentSettings), end: true },
         ],
@@ -175,6 +179,23 @@ export class NewTabMenu {
       },
     ];
     return groups.filter((group) => group.options.length > 0);
+  }
+
+  private windowsShells(): MenuOption[] {
+    const { powerShell, commandPrompt } = texts().terminals.newTab;
+    return [
+      this.shellOption('terminal', powerShell),
+      this.shellOption('cmd', commandPrompt, 'cmd', 'square-terminal'),
+    ];
+  }
+
+  private shellOption(
+    id: string,
+    label: string,
+    shell?: TerminalShell,
+    icon: IconName = 'terminal',
+  ): MenuOption {
+    return this.option(id, label, icon, () => this.sessions.openShell(this.project(), shell));
   }
 
   private settingsOption(id: string, label: string): MenuOption {

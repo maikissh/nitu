@@ -2,14 +2,28 @@ use std::fs;
 use std::io;
 use std::path::{Component, Path, PathBuf};
 
+use serde::Serialize;
+
 use crate::environment;
 use crate::failure::Failure;
 #[cfg(windows)]
-use crate::windows::moving::rename_without_replacing;
+use crate::windows::explorer::quoted;
+#[cfg(windows)]
+use crate::windows::links::copy_link;
+#[cfg(windows)]
+use crate::windows::moving::{is_held, rename_without_replacing};
+#[cfg(windows)]
+use crate::windows::names::{check_name, is_git_alias};
+#[cfg(windows)]
+use crate::windows::trash::trash;
 
 #[tauri::command(async)]
 pub fn rename_entry(path: PathBuf, name: String) -> Result<String, Failure> {
     let name = name.trim();
+    #[cfg(windows)]
+    if !name.contains(['/', '\\']) {
+        check_name(name)?;
+    }
     let mut parts = Path::new(name).components();
     let single = matches!(
         (parts.next(), parts.next()),
@@ -19,17 +33,26 @@ pub fn rename_entry(path: PathBuf, name: String) -> Result<String, Failure> {
         return Err(Failure::NameInvalid);
     }
     let target = path.with_file_name(name);
-    if target.symlink_metadata().is_ok() {
+    if target.symlink_metadata().is_ok() && !changes_only_case(&path, name) {
         return Err(Failure::NameTaken);
     }
-    fs::rename(&path, &target).map_err(|error| Failure::RenameFailed {
-        cause: Box::new(error.into()),
+    fs::rename(&path, &target).map_err(|error| {
+        #[cfg(windows)]
+        if is_held(&path, &error) {
+            return Failure::EntryInUse {
+                name: path.file_name().unwrap_or_default().to_string_lossy().into_owned(),
+            };
+        }
+        Failure::RenameFailed {
+            cause: Box::new(error.into()),
+        }
     })?;
     Ok(target.to_string_lossy().into_owned())
 }
 
 #[tauri::command(async)]
 pub fn move_entry(root: PathBuf, path: PathBuf, folder: PathBuf) -> Result<String, Failure> {
+    let project = root.file_name().unwrap_or(root.as_os_str()).to_string_lossy().into_owned();
     let root = root.canonicalize().map_err(|_| Failure::ProjectMissing)?;
     let (Some(name), Some(parent)) = (path.file_name(), path.parent()) else {
         return Err(Failure::CannotMove);
@@ -66,32 +89,59 @@ pub fn move_entry(root: PathBuf, path: PathBuf, folder: PathBuf) -> Result<Strin
     }
     rename_without_replacing(&source, &destination.join(name)).map_err(|error| {
         let place = if into.as_os_str().is_empty() {
-            root.file_name().unwrap_or_default().to_string_lossy().into_owned()
+            project
         } else {
             into.to_string_lossy().into_owned()
         };
+        #[cfg(windows)]
+        if is_held(&source, &error) {
+            return Failure::EntryInUse {
+                name: shown.clone().into_owned(),
+            };
+        }
         describe_move(error, &shown, &place)
     })?;
     Ok(folder.join(name).to_string_lossy().into_owned())
 }
 
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Duplicated {
+    path: String,
+    missing_links: Vec<String>,
+}
+
 #[tauri::command(async)]
-pub fn duplicate_entry(path: PathBuf, copy_word: String) -> Result<String, Failure> {
+pub fn duplicate_entry(path: PathBuf, copy_word: String) -> Result<Duplicated, Failure> {
     let target = free_copy_name(&path, &copy_word);
-    copy(&path, &target).map_err(|error| Failure::DuplicateFailed {
+    #[cfg(windows)]
+    check_name(&target.file_name().unwrap_or_default().to_string_lossy())?;
+    let mut missing = Vec::new();
+    copy(&path, &target, &mut missing).map_err(|error| Failure::DuplicateFailed {
         cause: Box::new(error.into()),
     })?;
-    Ok(target.to_string_lossy().into_owned())
+    Ok(Duplicated {
+        path: target.to_string_lossy().into_owned(),
+        missing_links: missing
+            .iter()
+            .map(|link| {
+                let shown = link.strip_prefix(&path).ok().filter(|rest| !rest.as_os_str().is_empty());
+                shown.unwrap_or(link).to_string_lossy().into_owned()
+            })
+            .collect(),
+    })
 }
 
 #[tauri::command(async)]
 pub fn trash_entry(path: PathBuf) -> Result<(), Failure> {
-    if cfg!(windows) {
-        return Err(Failure::TrashUnavailable);
-    }
+    trash(&path)
+}
+
+#[cfg(not(windows))]
+fn trash(path: &Path) -> Result<(), Failure> {
     let status = environment::command("gio")
         .args(["trash", "--"])
-        .arg(&path)
+        .arg(path)
         .status()
         .map_err(|error| Failure::TrashFailed {
             cause: Box::new(error.into()),
@@ -107,8 +157,12 @@ pub fn trash_entry(path: PathBuf) -> Result<(), Failure> {
 pub fn open_containing_folder(path: PathBuf) -> Result<(), Failure> {
     let folder = path.parent().ok_or(Failure::NoContainingFolder)?;
     let program = if cfg!(windows) { "explorer" } else { "xdg-open" };
-    let mut child = environment::command(program)
-        .arg(folder)
+    let mut command = environment::command(program);
+    #[cfg(windows)]
+    std::os::windows::process::CommandExt::raw_arg(&mut command, quoted(folder));
+    #[cfg(not(windows))]
+    command.arg(folder);
+    let mut child = command
         .spawn()
         .map_err(|error| Failure::OpenFolderFailed {
             cause: Box::new(error.into()),
@@ -143,8 +197,24 @@ fn is_web_link(url: &str) -> bool {
 }
 
 fn is_of_git(path: &Path) -> bool {
-    path.components()
-        .any(|part| part.as_os_str().eq_ignore_ascii_case(".git"))
+    path.components().any(|part| {
+        let part = part.as_os_str();
+        #[cfg(windows)]
+        return is_git_alias(&part.to_string_lossy());
+        #[cfg(not(windows))]
+        part.eq_ignore_ascii_case(".git")
+    })
+}
+
+fn changes_only_case(path: &Path, name: &str) -> bool {
+    let current = path.file_name().unwrap_or_default().to_string_lossy();
+    if current.to_lowercase() != name.to_lowercase() {
+        return false;
+    }
+    let folder = path.parent().unwrap_or(Path::new("."));
+    fs::read_dir(folder).is_ok_and(|mut entries| {
+        entries.all(|entry| entry.is_ok_and(|entry| entry.file_name() != name))
+    })
 }
 
 fn describe_move(error: io::Error, name: &str, place: &str) -> Failure {
@@ -222,23 +292,28 @@ fn free_copy_name(path: &Path, word: &str) -> PathBuf {
         .expect("there is always a free name")
 }
 
-fn copy(from: &Path, to: &Path) -> io::Result<()> {
+fn copy(from: &Path, to: &Path, missing: &mut Vec<PathBuf>) -> io::Result<()> {
     let kind = from.symlink_metadata()?.file_type();
     if kind.is_symlink() {
-        #[cfg(unix)]
-        return std::os::unix::fs::symlink(fs::read_link(from)?, to);
-        #[cfg(not(unix))]
+        if copy_link(from, to).is_err() {
+            missing.push(from.to_path_buf());
+        }
         return Ok(());
     }
     if kind.is_dir() {
         fs::create_dir(to)?;
         for entry in fs::read_dir(from)? {
             let entry = entry?;
-            copy(&entry.path(), &to.join(entry.file_name()))?;
+            copy(&entry.path(), &to.join(entry.file_name()), missing)?;
         }
         return Ok(());
     }
     fs::copy(from, to).map(drop)
+}
+
+#[cfg(unix)]
+fn copy_link(from: &Path, to: &Path) -> io::Result<()> {
+    std::os::unix::fs::symlink(fs::read_link(from)?, to)
 }
 
 #[cfg(test)]
@@ -277,7 +352,9 @@ mod tests {
         fs::write(dir.0.join("src/app/a.ts"), "a").unwrap();
         fs::write(dir.0.join("b.ts"), "b").unwrap();
 
-        let duplicate = |name: &str| duplicate_entry(dir.0.join(name), "copia".to_owned()).unwrap();
+        let duplicate = |name: &str| {
+            duplicate_entry(dir.0.join(name), "copia".to_owned()).unwrap();
+        };
         duplicate("src");
         duplicate("b.ts");
         duplicate("b.ts");
@@ -285,6 +362,96 @@ mod tests {
         assert!(dir.0.join("src copia/app/a.ts").is_file());
         assert!(dir.0.join("b copia.ts").is_file());
         assert!(dir.0.join("b copia 2.ts").is_file());
+    }
+
+    #[test]
+    fn changes_only_the_case_of_a_name() {
+        let dir = TemporaryDir::new();
+        fs::write(dir.0.join("a.ts"), "a").unwrap();
+        fs::create_dir(dir.0.join("docs")).unwrap();
+
+        rename_entry(dir.0.join("a.ts"), "A.ts".to_owned()).unwrap();
+        rename_entry(dir.0.join("docs"), "Docs".to_owned()).unwrap();
+
+        let mut names: Vec<_> = fs::read_dir(&dir.0)
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name())
+            .collect();
+        names.sort();
+        assert_eq!(names, ["A.ts", "Docs"]);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn does_not_take_another_file_for_the_same_one() {
+        let dir = TemporaryDir::new();
+        fs::write(dir.0.join("a.ts"), "a").unwrap();
+        fs::write(dir.0.join("A.ts"), "b").unwrap();
+
+        assert!(rename_entry(dir.0.join("a.ts"), "A.ts".to_owned()).is_err());
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn refuses_names_that_windows_cannot_have() {
+        let (_dir, root) = project();
+
+        for name in ["a<b", "CON", "nul.txt", "a.", ".git.", "GIT~1"] {
+            assert!(rename_entry(root.join("src/a.ts"), name.to_owned()).is_err(), "{name}");
+        }
+        assert!(move_in(&root, "src/a.ts", "GIT~1").is_err());
+        assert!(root.join("src/a.ts").is_file());
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn says_that_it_cannot_move_to_another_disk() {
+        const NOT_SAME_DEVICE: i32 = 17;
+        let error = io::Error::from_raw_os_error(NOT_SAME_DEVICE);
+
+        let name = "a.ts".to_owned();
+        assert_eq!(describe_move(error, &name, "raw"), Failure::MoveAcrossDisks { name });
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn says_that_what_another_program_holds_is_in_use() {
+        use std::os::windows::fs::OpenOptionsExt;
+
+        let (_dir, root) = project();
+        let held = fs::OpenOptions::new()
+            .read(true)
+            .share_mode(0x3)
+            .open(root.join("src/a.ts"))
+            .unwrap();
+        let in_use = |name: &str| Failure::EntryInUse {
+            name: name.to_owned(),
+        };
+
+        let renamed = rename_entry(root.join("src"), "code".to_owned()).unwrap_err();
+        let moved = move_in(&root, "src/a.ts", "raw").unwrap_err();
+
+        drop(held);
+        assert_eq!(renamed, in_use("src"));
+        assert_eq!(moved, in_use("a.ts"));
+        assert!(root.join("src/a.ts").is_file());
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn duplicates_junctions_as_junctions() {
+        let (dir, root) = project();
+        let outside = dir.0.join("outside");
+        fs::create_dir(&outside).unwrap();
+        fs::write(outside.join("big.txt"), "x").unwrap();
+        crate::windows::links::junction(&outside, &root.join("src/modules")).unwrap();
+
+        let duplicated = duplicate_entry(root.join("src"), "copia".to_owned()).unwrap();
+
+        assert!(duplicated.missing_links.is_empty());
+        let link = root.join("src copia/modules");
+        assert!(link.symlink_metadata().unwrap().is_symlink());
+        assert_eq!(fs::read_to_string(link.join("big.txt")).unwrap(), "x");
     }
 
     #[test]

@@ -29,6 +29,8 @@ export const settings = {
     reduceMotion: 'Reducir animaciones',
     trayIcon: 'Icono de la bandeja',
     trayIcons: { normal: 'Negro', 'logo-white': 'Blanco', 'logo-green': 'Verde' },
+    titleBar: 'Barra de título',
+    titleBars: { system: 'La del sistema', nitu: 'La de Nitu' },
   },
   editor: {
     fontSize: 'Tamaño de letra',

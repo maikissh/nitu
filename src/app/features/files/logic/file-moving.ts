@@ -7,6 +7,7 @@ import {
   fileName,
   isSamePath,
   parentFolder,
+  relativePath,
 } from '../../../data/values/paths/file-paths';
 import { EditorDocuments } from '../../editor/logic/documents/editor-documents';
 
@@ -128,5 +129,5 @@ export class FileMoving {
 }
 
 function folderLabel(project: string, folder: string): string {
-  return isSamePath(project, folder) ? fileName(project) : folder.slice(project.length + 1);
+  return isSamePath(project, folder) ? fileName(project) : relativePath(folder, project);
 }

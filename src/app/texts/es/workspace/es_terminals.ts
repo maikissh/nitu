@@ -3,6 +3,8 @@ export const terminals = {
   openFailed: (reason: string) => `No se ha podido abrir la terminal. ${reason}`,
   agentOpenFailed: (name: string, reason: string) => `No se ha podido abrir ${name}. ${reason}`,
   newTab: {
+    powerShell: 'PowerShell',
+    commandPrompt: 'CMD',
     actions: 'Acciones',
     markdownFile: 'Nuevo archivo Markdown',
     agentSettings: 'Ajustes de agentes',

@@ -115,7 +115,7 @@ describe('ServerErrors', () => {
   async function create(checked = true): Promise<ServerErrors> {
     TestBed.configureTestingModule({
       providers: [
-        { provide: LanguageInstalls, useValue: { installed } },
+        { provide: LanguageInstalls, useValue: { installed, usable: installed } },
         { provide: SERVER_KINDS, useValue: kinds },
         {
           provide: DataStore,

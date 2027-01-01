@@ -78,7 +78,7 @@ export function tabItems(
       findAgent(isAgentTab(other) ? other.agent : typed.get(other.id));
     const agent = agentOf(tab);
     const baseOf = (other: TerminalTab) =>
-      agentOf(other)?.name ?? (isAgentTab(other) ? undefined : other.label) ?? shell;
+      agentOf(other)?.name ?? (isAgentTab(other) ? undefined : (other.label ?? other.shell)) ?? shell;
     const base = baseOf(tab);
     const same = terminals.filter((other) => !other.name && baseOf(other) === base);
     const automatic = same.length > 1 ? `${base} ${same.indexOf(tab) + 1}` : base;

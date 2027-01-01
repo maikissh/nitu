@@ -1,24 +1,31 @@
 import { Terminal } from '@xterm/xterm';
 
 const DELETE_WORD = '\x17';
-const NEW_LINE = '\x1b\r';
+export const PASTE_KEY = '\x16';
+export const NEW_LINE = '\x1b\r';
+export const ENTER_KEY = '\r';
+export const ADD_LINE = '\x1b[13;28;13;1;16;1_\x1b[13;28;13;0;16;1_';
+export const ESCAPE_KEY = '\x1b[27;1;27;1;0;1_\x1b[27;1;27;0;0;1_';
 
 export function bindClipboard(
   xterm: Terminal,
   element: HTMLElement,
   send: (data: string) => void,
   isKeptByApp: (event: KeyboardEvent) => boolean,
+  newLine: () => string = () => NEW_LINE,
+  pasteKey: () => string = () => PASTE_KEY,
 ): void {
   let plainPasteKey = false;
 
   xterm.attachCustomKeyEventHandler((event) => {
-    if (isKeptByApp(event)) {
+    // Sin tocarlo, para que llegue al sistema: xterm se lo mandaría al programa y no cerraría la ventana.
+    if (isKeptByApp(event) || (event.altKey && event.key === 'F4')) {
       return false;
     }
     if (event.key === 'Enter' && event.shiftKey && !event.ctrlKey && !event.altKey) {
       event.preventDefault();
       if (event.type === 'keydown') {
-        send(NEW_LINE);
+        send(newLine());
       }
       return false;
     }
@@ -60,7 +67,7 @@ export function bindClipboard(
       event.preventDefault();
       event.stopPropagation();
       if (fromPlainKey) {
-        send('\x16');
+        send(pasteKey());
       }
     },
     true,

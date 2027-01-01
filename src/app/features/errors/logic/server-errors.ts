@@ -101,7 +101,7 @@ export class ServerErrors {
     effect(() => {
       this.folders.changes();
       const active = root();
-      const installed = this.languages.installed();
+      const installed = this.languages.usable();
       this.documents.texts();
       untracked(() => this.sync(active, installed));
     });

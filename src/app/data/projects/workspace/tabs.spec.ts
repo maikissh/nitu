@@ -427,3 +427,31 @@ describe('setTabPinned', () => {
     expect(setTabPinned(data(), '/code/a', '/code/a/1', true)).toBeNull();
   });
 });
+
+describe('the shell of a terminal', () => {
+  const opened = (shell?: 'cmd') =>
+    openTerminalTab(appData(['/code/a/1']), '/code/a', 't', '/code/a', undefined, undefined, shell)!;
+  const shellOf = (data: AppData, id: string) => findTerminal(data.projects, '/code/a', id)!.shell;
+
+  it('is saved only when it is CMD', () => {
+    expect(shellOf(opened('cmd'), 't')).toBe('cmd');
+    expect(findTerminal(opened().projects, '/code/a', 't')).not.toHaveProperty('shell');
+  });
+
+  it('goes to the terminal that a split of it opens', () => {
+    const split = splitWithTerminal(opened('cmd'), '/code/a', 'main', 'right', 'side', 'z')!;
+
+    expect(shellOf(split, 'z')).toBe('cmd');
+    expect(shellOf(splitWithTerminal(split, '/code/a', 'side', 'down', 'low', 'w')!, 'w')).toBe('cmd');
+  });
+
+  it('is not given by a split of PowerShell or of a file', () => {
+    const file = activateTab(opened('cmd'), '/code/a', '/code/a/1')!;
+
+    for (const data of [opened(), file]) {
+      const split = splitWithTerminal(data, '/code/a', 'main', 'right', 'side', 'z')!;
+
+      expect(findTerminal(split.projects, '/code/a', 'z')).not.toHaveProperty('shell');
+    }
+  });
+});

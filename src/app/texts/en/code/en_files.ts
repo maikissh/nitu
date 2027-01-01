@@ -15,6 +15,7 @@ export const files: typeof base = {
   untracked: 'new, not committed',
   modified: 'modified, not committed',
   unsaved: 'There are unsaved changes: save or close them first.',
+  linksMissing: (names) => `Copied, but these links are missing: ${names}`,
   moved: (name: string, folder: string) => `Moved “${name}” to ${folder}`,
   movedBack: (name: string, folder: string) => `Moved “${name}” back to ${folder}`,
   menu: {

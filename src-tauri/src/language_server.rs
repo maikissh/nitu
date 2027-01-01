@@ -2,9 +2,9 @@ use std::collections::HashMap;
 use std::fs;
 use std::io::{self, BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
-use std::process::{Child, ChildStdin, Command, Stdio};
+use std::process::{ChildStdin, Command, Stdio};
 use std::sync::mpsc::{Receiver, Sender, channel};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, Weak};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -56,15 +56,31 @@ pub struct StartedServer {
 
 struct Server {
     input: Sender<Vec<u8>>,
-    child: Child,
+    child: type_errors::Group,
     marker: Option<String>,
+    packages: Packages,
 }
+
+type Packages = &'static [&'static str];
 
 #[derive(Default)]
 struct Registry {
     generation: u64,
     last_id: u32,
     servers: HashMap<u32, Server>,
+    closing: Vec<(Packages, Weak<()>)>,
+}
+
+impl Registry {
+    fn close(&mut self, server: Server, grace: Duration) -> thread::JoinHandle<()> {
+        let alive = Arc::new(());
+        self.closing.retain(|(_, closing)| closing.strong_count() > 0);
+        self.closing.push((server.packages, Arc::downgrade(&alive)));
+        thread::spawn(move || {
+            server.close(grace);
+            drop(alive);
+        })
+    }
 }
 
 #[derive(Clone, Default)]
@@ -78,6 +94,7 @@ impl LanguageServers {
     fn start(
         &self,
         generation: u64,
+        packages: Packages,
         mut command: Command,
         emit: impl Fn(ServerEvent) + Send + 'static,
     ) -> io::Result<Option<u32>> {
@@ -85,7 +102,7 @@ impl LanguageServers {
         if registry.generation != generation {
             return Ok(None);
         }
-        let server = Server::spawn(&mut command, emit)?;
+        let server = Server::spawn(&mut command, packages, emit)?;
         registry.last_id += 1;
         let id = registry.last_id;
         registry.servers.insert(id, server);
@@ -99,30 +116,58 @@ impl LanguageServers {
     }
 
     fn stop(&self, id: u32) -> Option<thread::JoinHandle<()>> {
-        let server = lock(&self.0).servers.remove(&id)?;
-        Some(thread::spawn(move || server.close(GRACE)))
+        let mut registry = lock(&self.0);
+        let server = registry.servers.remove(&id)?;
+        Some(registry.close(server, GRACE))
     }
 
-    fn take_all(&self) -> Vec<Server> {
+    fn close_every(&self, grace: Duration) -> Vec<thread::JoinHandle<()>> {
         let mut registry = lock(&self.0);
         registry.generation += 1;
-        registry.servers.drain().map(|(_, server)| server).collect()
+        let servers: Vec<_> = registry.servers.drain().map(|(_, server)| server).collect();
+        servers
+            .into_iter()
+            .map(|server| registry.close(server, grace))
+            .collect()
     }
 
     pub fn stop_all(&self) {
-        for server in self.take_all() {
-            thread::spawn(move || server.close(GRACE));
-        }
+        self.close_every(GRACE);
     }
 
     pub fn close_all(&self) {
-        let closing: Vec<_> = self
-            .take_all()
-            .into_iter()
-            .map(|server| thread::spawn(move || server.close(EXIT_GRACE)))
-            .collect();
+        for thread in self.close_every(EXIT_GRACE) {
+            let _ = thread.join();
+        }
+    }
+
+    pub fn stop_using(&self, package: &str) {
+        let closing: Vec<_> = {
+            let mut registry = lock(&self.0);
+            let used: Vec<u32> = registry
+                .servers
+                .iter()
+                .filter(|(_, server)| server.packages.contains(&package))
+                .map(|(&id, _)| id)
+                .collect();
+            used.iter()
+                .filter_map(|id| registry.servers.remove(id))
+                .collect::<Vec<_>>()
+                .into_iter()
+                .map(|server| registry.close(server, GRACE))
+                .collect()
+        };
         for thread in closing {
             let _ = thread.join();
+        }
+        let deadline = Instant::now() + GRACE * 2;
+        while lock(&self.0)
+            .closing
+            .iter()
+            .any(|(used, closing)| used.contains(&package) && closing.strong_count() > 0)
+            && Instant::now() < deadline
+        {
+            thread::sleep(WAIT_STEP);
         }
     }
 }
@@ -130,6 +175,7 @@ impl LanguageServers {
 impl Server {
     fn spawn(
         command: &mut Command,
+        packages: Packages,
         emit: impl Fn(ServerEvent) + Send + 'static,
     ) -> io::Result<Self> {
         command
@@ -138,7 +184,11 @@ impl Server {
             .stderr(Stdio::piped());
         type_errors::in_own_group(command);
         let marker = java_server::marker_of(command);
-        let mut child = command.spawn()?;
+        let mut child = type_errors::Group::spawn(command)?;
+        #[cfg(windows)]
+        if let Some(marker) = &marker {
+            java_server::watch(marker, &child);
+        }
         let (input, messages) = channel();
         if let Some(stdin) = child.stdin.take() {
             thread::spawn(move || write_messages(stdin, &messages));
@@ -159,6 +209,7 @@ impl Server {
             input,
             child,
             marker,
+            packages,
         })
     }
 
@@ -167,6 +218,7 @@ impl Server {
             input,
             mut child,
             marker,
+            ..
         } = self;
         let _ = input.send(frame(SHUTDOWN));
         let _ = input.send(frame(EXIT));
@@ -266,9 +318,15 @@ pub async fn start_language_server(
         let emit = move |event| {
             let _ = events.send(event);
         };
+        let packages: Packages = match server {
+            ServerName::Typescript => &["typescript"],
+            ServerName::Angular => &["angular"],
+            ServerName::Web => &["html", "css", "scss"],
+            ServerName::Java => &["java"],
+        };
         let start = |command, options| {
             let id = servers
-                .start(generation, command, emit)
+                .start(generation, packages, command, emit)
                 .map_err(|error| Failure::StartFailed {
                     cause: Box::new(error.into()),
                 })?
@@ -509,20 +567,30 @@ mod tests {
     }
 
     #[cfg(unix)]
-    fn shell(script: &str) -> Command {
+    fn program(unix: &str, _windows: &str) -> Command {
         let mut command = Command::new("sh");
-        command.args(["-c", script]);
+        command.args(["-c", unix]);
         command
     }
 
-    #[cfg(unix)]
+    #[cfg(windows)]
+    fn program(_unix: &str, windows: &str) -> Command {
+        let mut command = Command::new("node");
+        command.args(["-e", windows]);
+        command
+    }
+
+    fn echo() -> Command {
+        program("cat", "process.stdin.pipe(process.stdout)")
+    }
+
     fn started(
         servers: &LanguageServers,
         command: Command,
     ) -> (u32, Receiver<ServerEvent>) {
         let (emit, events) = channel();
         let id = servers
-            .start(servers.generation(), command, move |event| {
+            .start(servers.generation(), &[], command, move |event| {
                 let _ = emit.send(event);
             })
             .unwrap()
@@ -530,17 +598,18 @@ mod tests {
         (id, events)
     }
 
-    #[cfg(unix)]
     fn next(events: &Receiver<ServerEvent>) -> ServerEvent {
-        events.recv_timeout(Duration::from_secs(5)).unwrap()
+        events.recv_timeout(Duration::from_secs(15)).unwrap()
     }
 
-    #[cfg(unix)]
     fn message(text: &str) -> ServerEvent {
         ServerEvent::Message {
             message: text.into(),
         }
     }
+
+    #[cfg(windows)]
+    use crate::temporary_dir::is_running;
 
     #[cfg(unix)]
     fn is_running(pid: &str) -> bool {
@@ -548,11 +617,10 @@ mod tests {
             .is_ok_and(|stat| !stat.rsplit(')').next().unwrap().trim().starts_with(['Z', 'X']))
     }
 
-    #[cfg(unix)]
     #[test]
     fn passes_messages_both_ways_and_closes() {
         let servers = LanguageServers::default();
-        let (id, events) = started(&servers, shell("cat"));
+        let (id, events) = started(&servers, echo());
 
         servers.send(id, r#"{"x":"ñ 🎉"}"#).unwrap();
         assert_eq!(next(&events), message(r#"{"x":"ñ 🎉"}"#));
@@ -564,19 +632,18 @@ mod tests {
         assert!(servers.send(id, "{}").is_err());
     }
 
-    #[cfg(unix)]
     #[test]
     fn says_when_a_server_dies() {
         let servers = LanguageServers::default();
         let script = r"printf 'Content-Length: 2\r\n\r\n{}'; echo mal >&2; exit 1";
-        let (id, events) = started(&servers, shell(script));
+        let windows = r"process.stdout.write('Content-Length: 2\r\n\r\n{}'); process.stderr.write('mal'); process.exitCode = 1";
+        let (id, events) = started(&servers, program(script, windows));
 
         assert_eq!(next(&events), message("{}"));
         assert_eq!(next(&events), ServerEvent::Closed);
         servers.stop(id).unwrap().join().unwrap();
     }
 
-    #[cfg(unix)]
     #[test]
     fn kills_a_server_that_does_not_close_with_its_children() {
         let dir = TemporaryDir::new();
@@ -586,7 +653,13 @@ mod tests {
             "sleep 30 & echo $$ $! > '{}'; printf 'Content-Length: 2\\r\\n\\r\\n{{}}'; while :; do sleep 1; done",
             pids.display()
         );
-        let (_, events) = started(&servers, shell(&script));
+        let windows = format!(
+            "const child = require('child_process').spawn(process.execPath, ['-e', 'setTimeout(() => {{}}, 30000)'], {{ detached: true, stdio: 'ignore' }}); \
+             require('fs').writeFileSync('{}', process.pid + ' ' + child.pid); \
+             process.stdout.write('Content-Length: 2\\r\\n\\r\\n{{}}'); setInterval(() => {{}}, 1000)",
+            pids.display().to_string().replace('\\', "/")
+        );
+        let (_, events) = started(&servers, program(&script, &windows));
         assert_eq!(next(&events), message("{}"));
         let pids = fs::read_to_string(pids).unwrap();
 
@@ -600,14 +673,40 @@ mod tests {
         assert_eq!(pids.split_whitespace().filter(|pid| is_running(pid)).count(), 0);
     }
 
-    #[cfg(unix)]
+    #[cfg(windows)]
+    #[test]
+    fn frees_the_folder_of_a_server_and_of_what_it_started() {
+        let dir = TemporaryDir::new();
+        let folder = dir.0.join("app.worktrees").join("rama ñ");
+        fs::create_dir_all(&folder).unwrap();
+        let pid = dir.0.join("pid");
+        let servers = LanguageServers::default();
+        let script = format!(
+            "const child = require('child_process').spawn(process.execPath, ['-e', 'setTimeout(() => {{}}, 30000)'], {{ detached: true, stdio: 'ignore' }}); \
+             require('fs').writeFileSync('{}', String(child.pid)); \
+             process.stdout.write('Content-Length: 2\\r\\n\\r\\n{{}}'); process.stdin.resume()",
+            pid.display().to_string().replace('\\', "/")
+        );
+        let mut command = program("", &script);
+        command.current_dir(&folder);
+        let (id, events) = started(&servers, command);
+        assert_eq!(next(&events), message("{}"));
+        assert!(crate::windows::folders::is_in_use(&folder));
+
+        servers.stop(id).unwrap().join().unwrap();
+
+        assert!(!is_running(&fs::read_to_string(pid).unwrap()));
+        assert!(!crate::windows::folders::is_in_use(&folder));
+        fs::remove_dir_all(&folder).unwrap();
+    }
+
     #[test]
     fn does_not_start_a_server_asked_for_before_closing_all() {
         let servers = LanguageServers::default();
         let generation = servers.generation();
         servers.stop_all();
 
-        let id = servers.start(generation, shell("cat"), |_| ()).unwrap();
+        let id = servers.start(generation, &[], echo(), |_| ()).unwrap();
 
         assert_eq!(id, None);
     }

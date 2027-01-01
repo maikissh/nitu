@@ -44,6 +44,16 @@ mod tests {
         );
     }
 
+    #[cfg(windows)]
+    #[test]
+    fn finds_the_monospace_fonts_of_windows() {
+        let families = super::list_monospace_fonts().ok().unwrap();
+
+        for family in ["Consolas", "Courier New"] {
+            assert!(families.iter().any(|found| found == family), "{families:?}");
+        }
+    }
+
     #[test]
     fn gives_nothing_without_monospace_fonts() {
         assert!(monospace_families([("Figtree", false)].into_iter()).is_empty());

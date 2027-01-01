@@ -9,6 +9,7 @@ use crate::agent_folder;
 use crate::agent_hooks::{HookEvent, Hooks};
 use crate::codex_hooks;
 use crate::hook_messenger;
+use crate::windows::hook_commands;
 
 const PI_EXTENSION: &str = include_str!("agent_files/pi.js");
 const OPENCODE2_PLUGIN: &str = include_str!("agent_files/opencode2.js");
@@ -152,15 +153,12 @@ pub fn variables(agent: &str) -> Vec<&'static str> {
 pub fn prepare(
     hooks: &Hooks,
     agent: &str,
-    script: bool,
     places: &Places,
     events: Channel<HookEvent>,
     opening: &mut Opening,
 ) -> io::Result<Option<u32>> {
     let known = ["codex", "gemini", "qwen-code", "copilot", "pi", "opencode2", "dsh"];
-    if !known.iter().chain(&FOLDER_AGENTS).any(|name| *name == agent)
-        || (agent == "codex" && script)
-    {
+    if !known.iter().chain(&FOLDER_AGENTS).any(|name| *name == agent) {
         return Ok(None);
     }
     let (variables, launch) = hooks.listen(&places.data, &places.program, events)?;
@@ -244,6 +242,7 @@ enum Shell {
     Sh,
     Pwsh,
     Cmd,
+    Unquoted,
 }
 
 fn native_shell(windows: Shell) -> Shell {
@@ -261,20 +260,9 @@ fn own_agent_command(shell: Shell, agent: &str, reply: Option<&str>) -> String {
             );
             reply.map_or(send.clone(), |reply| format!("{send}; echo '{reply}'"))
         }
-        Shell::Pwsh => {
-            let send = format!(
-                "if ($env:{program} -and $env:{owner} -eq '{agent}') {{ & $env:{program} {argument} | Out-Null }}"
-            );
-            let answer = reply.map(|reply| format!("Write-Output '{reply}'; ")).unwrap_or_default();
-            format!("{send}; {answer}exit 0")
-        }
-        Shell::Cmd => {
-            let send = format!(
-                r#"(if defined {program} if "%{owner}%"=="{agent}" "%{program}%" {argument} >nul)"#
-            );
-            let answer = reply.map_or("ver >nul".into(), |reply| format!("echo {reply}"));
-            format!("{send} & {answer}")
-        }
+        Shell::Pwsh => hook_commands::powershell_for_owner(agent, reply),
+        Shell::Cmd => hook_commands::cmd_for_owner(agent, reply),
+        Shell::Unquoted => hook_commands::unquoted_for_owner(agent, reply),
     }
 }
 
@@ -300,7 +288,7 @@ pub fn grok_settings() -> Value {
 }
 
 pub fn antigravity_settings() -> Value {
-    let shell = native_shell(Shell::Cmd);
+    let shell = native_shell(Shell::Unquoted);
     let hook = |reply: &str| {
         let command = own_agent_command(shell, "antigravity", Some(reply));
         json!({ "type": "command", "command": command, "timeout": 5 })
@@ -314,7 +302,7 @@ pub fn antigravity_settings() -> Value {
 }
 
 pub fn kimi_settings() -> String {
-    let command = own_agent_command(native_shell(Shell::Pwsh), "kimi", None);
+    let command = own_agent_command(native_shell(Shell::Cmd), "kimi", None);
     let command = Value::from(command);
     KIMI_EVENTS
         .iter()
@@ -351,9 +339,7 @@ pub fn muse_command(windows: bool) -> String {
     let argument = hook_messenger::ARGUMENT;
     let prefix = MUSE_PREFIX;
     if windows {
-        format!(
-            "if ($env:{prefix}{program}) {{ $env:{address} = $env:{prefix}{address}; $env:{auth} = $env:{prefix}{auth}; & $env:{prefix}{program} {argument} | Out-Null }}; exit 0"
-        )
+        hook_commands::powershell_with_copies(prefix)
     } else {
         in_sh(&format!(
             r#"[ -z "${{{prefix}{program}:-}}" ] || {address}="${{{prefix}{address}:-}}" {auth}="${{{prefix}{auth}:-}}" "${{{prefix}{program}}}" {argument} || true"#
@@ -373,7 +359,7 @@ pub fn messenger_command(windows: bool) -> String {
     let program = hook_messenger::PROGRAM;
     let argument = hook_messenger::ARGUMENT;
     if windows {
-        format!("if ($env:{program}) {{ & $env:{program} {argument} | Out-Null }}; exit 0")
+        hook_commands::powershell()
     } else {
         format!(r#"[ -z "${program}" ] || "${program}" {argument} || true"#)
     }

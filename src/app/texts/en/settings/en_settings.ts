@@ -30,6 +30,8 @@ export const settings: typeof base = {
     reduceMotion: 'Reduce motion',
     trayIcon: 'Tray icon',
     trayIcons: { normal: 'Black', 'logo-white': 'White', 'logo-green': 'Green' },
+    titleBar: 'Title bar',
+    titleBars: { system: 'System', nitu: 'Nitu' },
   },
   editor: {
     fontSize: 'Font size',

@@ -13,6 +13,8 @@ use crate::hook_messenger;
 use crate::launch_hooks::{self, Opening, Places};
 use crate::programs;
 use crate::pty::{self, Launch, Output, Terminals};
+#[cfg(windows)]
+use crate::windows::program_status::Question;
 
 #[derive(Serialize)]
 pub struct TerminalState {
@@ -28,16 +30,29 @@ pub fn open_terminal(
     cols: u16,
     rows: u16,
     output: Channel<InvokeResponseBody>,
+    shell: Option<String>,
 ) -> Result<u32, Failure> {
+    let (program, env) = chosen_shell(shell.as_deref());
     let launch = Launch {
-        program: None,
+        program,
         args: Vec::new(),
         cwd: PathBuf::from(cwd),
-        env: Vec::new(),
+        env,
         cols,
         rows,
     };
     terminals.spawn(launch, move |message| send(&output, message))
+}
+
+fn chosen_shell(shell: Option<&str>) -> (Option<String>, Vec<(String, String)>) {
+    #[cfg(windows)]
+    if shell == Some("cmd") {
+        let (program, prompt) = crate::windows::shell::command_prompt();
+        return (Some(program), vec![prompt]);
+    }
+    #[cfg(not(windows))]
+    let _ = shell;
+    (None, Vec::new())
 }
 
 #[tauri::command(async)]
@@ -85,27 +100,42 @@ pub fn open_agent_terminal(
             program: hook_messenger::program().map_err(failed)?,
             variables,
         };
-        let script = programs::is_script(&found);
-        launch_hooks::prepare(&hooks, &agent, script, &places, events, &mut opening)
+        launch_hooks::prepare(&hooks, &agent, &places, events, &mut opening)
             .map_err(failed)?
     };
     let Opening { args, env } = opening;
-    let (program, args) = programs::command_line(&found, args);
+    let mut env = env;
+    let line = programs::command_line(&found, args).inspect_err(|_| {
+        if let Some(number) = launch_number {
+            hooks.forget(number);
+        }
+    })?;
+    env.extend(line.env);
     let launch = Launch {
-        program: Some(program),
-        args,
+        program: Some(line.program),
+        args: line.args,
         cwd: PathBuf::from(cwd),
         env,
         cols,
         rows,
     };
     let server = hooks.inner().clone();
+    #[cfg(windows)]
+    let mut question = Question::default();
+    #[cfg(windows)]
+    let answered = question.over();
     let opened = terminals.spawn(launch, move |message| {
         if let (Output::Exit(_), Some(number)) = (&message, launch_number) {
             server.forget(number);
         }
+        #[cfg(windows)]
+        question.watch(&message);
         send(&output, message);
     });
+    #[cfg(windows)]
+    if let (Ok(id), "claude") = (&opened, agent.as_str()) {
+        Question::answer_ahead(answered, terminals.inner().clone(), *id);
+    }
     if let (Err(_), Some(number)) = (&opened, launch_number) {
         hooks.forget(number);
     }
@@ -198,10 +228,46 @@ pub async fn close_terminal(terminals: State<'_, Terminals>, id: u32) -> Result<
 }
 
 #[tauri::command]
+pub fn windows_build() -> Option<u32> {
+    #[cfg(windows)]
+    return crate::windows::version::build();
+    #[cfg(not(windows))]
+    None
+}
+
+#[tauri::command]
 pub fn shell_name() -> String {
     let shell = pty::user_shell();
     PathBuf::from(&shell)
         .file_stem()
         .and_then(|name| name.to_str())
         .map_or(shell.clone(), str::to_owned)
+}
+
+#[cfg(test)]
+mod shell_tests {
+    use super::chosen_shell;
+
+    #[test]
+    fn leaves_the_usual_shell_when_none_or_an_unknown_one_is_asked() {
+        for shell in [None, Some("powershell"), Some("")] {
+            assert_eq!(chosen_shell(shell), (None, Vec::new()));
+        }
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn opens_the_command_prompt_with_its_report_when_cmd_is_asked() {
+        let (program, env) = chosen_shell(Some("cmd"));
+
+        assert!(program.is_some_and(|program| program.to_lowercase().ends_with("cmd.exe")));
+        assert_eq!(env.len(), 1);
+        assert_eq!(env[0].0, "PROMPT");
+    }
+
+    #[cfg(not(windows))]
+    #[test]
+    fn ignores_cmd_outside_windows() {
+        assert_eq!(chosen_shell(Some("cmd")), (None, Vec::new()));
+    }
 }

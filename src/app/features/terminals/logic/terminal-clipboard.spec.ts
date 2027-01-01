@@ -57,6 +57,14 @@ describe('bindClipboard', () => {
     expect(press('t')).toBe(false);
   });
 
+  it('leaves Alt+F4 to the system', () => {
+    const alt = { ctrlKey: false, altKey: true };
+
+    expect(press('F4', alt)).toBe(false);
+    expect(press('F5', alt)).toBe(true);
+    expect(sent).toEqual([]);
+  });
+
   it('lets the text be pasted and passes Ctrl+V on when there is only an image', () => {
     expect(press('v')).toBe(false);
     expect(paste('hola').defaultPrevented).toBe(false);
@@ -72,9 +80,47 @@ describe('bindClipboard', () => {
     expect(sent).toEqual(['\x16']);
   });
 
+  it('sends the key the agent takes an image with', () => {
+    const xterm = { attachCustomKeyEventHandler: (handler: typeof handle) => (handle = handler) };
+    const other = document.createElement('div');
+    bindClipboard(
+      xterm as unknown as Terminal,
+      other,
+      (data) => sent.push(data),
+      () => false,
+      undefined,
+      () => '\x1bv',
+    );
+    const event = new Event('paste', { cancelable: true });
+    Object.defineProperty(event, 'clipboardData', { value: { getData: () => '' } });
+
+    press('v');
+    other.dispatchEvent(event);
+
+    expect(sent).toEqual(['\x1bv']);
+  });
+
   it('deletes a whole word with Ctrl+Backspace', () => {
     expect(press('Backspace')).toBe(false);
     expect(sent).toEqual(['\x17']);
+  });
+
+  it('asks at each press what a new line is', () => {
+    let line = 'uno';
+    const xterm = { attachCustomKeyEventHandler: (handler: typeof handle) => (handle = handler) };
+    bindClipboard(
+      xterm as unknown as Terminal,
+      element,
+      (data) => sent.push(data),
+      () => false,
+      () => line,
+    );
+
+    press('Enter', { ctrlKey: false, shiftKey: true });
+    line = 'dos';
+    press('Enter', { ctrlKey: false, shiftKey: true });
+
+    expect(sent).toEqual(['uno', 'dos']);
   });
 
   it('writes a new line with Shift+Enter without sending the message', () => {

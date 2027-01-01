@@ -1,7 +1,13 @@
 import { JavaModule } from '../../../data/files/language/language-server';
 import { CodeError } from '../../../data/models';
-import { isPathInside, isSamePath } from '../../../data/values/paths/file-paths';
-import { uriToPath } from '../../../data/values/paths/file-uris';
+import {
+  isPathInside,
+  isSamePath,
+  isWindowsPath,
+  joinPath,
+  relativePath,
+} from '../../../data/values/paths/file-paths';
+import { pathToUri, uriToPath } from '../../../data/values/paths/file-uris';
 import { Diagnostic } from './language-text';
 
 const ERROR_SEVERITY = 1;
@@ -31,7 +37,26 @@ export function declaresSpringBoot(buildFile: string): boolean {
 }
 
 export function toMirror({ root, mirror }: Mirror, path: string): string {
-  return mirror + path.slice(root.length);
+  return joinPath(mirror, relativePath(path, root));
+}
+
+function projectPaths(root: string, mirror: string): (text: string) => string {
+  const segments = mirror.split(/[\\/]/).map((segment) => {
+    const forms = [segment, encodeURIComponent(segment), segment.replaceAll(' ', '%20')];
+    return `(?:${[...new Set(forms)].map(escapePattern).join('|')})`;
+  });
+  const pattern = new RegExp(`${segments.join('[\\\\/]')}([\\\\/])?`, isWindowsPath(mirror) ? 'gi' : 'g');
+  const slashed = root.replaceAll('\\', '/');
+  const escaped = pathToUri(root).replace(/^file:\/\/\/?/, isWindowsPath(root) ? '' : '/');
+  return (text) =>
+    text.replace(pattern, (match, separator: string | undefined) => {
+      const written = match.includes('%') ? escaped : match.includes('/') ? slashed : root;
+      return !separator || /[\\/]$/.test(written) ? written : written + separator;
+    });
+}
+
+function escapePattern(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 export function placeDiagnostics(
@@ -41,10 +66,12 @@ export function placeDiagnostics(
 ): PlacedDiagnostics | null {
   const { root, mirror, modules } = where;
   const found = uriToPath(uri)?.replace(/(?<=.)[\\/]$/, '');
-  if (!found || !(isSamePath(found, mirror) || isPathInside(found, mirror))) {
+  const base = found && [mirror, root].find((folder) => isSamePath(found, folder) || isPathInside(found, folder));
+  if (!found || !base) {
     return null;
   }
-  const real = root + found.slice(mirror.length);
+  const real = joinPath(root, relativePath(found, base));
+  const toProject = projectPaths(root, mirror);
   const module =
     modules.find(({ folder }) => isSamePath(folder, real)) ??
     (isSamePath(real, root) ? modules[0] : undefined);
@@ -54,7 +81,7 @@ export function placeDiagnostics(
       .filter(({ severity }) => (severity ?? ERROR_SEVERITY) === ERROR_SEVERITY)
       .map(({ range, message }) => ({
         range: module ? TOP : range,
-        message: message.replaceAll(mirror, root),
+        message: toProject(message),
         severity: ERROR_SEVERITY,
       })),
   };

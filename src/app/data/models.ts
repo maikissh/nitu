@@ -3,6 +3,8 @@ export type Theme = 'dark' | 'light' | 'system';
 
 export type Locale = 'en' | 'es';
 
+export type TitleBar = 'nitu' | 'system';
+
 export type TrayIcon = 'normal' | 'logo-white' | 'logo-green';
 
 export type AgentId =
@@ -77,10 +79,13 @@ export interface TabAgent {
   title?: string;
 }
 
+export type TerminalShell = 'cmd';
+
 export interface TerminalTab extends Partial<TabAgent> {
   kind: 'terminal';
   id: string;
   cwd: string;
+  shell?: TerminalShell;
   label?: string;
   name?: string;
   pinned?: boolean;
@@ -230,6 +235,7 @@ export interface AppData {
   wheelZoom?: boolean;
   reduceMotion?: boolean;
   trayIcon?: TrayIcon;
+  titleBar?: TitleBar;
   locale?: Locale;
   editor?: Partial<EditorSettings>;
   terminal?: Partial<TerminalSettings>;

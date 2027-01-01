@@ -23,7 +23,10 @@ import {
 import { CodeError } from "../../../data/models";
 import { errorCheckFor } from "../../../data/projects/list/error-check";
 import { originalProject } from "../../../data/projects/worktrees/original-project";
-import { isSamePath } from "../../../data/values/paths/file-paths";
+import {
+  comparablePath,
+  isSamePath,
+} from "../../../data/values/paths/file-paths";
 import { pathToUri } from "../../../data/values/paths/file-uris";
 import { OpenText } from "../../editor/logic/documents/editor-document";
 import { EditorDocuments } from "../../editor/logic/documents/editor-documents";
@@ -86,6 +89,7 @@ export class JavaErrors {
   private readonly detected = signal(false);
   private readonly loading = signal(false);
   private readonly trouble = signal<Trouble | null>(null);
+  private readonly kept = signal<unknown>(null);
   private readonly last = new Map<string, readonly CodeError[]>();
   private session: Session | null = null;
   private root: string | null = null;
@@ -116,14 +120,14 @@ export class JavaErrors {
         );
       }
       default:
-        return null;
+        return this.kept() === null ? null : failureText(this.kept());
     }
   });
 
   constructor() {
     const root = computed(() => {
       const project = this.store.activeProject();
-      return this.languages.installed().has("java") &&
+      return this.languages.usable().has("java") &&
         errorCheckFor(this.store.activeOriginal(), this.store.askErrorCheck()) === true &&
         !this.held.affects(project!.path)
         ? project!.path
@@ -143,7 +147,10 @@ export class JavaErrors {
         const paths = projects.map(({ path }) => path);
         for (const path of this.known) {
           if (!paths.some((other) => isSamePath(other, path))) {
-            void removeJavaData(path).catch(() => undefined);
+            void removeJavaData(path).then(
+              () => this.kept.set(null),
+              (reason) => this.kept.set(reason),
+            );
           }
         }
         this.known = paths;
@@ -179,7 +186,7 @@ export class JavaErrors {
       session.waiting.push(...changes);
       return;
     }
-    void this.pass(session, changes);
+    this.pending.add(this.pass(session, changes));
   }
 
   rebuild(): void {
@@ -348,7 +355,7 @@ export class JavaErrors {
     this.loading.set(false);
     const waiting = session.waiting.splice(0);
     if (waiting.length) {
-      void this.pass(session, waiting);
+      this.pending.add(this.pass(session, waiting));
     }
     this.settling = setTimeout(() => {
       session.isSettled = true;
@@ -447,7 +454,7 @@ export class JavaErrors {
       return;
     }
     const found = [...session.found.values()].filter(
-      (placed) => placed.path === path,
+      (placed) => isSamePath(placed.path, path),
     );
     if (found.length) {
       const diagnostics = found.flatMap((placed) => placed.diagnostics);
@@ -463,12 +470,12 @@ export class JavaErrors {
   private publish(session: Session): void {
     const fresh = [...session.found.values()].flatMap(toJavaErrors);
     const reported = new Set(
-      [...session.found.values()].map(({ path }) => path),
+      [...session.found.values()].map(({ path }) => comparablePath(path)),
     );
     const before = session.isSettled
       ? []
       : (this.last.get(session.root) ?? []).filter(
-          ({ path }) => !reported.has(path),
+          ({ path }) => !reported.has(comparablePath(path)),
         );
     const errors = [...before, ...fresh];
     if (JSON.stringify(errors) !== JSON.stringify(this.shown())) {

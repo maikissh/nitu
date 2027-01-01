@@ -1,7 +1,13 @@
+use std::thread;
+use std::time::Duration;
+
 use arboard::{Clipboard, Error};
 use serde::Serialize;
 
 use crate::failure::Failure;
+
+const ATTEMPTS: u32 = 5;
+const PAUSE: Duration = Duration::from_millis(50);
 
 #[derive(Debug, Default, PartialEq, Serialize)]
 pub struct ClipboardContent {
@@ -12,8 +18,18 @@ pub struct ClipboardContent {
 #[tauri::command(async)]
 pub fn read_clipboard() -> Result<ClipboardContent, Failure> {
     let mut clipboard = Clipboard::new().map_err(unreadable)?;
-    let html = clipboard.get().html();
-    content_of(html, clipboard.get().text())
+    let html = retried(|| clipboard.get().html());
+    content_of(html, retried(|| clipboard.get().text()))
+}
+
+fn retried<T>(mut read: impl FnMut() -> Result<T, Error>) -> Result<T, Error> {
+    for _ in 1..ATTEMPTS {
+        match read() {
+            Err(Error::ClipboardOccupied) => thread::sleep(PAUSE),
+            answer => return answer,
+        }
+    }
+    read()
 }
 
 fn content_of(
@@ -39,6 +55,23 @@ fn unreadable(error: Error) -> Failure {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reads_again_a_clipboard_that_is_busy_for_an_instant() {
+        let busy = |times: u32| {
+            let mut left = times;
+            retried(move || match left {
+                0 => Ok("text"),
+                _ => {
+                    left -= 1;
+                    Err(Error::ClipboardOccupied)
+                }
+            })
+        };
+
+        assert!(matches!(busy(ATTEMPTS - 1), Ok("text")));
+        assert!(matches!(busy(ATTEMPTS), Err(Error::ClipboardOccupied)));
+    }
 
     fn content(html: &str, text: &str) -> ClipboardContent {
         ClipboardContent {

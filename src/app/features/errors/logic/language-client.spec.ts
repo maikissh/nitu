@@ -117,6 +117,18 @@ describe('LanguageClient', () => {
     ]);
   });
 
+  it('takes the errors of a Windows file written with other capitals', () => {
+    start(false);
+    client.open('C:\\Mi App\\src\\Á.ts', 'typescript', doc('a'));
+
+    receive({
+      method: 'textDocument/publishDiagnostics',
+      params: { uri: 'file:///c%3A/mi%20app/SRC/%C3%A1.ts', diagnostics: [wrong] },
+    });
+
+    expect(diagnosed).toEqual([['C:\\Mi App\\src\\Á.ts', 'a', [wrong]]]);
+  });
+
   it('asks for the errors of every open file after anything changes, if the server wants that', () => {
     start(true);
     client.open('/a.ts', 'typescript', doc('a'));

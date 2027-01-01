@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 
 use serde_json::{Map, Value};
 
+use crate::data_file::rename_file;
 use crate::failure::Failure;
 use crate::hook_messenger;
 use crate::launch_hooks;
@@ -252,7 +253,7 @@ fn write(path: &Path, text: &str) -> io::Result<()> {
         }
         file.write_all(text.as_bytes())?;
         file.sync_all()?;
-        fs::rename(&temporary, &target)
+        rename_file(&temporary, &target)
     })();
     if written.is_err() {
         let _ = fs::remove_file(&temporary);
@@ -747,6 +748,22 @@ mod tests {
 
             uninstall(agent, &dir.0, &HashMap::new()).unwrap();
             assert_eq!(value(&path), serde_json::from_str::<Value>(own).unwrap());
+        }
+    }
+
+    #[test]
+    fn takes_back_all_it_wrote_for_every_agent_installed_in_a_folder_with_spaces() {
+        let dir = TemporaryDir::new();
+        let program = Path::new(r"C:\Program Files\Nitu\nitu.exe");
+        for found in FOLDERS {
+            let home = dir.0.join("a home").join(found.agent);
+            let path = found.path(&home, &HashMap::new());
+
+            install(found.agent, &home, &HashMap::new(), program).unwrap();
+            assert!(path.exists(), "{}", found.agent);
+
+            uninstall(found.agent, &home, &HashMap::new()).unwrap();
+            assert!(!path.exists(), "{}", found.agent);
         }
     }
 }

@@ -70,6 +70,13 @@ fn is_empty(folder: &Path) -> bool {
     })
 }
 
+pub(crate) fn real(path: &Path) -> io::Result<PathBuf> {
+    let real = fs::canonicalize(path)?;
+    #[cfg(windows)]
+    let real = crate::windows::paths::plain(real);
+    Ok(real)
+}
+
 pub(crate) fn exists(path: &Path) -> bool {
     match fs::metadata(path) {
         Ok(metadata) => metadata.is_dir(),
@@ -184,6 +191,33 @@ mod tests {
             ["a.log", "a.swp", "local", "secret"]
         );
         assert_eq!(names(&app, Some(&global), false), ["main.ts"]);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn ignores_the_same_as_git_whatever_the_capitals_and_the_line_endings() {
+        let dir = TemporaryDir::new();
+        let git = |args: &[&str]| {
+            crate::environment::command("git")
+                .arg("-C")
+                .arg(&dir.0)
+                .args(args)
+                .output()
+                .unwrap()
+        };
+        assert!(git(&["init", "-q"]).status.success());
+        file(&dir.0, ".gitignore", "\u{feff}Dist/\r\n*.LOG\r\n!Keep.log\r\n/Año.txt\r\n");
+        for name in ["dist/a", "x.log", "KEEP.LOG", "año.txt", "main.ts"] {
+            file(&dir.0, name, "");
+        }
+
+        let ignored = names(&dir.0, None, true);
+
+        assert_eq!(ignored, ["año.txt", "dist", "x.log"]);
+        for name in [".gitignore", "dist", "x.log", "KEEP.LOG", "año.txt", "main.ts"] {
+            let found = git(&["check-ignore", "-q", "--", name]).status.success();
+            assert_eq!(found, ignored.iter().any(|other| other == name), "{name}");
+        }
     }
 
     #[test]

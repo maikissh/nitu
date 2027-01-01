@@ -1,5 +1,6 @@
 import { Text } from '@codemirror/state';
 
+import { isSamePath } from '../../../data/values/paths/file-paths';
 import { pathToUri, uriToPath } from '../../../data/values/paths/file-uris';
 import { texts } from '../../../texts/texts';
 import { Diagnostic, contentChange } from './language-text';
@@ -214,11 +215,18 @@ export class LanguageClient {
       return;
     }
     const path = uriToPath(uri);
-    const document = path === null ? undefined : this.documents.get(pathToUri(path));
+    const document = path === null ? undefined : this.documentAt(path);
     const outdated = typeof version === 'number' && version !== document?.version;
     if (document && !this.pulls && !outdated) {
       this.options.diagnosed(document.path, document.text, diagnostics);
     }
+  }
+
+  private documentAt(path: string): Document | undefined {
+    return (
+      this.documents.get(pathToUri(path)) ??
+      [...this.documents.values()].find((document) => isSamePath(document.path, path))
+    );
   }
 
   private pull(): void {

@@ -23,6 +23,7 @@ let packages = {};
 let root = '';
 const loadedPackages = new Map();
 const overlays = new Map();
+const key = process.platform === 'win32' ? (path) => path.toLowerCase() : (path) => path;
 
 async function compiler() {
   return load('html', async (from) => import(pathToFileURL(from.resolve('@angular/compiler'))));
@@ -78,7 +79,7 @@ function readJson(path) {
 }
 
 function textOf(path) {
-  const open = overlays.get(path);
+  const open = overlays.get(key(path));
   if (open !== undefined) {
     return open;
   }
@@ -424,7 +425,7 @@ function isFile(path) {
 function stylesheetAt(path, fromImport) {
   const folder = dirname(path);
   const name = basename(path);
-  const exists = (candidate) => overlays.has(candidate) || isFile(candidate);
+  const exists = (candidate) => overlays.has(key(candidate)) || isFile(candidate);
   const first = (names) => {
     for (const each of fromImport ? [...names.map((n) => n.replace(/(\.\w+)$/, '.import$1')), ...names] : names) {
       const found = [join(folder, `_${each}`), join(folder, each)].find(exists);
@@ -571,7 +572,7 @@ function decodeMappings(mappings) {
 }
 
 function isOwn(path) {
-  return path.startsWith(root + sep) && !path.includes(`${sep}node_modules${sep}`);
+  return key(path).startsWith(key(root.endsWith(sep) ? root : root + sep)) && !path.includes(`${sep}node_modules${sep}`);
 }
 
 function isPartial(path) {
@@ -651,7 +652,7 @@ function scssProblem(message) {
 function withoutRepeated(problems) {
   const seen = new Map();
   for (const each of problems) {
-    seen.set(JSON.stringify([each.path, each.line, each.column, each.problem]), each);
+    seen.set(JSON.stringify([key(each.path), each.line, each.column, each.problem]), each);
   }
   return [...seen.values()];
 }
@@ -668,14 +669,14 @@ function scssProblems(results) {
   const imported = new Set();
   for (const [entry, { loaded }] of results) {
     for (const path of loaded) {
-      if (path !== entry) {
-        imported.add(path);
+      if (key(path) !== key(entry)) {
+        imported.add(key(path));
       }
     }
   }
   return withoutRepeated(
     [...results].flatMap(([entry, { problems }]) =>
-      problems.filter((each) => !(each.undefinedName && each.path === entry && imported.has(entry))),
+      problems.filter((each) => !(each.undefinedName && key(each.path) === key(entry) && imported.has(key(entry)))),
     ),
   );
 }
@@ -764,7 +765,7 @@ function serve() {
       results ??= new Map();
       for (const entry of entries) {
         const known = results.get(entry);
-        if (!known || known.failed || [...touched].some((path) => known.loaded.has(path))) {
+        if (!known || known.failed || [...touched].some((path) => [...known.loaded].some((loaded) => key(loaded) === key(path)))) {
           results.set(entry, await compileScss(entry));
         }
       }
@@ -773,8 +774,8 @@ function serve() {
     for (const [uri, { path, version }] of documents) {
       const found =
         kindOf(path) === 'scss'
-          ? styles.filter((each) => each.path === path)
-          : await checkFile(path, overlays.get(path));
+          ? styles.filter((each) => key(each.path) === key(path))
+          : await checkFile(path, overlays.get(key(path)));
       publish(uri, version, found);
     }
   };
@@ -803,21 +804,21 @@ function serve() {
     } else if (method === 'textDocument/didOpen') {
       const path = fileURLToPath(uri);
       documents.set(uri, { path, version: params.textDocument.version });
-      overlays.set(path, params.textDocument.text);
+      overlays.set(key(path), params.textDocument.text);
       schedule(path);
     } else if (method === 'textDocument/didChange' && documents.has(uri)) {
       const document = documents.get(uri);
       document.version = params.textDocument.version;
-      let text = overlays.get(document.path);
+      let text = overlays.get(key(document.path));
       for (const { range, text: inserted } of params.contentChanges) {
         text = range ? text.slice(0, offsetIn(text, range.start)) + inserted + text.slice(offsetIn(text, range.end)) : inserted;
       }
-      overlays.set(document.path, text);
+      overlays.set(key(document.path), text);
       schedule(document.path);
     } else if (method === 'textDocument/didClose' && documents.has(uri)) {
       const { path } = documents.get(uri);
       documents.delete(uri);
-      overlays.delete(path);
+      overlays.delete(key(path));
       schedule(path);
     } else if (method === 'textDocument/didSave') {
       schedule(fileURLToPath(uri));

@@ -52,7 +52,10 @@ import { closeTabsUnder, hasUnsavedUnder } from './file-tree-tabs';
 import { texts } from '../../../../texts/texts';
 import { failureText } from '../../../../texts/failures';
 
-type Failure = { kind: 'unsaved' } | { kind: 'error'; error: unknown };
+type Failure =
+  | { kind: 'unsaved' }
+  | { kind: 'links'; names: string[] }
+  | { kind: 'error'; error: unknown };
 
 @Component({
   selector: 'nt-file-tree',
@@ -110,6 +113,9 @@ export class FileTree {
     const failure = this.failure();
     if (!failure) {
       return null;
+    }
+    if (failure.kind === 'links') {
+      return texts().files.linksMissing(failure.names.join(', '));
     }
     return failure.kind === 'unsaved' ? texts().files.unsaved : failureText(failure.error);
   });
@@ -429,12 +435,20 @@ export class FileTree {
       if (action === 'open') {
         await this.open(entry.path);
       } else if (action === 'duplicate') {
-        await this.show(await duplicateEntry(entry.path, texts().files.copyWord));
+        await this.duplicate(entry.path);
       } else {
         await runEntryAction(action, entry.path, root);
       }
     } catch (error) {
       this.failure.set({ kind: 'error', error });
+    }
+  }
+
+  private async duplicate(source: string): Promise<void> {
+    const { path, missingLinks } = await duplicateEntry(source, texts().files.copyWord);
+    await this.show(path);
+    if (missingLinks.length > 0) {
+      this.failure.set({ kind: 'links', names: missingLinks });
     }
   }
 

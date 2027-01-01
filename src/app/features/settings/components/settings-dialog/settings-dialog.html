@@ -42,6 +42,19 @@
                     (valueChange)="chooseLocale($event)"
                   />
                 </div>
+                @if (choosesTitleBar) {
+                  <div class="c-setting-row">
+                    <span class="c-setting-row__text">
+                      <span class="c-setting-row__name">{{ texts().settings.appearance.titleBar }}</span>
+                    </span>
+                    <nt-select
+                      [label]="texts().settings.appearance.titleBar"
+                      [options]="titleBarOptions()"
+                      [value]="titleBar()"
+                      (valueChange)="chooseTitleBar($event)"
+                    />
+                  </div>
+                }
               </div>
             </div>
             <div

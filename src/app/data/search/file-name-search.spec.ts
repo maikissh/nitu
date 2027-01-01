@@ -7,6 +7,20 @@ const highlighted = (path: string, query: string) =>
   sortFilesByQuery([path], query)[0].positions.map((position) => path[position]);
 
 describe('sortFilesByQuery', () => {
+  it('finds and highlights the same with the separators of Windows', () => {
+    const files = ['src/app/login.ts', 'login/index.ts', 'src/Login/page.ts'];
+    const windows = files.map((file) => file.replaceAll('/', '\\'));
+
+    for (const query of ['login', 'app/lo', 's/l', '/p', 's\\a']) {
+      expect(sortFilesByQuery(windows, query)).toEqual(
+        sortFilesByQuery(files, query).map(({ path, positions }) => ({
+          path: path.replaceAll('/', '\\'),
+          positions,
+        })),
+      );
+    }
+  });
+
   it('finds a file from skipped letters', () => {
     expect(sortFilesByQuery(['src/login.ts', 'src/logo.svg'], 'lgnts')).toEqual([
       { path: 'src/login.ts', positions: [4, 6, 8, 10, 11] },

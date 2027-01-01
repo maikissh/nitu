@@ -148,6 +148,25 @@ describe('LanguageInstalls', () => {
     expect([...installs.installed()]).toEqual(['javascript']);
   });
 
+  it('stops using a package while it is replaced or removed', async () => {
+    version = '1';
+    chosen.set(['typescript', 'javascript']);
+    const installs = await create();
+
+    const done = installs.update('typescript');
+    await settle();
+    expect([...installs.usable()]).toEqual([]);
+    expect([...installs.installed()]).toEqual(['typescript', 'javascript']);
+    finish('installed');
+    await done;
+    expect([...installs.usable()]).toEqual(['typescript', 'javascript']);
+
+    const removed = installs.uninstall(['typescript']);
+    expect([...installs.usable()]).toEqual([]);
+    await removed;
+    expect([...installs.usable()]).toEqual(['javascript']);
+  });
+
   it('does not count a framework as installed without what it needs', async () => {
     offered = ['typescript', 'angular'];
     version = '2';

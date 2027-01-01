@@ -1,12 +1,14 @@
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Stdio};
+use std::process::{Child, Stdio};
 use std::sync::mpsc::{Receiver, channel};
 
 use nitu_lib::agent_hooks::Hooks;
 use nitu_lib::codex_hooks;
 use serde_json::{Value, json};
 use tauri::ipc::{Channel, InvokeResponseBody};
+
+mod agents;
 
 struct Codex {
     child: Child,
@@ -25,17 +27,12 @@ fn open(hooks: &Hooks, home: &Path, name: &str, extra: &[&str], steps: &str) -> 
     let program = Path::new(env!("CARGO_BIN_EXE_nitu-dev"));
     let (variables, _) = hooks.listen(&home.join("data"), program, events).unwrap();
     let log = home.join(format!("{name}.log"));
-    let child = Command::new("node")
-        .arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/agents/simulator.mjs"))
+    let child = agents::simulator(home)
         .args(codex_hooks::args())
         .args(extra)
         .envs(variables)
         .env("NITU_SIMULATOR_STEPS", steps)
         .env("NITU_SIMULATOR_LOG", &log)
-        .env("HOME", home)
-        .env("SHELL", "/bin/sh")
-        .env_remove("DISPLAY")
-        .env_remove("WAYLAND_DISPLAY")
         .stdin(Stdio::null())
         .spawn()
         .expect("hace falta Node para el simulador");

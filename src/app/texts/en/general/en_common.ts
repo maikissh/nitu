@@ -10,6 +10,7 @@ export const common: typeof base = {
   language: 'Language',
   checking: 'Checking…',
   zoom: 'Zoom',
+  window: { minimize: 'Minimize', maximize: 'Maximize', restore: 'Restore' },
   percent: (value: number) => `${value}%`,
   settingNotSaved: 'Couldn’t save the setting.',
   delete: 'Delete',

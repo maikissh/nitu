@@ -3,7 +3,7 @@ import { problemMessage } from '../../../texts/web-problems';
 import { DiffLine, DiffLineType } from '../../files/git/diff-text';
 import { Issue } from '../../issues/github-issues';
 import { CodeError } from '../../models';
-import { normalizePath } from '../../values/paths/file-paths';
+import { relativePath } from '../../values/paths/file-paths';
 
 export interface Passage {
   firstLine: number;
@@ -30,7 +30,7 @@ export function formatAgentMessage(
   { firstLine, lastLine, text }: Passage | UnplacedPassage,
 ): string {
   const lines = firstLine === undefined ? '' : `:${formatRange(firstLine, lastLine)}`;
-  return `${relativePath(project, path)}${lines}\n${formatBlock('', text)}`;
+  return `${shownPath(project, path)}${lines}\n${formatBlock('', text)}`;
 }
 
 export function formatErrorMessage(
@@ -43,7 +43,7 @@ export function formatErrorMessage(
   const message = problemMessage(error);
   const kind = texts().errors.kind(severity === 'warning');
   const title = cleanText(code ? `${kind} ${code}: ${message}` : `${kind}: ${message}`);
-  const header = `${relativePath(project, path)}:${formatRange(line, endLine)}\n${title}\n`;
+  const header = `${shownPath(project, path)}:${formatRange(line, endLine)}\n${title}\n`;
   const lines = content?.split(/\r\n?|\n/);
   return lines && endLine <= lines.length
     ? header + formatBlock('', lines.slice(line - 1, endLine).join('\n'))
@@ -65,7 +65,7 @@ export function formatDiffMessage(
   path: string,
   lines: readonly (DiffLine | null)[],
 ): string {
-  const relative = relativePath(project, path);
+  const relative = shownPath(project, path);
   const now = lines.flatMap((line) => line?.now ?? []);
   const before = lines.flatMap((line) => line?.before ?? []);
   const header = now.length
@@ -81,13 +81,8 @@ function formatRange(first: number, last: number): string {
   return first === last ? `${first}` : `${first}-${last}`;
 }
 
-function relativePath(project: string, path: string): string {
-  return cleanLine(
-    normalizePath(path)
-      .slice(normalizePath(project).length)
-      .replaceAll('\\', '/')
-      .replace(/^\/+/, ''),
-  );
+function shownPath(project: string, path: string): string {
+  return cleanLine(relativePath(path, project).replaceAll('\\', '/'));
 }
 
 function cleanLine(text: string): string {

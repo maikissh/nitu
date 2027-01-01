@@ -1,4 +1,4 @@
-use std::fs::{self, File};
+use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
@@ -165,7 +165,8 @@ fn write(path: &Path, text: &str) -> io::Result<SaveResult> {
     if let Some(folder) = path.parent() {
         fs::create_dir_all(folder)?;
     }
-    let mut file = File::create(path)?;
+    let mut file = OpenOptions::new().write(true).create(true).truncate(false).open(path)?;
+    file.set_len(0)?;
     file.write_all(text.as_bytes())?;
     file.sync_all()?;
     Ok(SaveResult::Saved {
@@ -248,6 +249,27 @@ mod tests {
         SaveResult::Saved {
             fingerprint: fingerprint(text.as_bytes()),
         }
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn saves_a_hidden_file() {
+        use std::os::windows::fs::OpenOptionsExt;
+
+        let dir = TemporaryDir::new();
+        let path = dir.0.join(".env");
+        OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .attributes(0x2)
+            .open(&path)
+            .unwrap()
+            .write_all(b"a long first content")
+            .unwrap();
+
+        overwrite(&path, "b").unwrap();
+
+        assert_eq!(fs::read_to_string(&path).unwrap(), "b");
     }
 
     #[test]

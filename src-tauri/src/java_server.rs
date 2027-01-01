@@ -17,8 +17,11 @@ use crate::programs;
 use crate::search;
 use crate::type_errors;
 #[cfg(windows)]
-use crate::windows::links::symlink;
+use crate::windows::java_mirror::{place, prune, remove as remove_link};
+#[cfg(windows)]
+use crate::windows::{busy, java_mirror, java_processes};
 
+#[cfg(not(windows))]
 const FOLDER: &str = "java";
 const MARKER: &str = "NITU_JDTLS";
 const MINIMUM_JAVA: u32 = 25;
@@ -106,7 +109,7 @@ pub(crate) fn mirror(project: &Path, target: &Path, modules: &[Module]) -> io::R
         };
         let copy = target.join(relative);
         if copy.is_symlink() {
-            fs::remove_file(&copy)?;
+            remove_link(&copy)?;
         }
         fs::create_dir_all(&copy)?;
         for entry in fs::read_dir(folder)?.flatten() {
@@ -117,36 +120,57 @@ pub(crate) fn mirror(project: &Path, target: &Path, modules: &[Module]) -> io::R
             {
                 continue;
             }
-            let link = copy.join(&name);
-            if fs::symlink_metadata(&link).is_err() {
-                symlink(&original, &link)?;
-            }
+            place(&original, &copy.join(&name))?;
         }
-        for entry in fs::read_dir(&copy)?.flatten() {
-            let link = entry.path();
-            if link.is_symlink() && !link.exists() {
-                fs::remove_file(link)?;
-            }
+        prune(folder, &copy, &BUILD_OUTPUTS)?;
+    }
+    Ok(())
+}
+
+#[cfg(unix)]
+fn place(original: &Path, link: &Path) -> io::Result<()> {
+    if fs::symlink_metadata(link).is_err() {
+        std::os::unix::fs::symlink(original, link)?;
+    }
+    Ok(())
+}
+
+#[cfg(unix)]
+fn prune(_folder: &Path, copy: &Path, _outputs: &[&str]) -> io::Result<()> {
+    for entry in fs::read_dir(copy)?.flatten() {
+        let link = entry.path();
+        if link.is_symlink() && !link.exists() {
+            remove_link(&link)?;
         }
     }
     Ok(())
 }
 
 #[cfg(unix)]
-fn symlink(original: &Path, link: &Path) -> io::Result<()> {
-    std::os::unix::fs::symlink(original, link)
+fn remove_link(link: &Path) -> io::Result<()> {
+    fs::remove_file(link)
 }
 
+#[cfg(not(windows))]
 fn root_folder(app: &AppHandle) -> Result<PathBuf, Failure> {
     let cache = app.path().app_cache_dir().map_err(Failure::system)?;
     Ok(cache.join(FOLDER))
 }
 
+#[cfg(windows)]
+fn root_folder(app: &AppHandle) -> Result<PathBuf, Failure> {
+    let local = app.path().local_data_dir().map_err(Failure::system)?;
+    Ok(java_mirror::root_folder(&local, &app.config().identifier))
+}
+
 fn data_folder(root: &Path, project: &Path) -> PathBuf {
     let project = type_errors::normalize(project);
-    let hash = project
-        .as_os_str()
-        .as_encoded_bytes()
+    let name = if cfg!(windows) {
+        project.to_string_lossy().to_lowercase().into_bytes()
+    } else {
+        project.into_os_string().into_encoded_bytes()
+    };
+    let hash = name
         .iter()
         .fold(0xcbf2_9ce4_8422_2325_u64, |hash, &byte| {
             (hash ^ u64::from(byte)).wrapping_mul(0x100_0000_01b3)
@@ -341,12 +365,23 @@ fn kill(pids: &[i32]) {
     let _ = pids;
 }
 
+#[cfg(windows)]
+pub(crate) fn watch(marker: &str, server: &type_errors::Group) {
+    if let Some(job) = server.job() {
+        java_processes::remember(marker, job);
+    }
+}
+
 pub(crate) fn kill_marked(marker: &str) {
     kill(&marked(|value| value == marker));
+    #[cfg(windows)]
+    java_processes::end(|value| value == marker);
 }
 
 fn end_previous(data: &Path) {
     let suffix = format!(":{}", data.display());
+    #[cfg(windows)]
+    java_processes::wait_or_end(|value| value.ends_with(&suffix), PREVIOUS_GRACE);
     let deadline = Instant::now() + PREVIOUS_GRACE;
     loop {
         let running = marked(|value| value.ends_with(&suffix));
@@ -376,6 +411,19 @@ fn load_problem(data: &Path) -> Option<Failure> {
         .then_some(Failure::JavaDependenciesOffline)
 }
 
+fn delete_data(data: &Path) -> Result<(), Failure> {
+    #[cfg(windows)]
+    let deleted = busy::retry(|| fs::remove_dir_all(data));
+    #[cfg(not(windows))]
+    let deleted = fs::remove_dir_all(data);
+    match deleted {
+        Err(error) if error.kind() != io::ErrorKind::NotFound => Err(Failure::JavaDataKept {
+            cause: Box::new(error.into()),
+        }),
+        _ => Ok(()),
+    }
+}
+
 pub(crate) fn remove_all(app: &AppHandle) {
     if let Ok(root) = root_folder(app) {
         let _ = fs::remove_dir_all(root);
@@ -403,13 +451,12 @@ pub async fn remove_java_data(app: AppHandle, project: PathBuf) -> Result<(), Fa
     let data = data_folder(&root_folder(&app)?, &project);
     type_errors::in_background(move || {
         end_previous(&data);
-        let _ = fs::remove_dir_all(data);
-        Ok(())
+        delete_data(&data)
     })
     .await
 }
 
-#[cfg(all(test, unix))]
+#[cfg(test)]
 mod tests {
     use super::*;
     use crate::temporary_dir::TemporaryDir;
@@ -418,6 +465,15 @@ mod tests {
         let path = dir.join(name);
         fs::create_dir_all(path.parent().unwrap()).unwrap();
         fs::write(path, name).unwrap();
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn gives_one_folder_of_data_to_a_project_written_with_other_capitals() {
+        let folder = |project: &str| data_folder(Path::new("root"), Path::new(project));
+
+        assert_eq!(folder(r"C:\Ana García\x"), folder("c:/ana GARCÍA/X"));
+        assert_ne!(folder(r"C:\x"), folder(r"C:\y"));
     }
 
     #[test]
@@ -439,6 +495,7 @@ mod tests {
         assert_eq!(found, [dir.0.join("pom.xml"), dir.0.join("services/api/build.gradle.kts")]);
     }
 
+    #[cfg(unix)]
     #[test]
     fn links_everything_but_the_build_outputs_and_keeps_what_is_built_apart() {
         let dir = TemporaryDir::new();
@@ -473,6 +530,7 @@ mod tests {
         assert!(copy.join("api/target/B.class").is_file());
     }
 
+    #[cfg(unix)]
     #[test]
     fn replaces_the_link_of_a_folder_that_becomes_a_module() {
         let dir = TemporaryDir::new();
@@ -488,6 +546,147 @@ mod tests {
         assert!(!project.join("api/target").exists());
     }
 
+    #[cfg(windows)]
+    mod without_permissions {
+        use std::fs::OpenOptions;
+        use std::time::Duration;
+
+        use super::super::*;
+        use super::write;
+        use crate::temporary_dir::TemporaryDir;
+        use crate::windows::links::junction;
+
+        const PROJECT: [&str; 7] = [
+            ".git",
+            "pom.xml",
+            "settings.gradle",
+            "src/main/A.java",
+            "api/build.gradle",
+            "api/src/B.java",
+            "api/target/old.class",
+        ];
+
+        fn assert_untouched(dir: &Path) {
+            for file in PROJECT {
+                let path = dir.join("app").join(file);
+                assert_eq!(fs::read_to_string(path).unwrap(), file, "{file}");
+            }
+            assert_eq!(fs::read_to_string(dir.join("fuera/C.java")).unwrap(), "C.java");
+        }
+
+        fn project(dir: &Path) -> (PathBuf, PathBuf) {
+            let project = dir.join("app");
+            for file in PROJECT {
+                write(&project, file);
+            }
+            write(&dir.join("fuera"), "C.java");
+            junction(&dir.join("fuera"), &project.join("compartido")).unwrap();
+            let data = dir.join("datos");
+            let copy = data.join("mirror");
+            mirror(&project, &copy, &modules(&project)).unwrap();
+            write(&copy, "api/target/B.class");
+            write(&copy, "target/classes/A.class");
+            (project, data)
+        }
+
+        #[test]
+        fn deleting_the_copy_never_deletes_anything_of_the_project() {
+            let dir = TemporaryDir::new();
+            let (_, data) = project(&dir.0);
+            let copy = data.join("mirror");
+            assert!(copy.join("src").symlink_metadata().unwrap().is_symlink());
+            assert!(copy.join("compartido").symlink_metadata().unwrap().is_symlink());
+            assert!(!copy.join("pom.xml").symlink_metadata().unwrap().is_symlink());
+            assert_eq!(fs::read_to_string(copy.join("src/main/A.java")).unwrap(), "src/main/A.java");
+
+            delete_data(&data).unwrap();
+
+            assert!(!data.exists());
+            assert_untouched(&dir.0);
+            assert_eq!(delete_data(&data), Ok(()));
+        }
+
+        #[test]
+        fn keeps_the_copy_up_to_date_and_removes_what_is_left_over_without_following_it() {
+            let dir = TemporaryDir::new();
+            let (project, data) = project(&dir.0);
+            let copy = data.join("mirror");
+
+            fs::write(project.join("pom.xml"), "<project/>").unwrap();
+            fs::write(project.join("nuevo.gradle"), "a").unwrap();
+            mirror(&project, &copy, &modules(&project)).unwrap();
+            assert_eq!(fs::read_to_string(copy.join("pom.xml")).unwrap(), "<project/>");
+
+            let later = SystemTime::now() + Duration::from_secs(60);
+            fs::write(project.join("nuevo.gradle"), "b").unwrap();
+            let file = OpenOptions::new().write(true).open(project.join("nuevo.gradle")).unwrap();
+            file.set_modified(later).unwrap();
+            drop(file);
+            mirror(&project, &copy, &modules(&project)).unwrap();
+            assert_eq!(fs::read_to_string(copy.join("nuevo.gradle")).unwrap(), "b");
+
+            fs::remove_file(project.join("nuevo.gradle")).unwrap();
+            fs::remove_dir(project.join("compartido")).unwrap();
+            mirror(&project, &copy, &modules(&project)).unwrap();
+            assert!(copy.join("nuevo.gradle").symlink_metadata().is_err());
+            assert!(copy.join("compartido").symlink_metadata().is_err());
+            assert!(copy.join("api/target/B.class").is_file());
+            assert!(copy.join("target/classes/A.class").is_file());
+
+            fs::remove_file(project.join("api/build.gradle")).unwrap();
+            mirror(&project, &copy, &modules(&project)).unwrap();
+            assert!(copy.join("api").symlink_metadata().unwrap().is_symlink());
+            assert_eq!(fs::read_to_string(project.join("api/src/B.java")).unwrap(), "api/src/B.java");
+
+            write(&project, "api/build.gradle");
+            mirror(&project, &copy, &modules(&project)).unwrap();
+            assert!(!copy.join("api").symlink_metadata().unwrap().is_symlink());
+            delete_data(&data).unwrap();
+
+            write(&project, "settings.gradle");
+            write(&dir.0.join("fuera"), "C.java");
+            write(&project, "pom.xml");
+            assert_untouched(&dir.0);
+        }
+
+        #[test]
+        #[allow(clippy::permissions_set_readonly_false)]
+        fn copies_the_git_file_of_a_worktree_even_when_it_is_read_only() {
+            let dir = TemporaryDir::new();
+            let project = dir.0.join("app");
+            let copy = dir.0.join("copy");
+            write(&project, ".git");
+            let mut permissions = fs::metadata(project.join(".git")).unwrap().permissions();
+            permissions.set_readonly(true);
+            fs::set_permissions(project.join(".git"), permissions.clone()).unwrap();
+            mirror(&project, &copy, &[]).unwrap();
+
+            permissions.set_readonly(false);
+            fs::set_permissions(project.join(".git"), permissions).unwrap();
+            fs::write(project.join(".git"), "gitdir: otro").unwrap();
+            mirror(&project, &copy, &[]).unwrap();
+
+            assert_eq!(fs::read_to_string(copy.join(".git")).unwrap(), "gitdir: otro");
+        }
+
+        #[test]
+        fn ends_the_previous_server_and_its_children_before_going_on() {
+            let dir = TemporaryDir::new();
+            let mark = marker(&dir.0);
+            let mut command = Command::new("cmd");
+            command.args(["/c", "ping -n 60 127.0.0.1 >nul"]);
+            type_errors::in_own_group(&mut command);
+            let server = type_errors::Group::spawn(&mut command).unwrap();
+            watch(&mark, &server);
+            let job = server.job().unwrap();
+
+            java_processes::wait_or_end(|value| value == mark, Duration::from_millis(200));
+
+            assert!(job.is_empty());
+            type_errors::kill_tree(server);
+        }
+    }
+
     #[test]
     fn reads_the_version_of_java_and_asks_for_25() {
         assert_eq!(java_version("openjdk version \"25.0.5.1\" 2026"), Some(25));
@@ -496,22 +695,43 @@ mod tests {
         assert_eq!(java_version("nada"), None);
         assert_eq!(checked_java(None), Err(NO_JAVA));
 
-        let dir = TemporaryDir::new();
-        write(&dir.0, "bin/java");
-        let script = "#!/bin/sh\necho 'openjdk version \"17.0.2\"' >&2\n";
-        let java = dir.0.join("bin/java");
-        fs::write(&java, script).unwrap();
-        fs::set_permissions(&java, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
-        let found = java_executable(dir.0.to_str(), "");
+        #[cfg(windows)]
+        {
+            let dir = TemporaryDir::new();
+            write(&dir.0, "bin/java.cmd");
+            let java = dir.0.join("bin").join("java.cmd");
+            fs::write(&java, "@echo openjdk version \"17.0.2\" 1>&2\r\n").unwrap();
+            let found = java_executable(None, dir.0.join("bin").to_str().unwrap());
 
-        assert_eq!(found, Some(java));
-        assert_eq!(
-            checked_java(found),
-            Err(Failure::JavaTooOld {
-                version: 17,
-                minimum: MINIMUM_JAVA
-            })
-        );
+            assert_eq!(found, Some(java));
+            assert_eq!(
+                checked_java(found),
+                Err(Failure::JavaTooOld {
+                    version: 17,
+                    minimum: MINIMUM_JAVA
+                })
+            );
+        }
+
+        #[cfg(unix)]
+        {
+            let dir = TemporaryDir::new();
+            write(&dir.0, "bin/java");
+            let script = "#!/bin/sh\necho 'openjdk version \"17.0.2\"' >&2\n";
+            let java = dir.0.join("bin/java");
+            fs::write(&java, script).unwrap();
+            fs::set_permissions(&java, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+            let found = java_executable(dir.0.to_str(), "");
+
+            assert_eq!(found, Some(java));
+            assert_eq!(
+                checked_java(found),
+                Err(Failure::JavaTooOld {
+                    version: 17,
+                    minimum: MINIMUM_JAVA
+                })
+            );
+        }
     }
 
     #[cfg(target_os = "linux")]

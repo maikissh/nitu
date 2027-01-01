@@ -5,6 +5,8 @@ export const terminals: typeof base = {
   openFailed: (reason: string) => `Couldn’t open the terminal. ${reason}`,
   agentOpenFailed: (name: string, reason: string) => `Couldn’t open ${name}. ${reason}`,
   newTab: {
+    powerShell: 'PowerShell',
+    commandPrompt: 'CMD',
     actions: 'Actions',
     markdownFile: 'New Markdown file',
     agentSettings: 'Agent settings',

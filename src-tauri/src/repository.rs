@@ -74,6 +74,8 @@ impl IgnoreRules {
             return;
         }
         let mut builder = GitignoreBuilder::new(root);
+        #[cfg(windows)]
+        let _ = builder.case_insensitive(true);
         let _ = builder.add(file);
         if let Ok(matcher) = builder.build() {
             self.matchers.push(matcher);

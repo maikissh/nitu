@@ -81,7 +81,7 @@ pub(crate) fn replace_file(dir: &Path, name: &str, bytes: &[u8]) -> io::Result<(
     fs::create_dir_all(dir)?;
     let temporary = dir.join(format!("{name}.tmp"));
     let replaced = write_synced(&temporary, bytes)
-        .and_then(|()| fs::rename(&temporary, dir.join(name)));
+        .and_then(|()| rename_file(&temporary, &dir.join(name)));
     if replaced.is_err() {
         let _ = fs::remove_file(&temporary);
     }
@@ -119,8 +119,15 @@ fn copy_aside(dir: &Path) -> io::Result<()> {
 
 pub(crate) fn set_aside(dir: &Path, name: &str) -> io::Result<PathBuf> {
     let target = backup_path(dir, name)?;
-    fs::rename(dir.join(name), &target)?;
+    rename_file(&dir.join(name), &target)?;
     Ok(target)
+}
+
+pub(crate) fn rename_file(from: &Path, to: &Path) -> io::Result<()> {
+    #[cfg(windows)]
+    return crate::windows::moving::rename_retrying(from, to);
+    #[cfg(not(windows))]
+    fs::rename(from, to)
 }
 
 fn backup_path(dir: &Path, name: &str) -> io::Result<PathBuf> {

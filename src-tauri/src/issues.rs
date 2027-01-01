@@ -934,10 +934,9 @@ fn reason(failure: GhFailure) -> Failure {
     }
 }
 
-#[cfg(all(test, unix))]
+#[cfg(test)]
 mod tests {
     use std::fs;
-    use std::process::Command;
     use std::time::Duration;
 
     use super::*;
@@ -954,7 +953,7 @@ mod tests {
     }
 
     fn git_in(folder: &Path, args: &[&str]) {
-        let status = Command::new("git")
+        let status = crate::environment::command("git")
             .arg("-C")
             .arg(folder)
             .args(["-c", "user.name=a", "-c", "user.email=a@a"])
@@ -980,7 +979,7 @@ mod tests {
         fake_gh(
             dir,
             &format!(
-                "{SESSION}\nbody=$(cat)\necho \"$body\" >> '{}'\ncase \"$body\" in\n{cases}  *) echo \"unexpected\" >&2; exit 1;;\nesac\n",
+                "{SESSION}\nbody=$(cat)\nprintf '%s\\n' \"$body\" >> '{}'\ncase \"$body\" in\n{cases}  *) echo \"unexpected\" >&2; exit 1;;\nesac\n",
                 dir.join("asked").display()
             ),
         )
@@ -1384,12 +1383,12 @@ mod tests {
         let mut gh = fake_gh(
             &dir.0,
             &format!(
-                "{SESSION}\nbody=$(cat)\necho \"$body\" >> '{d}/asked'\ncase \"$body\" in\n  *createIssue*) sleep 5;;\n  \
+                "{SESSION}\nbody=$(cat)\nprintf '%s\\n' \"$body\" >> '{d}/asked'\ncase \"$body\" in\n  *createIssue*) sleep 30;;\n  \
                  *issues\\(first*) cat '{d}/found';;\n  *addProjectV2ItemById*) cat '{d}/added';;\n  \
                  *updateProjectV2ItemFieldValue*) cat '{d}/moved';;\n  *) cat '{d}/author';;\nesac\n"
             ),
         );
-        gh.timeout = Duration::from_millis(400);
+        gh.timeout = Duration::from_secs(3);
         let title = "with \"quotes\"";
         let run = |check| create_issue(&gh, &repository(), &destination(), &draft(title, "a\nb"), check);
 

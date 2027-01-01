@@ -23,6 +23,8 @@ describe('buildWorktreePath', () => {
   it('turns slashes into hyphens in the folder, on both systems', () => {
     expect(buildWorktreePath('/code/a.worktrees', 'dev/x/y')).toBe('/code/a.worktrees/dev-x-y');
     expect(buildWorktreePath('C:\\code\\a.worktrees', 'dev/x')).toBe('C:\\code\\a.worktrees\\dev-x');
+    expect(buildWorktreePath('C:\\code\\a.worktrees', 'aux')).toBe('C:\\code\\a.worktrees\\aux-');
+    expect(buildWorktreePath('/code/a.worktrees', 'aux')).toBe('/code/a.worktrees/aux');
   });
 });
 

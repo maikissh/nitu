@@ -16,6 +16,9 @@ const SHOW: &str = "show";
 const CHECK: &str = "check-updates";
 const QUIT: &str = "quit";
 const TRAY_ICON_SIZE: u32 = 66;
+const MARGIN: u32 = 9;
+// El hueco de Windows es tan pequeño que el margen dejaría el logo diminuto.
+const TRIM: u32 = if cfg!(windows) { MARGIN } else { 0 };
 const NORMAL_ICON: &[u8] = include_bytes!("../icons/tray/normal.rgba");
 const LOGO_WHITE_ICON: &[u8] = include_bytes!("../icons/tray/logo-white.rgba");
 const LOGO_GREEN_ICON: &[u8] = include_bytes!("../icons/tray/logo-green.rgba");
@@ -35,7 +38,16 @@ impl TrayIcon {
             Self::LogoWhite => LOGO_WHITE_ICON,
             Self::LogoGreen => LOGO_GREEN_ICON,
         };
-        Image::new(pixels, TRAY_ICON_SIZE, TRAY_ICON_SIZE)
+        let side = TRAY_ICON_SIZE - 2 * TRIM;
+        let kept = TRIM as usize * 4..(TRIM + side) as usize * 4;
+        let trimmed = pixels
+            .chunks_exact(TRAY_ICON_SIZE as usize * 4)
+            .skip(TRIM as usize)
+            .take(side as usize)
+            .flat_map(|row| &row[kept.clone()])
+            .copied()
+            .collect();
+        Image::new_owned(trimmed, side, side)
     }
 }
 
@@ -110,6 +122,10 @@ pub fn create(app: &App) -> tauri::Result<()> {
             }
         });
     tray = tray.icon(TrayIcon::Normal.image());
+    #[cfg(windows)]
+    {
+        tray = crate::windows::tray::open_on_left_click(tray, show_window);
+    }
     tray.build(app)?;
     Ok(())
 }
@@ -118,12 +134,6 @@ pub fn create(app: &App) -> tauri::Result<()> {
 mod tests {
     use super::*;
     use serde_json::{from_value, json};
-
-    const MARGIN: usize = 9;
-
-    fn alpha(pixels: &[u8], x: usize, y: usize) -> u8 {
-        pixels[(y * TRAY_ICON_SIZE as usize + x) * 4 + 3]
-    }
 
     #[test]
     fn accepts_only_the_names_of_the_settings() {
@@ -141,16 +151,17 @@ mod tests {
 
     #[test]
     fn icons_fill_the_same_centered_square_with_their_own_background() {
-        let size = TRAY_ICON_SIZE as usize;
-        let drawn = MARGIN..size - MARGIN;
+        let size = (TRAY_ICON_SIZE - 2 * TRIM) as usize;
+        let margin = (MARGIN - TRIM) as usize;
+        let drawn = margin..size - margin;
         let background = |icon: TrayIcon| {
             let image = icon.image();
             let pixels = image.rgba();
-            assert_eq!((image.width(), image.height()), (66, 66));
+            assert_eq!((image.width() as usize, image.height() as usize), (size, size));
             assert_eq!(pixels.len(), size * size * 4);
             let visible: Vec<(usize, usize)> = (0..size * size)
                 .map(|index| (index % size, index / size))
-                .filter(|&(x, y)| alpha(pixels, x, y) > 0)
+                .filter(|&(x, y)| pixels[(y * size + x) * 4 + 3] > 0)
                 .collect();
             for side in [
                 visible.iter().map(|&(x, _)| x).collect::<Vec<_>>(),
@@ -159,7 +170,7 @@ mod tests {
                 assert_eq!(side.iter().min(), Some(&drawn.start), "{icon:?}");
                 assert_eq!(side.iter().max(), Some(&(drawn.end - 1)), "{icon:?}");
             }
-            let start = (size / 2 * size + MARGIN + 2) * 4;
+            let start = (size / 2 * size + margin + 2) * 4;
             pixels[start..start + 3].to_vec()
         };
 

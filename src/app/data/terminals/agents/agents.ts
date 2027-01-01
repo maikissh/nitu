@@ -29,6 +29,7 @@ export interface AgentLaunch {
   titleFromTerminal?: boolean;
   stopsOnEscape?: boolean;
   conversationFile?: boolean;
+  windowsImageKey?: string;
 }
 
 export interface Agent {
@@ -37,12 +38,16 @@ export interface Agent {
   program: string;
   aliases?: readonly string[];
   processNames?: readonly string[];
+  packages?: readonly string[];
   requires?: readonly string[];
   args?: readonly string[];
   web: string;
   icon: Exclude<AgentId, 'opencode2'>;
   launch?: AgentLaunch;
 }
+
+const ARGUMENT = /"[^"]*"|[^\s"]+/g;
+const LAUNCHER_EXTENSION = /\.(exe|cmd|bat|ps1)$/i;
 
 const CONVERSATION_ARGS = ['--settings', '--session-id', '--resume', '--session', '-r', '-s'];
 
@@ -51,6 +56,7 @@ export const AGENTS: readonly Agent[] = [
     id: 'claude',
     name: 'Claude',
     program: 'claude',
+    packages: ['@anthropic-ai/claude-code'],
     web: 'https://code.claude.com/docs',
     icon: 'claude',
     launch: {
@@ -59,6 +65,7 @@ export const AGENTS: readonly Agent[] = [
       reserved: CONVERSATION_ARGS,
       hook: activityAfterClaudeHook,
       report: activityAfterClaudeReport,
+      windowsImageKey: '\x1bv',
       titleFromTerminal: true,
     },
   },
@@ -66,6 +73,7 @@ export const AGENTS: readonly Agent[] = [
     id: 'codex',
     name: 'Codex',
     program: 'codex',
+    packages: ['@openai/codex'],
     web: 'https://github.com/openai/codex',
     icon: 'codex',
     launch: {
@@ -78,6 +86,7 @@ export const AGENTS: readonly Agent[] = [
     id: 'opencode',
     name: 'OpenCode',
     program: 'opencode',
+    packages: ['opencode-ai'],
     web: 'https://opencode.ai/docs/cli/',
     icon: 'opencode',
     launch: {
@@ -92,6 +101,7 @@ export const AGENTS: readonly Agent[] = [
     id: 'copilot',
     name: 'GitHub Copilot',
     program: 'copilot',
+    packages: ['@github/copilot'],
     web: 'https://docs.github.com/en/copilot/how-tos/set-up/install-copilot-cli',
     icon: 'copilot',
     launch: {
@@ -120,6 +130,7 @@ export const AGENTS: readonly Agent[] = [
     id: 'gemini',
     name: 'Gemini',
     program: 'gemini',
+    packages: ['@google/gemini-cli'],
     web: 'https://github.com/google-gemini/gemini-cli',
     icon: 'gemini',
     launch: {
@@ -133,6 +144,7 @@ export const AGENTS: readonly Agent[] = [
     id: 'pi',
     name: 'Pi',
     program: 'pi',
+    packages: ['@earendil-works/pi-coding-agent', '@mariozechner/pi-coding-agent'],
     web: 'https://pi.dev',
     icon: 'pi',
     launch: {
@@ -171,6 +183,7 @@ export const AGENTS: readonly Agent[] = [
     id: 'qwen-code',
     name: 'Qwen Code',
     program: 'qwen',
+    packages: ['@qwen-code/qwen-code'],
     web: 'https://github.com/QwenLM/qwen-code',
     icon: 'qwen-code',
     launch: {
@@ -282,8 +295,34 @@ export function offeredAgents(
 }
 
 export function agentRunning(commandLine: string | null): Agent | null {
-  const [first = '', second = ''] = commandLine?.split(' ') ?? [];
-  const program = fileName(first) === 'node' ? fileName(second) : fileName(first);
+  const [first = '', second = ''] = (commandLine?.match(ARGUMENT) ?? []).map((argument) =>
+    argument.replaceAll('"', ''),
+  );
+  const program = programName(first);
+  return program === 'node'
+    ? (agentOfPackage(second) ?? agentNamed(fileName(second)))
+    : agentNamed(program);
+}
+
+function programName(path: string): string {
+  const name = fileName(path);
+  return LAUNCHER_EXTENSION.test(name)
+    ? name.replace(LAUNCHER_EXTENSION, '').toLowerCase()
+    : name;
+}
+
+function agentOfPackage(script: string): Agent | null {
+  const parts = script.split(/[\\/]+/);
+  const folder = parts.lastIndexOf('node_modules');
+  if (folder < 0) {
+    return null;
+  }
+  const length = parts[folder + 1]?.startsWith('@') ? 2 : 1;
+  const name = parts.slice(folder + 1, folder + 1 + length).join('/');
+  return AGENTS.find((agent) => agent.packages?.includes(name)) ?? null;
+}
+
+function agentNamed(program: string): Agent | null {
   return (
     AGENTS.find((agent) =>
       [...agentPrograms(agent), ...(agent.processNames ?? [])].includes(program),

@@ -269,8 +269,11 @@ fn no_index_diff(
     before: &[u8],
     path: &Path,
 ) -> Result<Output, GitError> {
-    let mut child = git(program, folder)
-        .args(options)
+    let mut command = git(program, folder);
+    command.args(options);
+    #[cfg(windows)]
+    command.arg("--ignore-cr-at-eol");
+    let mut child = command
         .args(["--no-index", "--", "-"])
         .arg(path)
         .stdin(Stdio::piped())
@@ -291,7 +294,10 @@ pub(crate) fn git(program: &str, folder: &Path) -> Command {
         .arg(folder)
         .args(["-c", "core.fsmonitor=false", "--no-optional-locks"]);
     #[cfg(windows)]
-    crate::windows::processes::in_own_group(&mut command);
+    {
+        crate::windows::folders::long_paths(&mut command);
+        crate::windows::processes::in_own_group(&mut command);
+    }
     command
 }
 
@@ -587,7 +593,7 @@ mod tests {
     use crate::temporary_dir::TemporaryDir;
 
     fn git(dir: &Path, args: &[&str]) {
-        let status = Command::new("git").arg("-C").arg(dir).args(args).output().unwrap();
+        let status = crate::environment::command("git").arg("-C").arg(dir).args(args).output().unwrap();
         assert!(status.status.success());
     }
 
@@ -709,6 +715,49 @@ mod tests {
                 row("new/deep/c.txt", "new", Some((0, 0))),
             ]
         );
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn does_not_take_a_path_over_260_letters_for_deleted() {
+        let dir = TemporaryDir::new();
+        let folder = "d".repeat(100);
+        let deep = dir.0.join(&folder).join(&folder).join(&folder);
+        fs::create_dir_all(&deep).unwrap();
+        fs::write(deep.join("file.txt"), "a\n").unwrap();
+        git(&dir.0, &["init", "-q", "-b", "main"]);
+        git(&dir.0, &["config", "user.email", "test@example.com"]);
+        git(&dir.0, &["config", "user.name", "test"]);
+        git(&dir.0, &["config", "core.longpaths", "false"]);
+        git(&dir.0, &["-c", "core.longpaths=true", "add", "."]);
+        git(&dir.0, &["commit", "-qm", "first"]);
+
+        assert!(git_changes(dir.0.clone()).unwrap().is_empty());
+        assert!(list_changes(GIT, &dir.0).is_ok_and(|changes| changes.is_empty()));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn compares_a_modified_file_over_260_letters() {
+        let dir = TemporaryDir::new();
+        let folder = "d".repeat(100);
+        let relative = format!("{folder}/{folder}/{folder}/file.txt");
+        let file = dir.0.join(&folder).join(&folder).join(&folder).join("file.txt");
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::write(&file, "a\n").unwrap();
+        git(&dir.0, &["init", "-q", "-b", "main"]);
+        git(&dir.0, &["config", "user.email", "test@example.com"]);
+        git(&dir.0, &["config", "user.name", "test"]);
+        git(&dir.0, &["config", "core.autocrlf", "false"]);
+        git(&dir.0, &["config", "core.longpaths", "false"]);
+        git(&dir.0, &["-c", "core.longpaths=true", "add", "."]);
+        git(&dir.0, &["commit", "-qm", "first"]);
+        fs::write(&file, "a\nb\n").unwrap();
+
+        assert_eq!(listed(&dir.0), vec![row(&relative, "modified", Some((1, 0)))]);
+        let diff = diff_of(&dir.0, &relative, None);
+        assert!(!diff.deleted);
+        assert!(matches!(diff.content, DiffContent::Diff { text } if text.contains("\n+b\n")));
     }
 
     #[test]
@@ -834,7 +883,7 @@ mod tests {
         git(&dir.0, &["checkout", "-q", "main"]);
         write(&dir.0, "a.txt", "ours\n");
         commit(&dir.0);
-        let merge = Command::new("git").arg("-C").arg(&dir.0).args(["merge", "other"]).output().unwrap();
+        let merge = crate::environment::command("git").arg("-C").arg(&dir.0).args(["merge", "other"]).output().unwrap();
         assert!(!merge.status.success());
 
         assert_eq!(listed(&dir.0), vec![row("a.txt", "modified", Some((4, 0)))]);
@@ -870,6 +919,53 @@ mod tests {
             panic!("not a diff: {:?}", diff.content);
         };
         text[text.find("@@").unwrap_or(text.len())..].to_owned()
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn shows_only_the_changed_lines_of_files_with_crlf() {
+        for stored_with_crlf in [false, true] {
+            let dir = repository();
+            let path = &dir.0;
+            let autocrlf = if stored_with_crlf { "false" } else { "true" };
+            git(path, &["config", "core.autocrlf", autocrlf]);
+            for name in ["edited", "moved", "split", "unstaged"] {
+                write(path, name, format!("{name}\r\ntwo\r\nthree\r\nfour\r\n"));
+            }
+            commit(path);
+            git(path, &["config", "core.autocrlf", "true"]);
+
+            write(path, "edited", "edited\r\nTWO\r\nthree\r\nfour\r\n");
+            git(path, &["mv", "moved", "renamed"]);
+            write(path, "renamed", "moved\r\nTWO\r\nthree\r\nfour\r\n");
+            git(path, &["mv", "split", "apart"]);
+            write(path, "split", "split\r\nTWO\r\nthree\r\nfour\r\n");
+            git(path, &["rm", "-q", "--cached", "unstaged"]);
+            write(path, "unstaged", "unstaged\r\nTWO\r\nthree\r\nfour\r\n");
+            write(path, "new", "one\r\ntwo\r\n");
+
+            for (name, _, lines, _) in listed(path) {
+                let expected = match name.as_str() {
+                    "apart" => (0, 0),
+                    "new" => (2, 0),
+                    _ => (1, 1),
+                };
+                assert_eq!(lines, Some(expected), "{name}, CRLF stored: {stored_with_crlf}");
+            }
+            let changed = |name, previous| {
+                patch_of(diff_of(path, name, previous))
+                    .lines()
+                    .filter(|line| line.starts_with(['+', '-']))
+                    .map(|line| line.trim_end().to_owned())
+                    .collect::<Vec<_>>()
+            };
+            for (name, previous) in
+                [("edited", None), ("renamed", Some("moved")), ("split", None), ("unstaged", None)]
+            {
+                assert_eq!(changed(name, previous), ["-two", "+TWO"], "{name}, {stored_with_crlf}");
+            }
+            assert_eq!(changed("new", None), ["+one", "+two"]);
+        }
     }
 
     #[test]
@@ -994,7 +1090,7 @@ mod tests {
         git(&dir.0, &["checkout", "-q", "main"]);
         write(&dir.0, "a.txt", "ours\n");
         commit(&dir.0);
-        let merge = Command::new("git").arg("-C").arg(&dir.0).args(["merge", "other"]).output().unwrap();
+        let merge = crate::environment::command("git").arg("-C").arg(&dir.0).args(["merge", "other"]).output().unwrap();
         assert!(!merge.status.success());
 
         assert_eq!(

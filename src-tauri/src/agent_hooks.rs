@@ -102,7 +102,7 @@ impl Hooks {
             .iter()
             .map(|event| ((*event).into(), json!([{ "hooks": [hook] }])))
             .collect();
-        let resumed = json!({ "type": "command", "command": codex_hooks::COMMAND, "timeout": 5 });
+        let resumed = resumed_hook(program);
         hooks.insert(
             "SessionStart".into(),
             json!([{ "matcher": "resume", "hooks": [resumed] }]),
@@ -177,6 +177,15 @@ impl Hooks {
         if let Some(server) = self.server.lock().unwrap().take() {
             let _ = fs::remove_dir_all(server.folder);
         }
+    }
+}
+
+fn resumed_hook(program: &Path) -> Value {
+    if cfg!(windows) {
+        let program = program.display().to_string();
+        json!({ "type": "command", "command": program, "args": [hook_messenger::ARGUMENT], "timeout": 5 })
+    } else {
+        json!({ "type": "command", "command": codex_hooks::COMMAND, "timeout": 5 })
     }
 }
 
@@ -411,6 +420,18 @@ mod tests {
         assert_eq!(event["name"], "Stop");
         assert_eq!(event["sessionId"], "s1");
         hooks.clean_up();
+    }
+
+    #[test]
+    fn calls_the_messenger_on_resume_without_depending_on_a_shell() {
+        let hook = resumed_hook(Path::new(r"C:\my apps\nitu.exe"));
+
+        if cfg!(windows) {
+            assert_eq!(hook["command"], r"C:\my apps\nitu.exe");
+            assert_eq!(hook["args"], json!(["--nitu-hook"]));
+        } else {
+            assert_eq!(hook["command"], codex_hooks::COMMAND);
+        }
     }
 
     #[test]

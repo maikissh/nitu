@@ -32,6 +32,32 @@ describe('agentRunning', () => {
     expect(agentRunning(commandLine)?.id).toBe(id);
   });
 
+  it.each([
+    ['"C:\\Users\\Ana María\\.local\\bin\\claude.exe" --continue', 'claude'],
+    ['C:\\tools\\OpenCode.EXE', 'opencode'],
+    ['C:\\Users\\ana\\AppData\\Roaming\\npm\\codex.cmd', 'codex'],
+    [
+      '"C:\\Program Files\\nodejs\\node.exe"  "C:\\npm\\\\node_modules\\@google\\gemini-cli\\bundle\\gemini.js"',
+      'gemini',
+    ],
+    [
+      '"C:\\Program Files\\nodejs\\node.exe" C:\\npm/node_modules/@anthropic-ai/claude-code/cli.js',
+      'claude',
+    ],
+    ['node.exe C:\\npm\\node_modules\\@qwen-code\\qwen-code\\cli-entry.js', 'qwen-code'],
+  ])('recognises the Windows command line «%s» as %s', (commandLine, id) => {
+    expect(agentRunning(commandLine)?.id).toBe(id);
+  });
+
+  it.each([
+    '"C:\\Program Files\\nodejs\\node.exe" C:\\web\\claude.js',
+    'node.exe C:\\web\\node_modules\\vite\\bin\\vite.js',
+    'node.exe',
+    'C:\\Windows\\system32\\PING.EXE -n 30 claude',
+  ])('takes «%s» for no agent', (commandLine) => {
+    expect(agentRunning(commandLine)).toBeNull();
+  });
+
   it('ignores any other program', () => {
     expect(agentRunning('vim claude')).toBeNull();
     expect(agentRunning('node otra-cosa.js')).toBeNull();

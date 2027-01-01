@@ -4,6 +4,8 @@ import {
   isAbsolutePath,
   isPathInside,
   parentFolder,
+  splitRelativePath,
+  relativePath,
   isSamePath,
   joinPath,
   normalizePath,
@@ -77,6 +79,14 @@ describe('joinPath', () => {
   });
 });
 
+describe('splitRelativePath', () => {
+  it('splits by the separator of either system', () => {
+    expect(splitRelativePath('src\\app\\a.ts')).toEqual({ name: 'a.ts', folder: 'src\\app' });
+    expect(splitRelativePath('src/a.ts')).toEqual({ name: 'a.ts', folder: 'src' });
+    expect(splitRelativePath('a.ts')).toEqual({ name: 'a.ts', folder: '' });
+  });
+});
+
 describe('fileName', () => {
   it('keeps the last part of a Linux or a Windows path', () => {
     expect(fileName('/home/ana/web/')).toBe('web');
@@ -102,5 +112,21 @@ describe('stemLength', () => {
     expect(stemLength('tsconfig.spec.json')).toBe('tsconfig.spec'.length);
     expect(stemLength('LICENSE')).toBe(7);
     expect(stemLength('.env')).toBe(4);
+  });
+});
+
+describe('the root of a drive', () => {
+  it('keeps its separator as a parent folder', () => {
+    expect(parentFolder('D:\\a')).toBe('D:\\');
+    expect(parentFolder('D:\\')).toBe('D:\\');
+    expect(parentFolder('D:\\a\\b')).toBe('D:\\a');
+    expect(parentFolder('/a/b')).toBe('/a');
+  });
+
+  it('does not eat a letter of what hangs from it', () => {
+    expect(relativePath('D:\\src\\a.ts', 'D:\\')).toBe('src\\a.ts');
+    expect(relativePath('D:\\web\\src\\a.ts', 'd:\\web')).toBe('src\\a.ts');
+    expect(relativePath('/p/src/a.ts', '/p')).toBe('src/a.ts');
+    expect(relativePath('/p', '/p')).toBe('');
   });
 });

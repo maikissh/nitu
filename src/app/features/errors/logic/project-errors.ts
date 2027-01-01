@@ -102,7 +102,7 @@ export class ProjectErrors {
     if (root === null || this.enabled() !== true) {
       return [];
     }
-    const installed = this.languages.installed();
+    const installed = this.languages.usable();
     const isShown = ({ path, source }: { path: string; source: ErrorSource }) =>
       installed.has(
         source === 'angular' || source === 'java' ? source : (languageOfPath(path) ?? 'typescript'),
@@ -139,9 +139,9 @@ export class ProjectErrors {
       );
     });
     let installed: ReadonlySet<LanguageId> | null = null;
-    void this.languages.loaded.then(() => (installed = this.languages.installed()));
+    void this.languages.loaded.then(() => (installed = this.languages.usable()));
     effect(() => {
-      const next = this.languages.installed();
+      const next = this.languages.usable();
       if (installed !== null && next !== installed) {
         installed = next;
         untracked(() => this.reinstalled(next.has('typescript')));
@@ -353,7 +353,7 @@ export class ProjectErrors {
       if (run.cancelled) {
         return;
       }
-      const installed = this.languages.installed();
+      const installed = this.languages.usable();
       run.typed = installed.has('typescript');
       const typed = run.typed ? await this.checkTypes(run, previous) : NOTHING_TYPED;
       if (!typed) {

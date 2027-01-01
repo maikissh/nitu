@@ -16,7 +16,7 @@ import {
 import { DataStore } from '../../../../data/data-store';
 import { listProjectFiles } from '../../../../data/search/project-search';
 import { sortFilesByQuery } from '../../../../data/search/file-name-search';
-import { fileName, joinPath } from '../../../../data/values/paths/file-paths';
+import { joinPath, splitRelativePath } from '../../../../data/values/paths/file-paths';
 import { Icon } from '../../../../shared/icon/icon';
 import { EditorReveal } from '../../../editor/logic/view/editor-reveal';
 import { texts } from '../../../../texts/texts';
@@ -54,10 +54,10 @@ export class FileSearch {
     if (!this.query().trim()) {
       return [];
     }
-    return sortFilesByQuery(this.files(), this.query()).map(({ path }) => {
-      const name = fileName(path);
-      return { path, name, folder: path.slice(0, -name.length - 1) };
-    });
+    return sortFilesByQuery(this.files(), this.query()).map(({ path }) => ({
+      path,
+      ...splitRelativePath(path),
+    }));
   });
   protected readonly selected = linkedSignal({ source: this.query, computation: () => 0 });
 

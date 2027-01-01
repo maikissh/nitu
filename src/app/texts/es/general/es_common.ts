@@ -8,6 +8,7 @@ export const common = {
   language: 'Idioma',
   checking: 'Comprobando…',
   zoom: 'Zoom',
+  window: { minimize: 'Minimizar', maximize: 'Maximizar', restore: 'Restaurar' },
   percent: (value: number) => `${value} %`,
   settingNotSaved: 'No se ha podido guardar el ajuste.',
   delete: 'Eliminar',

@@ -23,6 +23,7 @@ describe('TerminalSessions', () => {
   let opened: Opened[];
   let closed: number[];
   let failing: boolean;
+  let shellFailing: boolean;
   let missing: boolean;
   let store: DataStore;
   let sessions: TerminalSessions;
@@ -32,6 +33,7 @@ describe('TerminalSessions', () => {
     opened = [];
     closed = [];
     failing = false;
+    shellFailing = false;
     missing = false;
     vi.stubGlobal(
       'ResizeObserver',
@@ -53,6 +55,10 @@ describe('TerminalSessions', () => {
           return { kind: 'missing' };
         }
         if (command === 'open_agent_terminal' || command === 'open_terminal') {
+          if (shellFailing && command === 'open_terminal') {
+            shellFailing = false;
+            throw 'sin cmd';
+          }
           if (failing && command === 'open_agent_terminal') {
             throw 'no está';
           }
@@ -412,6 +418,60 @@ describe('TerminalSessions', () => {
     sessions.find('a')!['watcher']!.interrupted();
 
     expect(states.statusOf('a')).toBeNull();
+  });
+
+  describe('the shell of a terminal', () => {
+    const shellOf = (index: number) => (opened[index] as unknown as { shell?: string }).shell;
+
+    async function openShown(shell?: 'cmd'): Promise<string> {
+      await sessions.openShell('/p', shell);
+      const id = store.projects()[0].tabs.map((item) => (item as TerminalTab).id).at(-1)!;
+      await sessions.show('/p', id, document.createElement('div'));
+      return id;
+    }
+
+    it('opens CMD for a CMD tab and nothing else for the usual one', async () => {
+      await openShown('cmd');
+      await vi.waitFor(() => expect(opened).toHaveLength(1));
+      await openShown();
+      await vi.waitFor(() => expect(opened).toHaveLength(2));
+
+      expect(shellOf(0)).toBe('cmd');
+      expect(opened[1]).not.toHaveProperty('shell');
+    });
+
+    it('opens CMD when a CMD tab is split', async () => {
+      const id = await openShown('cmd');
+      await sessions.splitShell('/p', 'main', 'right');
+      const other = store
+        .projects()[0]
+        .tabs.map((item) => (item as TerminalTab).id)
+        .find((item) => item !== id)!;
+      await sessions.show('/p', other, document.createElement('div'));
+
+      await vi.waitFor(() => expect(opened).toHaveLength(2));
+      expect(shellOf(1)).toBe('cmd');
+    });
+
+    it('opens CMD again for a saved CMD tab', async () => {
+      await store.openTerminal('/p', 'saved', '/p', undefined, 'cmd');
+
+      await sessions.show('/p', 'saved', document.createElement('div'));
+
+      await vi.waitFor(() => expect(opened).toHaveLength(1));
+      expect(shellOf(0)).toBe('cmd');
+    });
+
+    it('is still CMD when it is tried again after failing', async () => {
+      shellFailing = true;
+      const id = await openShown('cmd');
+      await vi.waitFor(() => expect(sessions.find(id)?.failure()).toContain('sin cmd'));
+
+      await sessions.show('/p', id, document.createElement('div'));
+
+      await vi.waitFor(() => expect(opened).toHaveLength(1));
+      expect(shellOf(0)).toBe('cmd');
+    });
   });
 
   it('closes the process of a tab that is closed', async () => {

@@ -17,6 +17,8 @@ import {
 } from '@angular/core';
 
 import { DataStore } from '../../../../data/data-store';
+import { TITLE_BARS, parseTitleBar } from '../../../../data/settings/appearance/title-bar';
+import { systemFor } from '../../../../data/values/system/system';
 import { IssueBoard, Locale, SpellingLanguage, Theme, TrayIcon } from '../../../../data/models';
 import { originalProject } from '../../../../data/projects/worktrees/original-project';
 import { trayIconImage } from '../../../../data/settings/appearance/tray-icon';
@@ -117,6 +119,11 @@ export class SettingsDialog {
   protected readonly wheelZoom = computed(() => this.store.wheelZoom());
   protected readonly reduceMotion = computed(() => this.store.reduceMotion());
   protected readonly trayIcon = computed(() => this.store.trayIcon());
+  protected readonly choosesTitleBar = systemFor(navigator.userAgent) === 'linux';
+  protected readonly titleBar = computed(() => this.store.titleBar());
+  protected readonly titleBarOptions = computed(() =>
+    TITLE_BARS.map((value) => ({ value, label: texts().settings.appearance.titleBars[value] })),
+  );
   protected readonly fontSizeOptions = FONT_SIZES.map((size) => ({ value: `${size}`, label: `${size} px` }));
   protected readonly tabSizeOptions = computed(() => [
     { value: '', label: texts().settings.editor.defaultTabSize },
@@ -184,6 +191,10 @@ export class SettingsDialog {
       this.draft.blocked(),
   );
   protected readonly boardProject = signal<string | null>(null);
+
+  protected async chooseTitleBar(value: string): Promise<void> {
+    this.saveFailed.set(!(await this.store.setTitleBar(parseTitleBar(value))));
+  }
 
   protected async chooseWheelZoom(enabled: boolean): Promise<void> {
     this.saveFailed.set(!(await this.store.setWheelZoom(enabled)));

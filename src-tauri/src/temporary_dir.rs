@@ -1,6 +1,30 @@
 use std::fs;
 use std::path::PathBuf;
+use std::process::Command;
 use std::sync::atomic::{AtomicUsize, Ordering};
+
+pub fn isolate_home(command: &mut Command) {
+    let home = std::env::temp_dir().join(format!("nitu-test-home-{}", std::process::id()));
+    command
+        .env("HOME", &home)
+        .env("USERPROFILE", &home)
+        .env("APPDATA", home.join("AppData/Roaming"))
+        .env("LOCALAPPDATA", home.join("AppData/Local"))
+        .env("XDG_CONFIG_HOME", home.join(".config"))
+        .env_remove("GIT_CONFIG_GLOBAL");
+}
+
+#[cfg(windows)]
+pub fn is_running(pid: &str) -> bool {
+    let pid = pid.trim();
+    let output = Command::new("tasklist")
+        .args(["/nh", "/fi", &format!("PID eq {pid}")])
+        .output()
+        .unwrap();
+    String::from_utf8_lossy(&output.stdout)
+        .split_whitespace()
+        .any(|word| word == pid)
+}
 
 pub struct TemporaryDir(pub PathBuf);
 
@@ -11,7 +35,7 @@ impl TemporaryDir {
         let path = std::env::temp_dir().join(format!("nitu-test-{}-{number}", std::process::id()));
         let _ = fs::remove_dir_all(&path);
         fs::create_dir_all(&path).unwrap();
-        Self(path)
+        Self(crate::folders::real(&path).unwrap())
     }
 }
 

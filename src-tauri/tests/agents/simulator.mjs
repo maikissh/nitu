@@ -239,20 +239,32 @@ if (process.env.NITU_SIMULATOR_LOG) {
   appendFileSync(process.env.NITU_SIMULATOR_LOG, `${JSON.stringify({ args })}\n`);
 }
 
-function shell(command, input, login, reply = '', env = process.env) {
+function inCmd(command, style) {
+  if (style === 'node') {
+    return ['/d', '/s', '/c', `"${command}"`];
+  }
+  const escaped = command.includes('--nitu-hook') ? command.replaceAll('"', '\\"') : command;
+  return ['/c', `"${escaped}"`];
+}
+
+function shell(command, input, login, reply = '', env = process.env, cmd = '') {
   const program = windows
-    ? login
+    ? cmd
       ? (process.env.COMSPEC ?? 'cmd.exe')
       : 'powershell.exe'
     : login
       ? (process.env.SHELL ?? '/bin/sh')
       : '/bin/sh';
-  const flag = windows ? (login ? '/c' : '-Command') : login ? '-lc' : '-c';
-  const { status, stdout } = spawnSync(program, [flag, command], {
+  const args = windows
+    ? cmd
+      ? inCmd(command, cmd)
+      : ['-NoProfile', '-Command', command]
+    : [login ? '-lc' : '-c', command];
+  const { status, stdout } = spawnSync(program, args, {
     input: JSON.stringify(input),
-    timeout: 5000,
+    timeout: windows ? 60000 : 5000,
     env,
-    windowsVerbatimArguments: windows && login,
+    windowsVerbatimArguments: windows && Boolean(cmd),
   });
   if (status !== 0 || stdout.toString().trim() !== reply) {
     fail(input.hook_event_name, status);
@@ -284,8 +296,16 @@ function fileOf(path) {
 
 function cleared() {
   const kept = ['HOME', 'PATH', 'TERM', 'USER', 'SHELL', 'LANG', 'TMPDIR'];
+  if (windows) {
+    kept.push('SYSTEMROOT', 'SYSTEMDRIVE', 'WINDIR', 'COMSPEC', 'PATHEXT', 'TEMP', 'TMP');
+    kept.push('USERPROFILE', 'HOMEDRIVE', 'HOMEPATH', 'APPDATA', 'LOCALAPPDATA');
+    kept.push('PSMODULEPATH', 'PSMODULEANALYSISCACHEPATH');
+  }
+  const named = (name) => (windows ? name.toUpperCase() : name);
   return Object.fromEntries(
-    Object.entries(process.env).filter(([name]) => kept.includes(name) || name.startsWith('MUSE_')),
+    Object.entries(process.env).filter(
+      ([name]) => kept.includes(named(name)) || name.startsWith('MUSE_'),
+    ),
   );
 }
 
@@ -305,7 +325,7 @@ function zcode() {
   const events = config.enabled ? (config.events ?? {}) : {};
   return (event) => {
     for (const hook of (events[event.hook_event_name] ?? []).flatMap((group) => group.hooks)) {
-      shell(hook.command, { session_id: conversation, ...event }, false);
+      shell(hook.command, { session_id: conversation, ...event }, false, '', process.env, 'node');
     }
   };
 }
@@ -351,7 +371,14 @@ function grok() {
   return (event) => {
     const input = { sessionId: conversation, ...event };
     for (const hook of (own[event.hook_event_name] ?? []).flatMap((group) => group.hooks)) {
-      shell(hook.command, input, false);
+      const unset = [...hook.command.matchAll(/\$\{?([A-Za-z_]\w*)/g)].some(
+        ([, name]) => !(name in process.env),
+      );
+      if (windows && unset) {
+        fail(input.hook_event_name, 'variable sin definir');
+      } else {
+        shell(hook.command, input, false);
+      }
     }
     for (const hook of cursor[names[event.hook_event_name]] ?? []) {
       const reply = event.hook_event_name === 'UserPromptSubmit' ? '{"continue":true}' : '{}';
@@ -377,7 +404,7 @@ function antigravityHooks() {
     for (const entry of hooks.flatMap((hook) => hook[name] ?? [])) {
       const matches = [undefined, '*', data.toolCall?.name].includes(entry.matcher);
       for (const hook of matches ? (entry.hooks ?? [entry]) : []) {
-        shell(hook.command, input, false, reply);
+        shell(hook.command, input, false, reply, process.env, 'go');
       }
     }
   };
@@ -392,7 +419,8 @@ function kimi() {
   return (event) => {
     for (const [name, command] of hooks) {
       if (name === event.hook_event_name) {
-        shell(command, { session_id: conversation, agent_id: 'main', ...event }, false);
+        const input = { session_id: conversation, agent_id: 'main', ...event };
+        shell(command, input, false, '', process.env, 'node');
       }
     }
   };

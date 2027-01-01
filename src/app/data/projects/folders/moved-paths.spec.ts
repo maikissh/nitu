@@ -106,4 +106,14 @@ describe('movePaths', () => {
     expect(movePaths(data, '/code/a', '/code/a/1', '/code/a/1')).toBeNull();
     expect(movePaths(data, '/code/a', '/code/a/1', '/code/a/1/2')).toBeNull();
   });
+
+  it('renames what only changes its case on Windows', () => {
+    const data = appData();
+    data.projects = [{ path: 'C:\\a', tabs: ['C:\\a\\docs\\x.ts'], activeTab: 'C:\\a\\docs\\x.ts' }];
+
+    const next = movePaths(data, 'C:\\a', 'C:\\a\\docs', 'C:\\a\\Docs')!;
+
+    expect(next.projects[0].tabs).toEqual(['C:\\a\\Docs\\x.ts']);
+    expect(next.projects[0].activeTab).toBe('C:\\a\\Docs\\x.ts');
+  });
 });

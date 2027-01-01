@@ -1,4 +1,14 @@
-import { alertFor, formatAlert, isRepeatedAlert, playAlertSound } from './agent-alerts';
+import { sendNotification } from '@tauri-apps/plugin-notification';
+
+import {
+  alertFor,
+  formatAlert,
+  isRepeatedAlert,
+  playAlertSound,
+  showSystemNotification,
+} from './agent-alerts';
+
+vi.mock('@tauri-apps/plugin-notification', () => ({ sendNotification: vi.fn() }));
 
 describe('alertFor', () => {
   it('alerts of a new question or a finished turn that nobody sees', () => {
@@ -29,6 +39,25 @@ describe('formatAlert', () => {
       body: 'Tiene una pregunta',
     });
     expect(formatAlert('OpenCode', 'web', 'done').body).toBe('Ha terminado');
+  });
+});
+
+describe('showSystemNotification', () => {
+  const alert = { title: 'Claude · web', body: 'Ha terminado' };
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it.each([
+    ['Mozilla/5.0 (X11; Linux x86_64)', 'message-new-instant'],
+    ['Mozilla/5.0 (Windows NT 10.0; Win64; x64)', 'IM'],
+  ])('asks for a sound that exists in %s', (userAgent, sound) => {
+    vi.stubGlobal('navigator', { userAgent });
+
+    showSystemNotification(alert, true);
+    expect(sendNotification).toHaveBeenLastCalledWith({ ...alert, sound });
+
+    showSystemNotification(alert, false);
+    expect(sendNotification).toHaveBeenLastCalledWith(alert);
   });
 });
 

@@ -46,6 +46,20 @@ const RESERVED: ReadonlySet<string> = new Set([
   'F3',
   'F8',
 ]);
+const TAKEN_BY_SYSTEM: Record<System, ReadonlySet<string>> = {
+  linux: new Set(),
+  windows: new Set([
+    'Alt F4',
+    'Alt Shift F4',
+    'Alt Space',
+    'Alt Shift Space',
+    'Alt Tab',
+    'Alt Shift Tab',
+    'Ctrl Alt Tab',
+    'Ctrl Alt Shift Tab',
+    'Ctrl Alt Delete',
+  ]),
+};
 
 export function factoryKeys(id: ShortcutId, system: System): readonly string[] {
   return SHORTCUTS.find((shortcut) => shortcut.id === id)!.keys[system];
@@ -82,7 +96,7 @@ export function validateShortcutKeys(
   if (!next) {
     return { kind: 'not-allowed' };
   }
-  const problem = isSameKeys(next, factoryKeys(id, system)) ? null : forbiddenKeys(next);
+  const problem = isSameKeys(next, factoryKeys(id, system)) ? null : forbiddenKeys(next, system);
   if (problem) {
     return problem;
   }
@@ -131,7 +145,7 @@ export function cleanCustomShortcuts(stored: unknown, system: System): CustomSho
       return [];
     }
     const next = normalizeShortcutKeys(id, keys);
-    return next && !forbiddenKeys(next) ? [[id, next] as const] : [];
+    return next && !forbiddenKeys(next, system) ? [[id, next] as const] : [];
   });
   return withoutRepeated(mergeShortcutChanges({}, Object.fromEntries(allowed), system), system);
 }
@@ -167,13 +181,17 @@ function singleKey(key: string): string | null {
   return printable || FUNCTION_KEY.test(main) || NAMED_KEYS.includes(main) ? main : null;
 }
 
-function forbiddenKeys(keys: readonly string[]): ShortcutProblem | null {
+function forbiddenKeys(keys: readonly string[], system: System): ShortcutProblem | null {
   const main = keys.at(-1)!;
   const held = keys.includes('Ctrl') || keys.includes('Alt');
   if (!held && !FUNCTION_KEY.test(main)) {
     return { kind: 'needs-modifier' };
   }
-  const reserved = (held && main.startsWith('Arrow')) || RESERVED.has(keys.join(' '));
+  const combination = keys.join(' ');
+  const reserved =
+    (held && main.startsWith('Arrow')) ||
+    RESERVED.has(combination) ||
+    TAKEN_BY_SYSTEM[system].has(combination);
   return reserved ? { kind: 'reserved' } : null;
 }
 

@@ -1,3 +1,5 @@
+import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
+
 import { createMarkdownDocument } from './markdown-document';
 
 const SOURCE = [
@@ -99,6 +101,32 @@ describe('createMarkdownDocument', () => {
       },
     };
   }
+
+  it('pastes what Word leaves in the clipboard of Windows', async () => {
+    const fragment = [
+      '<html xmlns:o="urn:schemas-microsoft-com:office:office"><body>',
+      '<!--StartFragment--><p class=MsoNormal><b>Hola</b> <span style="font-size:11pt">año<o:p></o:p></span></p>',
+      '<p class=MsoNormal><span>adiós<o:p></o:p></span></p><!--EndFragment-->',
+      '</body></html>',
+    ].join('\r\n');
+    let clipboard = { html: fragment, text: 'Hola año\r\nadiós' };
+    vi.stubGlobal('ClipboardEvent', Event);
+    mockIPC(() => clipboard);
+    const { view, written, close } = await open('');
+
+    await view.paste();
+    view.flush();
+    expect(written()).toBe('**Hola** año\n\nadiós\n');
+
+    clipboard = { html: '', text: '\r\nuno\r\ndos' };
+    await view.paste();
+    view.flush();
+    expect(written()).not.toContain('\r');
+    expect(written()).toContain('dos');
+    await close();
+    clearMocks();
+    vi.unstubAllGlobals();
+  });
 
   it('shows ✅ and ❌ tasks as marked checkboxes without their brackets', async () => {
     const { root, boxes, marks, written, close } = await open(MARKED);

@@ -84,3 +84,20 @@ describe('tabItems with a diff tab', () => {
     ]);
   });
 });
+
+describe('tabItems with a CMD terminal', () => {
+  const terminal = (id: string) => ({ kind: 'terminal' as const, id, cwd: '/p' });
+  const cmd = (id: string) => ({ ...terminal(id), shell: 'cmd' as const });
+  const names = (...tabs: Parameters<typeof tabItems>) => tabItems(...tabs).map((item) => item.name);
+
+  it('is called cmd, numbered apart from PowerShell', () => {
+    expect(names([cmd('1')], 'pwsh')).toEqual(['cmd']);
+    expect(names([cmd('1'), terminal('2'), cmd('3')], 'pwsh')).toEqual(['cmd 1', 'pwsh', 'cmd 2']);
+  });
+
+  it('gives way to a chosen name, a label and the agent typed in it', () => {
+    expect(names([{ ...cmd('1'), name: 'server' }], 'pwsh')).toEqual(['server']);
+    expect(names([{ ...cmd('1'), label: 'build' }], 'pwsh')).toEqual(['build']);
+    expect(names([cmd('1')], 'pwsh', new Map([['1', 'claude']]))).toEqual(['Claude']);
+  });
+});

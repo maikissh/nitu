@@ -1,3 +1,5 @@
+use crate::windows::hook_commands;
+
 const EVENTS: [(&str, u8); 6] = [
     ("UserPromptSubmit", 5),
     ("PreToolUse", 5),
@@ -7,14 +9,15 @@ const EVENTS: [(&str, u8); 6] = [
     ("Interrupt", 3),
 ];
 pub const COMMAND: &str = r#""$NITU_HOOK_PROGRAM" --nitu-hook"#;
-const WINDOWS_COMMAND: &str = r#""%NITU_HOOK_PROGRAM%" --nitu-hook"#;
 
 pub fn args() -> Vec<String> {
+    let windows = hook_commands::codex();
+    let other = if cfg!(windows) { &windows } else { COMMAND };
     EVENTS
         .iter()
         .flat_map(|(event, timeout)| {
             let definition = format!(
-                "hooks.{event}=[{{hooks=[{{type='command',command='{COMMAND}',commandWindows='{WINDOWS_COMMAND}',timeout={timeout}}}]}}]"
+                "hooks.{event}=[{{hooks=[{{type='command',command='{other}',commandWindows='{windows}',timeout={timeout}}}]}}]"
             );
             ["-c".into(), definition]
         })
@@ -30,8 +33,8 @@ mod tests {
     fn calls_the_messenger_with_what_the_terminal_of_nitu_says() {
         assert!(COMMAND.contains(hook_messenger::PROGRAM));
         assert!(COMMAND.ends_with(hook_messenger::ARGUMENT));
-        assert!(WINDOWS_COMMAND.contains(hook_messenger::PROGRAM));
-        assert!(WINDOWS_COMMAND.ends_with(hook_messenger::ARGUMENT));
+        assert!(hook_commands::powershell().contains(hook_messenger::PROGRAM));
+        assert!(!cfg!(windows) || args().iter().all(|arg| !arg.contains(['"', '%'])));
         assert_eq!(args().len(), EVENTS.len() * 2);
     }
 }

@@ -1,12 +1,14 @@
 import { Branch } from '../../../../data/projects/worktrees/git-worktrees';
-import { joinPath } from '../../../../data/values/paths/file-paths';
+import { isWindowsPath, joinPath } from '../../../../data/values/paths/file-paths';
+import { windowsFolderName } from '../../../../data/values/paths/windows-names';
 
 export function normalizeBranchName(written: string): string {
   return written.trim().replace(/\s+/g, '-');
 }
 
 export function buildWorktreePath(folder: string, branch: string): string {
-  return joinPath(folder, branch.replaceAll('/', '-'));
+  const name = isWindowsPath(folder) ? windowsFolderName(branch) : branch.replaceAll('/', '-');
+  return joinPath(folder, name);
 }
 
 export function branchKey({ name, remote }: Branch): string {

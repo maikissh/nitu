@@ -92,9 +92,17 @@ fn file_path(name: &[u8]) -> PathBuf {
 }
 
 fn copy(original: &Path, worktree: &Path, file: &Path) -> Result<(), Failure> {
+    let mut source = original.to_path_buf();
     let mut folder = worktree.to_path_buf();
     for name in file.parent().into_iter().flat_map(Path::components) {
+        source.push(name);
         folder.push(name);
+        if source.symlink_metadata()?.file_type().is_symlink() {
+            if folder.symlink_metadata().is_err() {
+                copy_link(&source, &folder)?;
+            }
+            return Ok(());
+        }
         match folder.symlink_metadata() {
             Ok(found) if found.is_dir() => {}
             Ok(_) => return Err(Failure::NotAFolder),
@@ -129,7 +137,7 @@ mod tests {
     use crate::temporary_dir::TemporaryDir;
 
     fn run(dir: &Path, args: &[&str]) {
-        let output = Command::new("git")
+        let output = crate::environment::command("git")
             .arg("-C")
             .arg(dir)
             .args(["-c", "user.email=test@example.com", "-c", "user.name=test"])
@@ -182,11 +190,16 @@ mod tests {
         let dir = TemporaryDir::new();
         let (original, worktree) = repository(&dir.0, ".env\nlocal/\n*.key\nother.txt\n");
         write(&original, INCLUDE_FILE, ".env\nlocal/\n*.key\n!public.key\nloose.txt\n");
+        let awkward = if cfg!(windows) {
+            "local/'quoted' & %x% [1];.json"
+        } else {
+            "local/\"quoted\"\n.json"
+        };
         for file in [
             ".env",
             "local/a.json",
             "local/deep/with space and ñ.json",
-            "local/\"quoted\"\n.json",
+            awkward,
             "app/private.key",
             "public.key",
             "loose.txt",
@@ -200,7 +213,7 @@ mod tests {
             ".env",
             "local/a.json",
             "local/deep/with space and ñ.json",
-            "local/\"quoted\"\n.json",
+            awkward,
             "app/private.key",
         ] {
             assert_eq!(fs::read_to_string(worktree.join(file)).unwrap(), file, "{file}");
@@ -274,5 +287,23 @@ mod tests {
         assert_eq!(fs::read_link(worktree.join("gone")).unwrap(), outside.join("target"));
         assert!(worktree.join("local").join("a.json").is_file());
         assert_eq!(fs::read_dir(&outside).unwrap().count(), 0);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn copies_a_junction_and_nothing_behind_it() {
+        let dir = TemporaryDir::new();
+        let [original, worktree, outside] = ["original", "worktree", "outside"].map(|name| {
+            let folder = dir.0.join(name);
+            fs::create_dir(&folder).unwrap();
+            folder
+        });
+        fs::write(outside.join("a.txt"), "a").unwrap();
+        crate::windows::links::junction(&outside, &original.join("modules")).unwrap();
+
+        copy(&original, &worktree, Path::new("modules/a.txt")).unwrap();
+
+        let link = worktree.join("modules");
+        assert!(link.symlink_metadata().unwrap().is_symlink());
     }
 }

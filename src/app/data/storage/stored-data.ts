@@ -47,6 +47,7 @@ import { DEFAULT_FONT_SIZE, isFontSize } from '../settings/appearance/font-sizes
 import { DEFAULT_TERMINAL_FONT, isFontName } from '../settings/terminals/terminal-settings';
 import { UNSTORED_LOCALE, parseLocale } from '../settings/appearance/locale';
 import { isTheme } from '../settings/appearance/theme';
+import { DEFAULT_TITLE_BAR, parseTitleBar } from '../settings/appearance/title-bar';
 import { DEFAULT_TRAY_ICON, parseTrayIcon } from '../settings/appearance/tray-icon';
 import { isZoom } from '../settings/appearance/zoom';
 import { parseAgentArguments } from '../terminals/agents/agent-arguments';
@@ -82,6 +83,8 @@ export function parseStoredData(
   const motion = stored['reduceMotion'] === true ? { reduceMotion: true } : {};
   const trayIcon = parseTrayIcon(stored['trayIcon']);
   const tray = trayIcon !== DEFAULT_TRAY_ICON ? { trayIcon } : {};
+  const titleBar = parseTitleBar(stored['titleBar']);
+  const bar = titleBar !== DEFAULT_TITLE_BAR ? { titleBar } : {};
   const locale = parseLocale(stored['locale']);
   const language = locale !== UNSTORED_LOCALE ? { locale } : {};
   const editor = parseEditorSettings(stored['editor']);
@@ -103,7 +106,7 @@ export function parseStoredData(
   const inCode = parseCodeFiles(stored['codeFiles']);
   const last = stored['lastQuickCommand'];
   const used = typeof last === 'string' ? { lastQuickCommand: last } : {};
-  const read = { ...data, ...panels, ...zoom, ...wheel, ...motion, ...tray, ...language, ...editor, ...terminal, ...agents, ...chosen, ...languages, ...welcomed, ...asking, ...unasked, ...withoutGit, ...pinned, ...alerts, ...shortcuts, ...usage, ...remaining, ...fresh, ...inCode, ...used, activeProject: parseActiveProject(stored['activeProject'], data.projects) };
+  const read = { ...data, ...panels, ...zoom, ...wheel, ...motion, ...tray, ...bar, ...language, ...editor, ...terminal, ...agents, ...chosen, ...languages, ...welcomed, ...asking, ...unasked, ...withoutGit, ...pinned, ...alerts, ...shortcuts, ...usage, ...remaining, ...fresh, ...inCode, ...used, activeProject: parseActiveProject(stored['activeProject'], data.projects) };
   return parseQuickCommands(read, stored['quickCommands']);
 }
 
@@ -334,7 +337,7 @@ function parseTab(data: AppData, project: string, tab: unknown): AppData | null 
   if (!isRecord(tab) || tab['kind'] !== 'terminal') {
     return null;
   }
-  const { id, cwd, label, name, pinned } = tab;
+  const { id, cwd, label, shell, name, pinned } = tab;
   if (typeof id !== 'string' || typeof cwd !== 'string') {
     return null;
   }
@@ -345,6 +348,7 @@ function parseTab(data: AppData, project: string, tab: unknown): AppData | null 
     cwd,
     parseTabAgent(tab) ?? undefined,
     typeof label === 'string' ? label : undefined,
+    shell === 'cmd' ? shell : undefined,
   );
   if (!opened) {
     return null;
