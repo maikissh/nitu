@@ -22,8 +22,9 @@ description: "Decisiones que afectan a toda la app."
   *Por qué:* con los nonces de Tauri se anula `'unsafe-inline'` y CodeMirror se rompe; las dos opciones de
   Angular chocan con la CSP.
 - **2027-01-01** · En Windows la ventana usa una barra de título propia. En Linux, la del sistema, salvo que en
-  Ajustes se elija la de Nitu.
-  *Por qué:* la de Windows quedaba fea; en Linux una propia puede dar problemas en Wayland.
+  Ajustes se elija la de Nitu, y el cambio se aplica al volver a abrir.
+  *Por qué:* la de Windows quedaba fea; en Linux una propia puede dar problemas en Wayland. Quitarla con la ventana ya
+  abierta no funciona en Wayland: KDE sigue pintando la suya.
 - **2026-12-28** · El código y la wiki se ordenan en carpetas por tema, con los mismos nombres.
   *Por qué:* con tantos ficheros sueltos costaba mantenerlo y había que leer demasiado. Reglas en
   [frontend.md](../../schema/arch/frontend.md#carpetas) y [wiki.md](../../schema/arch/wiki.md).

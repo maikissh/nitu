@@ -75,7 +75,10 @@ probado en Linux**, y `checks.yml` no se ha ejecutado en GitHub.
 
 La [barra de título propia](../features/settings/apariencia.md#barra-de-título), en Nitu Beta: minimizar, maximizar,
 restaurar y ✕ (la esconde en la bandeja) responden. Sin probar: arrastrarla, doble clic, redimensionar por los bordes,
-la primera apertura y el ajuste de Linux.
+la primera apertura.
+
+En Linux (KDE con Wayland), el 2027-01-01, en Nitu Beta: al arrancar con cada elección sale una sola barra, y
+`restart_app` vuelve a abrir la app. La ventana que ahora crea `run` no se ha probado en Windows. Sin probar: minimizar, maximizar, cerrar, arrastrar y redimensionar con la de Nitu.
 
 Falta que lo pruebe la persona:
 

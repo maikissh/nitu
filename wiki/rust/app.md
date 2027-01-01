@@ -8,14 +8,19 @@ En `src-tauri/src/`.
 | Fichero | Qué hace |
 | --- | --- |
 | `main.rs` | Entrada del programa. Con `--nitu-hook`, solo [el mensajero](../features/terminals/conexion.md#el-mensajero), antes de cargar Tauri. |
-| `lib.rs` | `run`: plugins, comandos registrados y lo que se hace al salir. En un AppImage, antes [protege sus archivos abiertos](terminales.md#el-entorno-dentro-del-appimage). |
+| `lib.rs` | `run`: plugins, comandos registrados, [la ventana](#la-ventana) y lo que se hace al salir. En un AppImage, antes [protege sus archivos abiertos](terminales.md#el-entorno-dentro-del-appimage). |
 | `closing.rs` | `close_everything`: lo que se cierra al salir o antes de instalar. |
 | `tray.rs` | El icono de la bandeja, el que se elige en Ajustes (`set_tray_icon`), y su menú. |
 | `window_size.rs` | Recuerda el tamaño de la ventana. |
 | `window_front.rs` | Trae la ventana al frente. |
 | `fonts.rs` | Las letras de ancho fijo instaladas. |
-| `data_file.rs` | El JSON de datos. |
+| `data_file.rs` | El JSON de datos, y si en él se eligió la barra de Nitu. |
 | `temporary_dir.rs` | Carpetas temporales para las pruebas. |
+
+## La ventana
+
+La crea `run` al arrancar (`create: false` en `tauri.conf.json`). En Linux, con `titleBar: nitu` en los datos, nace sin
+la barra del sistema.
 
 ## Al cerrar
 

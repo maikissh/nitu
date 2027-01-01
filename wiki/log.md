@@ -1,5 +1,9 @@
 # Registro
 
+## [2027-01-01] update | settings: la barra de título en Linux se aplica al volver a abrir
+- Con la de Nitu salían dos barras en Wayland. Las opciones pasan a ser «Sistema» y «Nitu».
+- Botón «Reiniciar» para aplicar el cambio.
+
 ## [2027-01-01] update | settings: icono de la bandeja en Windows
 - `apariencia.md`: sin el margen transparente, así que se ve más grande.
 

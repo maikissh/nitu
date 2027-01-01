@@ -36,6 +36,9 @@ El avance llega a Angular con el evento `update-download`.
 3. Al salir se [cierra todo](app.md#al-cerrar) y se reinicia. En un AppImage se vuelve a lanzar `$APPIMAGE` con el
    [entorno original](terminales.md#el-entorno-dentro-del-appimage).
 
+El «Reiniciar» de la [barra de título](../features/settings/apariencia.md#barra-de-título) llama a `restart_app`, que sigue
+desde el paso 2.
+
 Al salir, una versión descargada se instala sin reabrir. En Linux, si se está instalando, se espera hasta 60 s.
 
 ## En Windows

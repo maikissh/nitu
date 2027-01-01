@@ -16,9 +16,11 @@ ventana abierta. Se guarda sin «Aplicar»; si no se puede, lo avisa y sigue el 
 
 - En Windows la ventana usa siempre la barra de Nitu: una franja con minimizar, maximizar o restaurar y cerrar, sin
   logo ni nombre. Se arrastra desde ella, y con doble clic se maximiza. La ✕ hace lo mismo que la del sistema.
-- En Linux hay un desplegable bajo el idioma, «La del sistema» (la inicial) o «La de Nitu». Se aplica y se guarda al
-  momento. El dato es `titleBar` de `data.json`.
-- Durante la [primera apertura](primera-apertura.md) se ve la del sistema: sus ventanas tapan todo lo demás.
+- En Linux hay un desplegable bajo el idioma, «Sistema» (la inicial) o «Nitu». Se guarda al momento y **se aplica al
+  volver a abrir Nitu**. El dato es `titleBar` de `data.json`.
+- Si la elegida no es la que tiene la ventana, debajo del nombre lo dice y sale «Reiniciar», en verde, junto al
+  desplegable. Con terminales abiertas avisa de que se cerrarán. Guarda lo pendiente antes de reiniciar.
+- En Windows, durante la [primera apertura](primera-apertura.md) se ve la del sistema: sus ventanas tapan todo lo demás.
 - Con otra ventana modal abierta (Ajustes, una confirmación) los botones de la barra de Nitu no responden.
 - Con la de Nitu, Windows no ofrece las disposiciones al pasar por maximizar. `Win + flechas` y arrastrar a un borde
   siguen igual.
