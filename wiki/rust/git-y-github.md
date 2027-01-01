@@ -12,7 +12,7 @@ En `src-tauri/src/`.
 | `worktrees.rs` | Listar los worktrees y las ramas, y crear y borrar worktrees. |
 | `worktree_include.rs` | Copiar a un worktree nuevo lo que diga [`.worktreeinclude`](../features/projects/worktrees.md#worktreeinclude). |
 | `github_cli.rs` | Buscar y ejecutar `gh`. |
-| `issues.rs` | Issues, tableros, crear, empezar y terminar. |
+| `issues/` | Issues, tableros, crear, empezar y terminar. |
 
 ## Rutas y Windows
 

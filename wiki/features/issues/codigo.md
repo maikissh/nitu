@@ -38,5 +38,5 @@ En `src/app/features/issues/`. Datos: [issues](../../data/issues.md). Rust: [git
 | Grupos | `src/app/features/issues/logic/issue-groups.ts` |
 | Tipos, llamadas a Rust y reglas del tablero | `src/app/data/issues/` |
 | Tablero en el borrador de Ajustes | `src/app/features/settings/logic/issue-board-draft.ts` |
-| Repositorio, tableros, lista, creación, mover, asignar y cerrar | `src-tauri/src/git/issues.rs` |
+| Repositorio, tableros, lista, creación, mover, asignar y cerrar | `src-tauri/src/git/issues/` |
 | Buscar y ejecutar `gh` | `src-tauri/src/git/github_cli.rs` |
