@@ -1,5 +1,8 @@
 # Registro
 
+## [2027-01-01] fix | editor: la selección de un .md con formato solo pinta el texto
+- `editor/markdown.md`: ya no se rellenan márgenes ni huecos (`logic/markdown/text-selection.ts`).
+
 ## [2027-01-01] update | settings: «Acerca de» pide una estrella
 - `settings/ventana.md`: fila que abre el repositorio en GitHub.
 

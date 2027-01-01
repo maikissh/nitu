@@ -116,3 +116,6 @@ Escribirlo cuesta en un documento largo, así que no se hace en cada tecla.
 - Se escribe antes si hace falta: al guardar, mover, recargar, cambiar de pestaña o de vista y cerrar (`settle`).
   La copia sin guardar lee el texto actual aunque aún no se haya escrito.
 - Una pestaña ya cerrada no se vuelve a escribir, para no recuperar lo descartado.
+
+La selección solo pinta el texto marcado, sin rellenar márgenes ni huecos (`logic/markdown/text-selection.ts`, con
+`CSS.highlights`; donde no exista, queda la del sistema).

@@ -228,3 +228,12 @@
     background: var(--nt-sys-color-surface-raised);
   }
 }
+
+.markdown-text-selection ::selection,
+.markdown-text-selection::selection {
+  background: transparent;
+}
+
+::highlight(nt-text-selection) {
+  background: color-mix(in srgb, var(--nt-sys-color-accent) var(--nt-sys-tint-6), transparent);
+}

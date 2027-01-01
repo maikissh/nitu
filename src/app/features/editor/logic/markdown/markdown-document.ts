@@ -44,6 +44,7 @@ import { ImageAddress, shownImages } from './shown-images';
 import { SpelledWord } from './spelled-words';
 import { Spelling, misspelledAt, setSpelling, spellingMarks } from './spelling-marks';
 import { holdsWord, replaceWord } from './word-replacement';
+import { textSelectionPlugin } from './text-selection';
 
 export type FormatAction =
   | 'paragraph'
@@ -114,6 +115,7 @@ export async function createMarkdownDocument(
     .use(spellingMarks)
     .use(taskCheckboxPlugin)
     .use(history)
+    .use($prose(textSelectionPlugin))
     .use($prose(() => reports.plugin))
     .use($prose(() => images.plugin))
     .create();
