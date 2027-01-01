@@ -171,7 +171,7 @@ La página web se prepara antes, escrita como si ya se pudiera descargar, y se p
 - [x] Pasar todo a `main` al sacar la release.
 - [x] Publicar en las releases de GitHub los instaladores de Linux, Windows y macOS.
 - [x] Guardar fuera de GitHub una copia de la clave de firma y su contraseña: sin ellas, las copias instaladas no se pueden actualizar solas.
-- [ ] Probar una actualización entre dos versiones publicadas: tras la 1.0.0, publicar una 1.0.1 pequeña antes de anunciar la app.
+- [x] Probar una actualización entre dos versiones publicadas: tras la 1.0.0, publicar una 1.0.1 pequeña antes de anunciar la app.
 
 Cada versión posterior:
 

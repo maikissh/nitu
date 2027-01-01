@@ -1,5 +1,8 @@
 # Registro
 
+## [2027-01-01] update | actualización de la 1.0.0 a la 1.0.1 probada
+- `general/apps-y-plataformas.md`: probada en Linux.
+
 ## [2027-01-01] update | versión 1.0.1: notas de cada versión desde CHANGELOG.md
 - `general/apps-y-plataformas.md`: de dónde salen las notas de una release, y `main` ya con la 1.0.0.
 

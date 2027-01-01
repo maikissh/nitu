@@ -108,7 +108,7 @@ script). Bajan `SHA256SUMS` y la última versión publicada, y no cambian nada s
 - El README está en inglés (`README.md`) y en español (`README.es.md`), con la misma estructura: un cambio en uno se
   lleva al otro. Sus imágenes propias están en `.github/readme/` (en `es/` y `en/`, las tarjetas del flujo de trabajo, que llevan el texto dentro de la imagen, y las copias de las capturas
   con las esquinas redondeadas).
-- La 1.0.0 está publicada. Sin probar: una actualización entre dos versiones publicadas.
+- La 1.0.0 y la 1.0.1 están publicadas. La actualización de una a otra, probada en Linux; en Windows y macOS, sin probar.
 
 ## Licencia
 
