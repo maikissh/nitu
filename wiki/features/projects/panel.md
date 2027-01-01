@@ -49,7 +49,7 @@ también los creados fuera de Nitu. Sin más worktrees, sin Git o fuera de un re
 
 ## Actualizar
 
-`ProjectWorktrees` (`logic/project-worktrees.ts`) lee los worktrees, las ramas y si las carpetas existen: cada 2
+`ProjectWorktrees` (`logic/worktrees/project-worktrees.ts`) lee los worktrees, las ramas y si las carpetas existen: cada 2
 segundos con la ventana enfocada, al volver a ella y cuando cambia la lista de proyectos. No lanza la lectura de un
 proyecto si la anterior no ha acabado. Los worktrees se leen [con Git](../../rust/git-y-github.md#worktrees) y no se
 guardan.

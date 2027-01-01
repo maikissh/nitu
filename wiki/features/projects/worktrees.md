@@ -64,7 +64,7 @@ tiene; un worktree añadido como proyecto suelto, sí. La ventana está en `comp
 
 ## Cerrar antes de borrar
 
-`FolderClosing` (`logic/folder-closing.ts`) retiene la carpeta (`HeldFolders`) mientras se borra:
+`FolderClosing` (`logic/folders/folder-closing.ts`) retiene la carpeta (`HeldFolders`) mientras se borra:
 
 - Para los servidores de lenguaje, Java y la comprobación en curso de esa carpeta, y espera a que acaben.
 - Cierra sus terminales y agentes, y los de otros proyectos con algún proceso dentro. No cierra pestañas.

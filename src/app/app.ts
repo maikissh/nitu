@@ -12,12 +12,12 @@ import { RouterOutlet } from '@angular/router';
 
 import { formatLoadProblem } from './app-load-problem';
 import { DataStore } from './data/data-store';
-import { applyAppMenu, onMenuAbout, onMenuSettings } from './data/settings/appearance/app-menu';
-import { applyTrayIcon, applyTrayMenu, onTrayUpdateCheck } from './data/settings/appearance/system-tray';
-import { usesOwnTitleBar } from './data/settings/appearance/title-bar';
-import { applyWindowFrame, isWindowDecorated } from './data/settings/appearance/window-frame';
-import { applyZoom } from './data/settings/appearance/webview-zoom';
-import { ZoomChange } from './data/settings/appearance/zoom';
+import { applyAppMenu, onMenuAbout, onMenuSettings } from './data/settings/appearance/window/app-menu';
+import { applyTrayIcon, applyTrayMenu, onTrayUpdateCheck } from './data/settings/appearance/window/system-tray';
+import { usesOwnTitleBar } from './data/settings/appearance/window/title-bar';
+import { applyWindowFrame, isWindowDecorated } from './data/settings/appearance/window/window-frame';
+import { applyZoom } from './data/settings/appearance/scale/webview-zoom';
+import { ZoomChange } from './data/settings/appearance/scale/zoom';
 import { LanguageId, ShortcutId } from './data/models';
 import { AgentsChoice } from './features/settings/components/agents-choice/agents-choice';
 import { LanguagesChoice } from './features/settings/components/languages-choice/languages-choice';

@@ -21,14 +21,14 @@ import {
   TITLE_BARS,
   needsRestartForTitleBar,
   parseTitleBar,
-} from '../../../../data/settings/appearance/title-bar';
-import { isWindowDecorated, restartApp } from '../../../../data/settings/appearance/window-frame';
+} from '../../../../data/settings/appearance/window/title-bar';
+import { isWindowDecorated, restartApp } from '../../../../data/settings/appearance/window/window-frame';
 import { systemFor } from '../../../../data/values/system/system';
 import { IssueBoard, Locale, SpellingLanguage, Theme, TrayIcon } from '../../../../data/models';
 import { originalProject } from '../../../../data/projects/worktrees/original-project';
-import { trayIconImage } from '../../../../data/settings/appearance/tray-icon';
+import { trayIconImage } from '../../../../data/settings/appearance/window/tray-icon';
 import { TAB_SIZES } from '../../../../data/settings/editor/editor-settings';
-import { FONT_SIZES, fontSizeKey } from '../../../../data/settings/appearance/font-sizes';
+import { FONT_SIZES, fontSizeKey } from '../../../../data/settings/appearance/scale/font-sizes';
 import { readMonospaceFonts } from '../../../../data/settings/terminals/installed-fonts';
 import { Button } from '../../../../shared/button/button';
 import { Dialog } from '../../../../shared/dialog/dialog';

@@ -4,9 +4,9 @@ import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
 
 import { DataStore } from '../../../data/data-store';
 import { Issue } from '../../../data/issues/github-issues';
-import { AgentAvailability } from '../../terminals/logic/agent-availability';
-import { AgentSending } from '../../terminals/logic/agent-sending';
-import { TerminalSessions } from '../../terminals/logic/terminal-sessions';
+import { AgentAvailability } from '../../terminals/logic/agents/agent-availability';
+import { AgentSending } from '../../terminals/logic/agents/agent-sending';
+import { TerminalSessions } from '../../terminals/logic/sessions/terminal-sessions';
 import { IssueActions, issueProblemText } from './issue-actions';
 import { ProjectIssues } from './project-issues';
 

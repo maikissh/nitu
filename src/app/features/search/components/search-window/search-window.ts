@@ -15,7 +15,7 @@ import { Icon } from '../../../../shared/icon/icon';
 import { systemFor } from '../../../../data/values/system/system';
 import { belongsToTerminal, shortcutFor } from '../../../../shared/shortcuts/shortcuts';
 import { texts } from '../../../../texts/texts';
-import { EditorReveal, FilePosition } from '../../../editor/logic/view/editor-reveal';
+import { EditorReveal, FilePosition } from '../../../editor/logic/view/panels/editor-reveal';
 import { SearchRequests } from '../../logic/search-requests';
 import { SearchPanel } from '../search-panel/search-panel';
 

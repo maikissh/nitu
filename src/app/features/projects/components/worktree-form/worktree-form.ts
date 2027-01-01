@@ -32,8 +32,8 @@ import { Select } from '../../../../shared/select/select';
 import { SelectOption } from '../../../../shared/select/select-navigation';
 import { failureText } from '../../../../texts/failures';
 import { texts } from '../../../../texts/texts';
-import { ProjectWorktrees } from '../../logic/project-worktrees';
-import { WorktreeStep, WorktreeTask } from '../../logic/worktree-task';
+import { ProjectWorktrees } from '../../logic/worktrees/project-worktrees';
+import { WorktreeStep, WorktreeTask } from '../../logic/worktrees/worktree-task';
 import {
   branchKey,
   buildWorktreePath,

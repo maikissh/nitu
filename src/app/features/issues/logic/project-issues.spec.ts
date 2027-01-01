@@ -6,7 +6,7 @@ import { DataStore } from '../../../data/data-store';
 import { originalProject } from '../../../data/projects/worktrees/original-project';
 import { BoardIssues } from '../../../data/issues/github-issues';
 import { PanelSide, Project } from '../../../data/models';
-import { PanelView } from '../../projects/logic/panel-view';
+import { PanelView } from '../../projects/logic/navigation/panel-view';
 import { ProjectIssues } from './project-issues';
 
 interface Call {

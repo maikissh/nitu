@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
 
 import { DataStore } from '../../../../data/data-store';
-import { WorktreeStep, WorktreeTask } from '../../logic/worktree-task';
+import { WorktreeStep, WorktreeTask } from '../../logic/worktrees/worktree-task';
 import { WorktreeForm } from './worktree-form';
 
 const repository = {

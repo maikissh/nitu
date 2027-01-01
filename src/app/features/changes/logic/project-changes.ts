@@ -3,9 +3,9 @@ import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } f
 import { DataStore } from '../../../data/data-store';
 import { countChanges, readChangeList, readGitChanges } from '../../../data/files/git/git-changes';
 import { ChangeList, GitChange } from '../../../data/models';
-import { EditorDocuments } from '../../editor/logic/documents/editor-documents';
-import { HeldFolders } from '../../projects/logic/held-folders';
-import { PanelView } from '../../projects/logic/panel-view';
+import { EditorDocuments } from '../../editor/logic/documents/registry/editor-documents';
+import { HeldFolders } from '../../projects/logic/folders/held-folders';
+import { PanelView } from '../../projects/logic/navigation/panel-view';
 
 export type ChangeListState = ChangeList | { status: 'failed'; error: unknown };
 

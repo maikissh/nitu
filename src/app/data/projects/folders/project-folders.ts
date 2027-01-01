@@ -3,7 +3,7 @@ import { open } from '@tauri-apps/plugin-dialog';
 
 import { texts } from '../../../texts/texts';
 import { FolderEntry, Theme } from '../../models';
-import { applyWindowTheme } from '../../settings/appearance/window-theme';
+import { applyWindowTheme } from '../../settings/appearance/window/window-theme';
 
 export function listFolder(path: string): Promise<FolderEntry[]> {
   return invoke<FolderEntry[]>('list_folder', { path });

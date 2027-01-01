@@ -13,8 +13,8 @@ import {
 
 import { Icon } from '../../../../shared/icon/icon';
 import { texts } from '../../../../texts/texts';
-import { TerminalSession } from '../../logic/terminal-session';
-import { TerminalSessions } from '../../logic/terminal-sessions';
+import { TerminalSession } from '../../logic/sessions/terminal-session';
+import { TerminalSessions } from '../../logic/sessions/terminal-sessions';
 
 @Component({
   selector: 'nt-terminal-view',

@@ -5,7 +5,7 @@ import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
 import { DataStore } from '../../../../data/data-store';
 import { AgentId, AgentSettings } from '../../../../data/models';
 import { AGENTS, findAgent } from '../../../../data/terminals/agents/agents';
-import { AgentAvailability } from '../../../terminals/logic/agent-availability';
+import { AgentAvailability } from '../../../terminals/logic/agents/agent-availability';
 import { SettingsDraft } from '../../logic/settings-draft';
 import { AgentSettingsList } from './agent-settings-list';
 

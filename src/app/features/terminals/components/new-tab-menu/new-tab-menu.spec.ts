@@ -5,8 +5,8 @@ import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
 import { DataStore } from '../../../../data/data-store';
 import { AgentId, AgentSettings } from '../../../../data/models';
 import { useLocale } from '../../../../texts/texts';
-import { AgentAvailability } from '../../logic/agent-availability';
-import { TerminalSessions } from '../../logic/terminal-sessions';
+import { AgentAvailability } from '../../logic/agents/agent-availability';
+import { TerminalSessions } from '../../logic/sessions/terminal-sessions';
 import { NewTabMenu } from './new-tab-menu';
 
 describe('NewTabMenu', () => {

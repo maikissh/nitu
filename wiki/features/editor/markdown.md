@@ -117,5 +117,5 @@ Escribirlo cuesta en un documento largo, así que no se hace en cada tecla.
   La copia sin guardar lee el texto actual aunque aún no se haya escrito.
 - Una pestaña ya cerrada no se vuelve a escribir, para no recuperar lo descartado.
 
-La selección solo pinta el texto marcado, sin rellenar márgenes ni huecos (`logic/markdown/text-selection.ts`, con
+La selección solo pinta el texto marcado, sin rellenar márgenes ni huecos (`logic/markdown/selection/text-selection.ts`, con
 `CSS.highlights`; donde no exista, queda la del sistema).

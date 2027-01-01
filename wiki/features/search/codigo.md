@@ -25,5 +25,5 @@ En `src/app/features/search/`. Datos: [búsquedas](../../data/search.md). Rust: 
 | --- | --- |
 | Ventana y lista de resultados | `src/app/features/search/components/`: `search-window` y `search-panel` |
 | Orden por nombre y llamadas a Rust | `src/app/data/search/` |
-| Ir a la línea en el editor | `src/app/features/editor/logic/view/editor-reveal.ts` |
+| Ir a la línea en el editor | `src/app/features/editor/logic/view/panels/editor-reveal.ts` |
 | Recorrer y buscar en disco | `src-tauri/src/search.rs` |

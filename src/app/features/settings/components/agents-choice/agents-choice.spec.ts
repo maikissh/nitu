@@ -3,7 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { DataStore } from '../../../../data/data-store';
 import { AgentId } from '../../../../data/models';
-import { AgentAvailability } from '../../../terminals/logic/agent-availability';
+import { AgentAvailability } from '../../../terminals/logic/agents/agent-availability';
 import { AgentsChoice } from './agents-choice';
 
 describe('AgentsChoice', () => {

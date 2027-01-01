@@ -5,7 +5,7 @@ import {
   followMaximized,
   minimizeWindow,
   toggleMaximizeWindow,
-} from '../../../../data/settings/appearance/window-frame';
+} from '../../../../data/settings/appearance/window/window-frame';
 import { Icon } from '../../../../shared/icon/icon';
 import { texts } from '../../../../texts/texts';
 

@@ -36,7 +36,7 @@ temporizador está en `editor-questions`. No se vigila el disco.
 - Guardar desde Nitu no cuenta como cambio de fuera.
 - Sin cambios propios, el archivo se pone al día solo. En el editor de código se conservan el deshacer, el
   cursor, lo marcado y la posición, y no queda como sin guardar.
-- Lo del disco se aplica por líneas enteras (`findLineChanges`, en `logic/documents/text-change.ts`), en cambios
+- Lo del disco se aplica por líneas enteras (`findLineChanges`, en `logic/documents/contents/text-change.ts`), en cambios
   separados. Con más de 1000 líneas de diferencia se aplica en un solo bloque.
 - Un archivo que falta en dos comprobaciones seguidas, sin cambios propios, cierra su pestaña; si vuelve
   antes, se relee. Con cambios propios, la pestaña se queda. No poder mirarlo (permisos, por ejemplo) no

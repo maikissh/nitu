@@ -17,7 +17,7 @@ import { EditorView, closeHoverTooltips } from '@codemirror/view';
 
 import { DataStore } from '../../../../data/data-store';
 import { readClipboard } from '../../../../data/files/contents/clipboard';
-import { fontSizeKey } from '../../../../data/settings/appearance/font-sizes';
+import { fontSizeKey } from '../../../../data/settings/appearance/scale/font-sizes';
 import { formatAgentMessage, formatErrorMessage } from '../../../../data/terminals/agents/agent-message';
 import { visibleTabs } from '../../../../data/projects/workspace/zones';
 import { isSamePath } from '../../../../data/values/paths/file-paths';
@@ -27,13 +27,13 @@ import { systemFor } from '../../../../data/values/system/system';
 import { captureKeydown, shortcutFor } from '../../../../shared/shortcuts/shortcuts';
 import { failureText } from '../../../../texts/failures';
 import { texts } from '../../../../texts/texts';
-import { AgentSending } from '../../../terminals/logic/agent-sending';
-import { EditorDocument } from '../../logic/documents/editor-document';
-import { EditorDocuments } from '../../logic/documents/editor-documents';
-import { editorMenuItems } from '../../logic/view/editor-menu';
-import { EditorProblem, SEND_PROBLEM_EVENT, problemLines } from '../../logic/view/editor-problems';
-import { EditorReveal, RevealTarget, revealOffset } from '../../logic/view/editor-reveal';
-import { selectedPassage } from '../../logic/view/selected-passage';
+import { AgentSending } from '../../../terminals/logic/agents/agent-sending';
+import { EditorDocument } from '../../logic/documents/contents/editor-document';
+import { EditorDocuments } from '../../logic/documents/registry/editor-documents';
+import { editorMenuItems } from '../../logic/view/panels/editor-menu';
+import { EditorProblem, SEND_PROBLEM_EVENT, problemLines } from '../../logic/view/panels/editor-problems';
+import { EditorReveal, RevealTarget, revealOffset } from '../../logic/view/panels/editor-reveal';
+import { selectedPassage } from '../../logic/view/selection/selected-passage';
 import { formatEditorProblem } from './code-editor-problem';
 
 @Component({

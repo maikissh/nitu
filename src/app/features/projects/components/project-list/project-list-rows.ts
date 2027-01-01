@@ -2,7 +2,7 @@ import { Project, ProjectIcon } from '../../../../data/models';
 import { DEFAULT_PROJECT_ICON, projectColorVar } from '../../../../data/projects/list/project-appearance';
 import { projectName } from '../../../../data/projects/list/project-name';
 import { fileName, isSamePath } from '../../../../data/values/paths/file-paths';
-import { WorktreeCard } from '../../logic/worktree-cards';
+import { WorktreeCard } from '../../logic/worktrees/worktree-cards';
 
 export interface ProjectCard {
   path: string;

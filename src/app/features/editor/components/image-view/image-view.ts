@@ -13,7 +13,7 @@ import {
 
 import { Icon } from '../../../../shared/icon/icon';
 import { texts } from '../../../../texts/texts';
-import { nextImageZoom } from '../../logic/view/image-zoom';
+import { nextImageZoom } from '../../logic/view/setup/image-zoom';
 
 @Component({
   selector: 'nt-image-view',

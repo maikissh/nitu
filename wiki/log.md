@@ -1,5 +1,11 @@
 # Registro
 
+## [2027-01-01] update | carpetas por tema en Angular
+- Rutas al día tras repartir el código en subcarpetas, sin cambiar lo que hace Nitu.
+
+## [2027-01-01] update | sin las guías por sistema ni el script de capturas
+- `general/app.md`, `general/apps-y-plataformas.md`: fuera los enlaces a lo borrado (`raw/so/`, `scripts/caps/`).
+
 ## [2027-01-01] fix | editor: la selección de un .md con formato solo pinta el texto
 - `editor/markdown.md`: ya no se rellenan márgenes ni huecos (`logic/markdown/text-selection.ts`).
 

@@ -24,27 +24,27 @@ import { gfm, taskCheckboxPlugin, toggleStrikethroughCommand } from '@milkdown/k
 import { EditorView } from '@milkdown/kit/prose/view';
 import { $prose } from '@milkdown/kit/utils';
 
-import { editReports } from './edit-reports';
+import { editReports } from './editing/edit-reports';
 
-import { centeredContent } from './centered-blocks';
-import { cleanEmptyBlocks, emptyBlocks } from './empty-items';
-import { commonmarkWithWrittenHeadings } from './heading-rule';
-import { listKeys } from './list-keys';
-import { readMarkedBlocks } from './marked-blocks';
-import { MarkedBlocks } from './marked-passage';
-import { markedTasks } from './marked-tasks';
+import { centeredContent } from './blocks/centered-blocks';
+import { cleanEmptyBlocks, emptyBlocks } from './blocks/empty-items';
+import { commonmarkWithWrittenHeadings } from './blocks/heading-rule';
+import { listKeys } from './editing/list-keys';
+import { readMarkedBlocks } from './blocks/marked-blocks';
+import { MarkedBlocks } from './selection/marked-passage';
+import { markedTasks } from './editing/marked-tasks';
 import {
   cursorPlace,
   moveCursorOutOfSelection,
   pasteClipboard,
   takeSelection,
   wordUnder,
-} from './pointer-and-clipboard';
-import { ImageAddress, shownImages } from './shown-images';
-import { SpelledWord } from './spelled-words';
-import { Spelling, misspelledAt, setSpelling, spellingMarks } from './spelling-marks';
-import { holdsWord, replaceWord } from './word-replacement';
-import { textSelectionPlugin } from './text-selection';
+} from './editing/pointer-and-clipboard';
+import { ImageAddress, shownImages } from './resources/shown-images';
+import { SpelledWord } from './spelling/spelled-words';
+import { Spelling, misspelledAt, setSpelling, spellingMarks } from './spelling/spelling-marks';
+import { holdsWord, replaceWord } from './editing/word-replacement';
+import { textSelectionPlugin } from './selection/text-selection';
 
 export type FormatAction =
   | 'paragraph'

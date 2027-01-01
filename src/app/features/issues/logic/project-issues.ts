@@ -9,7 +9,7 @@ import {
   readBoardIssues,
   readGithubAccess,
 } from '../../../data/issues/github-issues';
-import { PanelView } from '../../projects/logic/panel-view';
+import { PanelView } from '../../projects/logic/navigation/panel-view';
 
 export interface IssuesState {
   problem: GithubProblem | null;

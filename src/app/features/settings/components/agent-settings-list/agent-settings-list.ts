@@ -7,7 +7,7 @@ import { AGENTS, agentCommand } from '../../../../data/terminals/agents/agents';
 import { openWebLink } from '../../../../data/terminals/session/web-links';
 import { Icon } from '../../../../shared/icon/icon';
 import { texts } from '../../../../texts/texts';
-import { AgentAvailability } from '../../../terminals/logic/agent-availability';
+import { AgentAvailability } from '../../../terminals/logic/agents/agent-availability';
 import { SettingsDraft } from '../../logic/settings-draft';
 
 @Component({

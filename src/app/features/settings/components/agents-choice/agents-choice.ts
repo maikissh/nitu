@@ -15,7 +15,7 @@ import { AGENTS } from '../../../../data/terminals/agents/agents';
 import { Button } from '../../../../shared/button/button';
 import { Dialog } from '../../../../shared/dialog/dialog';
 import { Icon } from '../../../../shared/icon/icon';
-import { AgentAvailability } from '../../../terminals/logic/agent-availability';
+import { AgentAvailability } from '../../../terminals/logic/agents/agent-availability';
 import { texts } from '../../../../texts/texts';
 
 @Component({

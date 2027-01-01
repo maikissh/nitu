@@ -8,8 +8,8 @@ import { Icon } from '../../../../shared/icon/icon';
 import { systemFor } from '../../../../data/values/system/system';
 import { formatShortcutFor } from '../../../../shared/shortcuts/shortcuts';
 import { SearchRequests } from '../../../search/logic/search-requests';
-import { AgentAvailability } from '../../../terminals/logic/agent-availability';
-import { TerminalSessions } from '../../../terminals/logic/terminal-sessions';
+import { AgentAvailability } from '../../../terminals/logic/agents/agent-availability';
+import { TerminalSessions } from '../../../terminals/logic/sessions/terminal-sessions';
 import { texts } from '../../../../texts/texts';
 
 @Component({

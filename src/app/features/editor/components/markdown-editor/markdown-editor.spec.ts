@@ -6,9 +6,9 @@ import { EditorView } from '@milkdown/kit/prose/view';
 
 import { DataStore } from '../../../../data/data-store';
 import { texts } from '../../../../texts/texts';
-import { AgentSending } from '../../../terminals/logic/agent-sending';
-import { EditorDocument } from '../../logic/documents/editor-document';
-import { EditorDocuments } from '../../logic/documents/editor-documents';
+import { AgentSending } from '../../../terminals/logic/agents/agent-sending';
+import { EditorDocument } from '../../logic/documents/contents/editor-document';
+import { EditorDocuments } from '../../logic/documents/registry/editor-documents';
 import { MarkdownEditor } from './markdown-editor';
 
 function markdown(path: string, lines = [`# ${path}`]): EditorDocument {

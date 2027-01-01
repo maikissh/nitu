@@ -13,10 +13,10 @@ import { formatIssueMessage } from '../../../data/terminals/agents/agent-message
 import { Agent, offeredAgents } from '../../../data/terminals/agents/agents';
 import { failureText } from '../../../texts/failures';
 import { texts } from '../../../texts/texts';
-import { WorktreeStep } from '../../projects/logic/worktree-task';
-import { AgentAvailability } from '../../terminals/logic/agent-availability';
-import { AgentSending } from '../../terminals/logic/agent-sending';
-import { TerminalSessions } from '../../terminals/logic/terminal-sessions';
+import { WorktreeStep } from '../../projects/logic/worktrees/worktree-task';
+import { AgentAvailability } from '../../terminals/logic/agents/agent-availability';
+import { AgentSending } from '../../terminals/logic/agents/agent-sending';
+import { TerminalSessions } from '../../terminals/logic/sessions/terminal-sessions';
 import { ProjectIssues } from './project-issues';
 
 export type IssueProblem =

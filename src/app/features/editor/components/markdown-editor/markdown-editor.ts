@@ -28,21 +28,21 @@ import { isCommandKeyHeld } from '../../../../data/values/shortcuts/command-key'
 import { captureKeydown, shortcutFor } from '../../../../shared/shortcuts/shortcuts';
 import { failureText } from '../../../../texts/failures';
 import { texts } from '../../../../texts/texts';
-import { AgentSending } from '../../../terminals/logic/agent-sending';
-import { EditorDocument } from '../../logic/documents/editor-document';
-import { EditorDocuments } from '../../logic/documents/editor-documents';
-import { CheckedWords } from '../../logic/markdown/checked-words';
-import { splitFrontMatter } from '../../logic/markdown/front-matter';
-import { headingAt } from '../../logic/markdown/heading-anchor';
-import { linkedPath } from '../../logic/markdown/linked-path';
+import { AgentSending } from '../../../terminals/logic/agents/agent-sending';
+import { EditorDocument } from '../../logic/documents/contents/editor-document';
+import { EditorDocuments } from '../../logic/documents/registry/editor-documents';
+import { CheckedWords } from '../../logic/markdown/spelling/checked-words';
+import { splitFrontMatter } from '../../logic/markdown/blocks/front-matter';
+import { headingAt } from '../../logic/markdown/blocks/heading-anchor';
+import { linkedPath } from '../../logic/markdown/resources/linked-path';
 import {
   FormatAction,
   MarkdownDocument,
   createMarkdownDocument,
 } from '../../logic/markdown/markdown-document';
-import { markedPassage } from '../../logic/markdown/marked-passage';
-import { SpelledWord } from '../../logic/markdown/spelled-words';
-import { editorMenuItems } from '../../logic/view/editor-menu';
+import { markedPassage } from '../../logic/markdown/selection/marked-passage';
+import { SpelledWord } from '../../logic/markdown/spelling/spelled-words';
+import { editorMenuItems } from '../../logic/view/panels/editor-menu';
 import { LinkCard } from '../link-card/link-card';
 
 const MAX_SUGGESTIONS = 5;

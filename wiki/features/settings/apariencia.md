@@ -39,7 +39,7 @@ ventana abierta. Se guarda sin «Aplicar»; si no se puede, lo avisa y sigue el 
   (`window-theme.ts`).
 - Con `gtk-application-prefer-dark-theme=true` en la configuración de GTK, WebKitGTK puede quedarse en oscuro
   con «Sistema». Sin comprobar en una sesión Wayland de KDE.
-- El dato es `theme` de `data.json` ([datos](../../general/datos.md#datos)); la regla, en `data/settings/appearance/theme.ts`.
+- El dato es `theme` de `data.json` ([datos](../../general/datos.md#datos)); la regla, en `data/settings/appearance/theme/theme.ts`.
 
 ## Zoom
 

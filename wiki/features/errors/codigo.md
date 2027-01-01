@@ -31,9 +31,9 @@ En `src/app/features/errors/`. Datos: [lenguaje](../../data/files/language.md). 
 | Qué | Código |
 | --- | --- |
 | Lista | `src/app/features/errors/components/errors-list/` (`nt-errors-list`) |
-| Subrayado, cuadro y su botón | `src/app/features/editor/logic/view/editor-problems.ts` |
+| Subrayado, cuadro y su botón | `src/app/features/editor/logic/view/panels/editor-problems.ts` |
 | Texto que recibe el agente | `src/app/data/terminals/agents/agent-message.ts` |
-| Cuándo se comprueba y qué se guarda | `src/app/features/errors/logic/project-errors.ts` |
+| Cuándo se comprueba y qué se guarda | `src/app/features/errors/logic/project/project-errors.ts` |
 | Llamadas a Rust, repetidos, orden y marcas | `src/app/data/files/language/type-errors.ts` |
 | Permiso | `src/app/data/projects/list/error-check.ts`; en Rust, `is_allowed` de `type_errors.rs` |
 | Instalar y quitar paquetes | `src-tauri/src/language_packages.rs`, `src-tauri/packages/`, `data/settings/languages/language-packages.ts` y `features/settings/logic/language-installs.ts` |

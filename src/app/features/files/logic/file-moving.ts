@@ -9,7 +9,7 @@ import {
   parentFolder,
   relativePath,
 } from '../../../data/values/paths/file-paths';
-import { EditorDocuments } from '../../editor/logic/documents/editor-documents';
+import { EditorDocuments } from '../../editor/logic/documents/registry/editor-documents';
 
 export const MOVE_NOTICE_MS = 10_000;
 

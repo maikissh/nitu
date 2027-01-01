@@ -3,7 +3,7 @@ import { clearMocks, mockIPC, mockWindows } from '@tauri-apps/api/mocks';
 
 import { DataStore } from '../../../../data/data-store';
 import { fileTabs, findTerminal } from '../../../../data/projects/workspace/tabs';
-import { DocumentSaving } from '../documents/document-saving';
+import { DocumentSaving } from '../documents/disk/document-saving';
 import { TabClosing } from './tab-closing';
 
 describe('TabClosing', () => {

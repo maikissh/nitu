@@ -5,7 +5,7 @@ import { createRepository, isGitRepository, pickFolder } from '../../../../data/
 import { Button } from '../../../../shared/button/button';
 import { Dialog } from '../../../../shared/dialog/dialog';
 import { Icon } from '../../../../shared/icon/icon';
-import { ProjectWorktrees } from '../../logic/project-worktrees';
+import { ProjectWorktrees } from '../../logic/worktrees/project-worktrees';
 import { needsRepositoryQuestion } from './open-folder-button-question';
 import { texts } from '../../../../texts/texts';
 import { failureText } from '../../../../texts/failures';

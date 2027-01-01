@@ -15,9 +15,9 @@ import { fileName } from '../../../../data/values/paths/file-paths';
 import { Icon } from '../../../../shared/icon/icon';
 import { texts } from '../../../../texts/texts';
 import { failureText } from '../../../../texts/failures';
-import { EditorDocument } from '../../logic/documents/editor-document';
-import { EditorDocuments } from '../../logic/documents/editor-documents';
-import { ViewKind } from '../../logic/view/view-kind';
+import { EditorDocument } from '../../logic/documents/contents/editor-document';
+import { EditorDocuments } from '../../logic/documents/registry/editor-documents';
+import { ViewKind } from '../../logic/view/setup/view-kind';
 import { ImageView } from '../image-view/image-view';
 
 @Component({

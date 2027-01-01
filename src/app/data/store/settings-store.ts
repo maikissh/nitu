@@ -32,11 +32,11 @@ import {
 import { systemFor } from '../values/system/system';
 import { setTerminalSettings, terminalSettings } from '../settings/terminals/terminal-settings';
 import { UNSTORED_LOCALE, setLocale } from '../settings/appearance/locale';
-import { setReduceMotion } from '../settings/appearance/motion';
-import { setTheme } from '../settings/appearance/theme';
-import { DEFAULT_TITLE_BAR, setTitleBar } from '../settings/appearance/title-bar';
-import { DEFAULT_TRAY_ICON, setTrayIcon } from '../settings/appearance/tray-icon';
-import { DEFAULT_ZOOM, ZoomChange, changeZoom, setWheelZoom } from '../settings/appearance/zoom';
+import { setReduceMotion } from '../settings/appearance/theme/motion';
+import { setTheme } from '../settings/appearance/theme/theme';
+import { DEFAULT_TITLE_BAR, setTitleBar } from '../settings/appearance/window/title-bar';
+import { DEFAULT_TRAY_ICON, setTrayIcon } from '../settings/appearance/window/tray-icon';
+import { DEFAULT_ZOOM, ZoomChange, changeZoom, setWheelZoom } from '../settings/appearance/scale/zoom';
 import { AGENTS } from '../terminals/agents/agents';
 import { removeAgentSetup } from '../terminals/session/terminal-processes';
 import { StoreBase } from './store-base';

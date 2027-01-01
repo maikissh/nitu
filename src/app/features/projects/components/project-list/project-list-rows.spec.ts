@@ -1,5 +1,5 @@
 import { Project } from '../../../../data/models';
-import { WorktreeCard } from '../../logic/worktree-cards';
+import { WorktreeCard } from '../../logic/worktrees/worktree-cards';
 import { buildProjectRows, filterProjectRows } from './project-list-rows';
 
 function project(path: string): Project {

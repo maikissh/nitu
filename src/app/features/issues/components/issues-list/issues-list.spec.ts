@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { DataStore } from '../../../../data/data-store';
 import { Issue } from '../../../../data/issues/github-issues';
 import { Agent, AGENTS } from '../../../../data/terminals/agents/agents';
-import { TerminalSessions } from '../../../terminals/logic/terminal-sessions';
+import { TerminalSessions } from '../../../terminals/logic/sessions/terminal-sessions';
 import { IssueActions } from '../../logic/issue-actions';
 import { IssuesState, ProjectIssues } from '../../logic/project-issues';
 import { IssuesList } from './issues-list';

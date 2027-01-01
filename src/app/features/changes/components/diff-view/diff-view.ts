@@ -20,7 +20,7 @@ import { EditorView } from '@codemirror/view';
 import { DataStore } from '../../../../data/data-store';
 import { parseDiff } from '../../../../data/files/git/diff-text';
 import { readFileDiff } from '../../../../data/files/git/git-changes';
-import { fontSizeKey } from '../../../../data/settings/appearance/font-sizes';
+import { fontSizeKey } from '../../../../data/settings/appearance/scale/font-sizes';
 import { formatDiffMessage } from '../../../../data/terminals/agents/agent-message';
 import { fileName } from '../../../../data/values/paths/file-paths';
 import { Button } from '../../../../shared/button/button';
@@ -33,10 +33,10 @@ import {
   EditorBehaviour,
   editorBehaviourEffects,
   viewerExtensions,
-} from '../../../editor/logic/view/editor-extensions';
-import { loadLanguage } from '../../../editor/logic/view/editor-languages';
-import { EditorReveal } from '../../../editor/logic/view/editor-reveal';
-import { AgentSending } from '../../../terminals/logic/agent-sending';
+} from '../../../editor/logic/view/setup/editor-extensions';
+import { loadLanguage } from '../../../editor/logic/view/setup/editor-languages';
+import { EditorReveal } from '../../../editor/logic/view/panels/editor-reveal';
+import { AgentSending } from '../../../terminals/logic/agents/agent-sending';
 import { DiffResult, DiffViews } from '../../logic/diff-views';
 import { ProjectChanges } from '../../logic/project-changes';
 import { createDiffState, diffLabel, diffPassage, diffRelabel, diffUpdate } from './diff-state';

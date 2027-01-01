@@ -4,7 +4,7 @@ import { DataStore } from '../../../../data/data-store';
 import { trashEntry } from '../../../../data/files/actions/file-actions';
 import { readTextFile } from '../../../../data/files/contents/text-files';
 import { findTerminal } from '../../../../data/projects/workspace/tabs';
-import { DocumentSaving, OpenFile } from '../documents/document-saving';
+import { DocumentSaving, OpenFile } from '../documents/disk/document-saving';
 
 interface Question extends OpenFile {
   answer: (tabsSaved: boolean) => void;

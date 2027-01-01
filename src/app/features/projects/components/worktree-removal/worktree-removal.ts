@@ -27,9 +27,9 @@ import { Dialog } from '../../../../shared/dialog/dialog';
 import { Icon } from '../../../../shared/icon/icon';
 import { failureText } from '../../../../texts/failures';
 import { texts } from '../../../../texts/texts';
-import { FolderClosing } from '../../logic/folder-closing';
-import { ProjectWorktrees } from '../../logic/project-worktrees';
-import { findWorktree } from '../../logic/worktree-cards';
+import { FolderClosing } from '../../logic/folders/folder-closing';
+import { ProjectWorktrees } from '../../logic/worktrees/project-worktrees';
+import { findWorktree } from '../../logic/worktrees/worktree-cards';
 import {
   RemovalReading,
   changeKeys,

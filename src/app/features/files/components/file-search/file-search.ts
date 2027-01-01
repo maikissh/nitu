@@ -18,7 +18,7 @@ import { listProjectFiles } from '../../../../data/search/project-search';
 import { sortFilesByQuery } from '../../../../data/search/file-name-search';
 import { joinPath, splitRelativePath } from '../../../../data/values/paths/file-paths';
 import { Icon } from '../../../../shared/icon/icon';
-import { EditorReveal } from '../../../editor/logic/view/editor-reveal';
+import { EditorReveal } from '../../../editor/logic/view/panels/editor-reveal';
 import { texts } from '../../../../texts/texts';
 import { failureText } from '../../../../texts/failures';
 

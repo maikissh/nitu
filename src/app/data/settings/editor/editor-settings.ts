@@ -1,5 +1,5 @@
 import { AppData, EditorSettings, SpellingLanguage } from '../../models';
-import { DEFAULT_FONT_SIZE, isFontSize } from '../appearance/font-sizes';
+import { DEFAULT_FONT_SIZE, isFontSize } from '../appearance/scale/font-sizes';
 
 export const TAB_SIZES: readonly number[] = [2, 4, 8];
 

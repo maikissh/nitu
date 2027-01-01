@@ -32,7 +32,7 @@ En `src/app/features/issues/`. Datos: [issues](../../data/issues.md). Rust: [git
 | Ventana del tablero | `src/app/features/issues/components/issue-board-dialog/` |
 | Avisos de `gh` | `src/app/features/issues/components/github-access/` |
 | Empezar, abrir el agente y terminar | `src/app/features/issues/logic/issue-actions.ts` |
-| Empezar en un worktree | `issue-actions.ts` y la ventana [`worktree-form`](../projects/codigo.md), con la tarea de `projects/logic/worktree-task.ts` |
+| Empezar en un worktree | `issue-actions.ts` y la ventana [`worktree-form`](../projects/codigo.md), con la tarea de `projects/logic/worktrees/worktree-task.ts` |
 | Texto que recibe el agente | `src/app/data/terminals/agents/agent-message.ts` |
 | Cuándo se consulta y qué se guarda en memoria | `src/app/features/issues/logic/project-issues.ts` |
 | Grupos | `src/app/features/issues/logic/issue-groups.ts` |

@@ -14,7 +14,7 @@ de [files](../files/index.md), las [terminales](../terminals/index.md) son suyas
 | `/` | Inicio (`pages/home/`): logo, nombre, lema, «Abrir carpeta», en grande | Sin proyectos |
 | `/workspace` | Espacio de trabajo (`pages/workspace/`) | Con algún proyecto |
 
-Los guards (`logic/project-guards.ts`) llevan a la que toca, y cada pantalla salta a la otra al añadir el
+Los guards (`logic/navigation/project-guards.ts`) llevan a la que toca, y cada pantalla salta a la otra al añadir el
 primer proyecto o quitar el último. Cualquier otra ruta va a `/`.
 
 ## Zona vacía

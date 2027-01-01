@@ -3,8 +3,8 @@ import { emit } from '@tauri-apps/api/event';
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
 
 import { App } from './app';
-import { MENU_ABOUT_EVENT, MENU_SETTINGS_EVENT } from './data/settings/appearance/app-menu';
-import { TRAY_UPDATE_CHECK_EVENT } from './data/settings/appearance/system-tray';
+import { MENU_ABOUT_EVENT, MENU_SETTINGS_EVENT } from './data/settings/appearance/window/app-menu';
+import { TRAY_UPDATE_CHECK_EVENT } from './data/settings/appearance/window/system-tray';
 import { DataStore } from './data/data-store';
 import { SettingsDialog } from './features/settings/components/settings-dialog/settings-dialog';
 import { UpdateState } from './features/settings/logic/update-state';

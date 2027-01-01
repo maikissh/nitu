@@ -1,5 +1,5 @@
 import { AppData, TerminalSettings } from '../../models';
-import { DEFAULT_FONT_SIZE, isFontSize } from '../appearance/font-sizes';
+import { DEFAULT_FONT_SIZE, isFontSize } from '../appearance/scale/font-sizes';
 
 export const DEFAULT_TERMINAL_FONT = 'JetBrains Mono';
 

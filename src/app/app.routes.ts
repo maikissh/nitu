@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 
-import { requireNoProject, requireProject } from './features/projects/logic/project-guards';
+import { requireNoProject, requireProject } from './features/projects/logic/navigation/project-guards';
 
 export const routes: Routes = [
   {

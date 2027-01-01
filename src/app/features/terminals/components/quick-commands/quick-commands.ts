@@ -16,7 +16,7 @@ import { Button } from '../../../../shared/button/button';
 import { menuStart } from '../../../../shared/context-menu/menu-position';
 import { Icon } from '../../../../shared/icon/icon';
 import { texts } from '../../../../texts/texts';
-import { TerminalSessions } from '../../logic/terminal-sessions';
+import { TerminalSessions } from '../../logic/sessions/terminal-sessions';
 import { QuickCommandForm } from '../quick-command-form/quick-command-form';
 
 @Component({

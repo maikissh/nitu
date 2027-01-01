@@ -10,7 +10,7 @@ import { AlertSettings, EditorSettings, Locale, SpellingLanguage, TerminalSettin
 import { LanguageInstalls } from '../../logic/language-installs';
 import { ThemeApplier } from '../../../../shared/theme/theme-applier';
 import { useLocale } from '../../../../texts/texts';
-import { AgentAvailability } from '../../../terminals/logic/agent-availability';
+import { AgentAvailability } from '../../../terminals/logic/agents/agent-availability';
 import { SettingsDialog, SettingsSection } from './settings-dialog';
 
 vi.mock('@tauri-apps/api/app', () => ({

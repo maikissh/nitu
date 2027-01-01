@@ -26,7 +26,7 @@ import { DRAG_THRESHOLD } from '../../../../shared/drag/drag-threshold';
 import { Icon } from '../../../../shared/icon/icon';
 import { systemFor } from '../../../../data/values/system/system';
 import { shortcutFor } from '../../../../shared/shortcuts/shortcuts';
-import { ProjectWorktrees } from '../../logic/project-worktrees';
+import { ProjectWorktrees } from '../../logic/worktrees/project-worktrees';
 import { OpenFolderButton } from '../open-folder-button/open-folder-button';
 import { WorktreeForm } from '../worktree-form/worktree-form';
 import { WorktreeRemoval } from '../worktree-removal/worktree-removal';
@@ -38,10 +38,10 @@ import {
 } from './project-list-rows';
 
 import { AgentStatusMark } from '../../../terminals/components/agent-status-mark/agent-status-mark';
-import { AgentStates } from '../../../terminals/logic/agent-states';
-import { TerminalSessions } from '../../../terminals/logic/terminal-sessions';
+import { AgentStates } from '../../../terminals/logic/agents/agent-states';
+import { TerminalSessions } from '../../../terminals/logic/sessions/terminal-sessions';
 import { DiffViews } from '../../../changes/logic/diff-views';
-import { EditorReveal } from '../../../editor/logic/view/editor-reveal';
+import { EditorReveal } from '../../../editor/logic/view/panels/editor-reveal';
 import { texts } from '../../../../texts/texts';
 
 @Component({
