@@ -168,14 +168,14 @@ La página web se prepara antes, escrita como si ya se pudiera descargar, y se p
 
 - [x] En Linux, una sola forma de instalar Nitu: la orden de `curl`, hecha en la fase 14.
 - [x] README, en inglés y en español.
-- [ ] Pasar todo a `main` al sacar la release.
-- [ ] Publicar en las releases de GitHub los instaladores de Linux, Windows y macOS.
-- [ ] Guardar fuera de GitHub una copia de la clave de firma y su contraseña: sin ellas, las copias instaladas no se pueden actualizar solas.
+- [x] Pasar todo a `main` al sacar la release.
+- [x] Publicar en las releases de GitHub los instaladores de Linux, Windows y macOS.
+- [x] Guardar fuera de GitHub una copia de la clave de firma y su contraseña: sin ellas, las copias instaladas no se pueden actualizar solas.
 - [ ] Probar una actualización entre dos versiones publicadas: tras la 1.0.0, publicar una 1.0.1 pequeña antes de anunciar la app.
 
 Cada versión posterior:
 
-1. Subir la versión en `package.json` y guardar en `develop`.
+1. Subir la versión en `package.json`, apuntar sus cambios en `CHANGELOG.md` y guardar en `develop`.
 2. Pasar a `main` con `git flow-publish`.
 3. En GitHub Actions, lanzar «Publicar versión» sobre `main`.
 4. Revisar el borrador y publicarlo, sin marcarlo como *pre-release*.
