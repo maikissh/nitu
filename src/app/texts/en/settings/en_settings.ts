@@ -32,7 +32,9 @@ export const settings: typeof base = {
     trayIcons: { normal: 'Black', 'logo-white': 'White', 'logo-green': 'Green' },
     titleBar: 'Title bar',
     titleBars: { system: 'System', nitu: 'Nitu' },
-    titleBarRestart: 'Applies after you quit Nitu and open it again.',
+    titleBarRestart: 'Restart Nitu to apply it.',
+    titleBarRestartTerminals: 'Restart Nitu to apply it. Your terminals will close.',
+    restart: 'Restart',
   },
   editor: {
     fontSize: 'Font size',

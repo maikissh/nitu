@@ -1,5 +1,5 @@
 import { createInitialData } from '../../storage/initial-data';
-import { parseTitleBar, setTitleBar, usesOwnTitleBar } from './title-bar';
+import { needsRestartForTitleBar, parseTitleBar, setTitleBar, usesOwnTitleBar } from './title-bar';
 
 describe('parseTitleBar', () => {
   it.each([
@@ -22,6 +22,19 @@ describe('usesOwnTitleBar', () => {
     expect(usesOwnTitleBar('linux', true, false)).toBe(false);
     expect(usesOwnTitleBar('linux', false, false)).toBe(true);
     expect(usesOwnTitleBar('linux', false, true)).toBe(true);
+  });
+});
+
+describe('needsRestartForTitleBar', () => {
+  it('asks to restart only when the window was opened with the other bar', () => {
+    expect(needsRestartForTitleBar('nitu', true)).toBe(true);
+    expect(needsRestartForTitleBar('system', false)).toBe(true);
+    expect(needsRestartForTitleBar('system', true)).toBe(false);
+    expect(needsRestartForTitleBar('nitu', false)).toBe(false);
+  });
+
+  it('does not ask while the window is unknown', () => {
+    expect(needsRestartForTitleBar('nitu', null)).toBe(false);
   });
 });
 

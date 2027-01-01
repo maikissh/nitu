@@ -46,14 +46,27 @@
                   <div class="c-setting-row">
                     <span class="c-setting-row__text">
                       <span class="c-setting-row__name">{{ texts().settings.appearance.titleBar }}</span>
-                      <span class="c-setting-row__help">{{ texts().settings.appearance.titleBarRestart }}</span>
+                      @if (needsRestart()) {
+                        <span class="c-setting-row__help" role="status">{{
+                          hasOpenTerminals()
+                            ? texts().settings.appearance.titleBarRestartTerminals
+                            : texts().settings.appearance.titleBarRestart
+                        }}</span>
+                      }
                     </span>
-                    <nt-select
-                      [label]="texts().settings.appearance.titleBar"
-                      [options]="titleBarOptions()"
-                      [value]="titleBar()"
-                      (valueChange)="chooseTitleBar($event)"
-                    />
+                    <span class="c-setting-row__control">
+                      @if (needsRestart()) {
+                        <button ntButton variant="primary" type="button" [disabled]="restarting()" (click)="restart()">
+                          {{ texts().settings.appearance.restart }}
+                        </button>
+                      }
+                      <nt-select
+                        [label]="texts().settings.appearance.titleBar"
+                        [options]="titleBarOptions()"
+                        [value]="titleBar()"
+                        (valueChange)="chooseTitleBar($event)"
+                      />
+                    </span>
                   </div>
                 }
               </div>

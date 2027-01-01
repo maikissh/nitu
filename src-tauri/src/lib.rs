@@ -184,7 +184,8 @@ pub fn run() {
             updates::check_for_update,
             updates::download_update,
             updates::read_update_download,
-            updates::install_update
+            updates::install_update,
+            updates::restart_app
         ])
         .build(tauri::generate_context!())
         .expect("could not start Nitu")
@@ -192,7 +193,7 @@ pub fn run() {
             if let RunEvent::Exit = event {
                 closing::close_everything(app);
                 updates::install_on_quit(app);
-                updates::restart_if_installed(app);
+                updates::restart_if_asked(app);
             }
         });
 }

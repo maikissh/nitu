@@ -17,7 +17,12 @@ import {
 } from '@angular/core';
 
 import { DataStore } from '../../../../data/data-store';
-import { TITLE_BARS, parseTitleBar } from '../../../../data/settings/appearance/title-bar';
+import {
+  TITLE_BARS,
+  needsRestartForTitleBar,
+  parseTitleBar,
+} from '../../../../data/settings/appearance/title-bar';
+import { isWindowDecorated, restartApp } from '../../../../data/settings/appearance/window-frame';
 import { systemFor } from '../../../../data/values/system/system';
 import { IssueBoard, Locale, SpellingLanguage, Theme, TrayIcon } from '../../../../data/models';
 import { originalProject } from '../../../../data/projects/worktrees/original-project';
@@ -85,6 +90,11 @@ export class SettingsDialog {
   private focusBeforeClosing: HTMLElement | null = null;
 
   constructor() {
+    if (this.choosesTitleBar) {
+      void isWindowDecorated()
+        .then((decorated) => this.decorated.set(decorated))
+        .catch(() => undefined);
+    }
     const updates = inject(UpdateState);
     const untrack = updates.trackSettings();
     const earlierRequests = updates.checkRequests();
@@ -121,6 +131,12 @@ export class SettingsDialog {
   protected readonly trayIcon = computed(() => this.store.trayIcon());
   protected readonly choosesTitleBar = systemFor(navigator.userAgent) === 'linux';
   protected readonly titleBar = computed(() => this.store.titleBar());
+  private readonly decorated = signal<boolean | null>(null);
+  protected readonly needsRestart = computed(() =>
+    needsRestartForTitleBar(this.titleBar(), this.decorated()),
+  );
+  protected readonly hasOpenTerminals = inject(UpdateState).hasOpenTerminals;
+  protected readonly restarting = signal(false);
   protected readonly titleBarOptions = computed(() =>
     TITLE_BARS.map((value) => ({ value, label: texts().settings.appearance.titleBars[value] })),
   );
@@ -194,6 +210,16 @@ export class SettingsDialog {
 
   protected async chooseTitleBar(value: string): Promise<void> {
     this.saveFailed.set(!(await this.store.setTitleBar(parseTitleBar(value))));
+  }
+
+  protected async restart(): Promise<void> {
+    this.restarting.set(true);
+    try {
+      await this.store.saveBeforeClosing();
+      await restartApp();
+    } catch {
+      this.restarting.set(false);
+    }
   }
 
   protected async chooseWheelZoom(enabled: boolean): Promise<void> {

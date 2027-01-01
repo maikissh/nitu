@@ -158,6 +158,11 @@ pub fn install_on_quit(app: &AppHandle) {
     }
 }
 
+#[tauri::command]
+pub fn restart_app(app: AppHandle) {
+    quit_to_restart(&app);
+}
+
 fn quit_to_restart(app: &AppHandle) {
     let restart = app.state::<Restart>();
     if restart.quitting.load(Ordering::SeqCst) {
@@ -169,7 +174,7 @@ fn quit_to_restart(app: &AppHandle) {
     }
 }
 
-pub fn restart_if_installed(app: &AppHandle) {
+pub fn restart_if_asked(app: &AppHandle) {
     if app.state::<Restart>().after_exit.swap(false, Ordering::SeqCst) {
         app.cleanup_before_exit();
         restart_nitu(app);

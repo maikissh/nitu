@@ -1,3 +1,4 @@
+import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 
 export async function applyWindowFrame(system: boolean): Promise<void> {
@@ -6,6 +7,10 @@ export async function applyWindowFrame(system: boolean): Promise<void> {
 
 export async function isWindowDecorated(): Promise<boolean> {
   return getCurrentWindow().isDecorated();
+}
+
+export async function restartApp(): Promise<void> {
+  await invoke('restart_app');
 }
 
 export async function minimizeWindow(): Promise<void> {

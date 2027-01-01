@@ -31,7 +31,9 @@ export const settings = {
     trayIcons: { normal: 'Negro', 'logo-white': 'Blanco', 'logo-green': 'Verde' },
     titleBar: 'Barra de título',
     titleBars: { system: 'Sistema', nitu: 'Nitu' },
-    titleBarRestart: 'Se aplica al salir de Nitu y volver a abrirlo.',
+    titleBarRestart: 'Reinicia Nitu para aplicarlo.',
+    titleBarRestartTerminals: 'Reinicia Nitu para aplicarlo. Se cerrarán las terminales.',
+    restart: 'Reiniciar',
   },
   editor: {
     fontSize: 'Tamaño de letra',

@@ -1,6 +1,6 @@
 import { computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
+import { clearMocks, mockIPC, mockWindows } from '@tauri-apps/api/mocks';
 
 import { DataStore } from '../../../../data/data-store';
 import { DEFAULT_ALERT_SETTINGS } from '../../../../data/settings/alerts/alert-settings';
@@ -45,10 +45,17 @@ describe('SettingsDialog', () => {
       trayIcon = 'logo-white' as TrayIcon,
       spellCheck = true,
       spellingLanguage = null as SpellingLanguage | null,
+      decorated = true,
     } = {},
   ) {
     const terminal: Partial<TerminalSettings>[] = [];
+    const commands: string[] = [];
+    mockWindows('main');
     mockIPC((command) => {
+      commands.push(command);
+      if (command === 'plugin:window|is_decorated') {
+        return decorated;
+      }
       if (command !== 'list_monospace_fonts') {
         return null;
       }
@@ -87,6 +94,7 @@ describe('SettingsDialog', () => {
             reduceMotion: signal(false),
             trayIcon: signal(trayIcon),
             titleBar: signal('system'),
+            saveBeforeClosing: () => Promise.resolve(),
             shortcuts: signal(SHORTCUTS),
             customShortcuts: signal({}),
             setShortcuts: (changes: ShortcutChanges) => afterRender(shortcutChanges.push(changes) > 0 && saves),
@@ -162,6 +170,7 @@ describe('SettingsDialog', () => {
     }
 
     return {
+      commands,
       action,
       choose,
       pick,
@@ -206,6 +215,17 @@ describe('SettingsDialog', () => {
     element.querySelector<HTMLButtonElement>('button[aria-label="Cerrar"]')!.click();
 
     expect(closed).toBe(1);
+  });
+
+  it('offers to restart only when the window was opened with the other title bar', async () => {
+    const same = await render('appearance');
+    expect(same.action('Reiniciar')).toBeUndefined();
+
+    TestBed.resetTestingModule();
+    const other = await render('appearance', true, { decorated: false });
+    await other.choose(other.action('Reiniciar'));
+
+    expect(other.commands).toContain('restart_app');
   });
 
   it('offers the language first and changes every text at once', async () => {

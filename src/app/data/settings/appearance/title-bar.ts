@@ -12,6 +12,10 @@ export function usesOwnTitleBar(system: System, decorated: boolean, onboarding: 
   return system === 'windows' ? !onboarding : !decorated;
 }
 
+export function needsRestartForTitleBar(titleBar: TitleBar, decorated: boolean | null): boolean {
+  return decorated !== null && (titleBar === 'nitu') === decorated;
+}
+
 export function setTitleBar(data: AppData, titleBar: TitleBar): AppData | null {
   if (!TITLE_BARS.includes(titleBar)) {
     return null;
