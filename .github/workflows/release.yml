@@ -47,41 +47,8 @@ jobs:
           fi
 
   test:
-    name: Tests (${{ matrix.system }})
     needs: check
-    strategy:
-      fail-fast: false
-      matrix:
-        system: [ubuntu-22.04, windows-latest]
-    runs-on: ${{ matrix.system }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Instalar los paquetes del sistema
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev git
-
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 26
-          package-manager-cache: false
-
-      - name: Instalar Rust estable
-        run: |
-          rustup toolchain install stable --profile minimal
-          rustup default stable
-
-      - run: npm ci
-
-      - run: node scripts/check-styles.mjs
-
-      - run: npx ng test --watch=false
-
-      - run: cargo test --locked --manifest-path src-tauri/Cargo.toml
+    uses: ./.github/workflows/checks.yml
 
   publish:
     name: Publicar (${{ matrix.system }})
