@@ -20,7 +20,7 @@ describe('LicenseDialog', () => {
     expect(element.textContent).toContain('GNU GENERAL PUBLIC LICENSE');
     expect(element.textContent).toContain('Created by Daniel (@maikissh), Nitu');
     expect(element.textContent).toContain('No rights are granted to use the name "Nitu" or its logo');
-    expect(element.textContent).toContain('Copyright (c) 2026 Daniel (@maikissh), Nitu');
+    expect(element.textContent).toContain('Copyright (c) 2026-2027 Daniel (@maikissh), Nitu');
     expect(element.textContent).toContain('END OF TERMS AND CONDITIONS');
     const headings = [...element.querySelectorAll('h3')].map((heading) => heading.textContent);
     expect(headings).toContain('0. Definitions.');
