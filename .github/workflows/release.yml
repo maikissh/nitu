@@ -25,6 +25,7 @@ jobs:
     outputs:
       publish: ${{ steps.mode.outputs.publish }}
       version: ${{ steps.version.outputs.version }}
+      notes: ${{ steps.notes.outputs.notes }}
     steps:
       - name: Decidir si se publica o solo se prueba
         id: mode
@@ -41,6 +42,35 @@ jobs:
       - name: Leer la versión
         id: version
         run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+
+      # El apartado de la versión en CHANGELOG.md y, debajo, qué descargar.
+      - name: Preparar las notas
+        id: notes
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          changes=$(awk -v title="## $VERSION" '$0 == title { found = 1; next } /^## / { found = 0 } found' CHANGELOG.md)
+          if [ -z "${changes//[[:space:]]/}" ]; then
+            echo "::error::CHANGELOG.md no tiene el apartado de la versión $VERSION."
+            exit 1
+          fi
+          url="https://github.com/$GITHUB_REPOSITORY/releases/latest/download"
+          {
+            echo "notes<<FIN_DE_LAS_NOTAS"
+            echo "$changes"
+            cat <<NOTES
+
+          ## Install · Instalar
+
+          - **Windows:** \`Nitu_${VERSION}_x64-setup.exe\`
+          - **Linux:** \`curl -fsSL $url/install-linux.sh | sh\`
+          - **macOS** (Unstable): \`curl -fsSL $url/install-macos.sh | sh\`
+
+          The other files are used by these commands and by automatic updates.
+          Los demás archivos los usan estas órdenes y las actualizaciones automáticas.
+          NOTES
+            echo "FIN_DE_LAS_NOTAS"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Parar si la versión ya está publicada
         if: steps.mode.outputs.publish == 'true'
@@ -226,10 +256,7 @@ jobs:
           tagName: v${{ needs.check.outputs.version }}
           releaseName: Nitu ${{ needs.check.outputs.version }}
           releaseDraft: true
-          releaseBody: |
-            La versión de macOS es **Unstable**.
-
-            The macOS version is **Unstable**.
+          releaseBody: ${{ needs.check.outputs.notes }}
           args: --config src-tauri/tauri.daily.conf.json --config src-tauri/tauri.release.conf.json
           # "true" no compila nada; vacío, lo de siempre.
           tauriScript: ${{ runner.os == 'macOS' && 'true' || '' }}

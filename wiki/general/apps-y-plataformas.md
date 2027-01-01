@@ -57,8 +57,7 @@ los [atajos con `Cmd`](../features/settings/atajos.md#en-macos), el [menú y el 
 (salir desde el Dock o apagar el Mac [no garantiza guardar](../rust/app.md#el-dock-y-la-salida-en-macos)) y sus textos:
 «Mostrar en Finder», barra de menús, «Salir» y las órdenes de `brew` para instalar Node o Java.
 
-Cómo se instalará en cada sistema se explica en el [README](../../README.es.md) y en la web. Las órdenes de `curl` no
-funcionan hasta que haya una versión publicada.
+Cómo se instalará en cada sistema se explica en el [README](../../README.es.md) y en la web.
 
 ## Comprobaciones en GitHub
 
@@ -98,19 +97,18 @@ script). Bajan `SHA256SUMS` y la última versión publicada, y no cambian nada s
   sale el icono a la derecha.
 - Los publica `.github/workflows/release.yml`. Solo publica si se lanza a mano sobre `main`: se para si la versión de
   `package.json` ya está publicada, pasa las comprobaciones de `checks.yml`, compila, instala y abre Nitu en los dos
-  Mac, y deja un borrador en las releases de GitHub, con la versión de macOS marcada como Unstable. Lleva `SHA256SUMS`
-  y los dos scripts. Si falla un Mac, no se publica nada.
+  Mac, y deja un borrador en las releases de GitHub. Sus notas son el apartado de la versión en `CHANGELOG.md` (sin él, se
+  para) y qué descargar en cada sistema, con macOS marcado como Unstable. Lleva `SHA256SUMS` y los dos scripts. Si falla un Mac, no se publica nada.
 - En un push a `develop` que cambie `release.yml` o `install-macos.sh`, solo hace la prueba en los Mac, sin secretos de
   firma y sin tocar las releases. Deja la captura y los registros como artefactos.
 - El botón para lanzarlo a mano no aparece en GitHub hasta que `release.yml` esté en `main`.
 - La prueba de arranque en Mac ha pasado en GitHub, en los dos Mac.
-- El repositorio es público. `main` es su rama principal y está vacía hasta la primera versión; se desarrolla en
+- El repositorio es público. `main` es su rama principal y lleva la última versión publicada; se desarrolla en
   `develop`.
 - El README está en inglés (`README.md`) y en español (`README.es.md`), con la misma estructura: un cambio en uno se
   lleva al otro. Sus imágenes propias están en `.github/readme/` (en `es/` y `en/`, las tarjetas del flujo de trabajo, que llevan el texto dentro de la imagen, y las copias de las capturas
   con las esquinas redondeadas).
-- Todavía no hay versiones publicadas. Sin probar: el proceso en GitHub Actions y una actualización con
-  una versión publicada.
+- La 1.0.0 está publicada. Sin probar: una actualización entre dos versiones publicadas.
 
 ## Licencia
 

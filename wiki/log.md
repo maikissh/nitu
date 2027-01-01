@@ -1,5 +1,8 @@
 # Registro
 
+## [2027-01-01] update | versión 1.0.1: notas de cada versión desde CHANGELOG.md
+- `general/apps-y-plataformas.md`: de dónde salen las notas de una release, y `main` ya con la 1.0.0.
+
 ## [2027-01-01] update | primera versión: capturas retiradas y estado de macOS
 - `general/apps-y-plataformas.md` y `general/pruebas.md`: sin `raw/caps/`, y la compilación y el arranque en Mac, comprobados.
 
