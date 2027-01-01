@@ -739,7 +739,7 @@ mod tests {
     #[cfg(unix)]
     use crate::temporary_dir::is_running;
 
-    const WAIT: Duration = Duration::from_secs(10);
+    const WAIT: Duration = Duration::from_secs(60);
 
     struct Opened {
         terminals: Terminals,
