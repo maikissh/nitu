@@ -1,5 +1,8 @@
 # Registro de cambios de la wiki
 
+## [2027-01-01] update | web publicada
+- GitHub Pages con GitHub Actions y `PUBLICAR_WEB=si`.
+
 ## [2027-01-01] update | Linux solo con curl
 - La guía es un comando; se quitan las pestañas de distribución y `command-swap`.
 

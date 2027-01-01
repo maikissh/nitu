@@ -36,7 +36,7 @@ el navegador; cada pantalla tiene sus textos en un `*.texts.ts` al lado. Las cap
 - **2026-12-27** · Una sola página con scroll, con composiciones a izquierda y derecha en vez de todo centrado.
   *Por qué:* la persona quiere que sea vistosa e intuitiva.
 
-## Pendiente
+## Publicación
 
-
-- Publicarla: GitHub Pages no está activado ([cómo se activa](../schema/git/git.md#publicar-la-web)).
+Publicada en <https://maikissh.github.io/nitu/>; cada subida a `gh-pages` la actualiza
+([cómo funciona](../schema/git/git.md#publicar-la-web)).
