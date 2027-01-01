@@ -38,7 +38,7 @@
   [class.markdown-editor__page--following]="following()"
   (mousedown)="pressInPage($event)"
   (click)="followLink($event)"
-  (mousemove)="following.set($event.ctrlKey)"
+  (mousemove)="trackCommandKey($event)"
   (scroll)="keepScroll()"
 ></div>
 @if (menu(); as at) {

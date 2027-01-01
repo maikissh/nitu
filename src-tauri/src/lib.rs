@@ -1,5 +1,6 @@
 pub mod agent_hooks;
 pub mod agent_folder;
+mod app_menu;
 mod changes;
 mod claude_usage;
 mod clipboard;
@@ -34,12 +35,15 @@ mod text_file;
 mod window_front;
 mod tray;
 mod type_errors;
+mod typed_claude;
 mod update_download;
 mod updates;
 mod window_size;
 mod worktree_include;
 mod worktrees;
 mod windows;
+#[cfg(any(target_os = "macos", all(test, unix)))]
+mod macos;
 
 use tauri::webview::PageLoadEvent;
 use tauri::{Manager, RunEvent, WebviewWindowBuilder};
@@ -91,6 +95,9 @@ pub fn run() {
                 window.set_decorations(false)?;
             }
             window_size::restore(&window);
+            if cfg!(target_os = "macos") {
+                app_menu::create(app)?;
+            }
             if let Err(error) = tray::create(app) {
                 eprintln!("Could not add the tray icon: {error}");
             }
@@ -169,6 +176,7 @@ pub fn run() {
             language_packages::install_language,
             language_packages::cancel_language_install,
             language_packages::remove_language,
+            app_menu::set_app_menu,
             tray::has_tray,
             tray::set_tray_icon,
             tray::set_tray_menu,
@@ -190,6 +198,10 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("could not start Nitu")
         .run(|app, event| {
+            #[cfg(target_os = "macos")]
+            if let RunEvent::Reopen { .. } = event {
+                tray::show_window(app);
+            }
             if let RunEvent::Exit = event {
                 closing::close_everything(app);
                 updates::install_on_quit(app);

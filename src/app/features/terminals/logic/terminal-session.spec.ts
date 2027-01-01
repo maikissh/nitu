@@ -74,6 +74,12 @@ describe('TerminalSession', () => {
     await vi.advanceTimersByTimeAsync(50);
   }
 
+  it('does not take Alt as Meta, so that it writes symbols on macOS', () => {
+    const { xterm } = session as unknown as { xterm: Terminal };
+
+    expect(xterm.options.macOptionIsMeta).toBe(false);
+  });
+
   describe('the console of Windows', () => {
     const consoleOf = (terminal: TerminalSession) =>
       (terminal as unknown as { xterm: Terminal }).xterm.options.windowsPty;
@@ -105,6 +111,7 @@ describe('TerminalSession', () => {
     it.each([
       ['Mozilla/5.0 (Windows NT 10.0)', '\x1b[27;1;27;1;0;1_\x1b[27;1;27;0;0;1_'],
       ['Mozilla/5.0 (X11; Linux x86_64)', '\x1b'],
+      ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', '\x1b'],
     ])('reaches the program at once in %s', async (userAgent, expected) => {
       vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(userAgent);
       await start();
@@ -113,6 +120,29 @@ describe('TerminalSession', () => {
       await vi.advanceTimersByTimeAsync(50);
 
       expect(written).toBe(expected);
+    });
+  });
+
+  describe('composed letters', () => {
+    it.each([
+      ['Mozilla/5.0 (X11; Linux x86_64)', 0],
+      ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 1],
+    ])('are left to the terminal or not in %s', async (userAgent, reached) => {
+      vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(userAgent);
+      vi.stubGlobal('matchMedia', () => ({
+        addListener: () => undefined,
+        removeListener: () => undefined,
+      }));
+      const host = document.body.appendChild(document.createElement('div'));
+      await session.show(host);
+      const field = host.querySelector('textarea')!;
+      const seen = vi.fn();
+      field.addEventListener('compositionstart', seen);
+
+      field.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+
+      expect(seen).toHaveBeenCalledTimes(reached);
+      host.remove();
     });
   });
 
@@ -138,6 +168,7 @@ describe('TerminalSession', () => {
     it.each([
       ['Mozilla/5.0 (Windows NT 10.0)', BRACKETED_PASTE_ON],
       ['Mozilla/5.0 (X11; Linux x86_64)', '$ '],
+      ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', '% '],
     ])('is pasted in %s when the shell marks it or does not need it', async (userAgent, output) => {
       await typeOn(userAgent, output);
 

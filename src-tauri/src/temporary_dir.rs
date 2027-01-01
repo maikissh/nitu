@@ -26,6 +26,16 @@ pub fn is_running(pid: &str) -> bool {
         .any(|word| word == pid)
 }
 
+#[cfg(unix)]
+pub fn is_running(pid: &str) -> bool {
+    let output = Command::new("/bin/ps")
+        .args(["-o", "stat=", "-p", pid.trim()])
+        .output()
+        .unwrap();
+    let state = String::from_utf8_lossy(&output.stdout);
+    !matches!(state.trim().chars().next(), None | Some('Z' | 'X'))
+}
+
 pub struct TemporaryDir(pub PathBuf);
 
 impl TemporaryDir {

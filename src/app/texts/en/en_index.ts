@@ -1,4 +1,5 @@
 import { Texts } from '../es/es_index';
+import { appMenu } from './general/en_app-menu';
 import { changes } from './code/en_changes';
 import { common } from './general/en_common';
 import { editor } from './code/en_editor';
@@ -17,4 +18,4 @@ import { tray } from './general/en_tray';
 import { webProblems } from './code/en_web-problems';
 import { welcome } from './workspace/en_welcome';
 
-export const en: Texts = { changes, common, editor, errors, failures, files, issues, languages, notices, projects, search, settings, shortcuts, terminals, tray, webProblems, welcome };
+export const en: Texts = { appMenu, changes, common, editor, errors, failures, files, issues, languages, notices, projects, search, settings, shortcuts, terminals, tray, webProblems, welcome };

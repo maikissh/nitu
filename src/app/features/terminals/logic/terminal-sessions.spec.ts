@@ -484,4 +484,36 @@ describe('TerminalSessions', () => {
     expect(sessions.find('a')).toBeNull();
     await vi.waitFor(() => expect(closed).toEqual([1]));
   });
+
+  it('follows a Claude typed by hand without turning the tab into an agent', async () => {
+    const id = crypto.randomUUID();
+    await store.openTerminal('/p', id, '/p');
+    await sessions.show('/p', id, document.createElement('div'));
+    await vi.waitFor(() => expect(opened.length).toBe(1));
+    const hook = (name: string) =>
+      opened[0].events.onmessage({
+        name,
+        sessionId: crypto.randomUUID(),
+        tool: null,
+        reason: null,
+        kind: null,
+        status: null,
+        interrupted: false,
+        fatal: false,
+        background: false,
+        subagent: false,
+      });
+
+    hook('UserPromptSubmit');
+    expect(states.statusOf(id)).toBe('working');
+    expect(states.statusIn('/p')).toBe('working');
+    hook('PermissionRequest');
+    expect(states.statusOf(id)).toBe('asking');
+    hook('SessionEnd');
+    expect(states.statusOf(id)).toBeNull();
+
+    const tab = findTerminal(store.projects(), '/p', id);
+    expect(tab).not.toHaveProperty('agent');
+    expect(tab).not.toHaveProperty('conversation');
+  });
 });

@@ -6,7 +6,6 @@ use std::process::{Command, Output, Stdio};
 
 use serde::Serialize;
 
-use crate::environment;
 use crate::failure::Failure;
 use crate::repository::repository_root;
 
@@ -287,8 +286,15 @@ fn no_index_diff(
     child.wait_with_output().map_err(run_failed)
 }
 
+pub(crate) fn git_command(program: &str) -> Command {
+    #[cfg(target_os = "macos")]
+    return crate::macos::git::command(program);
+    #[cfg(not(target_os = "macos"))]
+    crate::environment::command(program)
+}
+
 pub(crate) fn git(program: &str, folder: &Path) -> Command {
-    let mut command = environment::command(program);
+    let mut command = git_command(program);
     command
         .arg("-C")
         .arg(folder)

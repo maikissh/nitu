@@ -224,3 +224,70 @@ describe('cleanCustomShortcuts', () => {
     expect(clean({ save: ['Ctrl', 'C'], 'close-tab': ['Ctrl', 'S'] })).toEqual({});
   });
 });
+
+describe('shortcuts with Cmd', () => {
+  const problem = (...keys: string[]) => validateShortcutKeys({}, 'save', keys, 'macos')?.kind;
+
+  it('saves them on macOS only', () => {
+    expect(validateShortcutKeys({}, 'save', ['Cmd', 'Shift', 'K'], 'macos')).toBeNull();
+    expect(cleanCustomShortcuts({ save: ['Cmd', 'Shift', 'K'] }, 'macos')).toEqual({
+      save: ['Shift', 'Cmd', 'K'],
+    });
+    expect(validateShortcutKeys({}, 'save', ['Cmd', 'K'], 'linux')).toEqual({
+      kind: 'not-allowed',
+    });
+    expect(cleanCustomShortcuts({ save: ['Cmd', 'K'] }, 'windows')).toEqual({});
+  });
+
+  it('asks for Cmd or Ctrl on macOS', () => {
+    expect(problem('Alt', 'K')).toBe('needs-modifier');
+    expect(problem('Ctrl', 'K')).toBeUndefined();
+  });
+
+  it('keeps the keys of editing and of macOS', () => {
+    for (const key of [
+      'C',
+      'V',
+      'X',
+      'Z',
+      'A',
+      'B',
+      'I',
+      'E',
+      'Enter',
+      'Backspace',
+      'Q',
+      'H',
+      'M',
+    ]) {
+      expect(problem('Cmd', key)).toBe('reserved');
+    }
+    expect(problem('Cmd', 'Tab')).toBe('reserved');
+    expect(problem('Cmd', 'Space')).toBe('reserved');
+    expect(problem('Cmd', '`')).toBe('reserved');
+    expect(problem('Shift', 'Cmd', '4')).toBe('reserved');
+    expect(problem('Ctrl', 'ArrowLeft')).toBe('reserved');
+    expect(problem('Alt', 'Cmd', 'Escape')).toBe('not-allowed');
+    expect(validateShortcutKeys({}, 'go-to-tab', ['Shift', 'Cmd', '1'], 'macos')?.kind).toBe(
+      'reserved',
+    );
+  });
+});
+
+describe('default shortcuts', () => {
+  it('are neither reserved nor repeated on any system', () => {
+    for (const system of ['linux', 'windows', 'macos'] as const) {
+      for (const { id, keys } of SHORTCUTS) {
+        const other =
+          id === 'go-to-tab' ? 'go-to-project' : id.startsWith('go-to') ? 'go-to-tab' : null;
+        const borrower = other ?? (id === 'save' ? 'find-file' : 'save');
+
+        expect(validateShortcutKeys({}, id, keys[system], system)).toBeNull();
+        expect(validateShortcutKeys({}, borrower, keys[system], system)).toEqual({
+          kind: 'taken',
+          by: id,
+        });
+      }
+    }
+  });
+});

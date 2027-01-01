@@ -1,7 +1,10 @@
+import { systemFor } from '../../../data/values/system/system';
 import type { terminals as base } from '../../es/workspace/es_terminals';
 
+const mac = systemFor(navigator.userAgent) === 'macos';
+
 export const terminals: typeof base = {
-  linkHint: (url: string) => `Ctrl + click to open ${url}`,
+  linkHint: (url: string) => `${mac ? '⌘' : 'Ctrl +'} click to open ${url}`,
   openFailed: (reason: string) => `Couldn’t open the terminal. ${reason}`,
   agentOpenFailed: (name: string, reason: string) => `Couldn’t open ${name}. ${reason}`,
   newTab: {

@@ -1,5 +1,8 @@
 import type { System } from '../../models';
 
 export function systemFor(userAgent: string): System {
-  return userAgent.includes('Windows') ? 'windows' : 'linux';
+  if (userAgent.includes('Windows')) {
+    return 'windows';
+  }
+  return userAgent.includes('Macintosh') ? 'macos' : 'linux';
 }

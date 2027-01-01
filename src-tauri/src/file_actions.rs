@@ -1,11 +1,14 @@
 use std::fs;
 use std::io;
 use std::path::{Component, Path, PathBuf};
+use std::process::Command;
 
 use serde::Serialize;
 
 use crate::environment;
 use crate::failure::Failure;
+#[cfg(target_os = "macos")]
+use crate::macos::trash::trash;
 #[cfg(windows)]
 use crate::windows::explorer::quoted;
 #[cfg(windows)]
@@ -16,6 +19,14 @@ use crate::windows::moving::{is_held, rename_without_replacing};
 use crate::windows::names::{check_name, is_git_alias};
 #[cfg(windows)]
 use crate::windows::trash::trash;
+
+const OPENER: &str = if cfg!(windows) {
+    "explorer"
+} else if cfg!(target_os = "macos") {
+    "open"
+} else {
+    "xdg-open"
+};
 
 #[tauri::command(async)]
 pub fn rename_entry(path: PathBuf, name: String) -> Result<String, Failure> {
@@ -137,7 +148,7 @@ pub fn trash_entry(path: PathBuf) -> Result<(), Failure> {
     trash(&path)
 }
 
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "macos")))]
 fn trash(path: &Path) -> Result<(), Failure> {
     let status = environment::command("gio")
         .args(["trash", "--"])
@@ -156,13 +167,8 @@ fn trash(path: &Path) -> Result<(), Failure> {
 #[tauri::command(async)]
 pub fn open_containing_folder(path: PathBuf) -> Result<(), Failure> {
     let folder = path.parent().ok_or(Failure::NoContainingFolder)?;
-    let program = if cfg!(windows) { "explorer" } else { "xdg-open" };
-    let mut command = environment::command(program);
-    #[cfg(windows)]
-    std::os::windows::process::CommandExt::raw_arg(&mut command, quoted(folder));
-    #[cfg(not(windows))]
-    command.arg(folder);
-    let mut child = command
+    let shown = if cfg!(target_os = "macos") { &path } else { folder };
+    let mut child = reveal_command(shown)
         .spawn()
         .map_err(|error| Failure::OpenFolderFailed {
             cause: Box::new(error.into()),
@@ -171,10 +177,21 @@ pub fn open_containing_folder(path: PathBuf) -> Result<(), Failure> {
     Ok(())
 }
 
+fn reveal_command(shown: &Path) -> Command {
+    let mut command = environment::command(OPENER);
+    #[cfg(windows)]
+    std::os::windows::process::CommandExt::raw_arg(&mut command, quoted(shown));
+    #[cfg(target_os = "macos")]
+    command.arg("-R");
+    #[cfg(not(windows))]
+    command.arg(shown);
+    command
+}
+
 #[tauri::command(async)]
 pub fn open_link(url: String) -> Result<(), Failure> {
     let failed = |cause| Failure::ProgramNotOpened {
-        program: "xdg-open".to_owned(),
+        program: OPENER.to_owned(),
         cause: Box::new(cause),
     };
     if !is_web_link(&url) {
@@ -255,6 +272,30 @@ fn rename_without_replacing(from: &Path, to: &Path) -> io::Result<()> {
     let result = unsafe {
         renameat2(AT_FDCWD, old.as_ptr(), AT_FDCWD, new.as_ptr(), RENAME_NOREPLACE)
     };
+    finish_rename(result, from, to)
+}
+
+#[cfg(target_os = "macos")]
+fn rename_without_replacing(from: &Path, to: &Path) -> io::Result<()> {
+    use std::ffi::{CString, c_char, c_int, c_uint};
+    use std::os::unix::ffi::OsStrExt;
+
+    const RENAME_EXCL: c_uint = 4;
+    unsafe extern "C" {
+        fn renamex_np(old_path: *const c_char, new_path: *const c_char, flags: c_uint) -> c_int;
+    }
+
+    if from == to {
+        return Err(io::ErrorKind::AlreadyExists.into());
+    }
+    let old = CString::new(from.as_os_str().as_bytes())?;
+    let new = CString::new(to.as_os_str().as_bytes())?;
+    let result = unsafe { renamex_np(old.as_ptr(), new.as_ptr(), RENAME_EXCL) };
+    finish_rename(result, from, to)
+}
+
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+fn finish_rename(result: std::ffi::c_int, from: &Path, to: &Path) -> io::Result<()> {
     if result == 0 {
         return Ok(());
     }
@@ -265,7 +306,7 @@ fn rename_without_replacing(from: &Path, to: &Path) -> io::Result<()> {
     }
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 fn rename_after_checking(from: &Path, to: &Path) -> io::Result<()> {
     if to.symlink_metadata().is_ok() {
         return Err(io::ErrorKind::AlreadyExists.into());
@@ -329,6 +370,21 @@ mod tests {
         }
     }
 
+    #[cfg(unix)]
+    #[test]
+    fn shows_files_with_what_the_system_has() {
+        let command = reveal_command(Path::new("/a/b"));
+        let arguments: Vec<_> = command.get_args().collect();
+
+        if cfg!(target_os = "macos") {
+            assert_eq!(command.get_program(), "open");
+            assert_eq!(arguments, ["-R", "/a/b"]);
+        } else {
+            assert_eq!(command.get_program(), "xdg-open");
+            assert_eq!(arguments, ["/a/b"]);
+        }
+    }
+
     #[test]
     fn renames_without_overwriting_or_leaving_the_folder() {
         let dir = TemporaryDir::new();
@@ -387,6 +443,9 @@ mod tests {
         let dir = TemporaryDir::new();
         fs::write(dir.0.join("a.ts"), "a").unwrap();
         fs::write(dir.0.join("A.ts"), "b").unwrap();
+        if fs::read_dir(&dir.0).unwrap().count() == 1 {
+            return;
+        }
 
         assert!(rename_entry(dir.0.join("a.ts"), "A.ts".to_owned()).is_err());
     }

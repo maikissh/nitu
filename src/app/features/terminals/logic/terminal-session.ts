@@ -22,6 +22,7 @@ import { DEFAULT_TERMINAL_SETTINGS } from '../../../data/settings/terminals/term
 import { ProgramStatus, parseProgramStatus } from '../../../data/terminals/session/program-status';
 import { isWebLink, openWebLink } from '../../../data/terminals/session/web-links';
 import { systemFor } from '../../../data/values/system/system';
+import { isCommandKeyHeld } from '../../../data/values/shortcuts/command-key';
 import { SHORTCUTS } from '../../../data/values/shortcuts/default-shortcuts';
 import { isKeptInTerminal } from '../../../shared/shortcuts/shortcuts';
 import { failureText } from '../../../texts/failures';
@@ -65,6 +66,8 @@ export interface AgentWatcher {
   interrupted: () => void;
 }
 
+export type TypedWatcher = Pick<AgentWatcher, 'status' | 'interrupted'>;
+
 export type OpenProcess = (
   cwd: string,
   size: TerminalSize,
@@ -85,6 +88,7 @@ export class TerminalSession {
   readonly link = signal<string | null>(null);
 
   outputSeen: () => void = () => undefined;
+  typed: TypedWatcher | null = null;
 
   private watcher: AgentWatcher | null = null;
   private readonly xterm: Terminal;
@@ -120,6 +124,7 @@ export class TerminalSession {
     this.xterm = new Terminal({
       allowProposedApi: true,
       cursorBlink,
+      macOptionIsMeta: false,
       scrollback: SCROLLBACK_LINES,
       fontFamily: terminalFontFamily(font.font, readToken('font-family-numeric')),
       fontSize: font.fontSize,
@@ -144,7 +149,7 @@ export class TerminalSession {
     );
     this.xterm.onData((data) => {
       if (data === ESCAPE || data === CONTROL_C) {
-        this.watcher?.interrupted();
+        (this.watcher ?? this.typed)?.interrupted();
       }
       const held = data === ESCAPE && systemFor(navigator.userAgent) === 'windows';
       this.send(this.encoder.encode(held ? ESCAPE_KEY : data));
@@ -207,6 +212,7 @@ export class TerminalSession {
         (event) => isKeptInTerminal(event, this.shortcuts(), system),
         () => this.newLineKeys(),
         () => (system === 'windows' && this.watcher?.windowsImageKey) || PASTE_KEY,
+        system,
       );
       if (system === 'linux') {
         bindComposition(this.element, (data) => this.send(this.encoder.encode(data)));
@@ -439,7 +445,8 @@ export class TerminalSession {
   }
 
   private onStatus(data: string): boolean {
-    if (!this.watcher) {
+    const watcher = this.watcher ?? this.typed;
+    if (!watcher) {
       return true;
     }
     if (data === '?') {
@@ -453,7 +460,7 @@ export class TerminalSession {
       if (!status.id) {
         this.reportedAt ??= Date.now();
       }
-      this.watcher.status(status);
+      watcher.status(status);
     }
     return true;
   }
@@ -510,7 +517,7 @@ export class TerminalSession {
   }
 
   private follow(event: MouseEvent, url: string): void {
-    if (event.ctrlKey) {
+    if (isCommandKeyHeld(event, systemFor(navigator.userAgent))) {
       void openWebLink(url).catch((error) => this.problem.set({ opening: false, error }));
     }
   }

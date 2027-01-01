@@ -42,6 +42,7 @@ export function openTerminalProcess(
   cwd: string,
   { cols, rows }: TerminalSize,
   listeners: TerminalListeners,
+  hook: (event: AgentHook) => void,
   shell?: TerminalShell,
 ): Promise<number> {
   return invoke<number>('open_terminal', {
@@ -49,6 +50,7 @@ export function openTerminalProcess(
     cols,
     rows,
     output: outputChannel(listeners),
+    events: hookChannel(hook),
     ...(shell ? { shell } : {}),
   });
 }
@@ -59,8 +61,6 @@ export function openAgentProcess(
   { cols, rows }: TerminalSize,
   listeners: TerminalListeners,
 ): Promise<number> {
-  const events = new Channel<AgentHook>();
-  events.onmessage = hook;
   return invoke<number>('open_agent_terminal', {
     programs,
     args,
@@ -69,7 +69,7 @@ export function openAgentProcess(
     cols,
     rows,
     output: outputChannel(listeners),
-    events,
+    events: hookChannel(hook),
   });
 }
 
@@ -79,6 +79,12 @@ export function removeAgentSetup(agent: AgentId): Promise<void> {
 
 export function findPrograms(programs: string[]): Promise<string[]> {
   return invoke<string[]>('find_programs', { programs });
+}
+
+function hookChannel(hook: (event: AgentHook) => void) {
+  const events = new Channel<AgentHook>();
+  events.onmessage = hook;
+  return events;
 }
 
 function outputChannel({ output, exited }: TerminalListeners) {

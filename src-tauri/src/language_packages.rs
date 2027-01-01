@@ -41,10 +41,20 @@ const NETWORK_EXITS: [i32; 7] = [5, 6, 7, 28, 35, 52, 56];
 
 #[cfg(not(windows))]
 mod checksum {
-    pub const PROGRAM: &str = "sha256sum";
+    pub const PROGRAM: &str = order(cfg!(target_os = "macos")).0;
 
-    pub fn arguments(file: &str) -> [&str; 1] {
-        [file]
+    pub const fn order(macos: bool) -> (&'static str, &'static [&'static str]) {
+        if macos {
+            ("shasum", &["-a", "256"])
+        } else {
+            ("sha256sum", &[])
+        }
+    }
+
+    pub fn arguments(file: &str) -> Vec<&str> {
+        let mut arguments = order(cfg!(target_os = "macos")).1.to_vec();
+        arguments.push(file);
+        arguments
     }
 
     pub fn read(output: &str) -> Option<String> {
@@ -668,6 +678,29 @@ mod tests {
         }
     }
 
+    #[cfg(unix)]
+    #[test]
+    fn checks_the_sum_with_the_program_of_each_system() {
+        assert_eq!(checksum::order(false), ("sha256sum", &[][..]));
+        assert_eq!(checksum::order(true), ("shasum", &["-a", "256"][..]));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn reads_the_sum_of_a_real_file() {
+        const ABC: &str = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+        let dir = crate::temporary_dir::TemporaryDir::new();
+        fs::write(dir.0.join("un archivo.txt"), "abc").unwrap();
+
+        let output = std::process::Command::new(checksum::PROGRAM)
+            .args(checksum::arguments("un archivo.txt"))
+            .current_dir(&dir.0)
+            .output()
+            .unwrap();
+
+        assert_eq!(checksum::read(&String::from_utf8_lossy(&output.stdout)).as_deref(), Some(ABC));
+    }
+
     mod with_programs {
         use std::time::Instant;
 
@@ -706,7 +739,7 @@ mod tests {
             pub const NPM_OFFLINE: &str = "mkdir node_modules; echo 'npm error code ENOTFOUND' >&2; exit 1";
             pub const CURL: &str = "while [ \"$1\" != -o ]; do shift; done; echo data > \"$2\"";
             pub const CURL_OFFLINE: &str = "exit 6";
-            pub const CHECKSUM: &str = "sha256sum";
+            pub const CHECKSUM: &str = super::super::checksum::PROGRAM;
             pub const WRONG_SUM: &str = "echo 'xyz  download.tar.gz'";
             pub const RIGHT_SUM: &str = "echo 'abc  download.tar.gz'";
             pub const TAR: &str = "touch unpacked";
@@ -919,10 +952,8 @@ mod tests {
             let child = fs::read_to_string(pid).unwrap();
             #[cfg(windows)]
             assert!(!crate::temporary_dir::is_running(&child));
-            let stat = format!("/proc/{}/stat", child.trim());
-            while fs::read_to_string(&stat).is_ok_and(|stat| !stat.contains(") Z "))
-                && cfg!(target_os = "linux")
-            {
+            #[cfg(unix)]
+            while crate::temporary_dir::is_running(&child) {
                 assert!(Instant::now() < deadline);
                 thread::sleep(WAIT_STEP);
             }

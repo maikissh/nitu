@@ -12,6 +12,7 @@ import { RouterOutlet } from '@angular/router';
 
 import { formatLoadProblem } from './app-load-problem';
 import { DataStore } from './data/data-store';
+import { applyAppMenu, onMenuAbout, onMenuSettings } from './data/settings/appearance/app-menu';
 import { applyTrayIcon, applyTrayMenu, onTrayUpdateCheck } from './data/settings/appearance/system-tray';
 import { usesOwnTitleBar } from './data/settings/appearance/title-bar';
 import { applyWindowFrame, isWindowDecorated } from './data/settings/appearance/window-frame';
@@ -34,6 +35,7 @@ import { pasteWithMiddleClickOnlyInText } from './shared/mouse/middle-paste';
 import { Button } from './shared/button/button';
 import { Icon } from './shared/icon/icon';
 import { systemFor } from './data/values/system/system';
+import { isCommandKeyHeld } from './data/values/shortcuts/command-key';
 import { captureKeydown, shortcutFor } from './shared/shortcuts/shortcuts';
 import { texts } from './texts/texts';
 
@@ -120,7 +122,7 @@ export class App {
   protected readonly ownTitleBar = computed(() =>
     usesOwnTitleBar(this.system, this.decorated(), this.onboarding()),
   );
-  protected readonly showingAbout = signal(false);
+  protected readonly shownSettings = signal<'about' | 'appearance' | null>(null);
   protected readonly pickedLanguages = signal<readonly LanguageId[]>([]);
   protected readonly zoomPercent = computed(() => Math.round(this.zoom() * 100));
 
@@ -136,6 +138,9 @@ export class App {
     this.updates.start();
     const trayCheck = onTrayUpdateCheck(() => this.checkFromTray()).catch(() => undefined);
     inject(DestroyRef).onDestroy(() => void trayCheck.then((stop) => stop?.()).catch(() => undefined));
+    if (this.system === 'macos') {
+      this.followAppMenu();
+    }
     effect(() => {
       const picked = this.pickedLanguages();
       const over = this.step() === 'done' || this.store.projects().length > 0;
@@ -157,7 +162,7 @@ export class App {
     effect(() => void applyTrayIcon(this.store.trayIcon()).catch(() => undefined));
     effect(() => void applyTrayMenu(texts().tray).catch(() => undefined));
     const onWheel = (event: WheelEvent) => {
-      if (event.ctrlKey && this.store.wheelZoom() && event.deltaY !== 0) {
+      if (isCommandKeyHeld(event, this.system) && this.store.wheelZoom() && event.deltaY !== 0) {
         event.preventDefault();
         event.stopPropagation();
         void this.changeZoom(event.deltaY < 0 ? 'in' : 'out');
@@ -176,7 +181,31 @@ export class App {
     }
     this.updates.requestCheck();
     if (!this.updates.settingsOpen()) {
-      this.showingAbout.set(true);
+      this.shownSettings.set('about');
+    }
+  }
+
+  private followAppMenu(): void {
+    const listeners = [
+      onMenuAbout(() => this.openFromMenu('about')),
+      onMenuSettings(() => this.openFromMenu('appearance')),
+    ].map((listener) => listener.catch(() => undefined));
+    inject(DestroyRef).onDestroy(() =>
+      listeners.forEach((listener) => void listener.then((stop) => stop?.()).catch(() => undefined)),
+    );
+    effect(() => void applyAppMenu(texts().appMenu).catch(() => undefined));
+  }
+
+  private openFromMenu(section: 'about' | 'appearance'): void {
+    if (this.onboarding()) {
+      return;
+    }
+    if (this.updates.settingsOpen()) {
+      if (section === 'about') {
+        this.updates.requestCheck();
+      }
+    } else if (!document.querySelector('dialog[open]')) {
+      this.shownSettings.set(section);
     }
   }
 

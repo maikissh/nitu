@@ -51,13 +51,75 @@ describe('formatShortcut', () => {
 
   it('names the keys that are not a character', () => {
     const format = (...keys: string[]) =>
-      formatShortcut({ id: 'save', keys: { linux: keys, windows: keys } }, 'linux');
+      formatShortcut({ id: 'save', keys: { linux: keys, windows: keys, macos: keys } }, 'linux');
 
     expect(format('Ctrl', 'Space')).toBe('Ctrl + Espacio');
     expect(format('Alt', 'Delete')).toBe('Alt + Supr');
     expect(format('Ctrl', 'PageUp')).toBe('Ctrl + Re Pág');
     expect(format('Ctrl', 'Shift', 'ArrowUp')).toBe('Ctrl + Shift + ↑');
     expect(format('F5')).toBe('F5');
+  });
+});
+
+describe('Cmd on macOS', () => {
+  it('writes the default keys, with Cmd in place of Ctrl', () => {
+    expect(SHORTCUTS.map((shortcut) => formatShortcut(shortcut, 'macos'))).toEqual([
+      '⌘P',
+      '⌘F',
+      '⇧⌘G',
+      '⇧⌘M',
+      '⇧⌘Y',
+      '⌘S',
+      '⌘T',
+      '⌘W',
+      '⌘L',
+      '⌘+',
+      '⌘-',
+      '⌘0',
+      '⌘número',
+      '⌥⌘número',
+      '⇧⌘F',
+      '⌘,',
+    ]);
+  });
+
+  const shortcuts: readonly Shortcut[] = [
+    {
+      id: 'save',
+      keys: { linux: ['Cmd', 'S'], windows: ['Cmd', 'S'], macos: ['Cmd', 'S'] },
+    },
+    {
+      id: 'send-to-agent',
+      keys: { linux: [], windows: [], macos: ['Alt', 'Cmd', 'L'] },
+    },
+  ];
+  const press = (key: string, code: string, altKey = false) => ({
+    key,
+    code,
+    ctrlKey: false,
+    altKey,
+    shiftKey: false,
+    metaKey: true,
+  });
+
+  it('writes the symbols without separators', () => {
+    const keys = ['Ctrl', 'Alt', 'Shift', 'Cmd', 'Space'];
+    const shortcut: Shortcut = {
+      id: 'save',
+      keys: { linux: keys, windows: keys, macos: keys },
+    };
+
+    expect(formatShortcut(shortcut, 'macos')).toBe('⌃⌥⇧⌘Espacio');
+  });
+
+  it('matches Cmd, by the physical key when Alt changes the letter', () => {
+    expect(shortcutFor(press('s', 'KeyS'), shortcuts, 'macos')?.id).toBe('save');
+    expect(shortcutFor(press('¬', 'KeyL', true), shortcuts, 'macos')?.id).toBe('send-to-agent');
+  });
+
+  it('ignores Cmd on the other systems', () => {
+    expect(shortcutFor(press('s', 'KeyS'), shortcuts, 'linux')).toBeNull();
+    expect(shortcutFor(press('s', 'KeyS'), shortcuts, 'windows')).toBeNull();
   });
 });
 
@@ -291,7 +353,14 @@ describe('holdShortcuts', () => {
 describe('AltGr', () => {
   const press = { key: '2', code: 'Digit2', ctrlKey: true, altKey: true, shiftKey: false, metaKey: false };
   const shortcuts: readonly Shortcut[] = [
-    { id: 'save', keys: { linux: ['Ctrl', 'Alt', '2'], windows: ['Ctrl', 'Alt', '2'] } },
+    {
+      id: 'save',
+      keys: {
+        linux: ['Ctrl', 'Alt', '2'],
+        windows: ['Ctrl', 'Alt', '2'],
+        macos: ['Ctrl', 'Alt', '2'],
+      },
+    },
   ];
 
   it('does not run a Ctrl + Alt shortcut while typing with AltGr', () => {

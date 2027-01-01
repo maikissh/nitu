@@ -13,6 +13,11 @@ describe('parseTitleBar', () => {
 });
 
 describe('usesOwnTitleBar', () => {
+  it('always uses the one of the system on macOS', () => {
+    expect(usesOwnTitleBar('macos', true, false)).toBe(false);
+    expect(usesOwnTitleBar('macos', false, true)).toBe(false);
+  });
+
   it('uses the one of Nitu on Windows except during onboarding', () => {
     expect(usesOwnTitleBar('windows', true, false)).toBe(true);
     expect(usesOwnTitleBar('windows', false, true)).toBe(false);

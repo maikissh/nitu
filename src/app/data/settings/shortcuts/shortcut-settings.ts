@@ -10,7 +10,7 @@ export type ShortcutProblem =
 
 export type ShortcutChanges = Partial<Record<ShortcutId, readonly string[] | null>>;
 
-const MODIFIERS: readonly string[] = ['Ctrl', 'Alt', 'Shift'];
+const MODIFIERS: readonly string[] = ['Ctrl', 'Alt', 'Shift', 'Cmd'];
 const NUMBERED: readonly ShortcutId[] = ['go-to-tab', 'go-to-project'];
 const NUMBERS: readonly string[] = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
 const FUNCTION_KEY = /^F(?:[1-9]|1[0-2])$/;
@@ -30,7 +30,8 @@ const NAMED_KEYS: readonly string[] = [
   'Space',
   'Tab',
 ];
-const RESERVED: ReadonlySet<string> = new Set([
+const FUNCTION_RESERVED: readonly string[] = ['F2', 'F3', 'F8'];
+const CONTROL_RESERVED: ReadonlySet<string> = new Set([
   ...['C', 'V', 'X', 'Insert'].flatMap((key) => [`Ctrl ${key}`, `Ctrl Shift ${key}`]),
   'Ctrl Z',
   'Ctrl Y',
@@ -42,12 +43,42 @@ const RESERVED: ReadonlySet<string> = new Set([
   'Ctrl B',
   'Ctrl I',
   'Ctrl E',
-  'F2',
-  'F3',
-  'F8',
+  ...FUNCTION_RESERVED,
 ]);
+const COMMAND_RESERVED: ReadonlySet<string> = new Set([
+  ...['C', 'V', 'X'].flatMap((key) => [`Cmd ${key}`, `Shift Cmd ${key}`]),
+  'Cmd Z',
+  'Shift Cmd Z',
+  'Cmd A',
+  'Cmd B',
+  'Cmd I',
+  'Cmd E',
+  'Cmd Enter',
+  'Cmd Backspace',
+  'Ctrl C',
+  'Ctrl V',
+  ...FUNCTION_RESERVED,
+]);
+const RESERVED: Record<System, ReadonlySet<string>> = {
+  linux: CONTROL_RESERVED,
+  macos: COMMAND_RESERVED,
+  windows: CONTROL_RESERVED,
+};
 const TAKEN_BY_SYSTEM: Record<System, ReadonlySet<string>> = {
   linux: new Set(),
+  macos: new Set([
+    'Cmd Q',
+    'Cmd H',
+    'Cmd M',
+    'Cmd Tab',
+    'Shift Cmd Tab',
+    'Cmd Space',
+    'Cmd `',
+    'Shift Cmd `',
+    'Shift Cmd 3',
+    'Shift Cmd 4',
+    'Shift Cmd 5',
+  ]),
   windows: new Set([
     'Alt F4',
     'Alt Shift F4',
@@ -183,15 +214,20 @@ function singleKey(key: string): string | null {
 
 function forbiddenKeys(keys: readonly string[], system: System): ShortcutProblem | null {
   const main = keys.at(-1)!;
-  const held = keys.includes('Ctrl') || keys.includes('Alt');
+  const mac = system === 'macos';
+  if (!mac && keys.includes('Cmd')) {
+    return { kind: 'not-allowed' };
+  }
+  const held = keys.includes('Ctrl') || keys.includes(mac ? 'Cmd' : 'Alt');
   if (!held && !FUNCTION_KEY.test(main)) {
     return { kind: 'needs-modifier' };
   }
-  const combination = keys.join(' ');
   const reserved =
     (held && main.startsWith('Arrow')) ||
-    RESERVED.has(combination) ||
-    TAKEN_BY_SYSTEM[system].has(combination);
+    combinations(keys).some(
+      (combination) =>
+        RESERVED[system].has(combination) || TAKEN_BY_SYSTEM[system].has(combination),
+    );
   return reserved ? { kind: 'reserved' } : null;
 }
 

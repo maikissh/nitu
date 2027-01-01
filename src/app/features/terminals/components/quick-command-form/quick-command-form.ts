@@ -14,6 +14,8 @@ import { QuickCommand } from '../../../../data/models';
 import { cleanQuickCommand } from '../../../../data/terminals/session/quick-commands';
 import { projectName } from '../../../../data/projects/list/project-name';
 import { originalProject } from '../../../../data/projects/worktrees/original-project';
+import { isCommandKeyHeld } from '../../../../data/values/shortcuts/command-key';
+import { systemFor } from '../../../../data/values/system/system';
 import { Button } from '../../../../shared/button/button';
 import { Dialog } from '../../../../shared/dialog/dialog';
 import { texts } from '../../../../texts/texts';
@@ -26,8 +28,10 @@ import { texts } from '../../../../texts/texts';
 })
 export class QuickCommandForm implements OnInit {
   private readonly store = inject(DataStore);
+  private readonly system = systemFor(navigator.userAgent);
 
   protected readonly texts = texts;
+  protected readonly submitShortcut = systemFor(navigator.userAgent) === 'macos' ? 'Meta+Enter' : 'Control+Enter';
   readonly command = input.required<QuickCommand | null>();
   readonly project = input.required<string>();
   readonly closed = output<void>();
@@ -61,7 +65,7 @@ export class QuickCommandForm implements OnInit {
   }
 
   protected onKeydown(event: KeyboardEvent): void {
-    if (event.key === 'Enter' && event.ctrlKey) {
+    if (event.key === 'Enter' && isCommandKeyHeld(event, this.system)) {
       event.preventDefault();
       void this.save();
     }

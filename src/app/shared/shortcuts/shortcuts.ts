@@ -15,6 +15,12 @@ const KEPT_IN_TERMINAL: readonly ShortcutId[] = [
   'open-settings',
 ];
 const DIGIT_CODE = /^(?:Digit|Numpad)([1-9])$/;
+const MAC_SYMBOLS: Readonly<Record<string, string>> = {
+  Ctrl: '⌃',
+  Alt: '⌥',
+  Shift: '⇧',
+  Cmd: '⌘',
+};
 
 let holds = 0;
 
@@ -31,10 +37,11 @@ export function holdShortcuts(): () => void {
 
 export function formatShortcut(shortcut: Shortcut, system: System): string {
   const { numberKey, keyNames } = texts().shortcuts;
-  const names: Readonly<Record<string, string>> = keyNames;
+  const names: Readonly<Record<string, string>> =
+    system === 'macos' ? { ...keyNames, ...MAC_SYMBOLS } : keyNames;
   return shortcut.keys[system]
     .map((key) => (key === NUMBER_KEY ? numberKey : (names[key] ?? key)))
-    .join(' + ');
+    .join(system === 'macos' ? '' : ' + ');
 }
 
 export function formatShortcutFor(
@@ -65,7 +72,7 @@ export function shortcutFor(
   shortcuts: readonly Shortcut[],
   system: System,
 ): ShortcutPress | null {
-  if (holds > 0 || press.metaKey || usesAltGr(press)) {
+  if (holds > 0 || (press.metaKey && system !== 'macos') || usesAltGr(press)) {
     return null;
   }
   for (const { id, keys } of shortcuts) {
@@ -75,6 +82,7 @@ export function shortcutFor(
     if (
       press.ctrlKey !== modifiers.includes('Ctrl') ||
       press.altKey !== modifiers.includes('Alt') ||
+      press.metaKey !== modifiers.includes('Cmd') ||
       (!anyShift && press.shiftKey !== modifiers.includes('Shift'))
     ) {
       continue;
@@ -84,7 +92,7 @@ export function shortcutFor(
       if (digit) {
         return { id, number: Number(digit[1]) };
       }
-    } else if (shortcutKeyOf(press) === main || (main === '+' && press.key === '=')) {
+    } else if (shortcutKeyOf(press, system) === main || (main === '+' && press.key === '=')) {
       return { id, number: null };
     }
   }

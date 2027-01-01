@@ -182,7 +182,17 @@ fn java_executable(home: Option<&str>, path: &str) -> Option<PathBuf> {
     let name = if cfg!(windows) { "java.exe" } else { "java" };
     home.map(|home| Path::new(home).join("bin").join(name))
         .filter(|java| java.is_file())
-        .or_else(|| programs::find("java", path))
+        .or_else(|| installed_java(path))
+}
+
+#[cfg(not(target_os = "macos"))]
+fn installed_java(path: &str) -> Option<PathBuf> {
+    programs::find("java", path)
+}
+
+#[cfg(target_os = "macos")]
+fn installed_java(path: &str) -> Option<PathBuf> {
+    crate::macos::java::installed(path)
 }
 
 fn java_version(output: &str) -> Option<u32> {
@@ -212,13 +222,12 @@ fn checked_java(java: Option<PathBuf>) -> Result<PathBuf, Failure> {
     Ok(java)
 }
 
-fn configuration_folder() -> &'static str {
-    if cfg!(windows) {
-        "config_win"
-    } else if cfg!(target_os = "macos") {
-        "config_mac"
-    } else {
-        "config_linux"
+fn configuration_folder(system: &str, architecture: &str) -> &'static str {
+    match (system, architecture) {
+        ("windows", _) => "config_win",
+        ("macos", "aarch64") => "config_mac_arm",
+        ("macos", _) => "config_mac",
+        _ => "config_linux",
     }
 }
 
@@ -264,7 +273,8 @@ pub(crate) fn launch(app: &AppHandle, data_dir: &Path, project: &Path) -> Result
     let copy = data.join("mirror");
     let configuration = data.join(format!("config-{}", language_packages::JAVA.version()));
     mirror(project, &copy, &modules).map_err(prepare_failed)?;
-    copy_files(&package.join(configuration_folder()), &configuration).map_err(prepare_failed)?;
+    let shipped = package.join(configuration_folder(std::env::consts::OS, std::env::consts::ARCH));
+    copy_files(&shipped, &configuration).map_err(prepare_failed)?;
     fs::write(data.join("project"), project.as_os_str().as_encoded_bytes()).map_err(prepare_failed)?;
     let workspace = data.join("workspace");
     let _ = fs::remove_file(workspace.join(".metadata").join(".log"));
@@ -325,9 +335,20 @@ pub(crate) fn marker_of(command: &Command) -> Option<String> {
         .and_then(|(_, value)| value?.to_str().map(str::to_owned))
 }
 
+#[cfg(unix)]
+fn has_mark<'a>(
+    environment: impl IntoIterator<Item = &'a [u8]>,
+    matches: impl Fn(&str) -> bool,
+) -> bool {
+    environment
+        .into_iter()
+        .filter_map(|variable| std::str::from_utf8(variable).ok())
+        .filter_map(|variable| variable.strip_prefix(MARKER)?.strip_prefix('='))
+        .any(matches)
+}
+
 #[cfg(target_os = "linux")]
 fn marked(matches: impl Fn(&str) -> bool) -> Vec<i32> {
-    let prefix = format!("{MARKER}=");
     fs::read_dir("/proc")
         .into_iter()
         .flatten()
@@ -335,17 +356,28 @@ fn marked(matches: impl Fn(&str) -> bool) -> Vec<i32> {
         .filter_map(|entry| {
             let pid: i32 = entry.file_name().to_str()?.parse().ok()?;
             let environment = fs::read(entry.path().join("environ")).ok()?;
-            environment
-                .split(|&byte| byte == 0)
-                .filter_map(|variable| std::str::from_utf8(variable).ok())
-                .filter_map(|variable| variable.strip_prefix(&prefix))
-                .any(&matches)
-                .then_some(pid)
+            has_mark(environment.split(|&byte| byte == 0), &matches).then_some(pid)
         })
         .collect()
 }
 
-#[cfg(not(target_os = "linux"))]
+#[cfg(target_os = "macos")]
+fn marked(matches: impl Fn(&str) -> bool) -> Vec<i32> {
+    use crate::macos::processes;
+
+    processes::running()
+        .into_iter()
+        .filter_map(|process| {
+            let strings = processes::strings(process.id)?;
+            let environment = strings.environment.iter().map(Vec::as_slice);
+            has_mark(environment, &matches)
+                .then(|| i32::try_from(process.id).ok())
+                .flatten()
+        })
+        .collect()
+}
+
+#[cfg(not(any(target_os = "linux", target_os = "macos")))]
 fn marked(_matches: impl Fn(&str) -> bool) -> Vec<i32> {
     Vec::new()
 }
@@ -734,20 +766,70 @@ mod tests {
         }
     }
 
-    #[cfg(target_os = "linux")]
+    const CHILD: &str = "NITU_TEST_MARKED_CHILD";
+
+    // El hijo es esta misma batería de tests: de los programas del sistema, como
+    // `sleep`, macOS no da las variables de entorno.
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    fn marked_child(mark: &str) -> Command {
+        let mut command = Command::new(std::env::current_exe().unwrap());
+        command
+            .args(["--exact", "java_server::tests::waits_when_it_is_the_marked_child"])
+            .env(CHILD, "yes")
+            .env(MARKER, mark)
+            .stdout(std::process::Stdio::null());
+        type_errors::in_own_group(&mut command);
+        command
+    }
+
+    #[test]
+    fn waits_when_it_is_the_marked_child() {
+        if std::env::var_os(CHILD).is_some() {
+            thread::sleep(Duration::from_secs(30));
+        }
+    }
+
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
     #[test]
     fn kills_what_inherited_the_mark_even_outside_the_group() {
         let dir = TemporaryDir::new();
-        let mark = marker(&dir.0);
-        let mut command = Command::new("sleep");
-        command.arg("30").env(MARKER, &mark);
-        type_errors::in_own_group(&mut command);
+        let mark = marker(&dir.0.join("one"));
+        let mut command = marked_child(&mark);
         assert_eq!(marker_of(&command), Some(mark.clone()));
         let mut child = command.spawn().unwrap();
+        let mut other = marked_child(&marker(&dir.0.join("other"))).spawn().unwrap();
 
         kill_marked(&mark);
 
         assert!(!child.wait().unwrap().success());
+        assert!(other.try_wait().unwrap().is_none());
+        other.kill().unwrap();
+        other.wait().unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn takes_as_marked_only_what_carries_that_variable() {
+        let mark = |variable: &'static str| {
+            has_mark([&b"HOME=/x"[..], variable.as_bytes()], |value| value.ends_with(":/data"))
+        };
+
+        assert!(mark("NITU_JDTLS=1:/data"));
+        assert!(!mark("NITU_JDTLS=1:/other"));
+        assert!(!mark("NITU_JDTLS_OLD=1:/data"));
+        assert!(!mark("OTHER=NITU_JDTLS=1:/data"));
+    }
+
+    #[test]
+    fn takes_the_configuration_of_each_system() {
+        for (system, architecture, folder) in [
+            ("linux", "x86_64", "config_linux"),
+            ("windows", "x86_64", "config_win"),
+            ("macos", "x86_64", "config_mac"),
+            ("macos", "aarch64", "config_mac_arm"),
+        ] {
+            assert_eq!(configuration_folder(system, architecture), folder);
+        }
     }
 
     #[test]

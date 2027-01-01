@@ -32,6 +32,9 @@ import {
   readShellName,
 } from '../../../data/terminals/session/terminal-processes';
 import {
+  AgentActivity,
+  activityAfterClaudeHook,
+  activityAfterClaudeReport,
   activityAfterEscape,
   activityAfterInterrupt,
 } from '../../../data/terminals/agents/agent-status';
@@ -39,7 +42,7 @@ import { failureText } from '../../../texts/failures';
 import { texts } from '../../../texts/texts';
 import { HeldFolders } from '../../projects/logic/held-folders';
 import { AgentStates } from './agent-states';
-import { AgentWatcher, TerminalSession } from './terminal-session';
+import { AgentWatcher, TerminalSession, TypedWatcher } from './terminal-session';
 
 export const PROGRAM_CHECK_MS = 500;
 
@@ -56,6 +59,7 @@ export class TerminalSessions {
   }));
   private readonly typedState = signal<ReadonlyMap<string, AgentId>>(new Map());
   private readonly programChecks = new Map<string, ReturnType<typeof setTimeout>>();
+  private readonly typedClaudes = new Set<string>();
   private readonly pendingCommands = new Map<string, QuickCommand>();
   private pendingFocus: string | null = null;
   private disposing: Promise<unknown> = Promise.resolve();
@@ -141,6 +145,7 @@ export class TerminalSessions {
 
   private drop(id: string): void {
     this.sessions.delete(id);
+    this.typedClaudes.delete(id);
     this.states.forget(id);
     this.forgetProgram(id);
   }
@@ -156,6 +161,7 @@ export class TerminalSessions {
     );
     session.element.addEventListener('focusin', () => void this.store.useAgent(project, id));
     session.outputSeen = () => this.checkProgramSoon(session);
+    session.typed = this.watchTyped(project, id);
     this.sessions.set(id, session);
     return session;
   }
@@ -234,7 +240,38 @@ export class TerminalSessions {
     this.programChecks.delete(session.id);
     const { program } = await session.readState();
     if (this.sessions.get(session.id) === session) {
-      this.setTypedAgent(session.id, session.runsAgent ? null : (agentRunning(program)?.id ?? null));
+      const typed = session.runsAgent ? null : (agentRunning(program)?.id ?? null);
+      if (this.typedState().get(session.id) === 'claude' && typed !== 'claude') {
+        this.leaveTypedClaude(session.id);
+      }
+      this.setTypedAgent(session.id, typed);
+    }
+  }
+
+  private watchTyped(project: string, id: string): TypedWatcher {
+    const update = (change: (activity: AgentActivity) => AgentActivity) => {
+      if (this.typedClaudes.has(id)) {
+        this.states.update(project, id, 'claude', change);
+      }
+    };
+    return {
+      interrupted: () => update((activity) => activityAfterInterrupt(activity, Date.now())),
+      status: (status) => update((activity) => activityAfterClaudeReport(activity, status)),
+    };
+  }
+
+  private onTypedHook(project: string, id: string, event: AgentHook): void {
+    if (event.name === 'SessionEnd') {
+      this.leaveTypedClaude(id);
+      return;
+    }
+    this.typedClaudes.add(id);
+    this.states.update(project, id, 'claude', (activity) => activityAfterClaudeHook(activity, event));
+  }
+
+  private leaveTypedClaude(id: string): void {
+    if (this.typedClaudes.delete(id)) {
+      this.states.forget(id);
     }
   }
 
@@ -267,7 +304,16 @@ export class TerminalSessions {
     const started = session.start(
       folder,
       project,
-      (cwd, size, listeners) => openTerminalProcess(cwd, size, listeners, session.shell),
+      (cwd, size, listeners) => {
+        this.leaveTypedClaude(id);
+        return openTerminalProcess(
+          cwd,
+          size,
+          listeners,
+          (event) => this.onTypedHook(project, id, event),
+          session.shell,
+        );
+      },
       () => void this.store.closeTab(project, id),
     );
     const command = this.pendingCommands.get(id);

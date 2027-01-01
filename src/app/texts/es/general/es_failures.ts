@@ -1,15 +1,27 @@
 import { systemFor } from '../../../data/values/system/system';
 
+const mac = systemFor(navigator.userAgent) === 'macos';
 const onWindows = () => systemFor(navigator.userAgent) === 'windows';
 const NODE_PROGRAMS: readonly string[] = ['Node', 'node', 'npm'];
-const nodeHelp = (program: string) =>
-  onWindows() && NODE_PROGRAMS.includes(program)
+const nodeHelp = (program: string) => {
+  if (!NODE_PROGRAMS.includes(program)) {
+    return '';
+  }
+  if (mac) {
+    return ': instala Node.js (en la terminal, «brew install node») y vuelve a abrir Nitu';
+  }
+  return onWindows()
     ? ': instala Node.js (en PowerShell, «winget install OpenJS.NodeJS.LTS») y vuelve a abrir Nitu'
     : '';
-const javaHelp = (version: number) =>
-  onWindows()
+};
+const javaHelp = (version: number) => {
+  if (mac) {
+    return `instálalo (en la terminal, «brew install --cask temurin@${version}») y vuelve a abrir Nitu.`;
+  }
+  return onWindows()
     ? `instálalo (en PowerShell, «winget install EclipseAdoptium.Temurin.${version}.JDK») y vuelve a abrir Nitu.`
     : 'instálalo con el gestor de paquetes de tu sistema y vuelve a abrir Nitu.';
+};
 
 export const failures = {
   system: ({ detail }: { detail: string }) => detail,

@@ -19,7 +19,34 @@ describe('AboutSettings', () => {
     app.fails = false;
     clearMocks();
     useLocale('es');
+    vi.unstubAllGlobals();
   });
+
+  it.each<[Locale, string]>([
+    ['es', 'En Mac no se ha probado a manoCuenta los fallos en GitHub'],
+    ['en', 'Not tested by hand on MacReport bugs on GitHub'],
+  ])('says it is Unstable on macOS in %s', async (locale, notice) => {
+    vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)' });
+    const { element, opened, text } = await render(locale);
+    const link = element.querySelector<HTMLAnchorElement>('a[href="https://github.com/maikissh/nitu/issues"]')!;
+
+    expect(text(element.querySelector('.c-title'))).toBe('Nitu Beta 1.2.3 Unstable');
+    expect(text(link)).toBe(notice);
+    expect(link.querySelector('nt-icon')).not.toBeNull();
+    link.click();
+    expect(opened).toEqual(['https://github.com/maikissh/nitu/issues']);
+  });
+
+  it.each(['Mozilla/5.0 (X11; Linux x86_64)', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'])(
+    'does not say it is Unstable with %s',
+    async (userAgent) => {
+      vi.stubGlobal('navigator', { userAgent });
+      const { element } = await render();
+
+      expect(element.textContent).not.toContain('Unstable');
+      expect(element.querySelector('a[href="https://github.com/maikissh/nitu/issues"]')).toBeNull();
+    },
+  );
 
   async function render(locale: Locale = 'es') {
     useLocale(locale);
@@ -53,6 +80,7 @@ describe('AboutSettings', () => {
         ['Stack', 'Tauri Angular Rust'],
         ['Licencia', 'GPL 3.0'],
         ['Daniel (@maikissh)', 'https://github.com/maikissh'],
+        ['Dale una estrella al proyecto', 'https://github.com/maikissh/nitu'],
       ],
     ],
     [
@@ -65,6 +93,7 @@ describe('AboutSettings', () => {
         ['Stack', 'Tauri Angular Rust'],
         ['License', 'GPL 3.0'],
         ['Daniel (@maikissh)', 'https://github.com/maikissh'],
+        ['Give the project a star', 'https://github.com/maikissh/nitu'],
       ],
     ],
   ])('shows the app and every row in %s', async (locale, expected) => {
@@ -269,10 +298,11 @@ describe('AboutSettings', () => {
       'https://github.com/users/maikissh/projects/9',
       'https://github.com/maikissh/nitu',
       'https://github.com/maikissh',
+      'https://github.com/maikissh/nitu',
     ];
 
     expect(links.map((link) => link.getAttribute('href'))).toEqual(urls);
-    expect(links.map((link) => link.querySelector('nt-icon .icon__drawing') !== null)).toEqual([true, true, true, true]);
+    expect(links.map((link) => link.querySelector('nt-icon .icon__drawing') !== null)).toEqual([true, true, true, true, true]);
     links.forEach((link) => link.click());
     await new Promise((resolve) => setTimeout(resolve, 20));
 

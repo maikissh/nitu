@@ -1,6 +1,9 @@
+import { systemFor } from '../../../data/values/system/system';
 import type { settings as base } from '../../es/settings/es_settings';
 import { common } from '../general/en_common';
 import { languages } from './en_languages';
+
+const mac = systemFor(navigator.userAgent) === 'macos';
 
 export const settings: typeof base = {
   title: 'Settings',
@@ -28,7 +31,7 @@ export const settings: typeof base = {
     themes: { dark: 'Dark', light: 'Light', system: 'System' },
     wheelZoom: 'Wheel zoom',
     reduceMotion: 'Reduce motion',
-    trayIcon: 'Tray icon',
+    trayIcon: mac ? 'Menu bar icon' : 'Tray icon',
     trayIcons: { normal: 'Black', 'logo-white': 'White', 'logo-green': 'Green' },
     titleBar: 'Title bar',
     titleBars: { system: 'System', nitu: 'Nitu' },
@@ -135,6 +138,7 @@ export const settings: typeof base = {
     taken: (by: string) => `Already used by “${by}”`,
     reserved: 'Reserved',
     needsModifier: 'Use Ctrl or Alt',
+    needsModifierMac: 'Use ⌘ or ⌃',
     notAllowed: 'Key not allowed',
     needsNumber: 'Use a number from 1 to 9',
     named: (name: string, detail: string) => `${name}: ${detail}`,
@@ -144,6 +148,8 @@ export const settings: typeof base = {
     restoreAll: 'Restore all',
   },
   about: {
+    untestedOnMac: 'Not tested by hand on Mac',
+    reportFailures: 'Report bugs on GitHub',
     unavailable: 'Not available',
     license: 'License',
     updates: 'Updates',
@@ -155,10 +161,12 @@ export const settings: typeof base = {
     downloadingPercent: (percent: number) => `Downloading… ${percent}%`,
     restart: 'Restart now',
     createdBy: 'Created by',
+    giveStar: 'Give the project a star',
+    giveStarHelp: 'If you like Nitu, support it on GitHub',
     upToDate: 'You have the latest version',
     noReleases: 'No published version was found',
-    installsOnClose: 'It will be installed when you close Nitu',
-    installsOnCloseWithTerminals: 'It will be installed when you close Nitu · Restarting will close your terminals',
+    installsOnClose: mac ? 'It will be installed when you quit Nitu' : 'It will be installed when you close Nitu',
+    installsOnCloseWithTerminals: mac ? 'It will be installed when you quit Nitu · Restarting will close your terminals' : 'It will be installed when you close Nitu · Restarting will close your terminals',
     sourceCode: 'Code on GitHub',
     reportProblem: 'Report a problem',
     issueBoard: 'Nitu issue board',

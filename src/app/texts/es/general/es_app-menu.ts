@@ -1,0 +1,15 @@
+export const appMenu = {
+  about: (name: string) => `Acerca de ${name}`,
+  settings: 'Ajustes…',
+  hide: (name: string) => `Ocultar ${name}`,
+  quit: (name: string) => `Salir de ${name}`,
+  edit: 'Edición',
+  undo: 'Deshacer',
+  cut: 'Cortar',
+  copy: 'Copiar',
+  paste: 'Pegar',
+  selectAll: 'Seleccionar todo',
+  window: 'Ventana',
+  minimize: 'Minimizar',
+  zoom: 'Zoom',
+};

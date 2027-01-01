@@ -13,6 +13,7 @@ use crate::hook_messenger;
 use crate::launch_hooks::{self, Opening, Places};
 use crate::programs;
 use crate::pty::{self, Launch, Output, Terminals};
+use crate::typed_claude;
 #[cfg(windows)]
 use crate::windows::program_status::Question;
 
@@ -24,24 +25,49 @@ pub struct TerminalState {
 }
 
 #[tauri::command(async)]
+#[allow(clippy::too_many_arguments)]
 pub fn open_terminal(
+    app: AppHandle,
     terminals: State<'_, Terminals>,
+    hooks: State<'_, Hooks>,
     cwd: String,
     cols: u16,
     rows: u16,
     output: Channel<InvokeResponseBody>,
     shell: Option<String>,
+    events: Channel<HookEvent>,
 ) -> Result<u32, Failure> {
-    let (program, env) = chosen_shell(shell.as_deref());
+    let (program, mut env) = chosen_shell(shell.as_deref());
+    let typed = app.path().app_data_dir().ok().and_then(|data| {
+        let shell = program.clone().unwrap_or_else(pty::user_shell);
+        typed_claude::prepare(&hooks, &data, &shell, events)
+    });
+    let (args, launch_number) = match typed {
+        Some((typed, number)) => {
+            env.extend(typed.env);
+            (typed.args, Some(number))
+        }
+        None => (Vec::new(), None),
+    };
     let launch = Launch {
         program,
-        args: Vec::new(),
+        args,
         cwd: PathBuf::from(cwd),
         env,
         cols,
         rows,
     };
-    terminals.spawn(launch, move |message| send(&output, message))
+    let server = hooks.inner().clone();
+    let opened = terminals.spawn(launch, move |message| {
+        if let (Output::Exit(_), Some(number)) = (&message, launch_number) {
+            server.forget(number);
+        }
+        send(&output, message);
+    });
+    if let (Err(_), Some(number)) = (&opened, launch_number) {
+        hooks.forget(number);
+    }
+    opened
 }
 
 fn chosen_shell(shell: Option<&str>) -> (Option<String>, Vec<(String, String)>) {

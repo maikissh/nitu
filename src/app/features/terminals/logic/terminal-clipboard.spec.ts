@@ -128,4 +128,105 @@ describe('bindClipboard', () => {
     expect(sent).toEqual(['\x1b\r']);
     expect(press('Enter', { ctrlKey: false })).toBe(true);
   });
+
+  describe('on macOS', () => {
+    let mac: HTMLElement;
+
+    beforeEach(() => {
+      mac = element = document.createElement('div');
+      const xterm = {
+        attachCustomKeyEventHandler: (handler: typeof handle) => (handle = handler),
+        hasSelection: () => selection !== '',
+        getSelection: () => selection,
+        clearSelection: () => (selection = ''),
+      };
+      bindClipboard(
+        xterm as unknown as Terminal,
+        mac,
+        (data) => sent.push(data),
+        () => false,
+        undefined,
+        undefined,
+        'macos',
+      );
+    });
+
+    const key = (name: string, extra: KeyboardEventInit) => {
+      const event = new KeyboardEvent('keydown', {
+        key: name,
+        cancelable: true,
+        ...extra,
+      });
+      return { passed: handle(event), prevented: event.defaultPrevented };
+    };
+
+    it('copies the selection with Cmd+C', async () => {
+      selection = 'texto';
+
+      expect(key('c', { metaKey: true })).toEqual({
+        passed: false,
+        prevented: true,
+      });
+      await Promise.resolve();
+      expect(copied).toEqual(['texto']);
+    });
+
+    it('leaves Cmd+V to the paste event of the system, so the text is pasted once', () => {
+      expect(key('v', { metaKey: true })).toEqual({
+        passed: false,
+        prevented: false,
+      });
+      expect(paste('hola').defaultPrevented).toBe(false);
+      expect(sent).toEqual([]);
+    });
+
+    it('sends the image key once when there is only an image, also from the Edit menu', () => {
+      key('v', { metaKey: true });
+
+      expect(paste('').defaultPrevented).toBe(true);
+      expect(sent).toEqual(['\x16']);
+
+      paste('');
+
+      expect(sent).toEqual(['\x16', '\x16']);
+    });
+
+    it('always gives Ctrl+C and Ctrl+V to the program, also with a selection', () => {
+      selection = 'texto';
+
+      expect(key('c', { ctrlKey: true })).toEqual({
+        passed: true,
+        prevented: false,
+      });
+      expect(key('v', { ctrlKey: true })).toEqual({
+        passed: true,
+        prevented: false,
+      });
+      expect(copied).toEqual([]);
+    });
+
+    it('lets Alt write symbols', () => {
+      expect(key('@', { altKey: true })).toEqual({
+        passed: true,
+        prevented: false,
+      });
+      expect(sent).toEqual([]);
+    });
+
+    it('deletes a word with Alt+Backspace', () => {
+      expect(key('Backspace', { altKey: true })).toEqual({
+        passed: false,
+        prevented: true,
+      });
+      expect(sent).toEqual(['\x17']);
+    });
+
+    it('deletes the line with Cmd+Backspace', () => {
+      expect(key('Backspace', { metaKey: true })).toEqual({
+        passed: false,
+        prevented: true,
+      });
+      expect(sent).toEqual(['\x15']);
+    });
+  });
 });

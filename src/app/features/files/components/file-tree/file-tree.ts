@@ -22,6 +22,7 @@ import { duplicateEntry, trashEntry } from '../../../../data/files/actions/file-
 import { createEntry } from '../../../../data/files/actions/new-entry';
 import { isAtOrInside } from '../../../../data/projects/folders/moved-paths';
 import { listFolder } from '../../../../data/projects/folders/project-folders';
+import { systemFor } from '../../../../data/values/system/system';
 import {
   fileName,
   isPathInside,
@@ -86,6 +87,7 @@ export class FileTree {
   private readonly draftField = viewChild<ElementRef<HTMLInputElement>>('draftField');
   private readonly ghost = viewChild<ElementRef<HTMLElement>>('ghost');
   private readonly moving = inject(FileMoving);
+  private readonly system = systemFor(navigator.userAgent);
   private readonly cuts = new TreeCuts(() => this.root());
   private followed: object | null = this.moving.relocated();
 
@@ -525,7 +527,7 @@ export class FileTree {
   }
 
   private onClipboardKey(event: KeyboardEvent): boolean {
-    const action = treeClipboardAction(this.rows(), this.cursorIndex(), event);
+    const action = treeClipboardAction(this.rows(), this.cursorIndex(), event, this.system);
     const row = this.rows()[this.cursorIndex()];
     const root = this.root();
     if (!action || !row || root === null || (action === 'cancel' && !this.cuts.current())) {

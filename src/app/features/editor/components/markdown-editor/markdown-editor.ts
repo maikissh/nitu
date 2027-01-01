@@ -24,6 +24,7 @@ import { Button } from '../../../../shared/button/button';
 import { ContextMenu, MenuAction, MenuItem } from '../../../../shared/context-menu/context-menu';
 import { Icon, IconName } from '../../../../shared/icon/icon';
 import { systemFor } from '../../../../data/values/system/system';
+import { isCommandKeyHeld } from '../../../../data/values/shortcuts/command-key';
 import { captureKeydown, shortcutFor } from '../../../../shared/shortcuts/shortcuts';
 import { failureText } from '../../../../texts/failures';
 import { texts } from '../../../../texts/texts';
@@ -97,8 +98,8 @@ function toolTexts(tool: Tool): Tool & { label: string; text?: string } {
   host: {
     class: 'markdown-editor',
     '(contextmenu)': 'openMenu($event)',
-    '(document:keydown)': 'following.set($event.ctrlKey)',
-    '(document:keyup)': 'following.set($event.ctrlKey)',
+    '(document:keydown)': 'trackCommandKey($event)',
+    '(document:keyup)': 'trackCommandKey($event)',
   },
 })
 export class MarkdownEditor {
@@ -253,6 +254,10 @@ export class MarkdownEditor {
     }
   }
 
+  protected trackCommandKey(event: KeyboardEvent | MouseEvent): void {
+    this.following.set(isCommandKeyHeld(event, this.system));
+  }
+
   protected followLink(event: MouseEvent): void {
     const link = (event.target as HTMLElement).closest('a');
     if (!link) {
@@ -260,7 +265,7 @@ export class MarkdownEditor {
     }
     event.preventDefault();
     const address = link.getAttribute('href') ?? '';
-    if (event.ctrlKey) {
+    if (isCommandKeyHeld(event, this.system)) {
       this.follow(address);
     } else {
       this.link.set({ address, place: link.getClientRects()[0] ?? link.getBoundingClientRect() });

@@ -39,8 +39,8 @@
     }
   </div>
   <button ntButton ntDialogActions type="button" (click)="closed.emit()">{{ texts().common.cancel }}</button>
-  <button ntButton ntDialogActions variant="primary" type="button" aria-keyshortcuts="Control+Enter" [attr.aria-disabled]="!complete()" (click)="save()">
+  <button ntButton ntDialogActions variant="primary" type="button" [attr.aria-keyshortcuts]="submitShortcut" [attr.aria-disabled]="!complete()" (click)="save()">
     {{ texts().shortcuts.labels.save }}
-    <kbd class="c-key c-key--on-accent" aria-hidden="true">Ctrl + Enter</kbd>
+    <kbd class="c-key c-key--on-accent" aria-hidden="true">{{ texts().common.submitKeys }}</kbd>
   </button>
 </dialog>

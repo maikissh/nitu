@@ -1,3 +1,5 @@
+import { isCommandKeyHeld } from '../../../../data/values/shortcuts/command-key';
+import type { System } from '../../../../data/models';
 import { TreeRow } from './file-tree-rows';
 
 export type TreeKeyAction =
@@ -64,12 +66,14 @@ export function treeClipboardAction(
   rows: readonly TreeRow[],
   index: number,
   press: { key: string; ctrlKey: boolean; altKey: boolean; metaKey: boolean; shiftKey: boolean },
+  system: System,
 ): TreeClipboardAction | null {
   const row = rows[index];
-  if (!row || press.altKey || press.metaKey || press.shiftKey) {
+  const otherKey = system === 'macos' ? press.ctrlKey : press.metaKey;
+  if (!row || press.altKey || otherKey || press.shiftKey) {
     return null;
   }
-  if (!press.ctrlKey) {
+  if (!isCommandKeyHeld(press, system)) {
     return press.key === 'Escape' ? 'cancel' : null;
   }
   if (press.key.toLowerCase() === 'x') {

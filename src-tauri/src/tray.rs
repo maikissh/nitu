@@ -96,7 +96,7 @@ pub fn request_quit(app: &AppHandle) -> tauri::Result<()> {
     app.emit(QUIT_EVENT, ())
 }
 
-fn show_window(app: &AppHandle) {
+pub fn show_window(app: &AppHandle) {
     let app = app.clone();
     thread::spawn(move || window_front::bring_to_front(&app, Vec::new(), String::new()));
 }

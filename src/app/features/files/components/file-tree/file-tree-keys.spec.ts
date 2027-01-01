@@ -65,17 +65,24 @@ describe('treeClipboardAction', () => {
     metaKey: false,
   });
 
+  it('uses Cmd instead of Ctrl on macOS', () => {
+    const cmd = { ...press('x', false), metaKey: true };
+    expect(treeClipboardAction(rows, 0, cmd, 'macos')).toBe('cut');
+    expect(treeClipboardAction(rows, 0, press('x'), 'macos')).toBeNull();
+    expect(treeClipboardAction(rows, 0, cmd, 'linux')).toBeNull();
+  });
+
   it('cuts files and folders and pastes with Ctrl', () => {
-    expect(treeClipboardAction(rows, 0, press('x'))).toBe('cut');
-    expect(treeClipboardAction(rows, 1, press('X'))).toBe('cut');
-    expect(treeClipboardAction(rows, 2, press('x'))).toBeNull();
-    expect(treeClipboardAction(rows, 2, press('v'))).toBe('paste');
+    expect(treeClipboardAction(rows, 0, press('x'), 'linux')).toBe('cut');
+    expect(treeClipboardAction(rows, 1, press('X'), 'linux')).toBe('cut');
+    expect(treeClipboardAction(rows, 2, press('x'), 'linux')).toBeNull();
+    expect(treeClipboardAction(rows, 2, press('v'), 'linux')).toBe('paste');
   });
 
   it('cancels with Escape and leaves other keys alone', () => {
-    expect(treeClipboardAction(rows, 0, press('Escape', false))).toBe('cancel');
-    expect(treeClipboardAction(rows, 0, press('x', false))).toBeNull();
-    expect(treeClipboardAction(rows, 0, press('v', true, true))).toBeNull();
-    expect(treeClipboardAction([], 0, press('v'))).toBeNull();
+    expect(treeClipboardAction(rows, 0, press('Escape', false), 'linux')).toBe('cancel');
+    expect(treeClipboardAction(rows, 0, press('x', false), 'linux')).toBeNull();
+    expect(treeClipboardAction(rows, 0, press('v', true, true), 'linux')).toBeNull();
+    expect(treeClipboardAction([], 0, press('v'), 'linux')).toBeNull();
   });
 });

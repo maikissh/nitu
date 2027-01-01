@@ -1,3 +1,7 @@
+import { systemFor } from '../../../data/values/system/system';
+
+const mac = systemFor(navigator.userAgent) === 'macos';
+
 export const files = {
   searchLabel: 'Buscar archivo en el proyecto',
   notOpened: 'No se ha podido abrir el archivo.',
@@ -22,7 +26,7 @@ export const files = {
     copyPath: 'Copiar ruta',
     copyRelativePath: 'Copiar ruta relativa',
     duplicate: 'Duplicar',
-    reveal: 'Abrir carpeta contenedora',
+    reveal: mac ? 'Mostrar en Finder' : 'Abrir carpeta contenedora',
     rename: 'Renombrar',
     cut: 'Cortar',
     paste: 'Pegar',

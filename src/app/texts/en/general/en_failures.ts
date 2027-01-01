@@ -1,16 +1,28 @@
 import { systemFor } from '../../../data/values/system/system';
 import type { failures as base } from '../../es/general/es_failures';
 
+const mac = systemFor(navigator.userAgent) === 'macos';
 const onWindows = () => systemFor(navigator.userAgent) === 'windows';
 const NODE_PROGRAMS: readonly string[] = ['Node', 'node', 'npm'];
-const nodeHelp = (program: string) =>
-  onWindows() && NODE_PROGRAMS.includes(program)
+const nodeHelp = (program: string) => {
+  if (!NODE_PROGRAMS.includes(program)) {
+    return '';
+  }
+  if (mac) {
+    return ': install Node.js (in the terminal, “brew install node”) and reopen Nitu';
+  }
+  return onWindows()
     ? ': install Node.js (in PowerShell, “winget install OpenJS.NodeJS.LTS”) and reopen Nitu'
     : '';
-const javaHelp = (version: number) =>
-  onWindows()
+};
+const javaHelp = (version: number) => {
+  if (mac) {
+    return `install it (in the terminal, “brew install --cask temurin@${version}”) and reopen Nitu.`;
+  }
+  return onWindows()
     ? `install it (in PowerShell, “winget install EclipseAdoptium.Temurin.${version}.JDK”) and reopen Nitu.`
     : 'install it with your system’s package manager and reopen Nitu.';
+};
 
 export const failures: typeof base = {
   system: ({ detail }) => detail,

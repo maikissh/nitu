@@ -59,7 +59,7 @@
     </button>
   }
   @if (!discarding() && !unplaced()) {
-    <button ntButton ntDialogActions variant="primary" type="button" title="Ctrl + Enter" [attr.aria-disabled]="!complete()" (click)="create()">
+    <button ntButton ntDialogActions variant="primary" type="button" [title]="texts().common.submitKeys" [attr.aria-disabled]="!complete()" (click)="create()">
       {{ working() ? texts().issues.creating : texts().issues.create }}
     </button>
   }

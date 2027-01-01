@@ -23,6 +23,8 @@ import {
   addWorktree,
   readBranches,
 } from '../../../../data/projects/worktrees/git-worktrees';
+import { isCommandKeyHeld } from '../../../../data/values/shortcuts/command-key';
+import { systemFor } from '../../../../data/values/system/system';
 import { Button } from '../../../../shared/button/button';
 import { Dialog } from '../../../../shared/dialog/dialog';
 import { Icon } from '../../../../shared/icon/icon';
@@ -50,6 +52,7 @@ export class WorktreeForm implements OnInit {
   private readonly store = inject(DataStore);
   private readonly worktrees = inject(ProjectWorktrees);
   private readonly injector = inject(Injector);
+  private readonly system = systemFor(navigator.userAgent);
   private readonly closeButton = viewChild<string, ElementRef<HTMLElement>>('closeButton', { read: ElementRef });
   private readonly retryButton = viewChild<string, ElementRef<HTMLElement>>('retryButton', { read: ElementRef });
 
@@ -197,7 +200,7 @@ export class WorktreeForm implements OnInit {
     if (event.key === 'Escape') {
       event.preventDefault();
       this.close();
-    } else if (event.key === 'Enter' && event.ctrlKey) {
+    } else if (event.key === 'Enter' && isCommandKeyHeld(event, this.system)) {
       event.preventDefault();
       void this.create();
     }

@@ -13,24 +13,23 @@ const press = (key: string, modifiers: Partial<Record<'ctrlKey' | 'altKey' | 'sh
 describe('capturedKeys', () => {
   it('waits while only a modifier is down', () => {
     for (const key of ['Control', 'Shift', 'Alt', 'AltGraph', 'Meta']) {
-      expect(capturedKeys('save', press(key, { ctrlKey: true }))).toBeNull();
+      expect(capturedKeys('save', press(key, { ctrlKey: true }), 'linux')).toBeNull();
     }
   });
 
   it('orders the modifiers and reads the key', () => {
-    expect(capturedKeys('save', press('k', { shiftKey: true, altKey: true, ctrlKey: true }))).toEqual([
-      'Ctrl',
-      'Alt',
-      'Shift',
-      'K',
-    ]);
-    expect(capturedKeys('save', press('k', { metaKey: true }))).toEqual(['Meta', 'K']);
+    expect(
+      capturedKeys('save', press('k', { shiftKey: true, altKey: true, ctrlKey: true }), 'linux'),
+    ).toEqual(['Ctrl', 'Alt', 'Shift', 'K']);
+    expect(capturedKeys('save', press('k', { metaKey: true }), 'linux')).toEqual(['Cmd', 'K']);
   });
 
   it('leaves Shift out of the plus and the minus and reads the equals sign as the plus of zoom in', () => {
-    expect(capturedKeys('zoom-in', press('+', { ctrlKey: true, shiftKey: true }))).toEqual(['Ctrl', '+']);
-    expect(capturedKeys('zoom-in', press('=', { ctrlKey: true }))).toEqual(['Ctrl', '+']);
-    expect(capturedKeys('save', press('=', { altKey: true }))).toEqual(['Alt', '=']);
+    expect(capturedKeys('zoom-in', press('+', { ctrlKey: true, shiftKey: true }), 'linux')).toEqual(
+      ['Ctrl', '+'],
+    );
+    expect(capturedKeys('zoom-in', press('=', { ctrlKey: true }), 'linux')).toEqual(['Ctrl', '+']);
+    expect(capturedKeys('save', press('=', { altKey: true }), 'linux')).toEqual(['Alt', '=']);
   });
 });
 

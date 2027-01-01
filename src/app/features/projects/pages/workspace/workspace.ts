@@ -15,10 +15,11 @@ import {
 import { Router } from '@angular/router';
 
 import { DataStore } from '../../../../data/data-store';
-import { PanelSide } from '../../../../data/models';
+import { PanelSide, System } from '../../../../data/models';
 import { formatBadgeCount } from '../../../../data/values/text/badge-counts';
 import { MAX_PANEL_WIDTH, MIN_PANEL_WIDTH } from '../../../../data/projects/workspace/panel-widths';
 import { systemFor } from '../../../../data/values/system/system';
+import { isCommandKeyHeld } from '../../../../data/values/shortcuts/command-key';
 import { belongsToTerminal, shortcutFor } from '../../../../shared/shortcuts/shortcuts';
 import { Button } from '../../../../shared/button/button';
 import { Icon } from '../../../../shared/icon/icon';
@@ -42,8 +43,13 @@ import { ProjectList } from '../../components/project-list/project-list';
 import { ZoneGrid } from '../../components/zone-grid/zone-grid';
 import { texts } from '../../../../texts/texts';
 
-function isEditorFind(event: KeyboardEvent): boolean {
-  return event.ctrlKey && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'f';
+function isEditorFind(event: KeyboardEvent, system: System): boolean {
+  return (
+    isCommandKeyHeld(event, system) &&
+    !event.altKey &&
+    !event.shiftKey &&
+    event.key.toLowerCase() === 'f'
+  );
 }
 
 @Component({
@@ -135,7 +141,7 @@ export class Workspace {
 
   private async onPanelShortcut(event: KeyboardEvent): Promise<void> {
     const id = shortcutFor(event, this.store.shortcuts(), this.system)?.id;
-    if (id === 'filter-files' && !isEditorFind(event)) {
+    if (id === 'filter-files' && !isEditorFind(event, this.system)) {
       await this.filterFiles(event);
       return;
     }
@@ -178,7 +184,7 @@ export class Workspace {
   protected async onKeydown(event: KeyboardEvent): Promise<void> {
     if (
       !event.defaultPrevented &&
-      isEditorFind(event) &&
+      isEditorFind(event, this.system) &&
       shortcutFor(event, this.store.shortcuts(), this.system)?.id === 'filter-files'
     ) {
       await this.filterFiles(event);

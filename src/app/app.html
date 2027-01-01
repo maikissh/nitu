@@ -52,11 +52,11 @@
   </div>
 }
 @if (!onboarding()) {
-  <nt-update-notice (aboutRequested)="showingAbout.set(true)" />
+  <nt-update-notice (aboutRequested)="shownSettings.set('about')" />
 }
-@if (showingAbout()) {
+@if (shownSettings(); as section) {
   @defer (on immediate) {
-    <nt-settings-dialog initialSection="about" (closed)="showingAbout.set(false)" />
+    <nt-settings-dialog [initialSection]="section" (closed)="shownSettings.set(null)" />
   }
 }
 <div role="status">

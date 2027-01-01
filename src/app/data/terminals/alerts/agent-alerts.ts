@@ -16,7 +16,11 @@ export interface SentAlert {
 const QUIET_MS = 10_000;
 const MAX_GAIN = 0.4;
 const SILENCE = 0.001;
-const SYSTEM_SOUNDS: Record<System, string> = { linux: 'message-new-instant', windows: 'IM' };
+const SYSTEM_SOUNDS: Record<System, string> = {
+  linux: 'message-new-instant',
+  windows: 'IM',
+  macos: 'Ping',
+};
 
 export function alertFor(
   previous: AgentStatus | null,

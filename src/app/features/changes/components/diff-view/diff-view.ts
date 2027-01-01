@@ -98,7 +98,7 @@ export class DiffView {
 
   protected readonly texts = texts;
   protected readonly menuItems = computed<readonly MenuItem[]>(() => [
-    { id: 'copy', label: texts().editor.copy, icon: 'copy', shortcut: 'Ctrl + C' },
+    { id: 'copy', label: texts().editor.copy, icon: 'copy', shortcut: texts().common.copyKeys },
     {
       id: 'send',
       label: texts().shortcuts.labels['send-to-agent'],

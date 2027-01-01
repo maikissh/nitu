@@ -1,6 +1,9 @@
 import { Terminal } from '@xterm/xterm';
 
+import type { System } from '../../../data/models';
+
 const DELETE_WORD = '\x17';
+const DELETE_LINE = '\x15';
 export const PASTE_KEY = '\x16';
 export const NEW_LINE = '\x1b\r';
 export const ENTER_KEY = '\r';
@@ -14,11 +17,11 @@ export function bindClipboard(
   isKeptByApp: (event: KeyboardEvent) => boolean,
   newLine: () => string = () => NEW_LINE,
   pasteKey: () => string = () => PASTE_KEY,
+  system: System = 'linux',
 ): void {
   let plainPasteKey = false;
 
   xterm.attachCustomKeyEventHandler((event) => {
-    // Sin tocarlo, para que llegue al sistema: xterm se lo mandaría al programa y no cerraría la ventana.
     if (isKeptByApp(event) || (event.altKey && event.key === 'F4')) {
       return false;
     }
@@ -29,16 +32,15 @@ export function bindClipboard(
       }
       return false;
     }
+    const key = event.key.toLowerCase();
+    if (system === 'macos') {
+      return handleMacKey(event, key);
+    }
     if (!event.ctrlKey || event.altKey || event.metaKey) {
       return true;
     }
-    const key = event.key.toLowerCase();
     if (key === 'backspace' && !event.shiftKey) {
-      event.preventDefault();
-      if (event.type === 'keydown') {
-        send(DELETE_WORD);
-      }
-      return false;
+      return sendInstead(event, DELETE_WORD);
     }
     if (key === 'v') {
       if (event.type === 'keydown') {
@@ -47,14 +49,42 @@ export function bindClipboard(
       return false;
     }
     if (key === 'c' && (event.shiftKey || xterm.hasSelection())) {
-      event.preventDefault();
-      if (event.type === 'keydown' && xterm.hasSelection()) {
-        void navigator.clipboard.writeText(xterm.getSelection()).then(() => xterm.clearSelection());
-      }
-      return false;
+      return copyInstead(event);
     }
     return true;
   });
+
+  function handleMacKey(event: KeyboardEvent, key: string): boolean {
+    if (event.ctrlKey || event.shiftKey) {
+      return true;
+    }
+    if (key === 'backspace' && event.altKey !== event.metaKey) {
+      return sendInstead(event, event.metaKey ? DELETE_LINE : DELETE_WORD);
+    }
+    if (!event.metaKey || event.altKey) {
+      return true;
+    }
+    if (key === 'c') {
+      return copyInstead(event);
+    }
+    return key !== 'v';
+  }
+
+  function sendInstead(event: KeyboardEvent, data: string): false {
+    event.preventDefault();
+    if (event.type === 'keydown') {
+      send(data);
+    }
+    return false;
+  }
+
+  function copyInstead(event: KeyboardEvent): false {
+    event.preventDefault();
+    if (event.type === 'keydown' && xterm.hasSelection()) {
+      void navigator.clipboard.writeText(xterm.getSelection()).then(() => xterm.clearSelection());
+    }
+    return false;
+  }
 
   element.addEventListener(
     'paste',
@@ -66,7 +96,7 @@ export function bindClipboard(
       }
       event.preventDefault();
       event.stopPropagation();
-      if (fromPlainKey) {
+      if (fromPlainKey || system === 'macos') {
         send(pasteKey());
       }
     },

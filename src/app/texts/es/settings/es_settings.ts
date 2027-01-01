@@ -1,5 +1,8 @@
+import { systemFor } from '../../../data/values/system/system';
 import { common } from '../general/es_common';
 import { languages } from './es_languages';
+
+const mac = systemFor(navigator.userAgent) === 'macos';
 
 export const settings = {
   title: 'Ajustes',
@@ -27,7 +30,7 @@ export const settings = {
     themes: { dark: 'Oscuro', light: 'Claro', system: 'Sistema' },
     wheelZoom: 'Zoom con la rueda',
     reduceMotion: 'Reducir animaciones',
-    trayIcon: 'Icono de la bandeja',
+    trayIcon: mac ? 'Icono de la barra de menús' : 'Icono de la bandeja',
     trayIcons: { normal: 'Negro', 'logo-white': 'Blanco', 'logo-green': 'Verde' },
     titleBar: 'Barra de título',
     titleBars: { system: 'Sistema', nitu: 'Nitu' },
@@ -134,6 +137,7 @@ export const settings = {
     taken: (by: string) => `Ya lo usa «${by}»`,
     reserved: 'Reservado',
     needsModifier: 'Usa Ctrl o Alt',
+    needsModifierMac: 'Usa ⌘ o ⌃',
     notAllowed: 'Tecla no válida',
     needsNumber: 'Usa un número del 1 al 9',
     named: (name: string, detail: string) => `${name}: ${detail}`,
@@ -143,6 +147,8 @@ export const settings = {
     restoreAll: 'Restablecer todos',
   },
   about: {
+    untestedOnMac: 'En Mac no se ha probado a mano',
+    reportFailures: 'Cuenta los fallos en GitHub',
     unavailable: 'No disponible',
     license: 'Licencia',
     updates: 'Actualizaciones',
@@ -154,10 +160,12 @@ export const settings = {
     downloadingPercent: (percent: number) => `Descargando… ${percent} %`,
     restart: 'Reiniciar ahora',
     createdBy: 'Creado por',
+    giveStar: 'Dale una estrella al proyecto',
+    giveStarHelp: 'Si te gusta Nitu, apóyalo en GitHub',
     upToDate: 'Tienes la última versión',
     noReleases: 'No se ha encontrado ninguna versión publicada',
-    installsOnClose: 'Se instalará al cerrar Nitu',
-    installsOnCloseWithTerminals: 'Se instalará al cerrar Nitu · Reiniciar las cerrará',
+    installsOnClose: mac ? 'Se instalará al salir de Nitu' : 'Se instalará al cerrar Nitu',
+    installsOnCloseWithTerminals: mac ? 'Se instalará al salir de Nitu · Reiniciar las cerrará' : 'Se instalará al cerrar Nitu · Reiniciar las cerrará',
     sourceCode: 'Código en GitHub',
     reportProblem: 'Informar de un problema',
     issueBoard: 'Tablero de issues de Nitu',

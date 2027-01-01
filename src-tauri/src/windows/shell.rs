@@ -15,6 +15,19 @@ $nituMark = [string][char]27 + ']9;9;' + $nituAt.ProviderPath + [char]7 }; \
 if (-not $nituOk) { Write-Error 'failed' -ErrorAction Ignore }; \
 $nituMark + (& $global:__nituPrompt) }";
 
+const TYPED_CLAUDE: &str = "\
+if ($env:NITU_CLAUDE_SETTINGS \
+-and -not (Get-Command claude -CommandType Function,Alias -ErrorAction Ignore) \
+-and (Get-Command claude -CommandType Application,ExternalScript -ErrorAction Ignore)) { \
+function global:claude { \
+$nituClaude = @(Get-Command claude -CommandType Application,ExternalScript)[0]; \
+$nituArgs = @($args); \
+if (-not $env:CLAUDECODE -and -not ($nituArgs -match '^--settings($|=)') \
+-and (Test-Path -LiteralPath $env:NITU_CLAUDE_SETTINGS)) { \
+$nituArgs = @('--settings', $env:NITU_CLAUDE_SETTINGS) + $nituArgs }; \
+if ($MyInvocation.ExpectingInput) { $input | & $nituClaude @nituArgs } \
+else { & $nituClaude @nituArgs } } }";
+
 const COMMAND_PROMPT: &str = r"System32\cmd.exe";
 const PROMPT_VARIABLE: &str = "PROMPT";
 const PROMPT_REPORT: &str = r"$E]9;9;$P$E\";
@@ -35,8 +48,8 @@ pub fn find(path: &str) -> String {
         .map_or_else(|| SHELLS[1].to_owned(), |file| file.display().to_string())
 }
 
-pub fn arguments() -> [&'static str; 3] {
-    ["-NoExit", "-Command", REPORT_FOLDER]
+pub fn arguments() -> [String; 3] {
+    ["-NoExit".into(), "-Command".into(), format!("{REPORT_FOLDER}; {TYPED_CLAUDE}")]
 }
 
 pub fn command_prompt() -> (String, (String, String)) {
@@ -162,6 +175,72 @@ mod tests {
         let _ = terminals.close(id);
 
         assert!(first && second, "{first} {second} {last:?}");
+    }
+
+    #[test]
+    fn the_claude_typed_in_powershell_takes_the_settings_and_keeps_its_arguments() {
+        let dir = TemporaryDir::new();
+        let folder = dir.0.join("mis cosas año (x)");
+        fs::create_dir(&folder).unwrap();
+        fs::write(folder.join("claude.cmd"), "@echo off\r\necho [%~1][%~2][%~3][%~4]\r\n").unwrap();
+        let settings = folder.join("claude 1.json");
+        fs::write(&settings, "{}").unwrap();
+        let path = std::env::join_paths([&folder]).unwrap();
+        let run = |typed: &str| {
+            let script = format!("{TYPED_CLAUDE}; {typed}");
+            let output = Command::new("powershell.exe")
+                .args(["-NoProfile", "-ExecutionPolicy", "Restricted", "-Command", &script])
+                .env("PATH", &path)
+                .env("NITU_CLAUDE_SETTINGS", &settings)
+                .env_remove("CLAUDECODE")
+                .output()
+                .unwrap();
+            assert!(output.status.success(), "{output:?}");
+            String::from_utf8_lossy(&output.stdout).trim().to_owned()
+        };
+
+        let added = run("claude 'a b' c");
+        let own = run("claude --settings mine.json x");
+
+        assert!(added.starts_with("[--settings]["), "{added}");
+        assert!(added.ends_with("claude 1.json][a b][c]"), "{added}");
+        assert_eq!(own, "[--settings][mine.json][x][]");
+    }
+
+    #[test]
+    fn the_command_prompt_defines_claude_as_a_macro() {
+        let dir = TemporaryDir::new();
+        let settings = dir.0.join("mis cosas & (x)").join("claude-1.json");
+        let typed = crate::typed_claude::command_prompt(&settings);
+        let (program, _) = command_prompt();
+        let launch = Launch {
+            program: Some(program),
+            args: [vec!["/d".to_owned()], typed.args].concat(),
+            cwd: dir.0.clone(),
+            env: typed.env,
+            cols: 300,
+            rows: 24,
+        };
+        let terminals = Terminals::default();
+        let (sender, output) = channel();
+        let id = terminals
+            .spawn(launch, move |message| {
+                let _ = sender.send(message);
+            })
+            .unwrap();
+        terminals.write(id, b"\x1b[1;1R".to_vec()).unwrap();
+        terminals.write(id, b"doskey /macros\r".to_vec()).unwrap();
+        let wanted = "claude=claude --settings";
+        let deadline = Instant::now() + Duration::from_secs(20);
+        let mut told = String::new();
+        while !told.contains(wanted) && Instant::now() < deadline {
+            if let Ok(crate::pty::Output::Data(bytes)) = output.recv_timeout(Duration::from_millis(50)) {
+                told.push_str(&String::from_utf8_lossy(&bytes));
+            }
+        }
+        let _ = terminals.close(id);
+
+        assert!(told.contains(wanted), "{told:?}");
     }
 
     #[test]

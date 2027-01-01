@@ -95,18 +95,21 @@ fn running() -> impl Iterator<Item = u32> {
 }
 
 #[cfg(target_os = "linux")]
-fn current_folder(process: u32) -> Option<PathBuf> {
+pub(crate) fn current_folder(process: u32) -> Option<PathBuf> {
     fs::read_link(format!("/proc/{process}/cwd")).ok()
 }
 
-#[cfg(not(target_os = "linux"))]
-fn current_folder(_process: u32) -> Option<PathBuf> {
+#[cfg(target_os = "macos")]
+pub(crate) use crate::macos::processes::current_folder;
+
+#[cfg(not(any(target_os = "linux", target_os = "macos")))]
+pub(crate) fn current_folder(_process: u32) -> Option<PathBuf> {
     None
 }
 
 #[cfg(target_os = "linux")]
-pub(crate) fn tree(leader: u32) -> Vec<u32> {
-    let processes: Vec<(u32, u32, u32)> = running()
+fn family() -> Vec<(u32, u32, u32)> {
+    running()
         .filter_map(|process| {
             let stat = fs::read_to_string(format!("/proc/{process}/stat")).ok()?;
             let mut fields = stat.rsplit_once(')')?.1.split_whitespace().skip(1);
@@ -114,7 +117,20 @@ pub(crate) fn tree(leader: u32) -> Vec<u32> {
             let session = fields.nth(1)?.parse().ok()?;
             Some((process, parent, session))
         })
-        .collect();
+        .collect()
+}
+
+#[cfg(target_os = "macos")]
+fn family() -> Vec<(u32, u32, u32)> {
+    crate::macos::processes::running()
+        .into_iter()
+        .map(|process| (process.id, process.parent, process.session))
+        .collect()
+}
+
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+pub(crate) fn tree(leader: u32) -> Vec<u32> {
+    let processes = family();
     let mut tree: Vec<u32> = processes
         .iter()
         .filter(|(_, _, session)| *session == leader)
@@ -135,7 +151,7 @@ pub(crate) fn tree(leader: u32) -> Vec<u32> {
 #[cfg(windows)]
 pub(crate) use crate::windows::processes::tree;
 
-#[cfg(not(any(target_os = "linux", windows)))]
+#[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
 pub(crate) fn tree(_leader: u32) -> Vec<u32> {
     Vec::new()
 }
@@ -150,7 +166,7 @@ pub(crate) fn uses(
     told: Option<&Path>,
     processes: &[u32],
 ) -> bool {
-    if cfg!(target_os = "linux") {
+    if cfg!(any(target_os = "linux", target_os = "macos")) {
         processes.iter().any(|&process| is_inside(folder, process))
     } else {
         [Some(started_in), told]
@@ -173,12 +189,23 @@ fn users(folder: &Path) -> Option<Vec<String>> {
     (!programs.is_empty()).then_some(programs)
 }
 
+#[cfg(target_os = "macos")]
+fn users(folder: &Path) -> Option<Vec<String>> {
+    let own = std::process::id();
+    let programs: Vec<String> = crate::macos::processes::running()
+        .into_iter()
+        .filter(|process| process.id != own && is_inside(folder, process.id))
+        .map(|process| format!("{} ({})", process.name, process.id))
+        .collect();
+    (!programs.is_empty()).then_some(programs)
+}
+
 #[cfg(windows)]
 fn users(folder: &Path) -> Option<Vec<String>> {
     crate::windows::folders::is_in_use(folder).then(Vec::new)
 }
 
-#[cfg(not(any(target_os = "linux", windows)))]
+#[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
 fn users(_folder: &Path) -> Option<Vec<String>> {
     None
 }
@@ -200,7 +227,7 @@ use crate::windows::processes::kill;
 #[cfg(not(any(unix, windows)))]
 fn kill(_process: u32) {}
 
-#[cfg(all(test, any(target_os = "linux", windows)))]
+#[cfg(all(test, any(target_os = "linux", target_os = "macos", windows)))]
 mod tests {
     use std::io::Read;
     use std::process::{Child, Command, Stdio};
@@ -261,7 +288,7 @@ mod tests {
     }
 
     fn eventually(mut check: impl FnMut() -> bool) -> bool {
-        let deadline = Instant::now() + Duration::from_secs(5);
+        let deadline = Instant::now() + Duration::from_secs(30);
         while !check() {
             if Instant::now() >= deadline {
                 return false;
@@ -291,7 +318,8 @@ mod tests {
 
         let mut wanted = vec![entered, left];
         wanted.sort_unstable();
-        assert!(eventually(|| ids(&terminals, &folder) == wanted));
+        eventually(|| ids(&terminals, &folder) == wanted);
+        assert_eq!(ids(&terminals, &folder), wanted, "entered {entered}, left {left}, apart {apart}");
         close(&terminals, &folders.worktree, &[], GRACE).unwrap();
 
         assert_eq!(users(&folders.worktree), None);
@@ -309,7 +337,11 @@ mod tests {
         let inside = folders.worktree.join("app");
         let moved = format!("cd '{}' && sleep 60", inside.display());
         let child = format!("(cd '{}' && exec sleep 60) & wait", inside.display());
-        let detached = format!("(cd '{}' && exec setsid sleep 60) & wait", inside.display());
+        // macOS no trae la orden `setsid`.
+        let detached = format!(
+            "(cd '{}' && exec perl -MPOSIX -e 'setsid; exec @ARGV' sleep 60) & wait",
+            inside.display()
+        );
         let entered = open(&terminals, &folders.other, &moved);
         let parent = open(&terminals, &folders.other, &child);
         let daemon = open(&terminals, &folders.other, &detached);

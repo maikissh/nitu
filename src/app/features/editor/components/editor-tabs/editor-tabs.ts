@@ -422,7 +422,7 @@ export class EditorTabs {
       return;
     }
     const tabs = this.tabs();
-    if (event.key === 'Delete') {
+    if (event.key === 'Delete' || (event.key === 'Backspace' && this.system === 'macos')) {
       event.preventDefault();
       void this.closeAndKeepFocus(tabs[index].key);
       return;

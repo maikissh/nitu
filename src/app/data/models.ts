@@ -38,7 +38,7 @@ export type ErrorSource = 'typescript' | 'angular' | 'web' | 'java';
 
 export type Severity = 'error' | 'warning';
 
-export type System = 'linux' | 'windows';
+export type System = 'linux' | 'windows' | 'macos';
 
 export type ShortcutId =
   | 'find-file'

@@ -3,6 +3,7 @@ import { emit } from '@tauri-apps/api/event';
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
 
 import { App } from './app';
+import { MENU_ABOUT_EVENT, MENU_SETTINGS_EVENT } from './data/settings/appearance/app-menu';
 import { TRAY_UPDATE_CHECK_EVENT } from './data/settings/appearance/system-tray';
 import { DataStore } from './data/data-store';
 import { SettingsDialog } from './features/settings/components/settings-dialog/settings-dialog';
@@ -79,6 +80,45 @@ describe('App', () => {
 
     await vi.waitFor(() => expect(menus[1]).toEqual({ show: 'Open Nitu', check: 'Check for updates', quit: 'Quit Nitu' }));
     expect(menus).toHaveLength(2);
+  });
+
+  it.each([
+    [MENU_ABOUT_EVENT, 'nt-about-settings'],
+    [MENU_SETTINGS_EVENT, 'nt-settings-dialog nt-select'],
+  ])('opens the settings when the Mac menu sends %s', async (event, section) => {
+    HTMLDialogElement.prototype.showModal = () => undefined;
+    vi.stubGlobal('navigator', { userAgent: 'Macintosh' });
+    const menus: unknown[] = [];
+    mockIPC(
+      (command, args) => {
+        if (command === 'plugin:app|name') {
+          return 'Nitu';
+        }
+        if (command === 'set_app_menu') {
+          menus.push((args as { texts: unknown }).texts);
+        }
+        if (command === 'read_data_file') {
+          return { kind: 'found', data: { version: 1, agentsChosen: true, languagesChosen: true } };
+        }
+        if (command === 'read_drafts') {
+          return { drafts: [], damaged: [] };
+        }
+        return command === 'find_programs' ? [] : null;
+      },
+      { shouldMockEvents: true },
+    );
+    await TestBed.inject(DataStore).load();
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    await vi.waitFor(() => expect(menus[0]).toMatchObject({ quit: 'Salir de Nitu', selectAll: 'Seleccionar todo' }));
+
+    await emit(event);
+
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect((fixture.nativeElement as HTMLElement).querySelector(section)).not.toBeNull();
+    });
+    vi.unstubAllGlobals();
   });
 
   it('opens about and searches for updates when the tray asks', async () => {

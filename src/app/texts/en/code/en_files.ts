@@ -1,4 +1,7 @@
+import { systemFor } from '../../../data/values/system/system';
 import type { files as base } from '../../es/code/es_files';
+
+const mac = systemFor(navigator.userAgent) === 'macos';
 
 export const files: typeof base = {
   searchLabel: 'Find a file in the project',
@@ -24,7 +27,7 @@ export const files: typeof base = {
     copyPath: 'Copy path',
     copyRelativePath: 'Copy relative path',
     duplicate: 'Duplicate',
-    reveal: 'Open containing folder',
+    reveal: mac ? 'Show in Finder' : 'Open containing folder',
     rename: 'Rename',
     cut: 'Cut',
     paste: 'Paste',

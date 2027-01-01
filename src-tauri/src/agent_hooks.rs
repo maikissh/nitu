@@ -31,6 +31,7 @@ const EVENTS: [&str; 11] = [
     "SessionEnd",
 ];
 pub const FOLDER: &str = "hooks";
+const SHELL_FOLDER: &str = "shell";
 const MAX_HEAD: u64 = 16 * 1024;
 const MAX_BODY: usize = 64 * 1024 * 1024;
 const TIMEOUT: Duration = Duration::from_secs(5);
@@ -92,16 +93,7 @@ impl Hooks {
         let server = self.started(&mut server, data)?;
         server.launches += 1;
         let launch = server.launches;
-        let hook = json!({
-            "type": "http",
-            "url": format!("http://127.0.0.1:{}/hook/{launch}", server.port),
-            "headers": { "Authorization": format!("Bearer {}", server.key) },
-            "timeout": 5,
-        });
-        let mut hooks: serde_json::Map<String, Value> = EVENTS
-            .iter()
-            .map(|event| ((*event).into(), json!([{ "hooks": [hook] }])))
-            .collect();
+        let mut hooks = request_hooks(server, launch);
         let resumed = resumed_hook(program);
         hooks.insert(
             "SessionStart".into(),
@@ -117,6 +109,22 @@ impl Hooks {
         write_private(&path, &settings.to_string())?;
         self.listeners.lock().unwrap().insert(launch, events);
         Ok((path, env, launch))
+    }
+
+    pub fn prepare_typed(
+        &self,
+        data: &Path,
+        events: Channel<HookEvent>,
+    ) -> io::Result<(PathBuf, PathBuf, u32)> {
+        let mut server = self.server.lock().unwrap();
+        let server = self.started(&mut server, data)?;
+        server.launches += 1;
+        let launch = server.launches;
+        let settings = json!({ "hooks": request_hooks(server, launch) });
+        let path = settings_path(&server.folder, launch);
+        write_private(&path, &settings.to_string())?;
+        self.listeners.lock().unwrap().insert(launch, events);
+        Ok((path, server.folder.join(SHELL_FOLDER), launch))
     }
 
     pub fn listen(
@@ -178,6 +186,19 @@ impl Hooks {
             let _ = fs::remove_dir_all(server.folder);
         }
     }
+}
+
+fn request_hooks(server: &Server, launch: u32) -> serde_json::Map<String, Value> {
+    let hook = json!({
+        "type": "http",
+        "url": format!("http://127.0.0.1:{}/hook/{launch}", server.port),
+        "headers": { "Authorization": format!("Bearer {}", server.key) },
+        "timeout": 5,
+    });
+    EVENTS
+        .iter()
+        .map(|event| ((*event).into(), json!([{ "hooks": [hook] }])))
+        .collect()
 }
 
 fn resumed_hook(program: &Path) -> Value {
@@ -419,6 +440,23 @@ mod tests {
         let event: Value = serde_json::from_str(&received.try_recv().unwrap()).unwrap();
         assert_eq!(event["name"], "Stop");
         assert_eq!(event["sessionId"], "s1");
+        hooks.clean_up();
+    }
+
+    #[test]
+    fn a_typed_claude_only_gets_the_alerts_and_keeps_its_status_line() {
+        let dir = TemporaryDir::new();
+        let hooks = Hooks::default();
+        let (events, received) = listener();
+        let (path, ..) = hooks.prepare_typed(&dir.0, events).unwrap();
+        let file: Value = serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+        let (url, authorization) = settings(&path);
+        let body = r#"{"hook_event_name":"UserPromptSubmit","session_id":"s1"}"#;
+
+        assert_eq!(post(&url, &headers(&authorization, body), body), "200 OK");
+
+        assert!(received.try_recv().unwrap().contains("UserPromptSubmit"));
+        assert!(file.get("statusLine").is_none() && file["hooks"].get("SessionStart").is_none());
         hooks.clean_up();
     }
 

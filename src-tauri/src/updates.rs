@@ -1,5 +1,5 @@
 use std::env;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
@@ -59,6 +59,7 @@ impl RunningCopy {
         match self.bundle {
             Some(BundleType::Nsis) => true,
             Some(BundleType::AppImage) => self.runs_from_its_appimage(),
+            Some(BundleType::App) => self.runs_from_a_replaceable_app(),
             _ => false,
         }
     }
@@ -74,6 +75,56 @@ impl RunningCopy {
         };
         appimage.is_absolute() && appimage.is_file() && program.starts_with(appdir)
     }
+
+    fn runs_from_a_replaceable_app(&self) -> bool {
+        let Some(Ok(program)) = self.program.as_ref().map(|program| program.canonicalize()) else {
+            return false;
+        };
+        let Some(app) = app_around(&program) else {
+            return false;
+        };
+        !is_borrowed_by_macos(app) && can_write(app) && app.parent().is_some_and(can_write)
+    }
+}
+
+fn app_around(program: &Path) -> Option<&Path> {
+    let binaries = program.parent()?;
+    let contents = binaries.parent()?;
+    let app = contents.parent()?;
+    let is_app = binaries.ends_with("MacOS")
+        && contents.ends_with("Contents")
+        && app.extension().is_some_and(|extension| extension == "app");
+    is_app.then_some(app)
+}
+
+fn is_borrowed_by_macos(app: &Path) -> bool {
+    app.starts_with("/Volumes")
+        || app
+            .components()
+            .any(|part| part.as_os_str() == "AppTranslocation")
+}
+
+#[cfg(unix)]
+fn can_write(folder: &Path) -> bool {
+    use std::ffi::{CString, c_char, c_int};
+    use std::os::unix::ffi::OsStrExt;
+
+    const WRITE: c_int = 2;
+
+    unsafe extern "C" {
+        fn access(path: *const c_char, mode: c_int) -> c_int;
+    }
+
+    let Ok(folder) = CString::new(folder.as_os_str().as_bytes()) else {
+        return false;
+    };
+    // SAFETY: la cadena acaba en nulo, vive toda la llamada y `access` solo la lee.
+    unsafe { access(folder.as_ptr(), WRITE) == 0 }
+}
+
+#[cfg(not(unix))]
+fn can_write(_folder: &Path) -> bool {
+    false
 }
 
 #[tauri::command]
@@ -452,6 +503,75 @@ mod tests {
 
         for copy in incomplete {
             assert!(!copy.can_self_update());
+        }
+    }
+
+    fn installed_at(program: &str) -> (TemporaryDir, RunningCopy) {
+        let folder = TemporaryDir::new();
+        let path = folder.0.join(program);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(&path, "").unwrap();
+        let copy = RunningCopy {
+            bundle: Some(BundleType::App),
+            appimage: None,
+            appdir: None,
+            program: Some(path),
+        };
+        (folder, copy)
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_macos_app_that_can_be_written_updates_itself() {
+        let (_folder, copy) = installed_at("Applications/Nitu.app/Contents/MacOS/nitu");
+
+        assert!(copy.can_self_update());
+    }
+
+    #[test]
+    fn a_program_outside_a_macos_app_never_updates_itself() {
+        for program in [
+            "target/debug/nitu",
+            "Nitu.app/nitu",
+            "Nitu/Contents/MacOS/nitu",
+        ] {
+            let (_folder, copy) = installed_at(program);
+
+            assert!(!copy.can_self_update(), "{program}");
+        }
+    }
+
+    #[test]
+    fn a_translocated_macos_app_never_updates_itself() {
+        let (_folder, copy) =
+            installed_at("AppTranslocation/1234/d/Nitu.app/Contents/MacOS/nitu");
+
+        assert!(!copy.can_self_update());
+    }
+
+    #[test]
+    fn a_macos_app_on_a_mounted_disk_is_borrowed() {
+        assert!(is_borrowed_by_macos(Path::new("/Volumes/Nitu/Nitu.app")));
+        assert!(!is_borrowed_by_macos(Path::new("/Applications/Nitu.app")));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_macos_app_that_cannot_be_written_never_updates_itself() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let (folder, copy) = installed_at("Applications/Nitu.app/Contents/MacOS/nitu");
+        let allow = |path: &Path, mode| {
+            fs::set_permissions(path, fs::Permissions::from_mode(mode)).unwrap();
+        };
+
+        for locked in ["Applications", "Applications/Nitu.app"] {
+            let locked = folder.0.join(locked);
+            allow(&locked, 0o555);
+            let updates = copy.can_self_update();
+            allow(&locked, 0o755);
+
+            assert!(!updates, "{}", locked.display());
         }
     }
 }

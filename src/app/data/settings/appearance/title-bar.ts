@@ -9,6 +9,9 @@ export function parseTitleBar(value: unknown): TitleBar {
 }
 
 export function usesOwnTitleBar(system: System, decorated: boolean, onboarding: boolean): boolean {
+  if (system === 'macos') {
+    return false;
+  }
   return system === 'windows' ? !onboarding : !decorated;
 }
 

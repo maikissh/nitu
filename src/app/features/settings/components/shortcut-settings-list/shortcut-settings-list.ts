@@ -115,7 +115,7 @@ export class ShortcutSettingsList {
       this.cancel(id);
       return;
     }
-    const keys = capturedKeys(id, event);
+    const keys = capturedKeys(id, event, this.system);
     if (keys && this.assign(id, keys, keys)) {
       this.stopWaiting();
     }
@@ -172,6 +172,9 @@ export class ShortcutSettingsList {
     if (problem.kind === 'not-allowed') {
       return factoryKeys(id, this.system).includes(NUMBER_KEY) ? reasons.needsNumber : reasons.notAllowed;
     }
-    return problem.kind === 'reserved' ? reasons.reserved : reasons.needsModifier;
+    if (problem.kind === 'reserved') {
+      return reasons.reserved;
+    }
+    return this.system === 'macos' ? reasons.needsModifierMac : reasons.needsModifier;
   }
 }

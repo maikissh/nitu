@@ -18,17 +18,21 @@ const MODIFIER_KEYS: readonly string[] = [
   'Super',
 ];
 
-export function capturedKeys(id: ShortcutId, press: KeyPress): readonly string[] | null {
+export function capturedKeys(
+  id: ShortcutId,
+  press: KeyPress,
+  system: System,
+): readonly string[] | null {
   if (MODIFIER_KEYS.includes(press.key)) {
     return null;
   }
-  const typed = shortcutKeyOf(press);
+  const typed = shortcutKeyOf(press, system);
   const main = id === 'zoom-in' && typed === '=' ? '+' : typed;
   const held = [
-    press.metaKey && 'Meta',
     press.ctrlKey && !usesAltGr(press) && 'Ctrl',
     press.altKey && !usesAltGr(press) && 'Alt',
     press.shiftKey && main !== '+' && main !== '-' && 'Shift',
+    press.metaKey && 'Cmd',
   ];
   return [...held.filter((modifier) => modifier !== false), main];
 }

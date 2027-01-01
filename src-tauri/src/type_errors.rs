@@ -818,7 +818,7 @@ fn parse_errors(folder: &Path, config: &Path, output: &str) -> Vec<CodeError> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::temporary_dir::TemporaryDir;
+    use crate::temporary_dir::{TemporaryDir, is_running};
 
     fn write(dir: &Path, name: &str, contents: &str) {
         let path = dir.join(name);
@@ -1035,16 +1035,6 @@ mod tests {
         assert_eq!(app.parent(), Some(cache));
     }
 
-    #[cfg(windows)]
-    use crate::temporary_dir::is_running as alive;
-
-    #[cfg(unix)]
-    fn alive(pid: &str) -> bool {
-        fs::read_to_string(format!("/proc/{}/stat", pid.trim()))
-            .is_ok_and(|stat| !stat.contains(") Z "))
-    }
-
-    #[cfg(any(target_os = "linux", windows))]
     #[test]
     fn cancels_a_running_check_with_its_children() {
         let dir = TemporaryDir::new();
@@ -1081,12 +1071,12 @@ mod tests {
 
         assert!(started.join().unwrap().is_none());
         for _ in 0..100 {
-            if !alive(&pid) {
+            if !is_running(&pid) {
                 break;
             }
             thread::sleep(WAIT_STEP);
         }
-        assert!(!alive(&pid));
+        assert!(!is_running(&pid));
         let nothing = || {
             let mut command = Command::new("node");
             command.args(["-e", ""]);

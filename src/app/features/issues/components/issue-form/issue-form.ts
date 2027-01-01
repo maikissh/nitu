@@ -12,6 +12,8 @@ import {
   readGithubAccess,
 } from '../../../../data/issues/github-issues';
 import { openWebLink } from '../../../../data/terminals/session/web-links';
+import { isCommandKeyHeld } from '../../../../data/values/shortcuts/command-key';
+import { systemFor } from '../../../../data/values/system/system';
 import { Button } from '../../../../shared/button/button';
 import { Dialog } from '../../../../shared/dialog/dialog';
 import { Icon } from '../../../../shared/icon/icon';
@@ -48,6 +50,7 @@ export class IssueForm {
   readonly created = output<Issue>();
   readonly closed = output<void>();
 
+  private readonly system = systemFor(navigator.userAgent);
   protected readonly texts = texts;
   protected readonly reasonText = failureText;
   protected readonly kinds = KINDS;
@@ -100,7 +103,7 @@ export class IssueForm {
       this.close();
       return;
     }
-    if (event.key === 'Enter' && event.ctrlKey) {
+    if (event.key === 'Enter' && isCommandKeyHeld(event, this.system)) {
       event.preventDefault();
       if (!this.unplaced() && !this.discarding()) {
         void this.create();

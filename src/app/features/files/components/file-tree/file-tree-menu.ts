@@ -12,7 +12,7 @@ export function buildTreeMenu(entry: Entry | null | undefined, canPaste: boolean
     id: 'paste',
     label: files.menu.paste,
     icon: 'paste',
-    shortcut: 'Ctrl + V',
+    shortcut: common.pasteKeys,
     disabled: !canPaste,
   };
   if (!entry) {
@@ -24,7 +24,7 @@ export function buildTreeMenu(entry: Entry | null | undefined, canPaste: boolean
   return [
     ...create,
     ...open,
-    { id: 'cut', label: files.menu.cut, icon: 'cut', shortcut: 'Ctrl + X', separated: true },
+    { id: 'cut', label: files.menu.cut, icon: 'cut', shortcut: common.cutKeys, separated: true },
     paste,
     { id: 'copy-path', label: files.menu.copyPath, icon: 'copy', separated: true },
     { id: 'copy-relative', label: files.menu.copyRelativePath, icon: 'copy' },

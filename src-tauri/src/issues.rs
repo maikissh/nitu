@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use tauri::State;
 
-use crate::environment;
+use crate::changes::git_command;
 use crate::failure::Failure;
 use crate::github_cli::{Gh, GhFailure, GithubCli};
 use crate::repository::repository_root;
@@ -340,7 +340,7 @@ fn no_access(repository: &Repository) -> Failure {
 }
 
 fn origin(git: &str, project: &Path) -> Result<Option<Repository>, Failure> {
-    let mut command = environment::command(git);
+    let mut command = git_command(git);
     command
         .arg("-C")
         .arg(project)

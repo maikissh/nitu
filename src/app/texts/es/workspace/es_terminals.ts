@@ -1,5 +1,9 @@
+import { systemFor } from '../../../data/values/system/system';
+
+const mac = systemFor(navigator.userAgent) === 'macos';
+
 export const terminals = {
-  linkHint: (url: string) => `Ctrl + clic para abrir ${url}`,
+  linkHint: (url: string) => `${mac ? '⌘' : 'Ctrl +'} clic para abrir ${url}`,
   openFailed: (reason: string) => `No se ha podido abrir la terminal. ${reason}`,
   agentOpenFailed: (name: string, reason: string) => `No se ha podido abrir ${name}. ${reason}`,
   newTab: {

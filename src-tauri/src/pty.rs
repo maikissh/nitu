@@ -12,6 +12,7 @@ use portable_pty::{ChildKiller, CommandBuilder, MasterPty, PtySize, native_pty_s
 use crate::environment;
 use crate::failure::Failure;
 use crate::folder_use;
+use crate::typed_claude;
 
 const READ_SIZE: usize = 16 * 1024;
 const QUEUE_LENGTH: usize = 16;
@@ -19,7 +20,7 @@ const BLOCK_SIZE: usize = 64 * 1024;
 const COALESCE: Duration = Duration::from_millis(4);
 const MAX_UNACKED: usize = 1024 * 1024;
 const CLOSE_GRACE: Duration = Duration::from_secs(2);
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 const MAX_COMMAND_LENGTH: usize = 80;
 const MAX_PENDING_INPUT: usize = 4 * 1024 * 1024;
 
@@ -153,19 +154,33 @@ pub fn user_shell() -> String {
     #[cfg(windows)]
     return crate::windows::shell::find(&crate::programs::user_path());
     #[cfg(not(windows))]
-    choose_shell(account_shell(), std::env::var("SHELL").ok())
+    choose_shell(account_shell(), std::env::var("SHELL").ok(), cfg!(target_os = "macos"))
 }
 
 #[cfg(any(not(windows), test))]
-fn choose_shell(account: Option<String>, variable: Option<String>) -> String {
-    [account, variable]
+fn choose_shell(account: Option<String>, variable: Option<String>, macos: bool) -> String {
+    let (sources, last) = if macos {
+        ([variable, account], "/bin/zsh")
+    } else {
+        ([account, variable], "/bin/sh")
+    };
+    sources
         .into_iter()
         .flatten()
         .find(|shell| !shell.is_empty())
-        .unwrap_or_else(|| "/bin/sh".into())
+        .unwrap_or_else(|| last.into())
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(any(not(windows), test))]
+fn login_arguments(shell: &str, macos: bool) -> Option<&'static str> {
+    const WITH_LOGIN: [&str; 11] = [
+        "bash", "csh", "dash", "fish", "ksh", "nu", "pwsh", "sh", "tcsh", "xonsh", "zsh",
+    ];
+    let name = Path::new(shell).file_name()?.to_str()?;
+    (macos && WITH_LOGIN.contains(&name)).then_some("-l")
+}
+
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 fn account_shell() -> Option<String> {
     use std::ffi::{CStr, c_char};
 
@@ -175,9 +190,15 @@ fn account_shell() -> Option<String> {
         password: *const c_char,
         uid: u32,
         gid: u32,
+        #[cfg(target_os = "macos")]
+        change: std::ffi::c_long,
+        #[cfg(target_os = "macos")]
+        class: *const c_char,
         comment: *const c_char,
         home: *const c_char,
         shell: *const c_char,
+        #[cfg(target_os = "macos")]
+        expire: std::ffi::c_long,
     }
 
     unsafe extern "C" {
@@ -216,7 +237,7 @@ fn account_shell() -> Option<String> {
         .map(str::to_owned)
 }
 
-#[cfg(not(any(target_os = "linux", windows)))]
+#[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
 fn account_shell() -> Option<String> {
     None
 }
@@ -250,7 +271,6 @@ impl Terminals {
             });
         }
 
-        #[cfg(windows)]
         let own_shell = launch.program.is_none() && launch.args.is_empty();
         let program = launch.program.unwrap_or_else(user_shell);
         let mut command = CommandBuilder::new(&program);
@@ -258,10 +278,17 @@ impl Terminals {
         if own_shell {
             command.args(crate::windows::shell::arguments());
         }
+        #[cfg(not(windows))]
+        if own_shell {
+            command.args(login_arguments(&program, cfg!(target_os = "macos")));
+        }
         command.args(&launch.args);
         command.cwd(&launch.cwd);
         environment::restore_terminal(&mut command);
         for name in inherited_agent_variables() {
+            command.env_remove(name);
+        }
+        for name in typed_claude::inherited(|name| std::env::var_os(name).is_some()) {
             command.env_remove(name);
         }
         for (name, value) in &launch.env {
@@ -430,6 +457,30 @@ fn command_line(pid: i32) -> Option<String> {
         .split_terminator('\0')
         .collect::<Vec<_>>()
         .join(" ");
+    shortened(line)
+}
+
+// De un proceso de otro usuario, como `sudo`, macOS solo dice el nombre.
+#[cfg(target_os = "macos")]
+fn command_line(pid: i32) -> Option<String> {
+    use crate::macos::processes;
+
+    let id = u32::try_from(pid).ok()?;
+    let arguments = processes::strings(id).map(|strings| {
+        strings
+            .arguments
+            .iter()
+            .map(|argument| String::from_utf8_lossy(argument))
+            .collect::<Vec<_>>()
+            .join(" ")
+    });
+    arguments
+        .and_then(shortened)
+        .or_else(|| processes::process(id).and_then(|process| shortened(process.name)))
+}
+
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+fn shortened(line: String) -> Option<String> {
     (!line.is_empty()).then(|| line.chars().take(MAX_COMMAND_LENGTH).collect())
 }
 
@@ -442,7 +493,7 @@ fn close_together(sessions: Vec<Arc<Session>>) {
 }
 
 impl Session {
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
     fn state(&self) -> State {
         let foreground = self
             .master
@@ -455,9 +506,7 @@ impl Session {
             program: foreground
                 .filter(|group| group.cast_unsigned() != self.pid)
                 .and_then(command_line),
-            folder: std::fs::read_link(format!("/proc/{}/cwd", self.pid))
-                .ok()
-                .filter(|folder| folder.is_dir()),
+            folder: folder_use::current_folder(self.pid).filter(|folder| folder.is_dir()),
         }
     }
 
@@ -494,7 +543,7 @@ impl Session {
         }
     }
 
-    #[cfg(not(any(target_os = "linux", windows)))]
+    #[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
     fn state(&self) -> State {
         State {
             busy: None,
@@ -628,12 +677,23 @@ fn send_output(queue: Receiver<Output>, flow: &Flow, mut sink: impl FnMut(Output
 mod unix {
     pub const SIGHUP: i32 = 1;
     pub const SIGKILL: i32 = 9;
-    pub const SIGCONT: i32 = 18;
+    // En macOS, el 18 suspende.
+    pub const SIGCONT: i32 = if cfg!(target_os = "macos") { 19 } else { 18 };
 
     unsafe extern "C" {
         fn kill(pid: i32, signal: i32) -> i32;
     }
 
+    #[cfg(target_os = "macos")]
+    fn members(leader: u32) -> Vec<i32> {
+        crate::macos::processes::running()
+            .into_iter()
+            .filter(|process| process.session == leader)
+            .map(|process| process.id.cast_signed())
+            .collect()
+    }
+
+    #[cfg(not(target_os = "macos"))]
     fn members(leader: u32) -> Vec<i32> {
         let Ok(entries) = std::fs::read_dir("/proc") else {
             return Vec::new();
@@ -669,13 +729,15 @@ mod unix {
     }
 }
 
-#[cfg(all(test, any(target_os = "linux", windows)))]
+#[cfg(all(test, any(target_os = "linux", target_os = "macos", windows)))]
 mod tests {
     use std::path::Path;
     use std::sync::mpsc::RecvTimeoutError;
 
     use super::*;
     use crate::temporary_dir::TemporaryDir;
+    #[cfg(unix)]
+    use crate::temporary_dir::is_running;
 
     const WAIT: Duration = Duration::from_secs(10);
 
@@ -761,12 +823,6 @@ mod tests {
             thread::sleep(Duration::from_millis(20));
         }
         check()
-    }
-
-    #[cfg(unix)]
-    fn is_running(pid: &str) -> bool {
-        std::fs::read_to_string(format!("/proc/{pid}/stat"))
-            .is_ok_and(|stat| !stat.rsplit_once(')').unwrap().1.starts_with(" Z"))
     }
 
     #[test]
@@ -898,6 +954,41 @@ mod tests {
 
     #[cfg(unix)]
     #[test]
+    fn ends_the_processes_of_a_terminal_that_is_closed() {
+        let dir = TemporaryDir::new();
+        // Con `set -m`, el hijo tiene su propio grupo y solo le une la sesión.
+        let mut opened = open(&dir.0, "set -m; trap '' HUP; sleep 30 & echo \"pid $!.\"; wait");
+        let text = opened.read_until(".");
+        let pid = text.split("pid ").nth(1).unwrap().split('.').next().unwrap();
+        assert!(is_running(pid));
+
+        assert_eq!(opened.terminals.close(opened.id), Ok(()));
+
+        assert!(eventually(|| !is_running(pid)));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn lets_a_stopped_program_hear_the_hang_up() {
+        let dir = TemporaryDir::new();
+        let script = "trap 'echo > heard; exit' HUP; kill -STOP $$; sleep 30";
+        let opened = open(&dir.0, script);
+        let pid = opened.terminals.get(opened.id).unwrap().pid.to_string();
+        assert!(eventually(|| {
+            let found = std::process::Command::new("/bin/ps")
+                .args(["-o", "stat=", "-p", &pid])
+                .output()
+                .unwrap();
+            String::from_utf8_lossy(&found.stdout).trim().starts_with('T')
+        }));
+
+        assert_eq!(opened.terminals.close(opened.id), Ok(()));
+
+        assert!(dir.0.join("heard").exists());
+    }
+
+    #[cfg(unix)]
+    #[test]
     fn tells_what_is_running_and_where() {
         let dir = TemporaryDir::new();
         let folder = dir.0.canonicalize().unwrap();
@@ -912,6 +1003,12 @@ mod tests {
         }));
         assert_eq!(busy.terminals.state(busy.id).busy, Some(true));
         assert_eq!(idle.terminals.state(999).busy, Some(false));
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn names_a_program_of_another_user() {
+        assert_eq!(command_line(1).as_deref(), Some("launchd"));
     }
 
     #[cfg(windows)]
@@ -961,16 +1058,67 @@ mod tests {
 
     #[test]
     fn prefers_the_shell_of_the_account_over_the_variable() {
+        let choose = |account, variable| choose_shell(account, variable, false);
         let some = |shell: &str| Some(shell.to_owned());
 
-        assert_eq!(choose_shell(some("/bin/fish"), some("/usr/bin/zsh")), "/bin/fish");
-        assert_eq!(choose_shell(some(""), some("/usr/bin/zsh")), "/usr/bin/zsh");
-        assert_eq!(choose_shell(None, some("/usr/bin/zsh")), "/usr/bin/zsh");
-        assert_eq!(choose_shell(None, some("")), "/bin/sh");
-        assert_eq!(choose_shell(None, None), "/bin/sh");
+        assert_eq!(choose(some("/bin/fish"), some("/usr/bin/zsh")), "/bin/fish");
+        assert_eq!(choose(some(""), some("/usr/bin/zsh")), "/usr/bin/zsh");
+        assert_eq!(choose(None, some("/usr/bin/zsh")), "/usr/bin/zsh");
+        assert_eq!(choose(None, some("")), "/bin/sh");
+        assert_eq!(choose(None, None), "/bin/sh");
+    }
+
+    #[test]
+    fn prefers_the_variable_over_the_shell_of_the_account_on_macos() {
+        let choose = |account, variable| choose_shell(account, variable, true);
+        let some = |shell: &str| Some(shell.to_owned());
+
+        assert_eq!(choose(some("/bin/bash"), some("/bin/fish")), "/bin/fish");
+        assert_eq!(choose(some("/bin/bash"), some("")), "/bin/bash");
+        assert_eq!(choose(some("/bin/bash"), None), "/bin/bash");
+        assert_eq!(choose(some(""), None), "/bin/zsh");
+        assert_eq!(choose(None, None), "/bin/zsh");
+    }
+
+    #[test]
+    fn asks_for_a_login_shell_only_on_macos_and_to_the_shells_that_can() {
+        for shell in ["/bin/zsh", "/bin/bash", "/bin/sh", "/bin/tcsh", "/opt/homebrew/bin/fish"] {
+            assert_eq!(login_arguments(shell, true), Some("-l"), "{shell}");
+            assert_eq!(login_arguments(shell, false), None, "{shell}");
+        }
+        for shell in ["/usr/bin/false", "/opt/homebrew/bin/elvish", "/", ""] {
+            assert_eq!(login_arguments(shell, true), None, "{shell}");
+        }
     }
 
     #[cfg(unix)]
+    #[test]
+    fn opens_the_shell_of_the_person_as_login_only_on_macos() {
+        let dir = TemporaryDir::new();
+        let terminals = Terminals::default();
+        let launch = Launch {
+            program: None,
+            args: Vec::new(),
+            cwd: dir.0.clone(),
+            env: Vec::new(),
+            cols: 80,
+            rows: 24,
+        };
+        let id = terminals.spawn(launch, |_| {}).unwrap();
+
+        let pid = terminals.get(id).unwrap().pid.to_string();
+        let found = std::process::Command::new("/bin/ps")
+            .args(["-o", "args=", "-p", &pid])
+            .output()
+            .unwrap();
+        terminals.close_all();
+
+        let line = String::from_utf8_lossy(&found.stdout);
+        let login = login_arguments(&user_shell(), cfg!(target_os = "macos")).is_some();
+        assert_eq!(line.trim_end().ends_with(" -l"), login, "{line:?}");
+    }
+
+    #[cfg(target_os = "linux")]
     #[test]
     fn reads_the_shell_of_the_account_from_the_user_database() {
         use std::os::unix::fs::MetadataExt;
@@ -981,6 +1129,20 @@ mod tests {
             .unwrap();
         let line = String::from_utf8(found.stdout).unwrap();
         let expected = line.trim_end().rsplit(':').next().unwrap();
+
+        assert_eq!(account_shell().as_deref(), Some(expected));
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn reads_the_shell_of_the_account_from_the_directory_service() {
+        let run = |program: &str, args: &[&str]| {
+            let found = std::process::Command::new(program).args(args).output().unwrap();
+            String::from_utf8(found.stdout).unwrap().trim_end().to_owned()
+        };
+        let user = format!("/Users/{}", run("/usr/bin/id", &["-un"]));
+        let line = run("/usr/bin/dscl", &[".", "-read", &user, "UserShell"]);
+        let expected = line.strip_prefix("UserShell: ").unwrap();
 
         assert_eq!(account_shell().as_deref(), Some(expected));
     }
