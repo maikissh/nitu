@@ -4,7 +4,7 @@ use std::os::unix::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 use std::ptr::null_mut;
 
-use crate::failure::Failure;
+use crate::system::failure::Failure;
 
 type Id = *mut c_void;
 type Selector = *const c_void;
@@ -139,7 +139,7 @@ mod tests {
     use std::fs;
 
     use super::*;
-    use crate::temporary_dir::TemporaryDir;
+    use crate::system::temporary_dir::TemporaryDir;
 
     // Saca de la papelera solo lo que el propio test ha mandado.
     fn trash_and_clean(path: &Path) {

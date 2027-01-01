@@ -38,7 +38,7 @@ trabajo de Java van en la carpeta de caché de la app ([Java](../features/errors
 
 Las reglas de los proyectos, las pestañas y los anchos, en [proyectos](../features/projects/datos.md#datos).
 
-- Rust escribe un archivo temporal y lo renombra sobre `data.json` (`src-tauri/src/data_file.rs`). En Windows el
+- Rust escribe un archivo temporal y lo renombra sobre `data.json` (`src-tauri/src/storage/data_file.rs`). En Windows el
   renombrado se reintenta, porque un antivirus puede tener el archivo abierto un instante.
 - Los cambios van en cola, uno detrás de otro. Si uno no se puede escribir, el estado no cambia.
 - Un archivo está dañado si no es JSON en UTF-8, no es un objeto o su `version` no es 1 (también si es más

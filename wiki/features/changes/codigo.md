@@ -27,4 +27,4 @@ En `src/app/features/changes/`. src-tauri: `changes.rs` ([Rust](../../rust/git-y
 | Lista | `src/app/features/changes/components/changes-list/` (`nt-changes-list`) |
 | Lectura de los cambios, también para las letras del árbol | `src/app/features/changes/logic/project-changes.ts` y `data/files/git/git-changes.ts` |
 | Diff | `src/app/features/changes/components/diff-view/` (`nt-diff-view`), `logic/diff-views.ts` y `data/files/git/diff-text.ts` |
-| git en Rust | `src-tauri/src/changes.rs`: `git_change_list` (la lista), `git_file_diff` (el diff) y `git_changes` (árbol y número del icono) |
+| git en Rust | `src-tauri/src/git/changes.rs`: `git_change_list` (la lista), `git_file_diff` (el diff) y `git_changes` (árbol y número del icono) |

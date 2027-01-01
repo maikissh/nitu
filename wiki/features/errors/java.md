@@ -25,7 +25,7 @@ añade errores propios de Spring.
   cierra solo, se reintenta una vez; a la segunda se dice y «Actualizar» lo vuelve a intentar.
 - El demonio de Gradle que arranca es propio de Nitu: se cierra tras 30 s en reposo y con `jdtls`.
 - En Windows, antes de arrancar otro `jdtls` sobre los mismos datos (al reconstruir o tras una caída) se espera a que
-  acabe el anterior, y si no acaba se cierra (`windows/java_processes.rs`).
+  acabe el anterior, y si no acaba se cierra (`windows/language/java_processes.rs`).
 
 **No escribe en el proyecto**
 

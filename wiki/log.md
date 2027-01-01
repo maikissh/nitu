@@ -1,5 +1,8 @@
 # Registro
 
+## [2027-01-01] update | carpetas por tema en Rust
+- Rutas al día tras repartir `src-tauri/src/` en carpetas, sin cambiar lo que hace Nitu.
+
 ## [2027-01-01] update | carpetas por tema en Angular
 - Rutas al día tras repartir el código en subcarpetas, sin cambiar lo que hace Nitu.
 

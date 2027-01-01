@@ -9,7 +9,7 @@ En `src-tauri/`. Lo usa la [ortografía del editor](../features/editor/ortografi
 | Fichero | Qué hace |
 | --- | --- |
 | `src/spelling.rs` | `check_spelling`: de una lista de palabras, las mal escritas. `suggest_spelling`: hasta 5 sugerencias de una. |
-| `src/spelling/clitics.rs` | La regla de los verbos con pronombres pegados. |
+| `src/language/spelling/clitics.rs` | La regla de los verbos con pronombres pegados. |
 | `dictionaries/es/`, `dictionaries/en/` | `dictionary-es` y `dictionary-en` ([versiones y licencias](../../schema/arch/stack.md)), cada uno con su licencia. |
 | `dictionaries/additions.dic` | Palabras técnicas añadidas por Nitu, para los dos idiomas. |
 | `dictionaries/es/additions.dic` | Las añadidas solo en español: «pingüino», «renderizar», «subcarpeta»… |

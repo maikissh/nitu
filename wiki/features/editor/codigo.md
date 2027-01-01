@@ -91,4 +91,4 @@ En `src/app/features/editor/`. Datos: [contenido de archivos](../../data/files/c
 | Pantalla | `src/app/features/editor/components/`: `editor-tabs`, `editor-view`, `code-editor` y `editor-questions` |
 | Documentos, guardado y cierre | `src/app/features/editor/logic/` |
 | Pestañas y textos sin guardar | `src/app/data/projects/workspace/tabs.ts` y `data/files/` |
-| Disco | `src-tauri/src/text_file.rs` y `drafts.rs` |
+| Disco | `src-tauri/src/files/text_file.rs` y `drafts.rs` |

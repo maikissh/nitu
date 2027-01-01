@@ -71,7 +71,7 @@ export function addProject(data: AppData, path: string): AppData | null {
 1. El comando de Rust hace solo lo que no se puede hacer en Angular: terminales, git, archivos, portapapeles, ortografía y servidores de lenguaje.
 2. En Angular, `invoke` solo se usa en `data/<dominio>/` y en `data/storage/`. Los componentes no lo llaman.
 3. Los errores se devuelven y se muestran; no se ignoran.
-4. Un error se devuelve con un código de `src-tauri/src/failure.rs` y sus datos, nunca con una frase. Su texto va en `texts/`, en `failures.ts` de cada idioma.
+4. Un error se devuelve con un código de `src-tauri/src/system/failure.rs` y sus datos, nunca con una frase. Su texto va en `texts/`, en `failures.ts` de cada idioma.
 5. Las rutas se prueban en Linux y en Windows.
 6. En `src-tauri/src/` rige la regla de [carpetas](frontend.md#carpetas): un módulo por tema, con 6 ficheros como mucho salvo excepción, y en la raíz solo `lib.rs` y `main.rs`.
 

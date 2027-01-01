@@ -31,7 +31,7 @@ actualiza con `npm run install:local`.
 ### Una sola instancia
 
 Cada app se abre una vez, y las dos conviven (`tauri-plugin-single-instance`). Abrirla otra vez trae al frente
-la ventana que ya había (`src-tauri/src/window_front.rs`).
+la ventana que ya había (`src-tauri/src/window/window_front.rs`).
 
 - En Wayland, KWin solo activa la ventana sin foco si se esconde y se vuelve a mostrar. Se conserva el tamaño,
   pero la posición puede cambiar.

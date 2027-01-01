@@ -27,7 +27,7 @@ Los [15 agentes](catalogo.md) enseñan estado, avisan y retoman. Qué se ve, en
 
 En Windows, Claude pregunta por OSC 7501 pero la consola contesta antes a la consulta que manda detrás, y además
 descarta las secuencias OSC de la entrada. Por eso, al abrirlo, Nitu deja la respuesta esperando (cada 8 ms hasta que
-pregunta, 15 s como mucho, en `windows/program_status.rs`), y a `?` se contesta tecla a tecla. Depende del momento en
+pregunta, 15 s como mucho, en `windows/terminals/program_status.rs`), y a `?` se contesta tecla a tecla. Depende del momento en
 que lee Claude: con esperas de 25 ms falló una vez. OpenCode manda sus estados sin nada de esto.
 
 Sin id, lo da el propio agente en sus avisos. Solo Claude (el de la terminal) y OpenCode (por OSC 7501) tienen
@@ -93,7 +93,7 @@ Code avisan ejecutando un programa: el propio Nitu, con `--nitu-hook` (`hook_mes
 
 ### DeepSeek Harness
 
-- Nitu no escribe en `~/.dsh`. Lo abre con `--patch` y un archivo suyo, que carga su plugin (`agent_files/dsh.js`).
+- Nitu no escribe en `~/.dsh`. Lo abre con `--patch` y un archivo suyo, que carga su plugin (`agents/agent_files/dsh.js`).
 - El plugin avisa de cuándo empieza y acaba cada turno y de cuándo el agente se para y sigue. Las sesiones de
   subagente y laterales no cuentan.
 

@@ -6,7 +6,7 @@ description: "Cómo devuelve Rust un error y cómo se convierte en frase, tambi�
 
 ## Un código y sus datos
 
-`src-tauri/src/failure.rs` tiene `Failure`, con todos los errores que devuelven los comandos. Rust no escribe
+`src-tauri/src/system/failure.rs` tiene `Failure`, con todos los errores que devuelven los comandos. Rust no escribe
 frases.
 
 - La lista de códigos y los datos de cada uno están en la macro `failures!`. A Angular llega como

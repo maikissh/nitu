@@ -65,4 +65,4 @@ El menú se crea en inglés, el idioma por defecto. Angular manda «Abrir», «B
 Angular (`update-check-requested`), que [busca](../features/settings/actualizaciones.md#desde-la-bandeja). Sin bandeja, los dos
 comandos no hacen nada.
 
-En Windows, el clic izquierdo en el icono abre Nitu y el derecho, el menú (`windows/tray.rs`). En Linux no cambia.
+En Windows, el clic izquierdo en el icono abre Nitu y el derecho, el menú (`windows/window/tray.rs`). En Linux no cambia.

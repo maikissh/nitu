@@ -8,8 +8,8 @@ En `src-tauri/src/`, con `tauri-plugin-updater`. Qué se ve: [actualizaciones](.
 
 | Fichero | Qué hace |
 | --- | --- |
-| `updates.rs` | Los comandos, qué copia se puede actualizar sola, instalar, reiniciar e instalar al cerrar. |
-| `update_download.rs` | `Downloads`: en qué punto está la descarga, y sus bytes, en memoria. |
+| `updates/commands.rs` | Los comandos, qué copia se puede actualizar sola, instalar, reiniciar e instalar al cerrar. |
+| `updates/download.rs` | `Downloads`: en qué punto está la descarga, y sus bytes, en memoria. |
 
 | Comando | Qué hace |
 | --- | --- |

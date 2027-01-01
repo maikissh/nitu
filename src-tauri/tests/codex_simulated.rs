@@ -3,8 +3,8 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, Stdio};
 use std::sync::mpsc::{Receiver, channel};
 
-use nitu_lib::agent_hooks::Hooks;
-use nitu_lib::codex_hooks;
+use nitu_lib::agents::agent_hooks::Hooks;
+use nitu_lib::agents::codex_hooks;
 use serde_json::{Value, json};
 use tauri::ipc::{Channel, InvokeResponseBody};
 

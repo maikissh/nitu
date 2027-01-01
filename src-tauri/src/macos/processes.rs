@@ -188,7 +188,7 @@ mod tests {
     use std::time::{Duration, Instant};
 
     use super::*;
-    use crate::temporary_dir::TemporaryDir;
+    use crate::system::temporary_dir::TemporaryDir;
 
     const CHILD: &str = "NITU_TEST_WAITING_CHILD";
     const CHILD_TEST: &str = "macos::processes::tests::waits_when_it_is_the_child";

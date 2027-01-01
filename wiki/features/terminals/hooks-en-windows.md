@@ -23,4 +23,4 @@ probado con el programa real; los demás, con el simulador.
 
 - La orden codificada es `powershell -NoProfile -EncodedCommand …`: no lleva comillas, `%` ni `$`, así que ninguna
   consola la cambia. Arranca un PowerShell en cada aviso (unas décimas) y, con Antigravity, también fuera de Nitu.
-- Las órdenes están en `windows/hook_commands.rs`.
+- Las órdenes están en `windows/agents/hook_commands.rs`.

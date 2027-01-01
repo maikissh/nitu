@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use crate::{environment, programs};
+use crate::system::{environment, programs};
 
 const MISSING: &str = "/var/empty/git";
 
@@ -78,7 +78,7 @@ mod tests {
     use std::os::unix::fs::PermissionsExt;
 
     use super::*;
-    use crate::temporary_dir::TemporaryDir;
+    use crate::system::temporary_dir::TemporaryDir;
 
     fn script(path: &Path, content: &str) {
         fs::create_dir_all(path.parent().unwrap()).unwrap();

@@ -23,10 +23,10 @@ En `src-tauri/src/`.
 
 ## En Windows
 
-- `trash_entry` usa la papelera del sistema ([`windows/trash.rs`](windows.md)), sin ventanas y sin preguntar. Lo que no
+- `trash_entry` usa la papelera del sistema ([`windows/files/trash.rs`](windows.md)), sin ventanas y sin preguntar. Lo que no
   puede ir a la papelera no se borra: `trashNotRecyclable`, `trashInUse` o `trashDenied`. Un nombre acabado en punto o
   espacio tampoco va. En Linux sigue siendo `gio trash`.
-- Crear, renombrar y duplicar rechazan lo que Windows no admite (`windows/names.rs`): `< > : " | ? *`, caracteres de
+- Crear, renombrar y duplicar rechazan lo que Windows no admite (`windows/files/names.rs`): `< > : " | ? *`, caracteres de
   control, `CON`, `NUL`, `COM1`… también con extensión, y punto o espacio al final. `.git.` y `git~1` cuentan como
   `.git`.
 - Renombrar solo las mayúsculas funciona.

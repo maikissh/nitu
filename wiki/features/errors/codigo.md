@@ -36,13 +36,13 @@ En `src/app/features/errors/`. Datos: [lenguaje](../../data/files/language.md). 
 | Cuándo se comprueba y qué se guarda | `src/app/features/errors/logic/project/project-errors.ts` |
 | Llamadas a Rust, repetidos, orden y marcas | `src/app/data/files/language/type-errors.ts` |
 | Permiso | `src/app/data/projects/list/error-check.ts`; en Rust, `is_allowed` de `type_errors.rs` |
-| Instalar y quitar paquetes | `src-tauri/src/language_packages.rs`, `src-tauri/packages/`, `data/settings/languages/language-packages.ts` y `features/settings/logic/language-installs.ts` |
-| Buscar las configuraciones y ejecutar `tsc` o el guion de Angular | `src-tauri/src/type_errors.rs` |
+| Instalar y quitar paquetes | `src-tauri/src/language/language_packages.rs`, `src-tauri/packages/`, `data/settings/languages/language-packages.ts` y `features/settings/logic/language-installs.ts` |
+| Buscar las configuraciones y ejecutar `tsc` o el guion de Angular | `src-tauri/src/language/type_errors.rs` |
 | Errores de Angular de todo el proyecto | `src-tauri/scripts/angular-errors.mjs`, incluido en el binario |
 | Revisar HTML, CSS y SCSS, en el proyecto y en lo abierto | `src-tauri/scripts/web-errors.mjs`, incluido en el binario |
 | [Frases de esos errores](../../rust/errores.md#errores-de-html-css-y-scss) | `src/app/texts/web-problems.ts` |
 | Saber si un `package.json` usa Angular | `errors-list-manifest.ts`, junto a la lista |
 | Errores de lo abierto, y cliente LSP propio, sin librería | `src/app/features/errors/logic/`: `server-errors.ts`, `server-kinds.ts`, `language-client.ts`, `language-text.ts` y `disk-changes.ts` |
 | Llamadas del servidor y rutas `file://` | `src/app/data/files/language/language-server.ts` y `data/values/paths/file-uris.ts` |
-| Arrancar los servidores y pasarles mensajes | `src-tauri/src/language_server.rs` |
-| Java: `jdtls`, su espejo y sus datos | `java-errors.ts`, `java-diagnostics.ts` y `src-tauri/src/java_server.rs` |
+| Arrancar los servidores y pasarles mensajes | `src-tauri/src/language/language_server.rs` |
+| Java: `jdtls`, su espejo y sus datos | `java-errors.ts`, `java-diagnostics.ts` y `src-tauri/src/language/java_server.rs` |

@@ -8,7 +8,7 @@ En `src-tauri/src/`. Cómo encajan los avisos: [conexion.md](../features/termina
 
 | Fichero | Qué hace |
 | --- | --- |
-| `terminals.rs` | Los comandos de las terminales. |
+| `terminals/commands.rs` | Los comandos de las terminales. |
 | `pty.rs` | Los procesos con `portable-pty`. |
 | `folder_use.rs` | Qué terminales usan una carpeta, y [cerrarlas](#cerrar-lo-que-usa-una-carpeta). |
 | `programs.rs` | Buscar programas en el `PATH` del usuario; de un agente con varios nombres, el primero que esté. |
@@ -35,7 +35,7 @@ En `src-tauri/src/`. Cómo encajan los avisos: [conexion.md](../features/termina
 - `busy` y `program` salen en Linux y macOS del grupo en primer plano; en Windows, de si la shell tiene algún hijo.
 - En macOS los procesos se leen con las funciones del sistema ([abajo](#procesos-en-macos)), no de `/proc`. Cerrar una
   terminal termina los procesos de su sesión, como en Linux (`SIGCONT` es allí el 19).
-- `windows_build` (`terminals.rs`) da el número de Windows para xterm.
+- `windows_build` (`terminals/commands.rs`) da el número de Windows para xterm.
 - En Windows, cerrar la terminal termina su Job Object. Si el programa sale solo, lo que deje en marcha se cierra tras
   un margen.
 

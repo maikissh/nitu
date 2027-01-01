@@ -7,7 +7,7 @@ description: "El árbol: buscar, crear, menú, teclado y carpetas grandes."
 El bloque derecho del [espacio de trabajo](../projects/espacio-de-trabajo.md#espacio-de-trabajo): el árbol del proyecto
 activo, que se cambia por la [lista de cambios](../changes/index.md) o la de [errores](../errors/index.md). Código en
 `src/app/features/files/components/file-tree/` y, en Rust,
-`src-tauri/src/folders.rs`, `repository.rs` y `file_actions.rs`; mover, además, en `features/files/logic/file-moving.ts`
+`src-tauri/src/files/folders.rs`, `repository.rs` y `file_actions.rs`; mover, además, en `features/files/logic/file-moving.ts`
 y `data/projects/folders/moved-paths.ts`. No tiene ruta propia.
 
 ## Qué hace

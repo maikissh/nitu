@@ -8,7 +8,7 @@ use std::process::{Command, Stdio};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use nitu_lib::{codex_hooks, hook_messenger, launch_hooks};
+use nitu_lib::agents::{codex_hooks, hook_messenger, launch_hooks};
 
 const ANSWER_DELAY: Duration = Duration::from_millis(700);
 const GUI_SUBSYSTEM: u16 = 2;

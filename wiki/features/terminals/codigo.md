@@ -38,6 +38,6 @@ En `src/app/features/terminals/`. Datos: [terminales](../../data/terminals/index
 | Vista y menú «+» | `src/app/features/terminals/components/`: `nt-terminal-view` y `nt-new-tab-menu` |
 | Sesiones, agentes instalados, envío, portapapeles, colores y cierre | `src/app/features/terminals/logic/` |
 | Catálogo de agentes, argumentos, OSC 7501, estados, avisos, procesos y enlaces | `src/app/data/terminals/` |
-| Procesos en Rust (`portable-pty`) | `src-tauri/src/pty.rs` y `terminals.rs` |
-| Lista de letras de ancho fijo instaladas | `src-tauri/src/fonts.rs` |
-| Buscar los programas y avisos de los agentes | `src-tauri/src/programs.rs` y [los demás](../../rust/terminales.md) |
+| Procesos en Rust (`portable-pty`) | `src-tauri/src/terminals/pty.rs` y `commands.rs` |
+| Lista de letras de ancho fijo instaladas | `src-tauri/src/window/fonts.rs` |
+| Buscar los programas y avisos de los agentes | `src-tauri/src/system/programs.rs` y [los demás](../../rust/terminales.md) |

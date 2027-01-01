@@ -30,7 +30,7 @@ adelante.
 
 Windows no da la carpeta de otro proceso. Al abrir la shell, Nitu le pasa con `-NoExit -Command` un añadido que envuelve
 su `prompt`, después del perfil de la persona, y escribe la carpeta con una secuencia invisible (OSC 9;9) en cada línea
-(`windows/shell.rs`). Conserva lo que el `prompt` sabía de si falló la orden anterior. Sirve para reabrir la shell ahí y
+(`windows/terminals/shell.rs`). Conserva lo que el `prompt` sabía de si falló la orden anterior. Sirve para reabrir la shell ahí y
 para saber si está dentro de un worktree que se borra. Con esto PowerShell ya no enseña su cabecera al abrirse.
 
 ## CMD en Windows

@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use crate::programs;
+use crate::system::programs;
 
 // `/usr/bin/java` existe aunque no haya Java: entonces solo avisa de que falta.
 // En su lugar se pregunta a `java_home`, que no abre ventanas.
@@ -31,7 +31,7 @@ pub fn installed(path: &str) -> Option<PathBuf> {
 
 #[cfg(target_os = "macos")]
 fn registered() -> Option<PathBuf> {
-    let output = crate::environment::command("/usr/libexec/java_home").output().ok()?;
+    let output = crate::system::environment::command("/usr/libexec/java_home").output().ok()?;
     let home = String::from_utf8_lossy(&output.stdout);
     let java = Path::new(home.trim()).join("bin/java");
     (output.status.success() && java.is_file()).then_some(java)
@@ -43,7 +43,7 @@ mod tests {
     use std::os::unix::fs::PermissionsExt;
 
     use super::*;
-    use crate::temporary_dir::TemporaryDir;
+    use crate::system::temporary_dir::TemporaryDir;
 
     fn program(path: &Path) {
         fs::create_dir_all(path.parent().unwrap()).unwrap();

@@ -4,9 +4,9 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, Stdio};
 use std::sync::mpsc::{Receiver, channel};
 
-use nitu_lib::agent_folder;
-use nitu_lib::agent_hooks::Hooks;
-use nitu_lib::launch_hooks::{self, Opening, Places};
+use nitu_lib::agents::agent_folder;
+use nitu_lib::agents::agent_hooks::Hooks;
+use nitu_lib::agents::launch_hooks::{self, Opening, Places};
 use serde_json::{Value, json};
 use tauri::ipc::{Channel, InvokeResponseBody};
 
