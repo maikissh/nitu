@@ -1,10 +1,18 @@
 name: Publicar versión
 
+# Publica solo si se lanza a mano sobre main. En cualquier otro caso compila,
+# instala y abre Nitu en los Mac, sin secretos de firma y sin tocar las releases.
 on:
   workflow_dispatch:
+  # Para probarlo antes de que el archivo llegue a main.
+  push:
+    branches: [develop]
+    paths:
+      - .github/workflows/release.yml
+      - scripts/install/install-macos.sh
 
 concurrency:
-  group: release
+  group: release-${{ github.ref }}
   cancel-in-progress: false
 
 permissions:
@@ -15,13 +23,16 @@ jobs:
     name: Comprobar rama y versión
     runs-on: ubuntu-22.04
     outputs:
+      publish: ${{ steps.mode.outputs.publish }}
       version: ${{ steps.version.outputs.version }}
     steps:
-      - name: Negarse fuera de main
-        if: github.ref != 'refs/heads/main'
+      - name: Decidir si se publica o solo se prueba
+        id: mode
+        env:
+          PUBLISH: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' }}
         run: |
-          echo "::error::Solo se publica desde main."
-          exit 1
+          echo "publish=$PUBLISH" >> "$GITHUB_OUTPUT"
+          [ "$PUBLISH" = true ] || echo "::notice::Solo se prueba en los Mac: no se publica nada."
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -32,6 +43,7 @@ jobs:
         run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
 
       - name: Parar si la versión ya está publicada
+        if: steps.mode.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: v${{ steps.version.outputs.version }}
@@ -46,21 +58,130 @@ jobs:
             exit 1
           fi
 
+  # En una prueba los tests ya los pasa checks.yml con cada push a develop.
   test:
     needs: check
+    if: needs.check.outputs.publish == 'true'
     uses: ./.github/workflows/checks.yml
+
+  # Antes de subir nada: lo que aquí se instala y se abre es lo que luego se sube.
+  mac:
+    name: Probar en Mac (${{ matrix.system }})
+    needs: [check, test]
+    if: ${{ !cancelled() && needs.check.result == 'success' && needs.test.result != 'failure' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # macos-26 es Apple Silicon; macos-26-intel, Intel.
+        system: [macos-26, macos-26-intel]
+    runs-on: ${{ matrix.system }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+
+      - name: Instalar Rust estable
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+
+      - run: npm ci
+
+      - name: Compilar y firmar
+        if: needs.check.outputs.publish == 'true'
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: npx tauri build --config src-tauri/tauri.daily.conf.json --config src-tauri/tauri.release.conf.json
+
+      # Sin la clave no se puede crear lo del actualizador.
+      - name: Compilar sin firma del actualizador
+        if: needs.check.outputs.publish != 'true'
+        run: |
+          npx tauri build --config src-tauri/tauri.daily.conf.json --config src-tauri/tauri.release.conf.json \
+            --config '{"bundle":{"createUpdaterArtifacts":false}}'
+
+      - name: Instalar desde los archivos compilados
+        shell: bash
+        env:
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          bundle=src-tauri/target/release/bundle/macos
+          from="$RUNNER_TEMP/descarga"
+          mkdir -p "$from" "$RUNNER_TEMP/prueba"
+          case $(uname -m) in arm64) arch=aarch64 ;; *) arch=x64 ;; esac
+          file="Nitu_${VERSION}_$arch.app.tar.gz"
+          if [ -f "$bundle/Nitu.app.tar.gz" ]; then
+            cp "$bundle/Nitu.app.tar.gz" "$from/$file"
+          else
+            tar -czf "$from/$file" -C "$bundle" Nitu.app
+          fi
+          (cd "$from" && shasum -a 256 "$file" > SHA256SUMS)
+          NITU_INSTALL_FROM="$from" sh scripts/install/install-macos.sh 2>&1 | tee "$RUNNER_TEMP/prueba/instalacion.log"
+
+      - name: Comprobar la firma, abrir Nitu y ver que sigue abierta
+        shell: bash
+        run: |
+          out="$RUNNER_TEMP/prueba"
+          app=/Applications/Nitu.app
+          [ -d "$app" ] || app="$HOME/Applications/Nitu.app"
+          codesign --verify --deep --strict --verbose=2 "$app" 2>&1 | tee "$out/firma.log"
+
+          running() { ps -A -o pid=,comm= | awk '$0 ~ /\/nitu$/ { print $1 }'; }
+          open -n --stdout "$out/nitu.stdout.log" --stderr "$out/nitu.stderr.log" "$app"
+          sleep 10
+          pid=$(running)
+          sleep 30
+
+          screencapture -x "$out/captura.png" && [ -s "$out/captura.png" ] ||
+            echo "::warning::No se ha podido hacer la captura de pantalla."
+          log show --last 2m --predicate 'process == "nitu"' > "$out/sistema.log" 2>&1 || true
+          cp "$HOME"/Library/Logs/DiagnosticReports/nitu* "$out/" 2>/dev/null || true
+
+          if [ -z "$pid" ] || [ "$(running)" != "$pid" ]; then
+            cat "$out/nitu.stderr.log" || true
+            echo "::error::Nitu no ha arrancado o se ha cerrado sola."
+            exit 1
+          fi
+          kill $pid
+
+      - name: Guardar la captura y los registros
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: prueba-${{ matrix.system }}
+          path: ${{ runner.temp }}/prueba
+          if-no-files-found: ignore
+
+      - name: Guardar el paquete probado
+        if: needs.check.outputs.publish == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: paquete-${{ matrix.system }}
+          path: |
+            src-tauri/target/release/bundle/macos/Nitu.app.tar.gz
+            src-tauri/target/release/bundle/macos/Nitu.app.tar.gz.sig
+          if-no-files-found: error
+          retention-days: 1
 
   publish:
     name: Publicar (${{ matrix.system }})
-    needs: [check, test]
+    needs: [check, test, mac]
+    if: needs.check.outputs.publish == 'true'
     permissions:
       contents: write
     strategy:
-      # De uno en uno: el primero crea el borrador y el segundo lo encuentra y
-      # añade su sistema a latest.json.
+      # De uno en uno: el primero crea el borrador y los demás lo encuentran y
+      # añaden su sistema a latest.json.
       max-parallel: 1
       matrix:
-        system: [ubuntu-22.04, windows-latest]
+        # macos-26 es Apple Silicon; macos-26-intel, Intel.
+        system: [ubuntu-22.04, windows-latest, macos-26, macos-26-intel]
     runs-on: ${{ matrix.system }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -79,11 +200,21 @@ jobs:
           package-manager-cache: false
 
       - name: Instalar Rust estable
+        if: runner.os != 'macOS'
         run: |
           rustup toolchain install stable --profile minimal
           rustup default stable
 
       - run: npm ci
+        if: runner.os != 'macOS'
+
+      # En Mac ya está compilado y probado: tauri-action solo sube lo que haya aquí.
+      - name: Recuperar el paquete probado
+        if: runner.os == 'macOS'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: paquete-${{ matrix.system }}
+          path: src-tauri/target/release/bundle/macos
 
       - name: Compilar, firmar y subir al borrador
         uses: tauri-apps/tauri-action@2bdb93444bec41549fade7826d20ae1631b599eb # action-v1.0.1
@@ -95,4 +226,35 @@ jobs:
           tagName: v${{ needs.check.outputs.version }}
           releaseName: Nitu ${{ needs.check.outputs.version }}
           releaseDraft: true
+          releaseBody: |
+            La versión de macOS es **Unstable**.
+
+            The macOS version is **Unstable**.
           args: --config src-tauri/tauri.daily.conf.json --config src-tauri/tauri.release.conf.json
+          # "true" no compila nada; vacío, lo de siempre.
+          tauriScript: ${{ runner.os == 'macOS' && 'true' || '' }}
+
+  installers:
+    name: Subir las sumas y los instaladores
+    needs: [check, publish]
+    permissions:
+      contents: write
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Un borrador no tiene URL pública: se baja y se sube con el token.
+      - name: Crear SHA256SUMS y subirlo con los instaladores
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v${{ needs.check.outputs.version }}
+        run: |
+          assets="$RUNNER_TEMP/assets"
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir "$assets"
+          # Al repetir el trabajo, lo que él mismo subió no entra en las sumas.
+          rm -f "$assets/SHA256SUMS" "$assets/install-macos.sh" "$assets/install-linux.sh"
+          (cd "$assets" && sha256sum -- * > "$RUNNER_TEMP/SHA256SUMS")
+          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber \
+            "$RUNNER_TEMP/SHA256SUMS" scripts/install/install-macos.sh scripts/install/install-linux.sh

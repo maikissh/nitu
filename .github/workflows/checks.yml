@@ -21,7 +21,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        system: [ubuntu-22.04, windows-latest]
+        # macos-26 es Apple Silicon; macos-26-intel, Intel.
+        system: [ubuntu-22.04, windows-latest, macos-26, macos-26-intel]
     runs-on: ${{ matrix.system }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
