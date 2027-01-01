@@ -1018,7 +1018,7 @@ mod tests {
         let folder = dir.0.join("mis cosas año 'x'");
         std::fs::create_dir(&folder).unwrap();
         let mut args = vec!["-NoProfile".to_owned()];
-        args.extend(crate::windows::shell::arguments().map(str::to_owned));
+        args.extend(crate::windows::shell::arguments());
         let idle = open_program(&dir.0, "powershell.exe", args);
         let busy = open(&dir.0, "ping -n 60 127.0.0.1 >$null");
         let told = |wanted: &Path| {

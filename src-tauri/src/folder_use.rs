@@ -267,7 +267,7 @@ mod tests {
     fn shell(script: &str) -> (&'static str, Vec<String>) {
         let [stay, command, report] = crate::windows::shell::arguments();
         let script = format!("{report}; {script}");
-        ("powershell.exe", ["-NoProfile", stay, command, &script].map(str::to_owned).into())
+        ("powershell.exe", vec!["-NoProfile".to_owned(), stay, command, script])
     }
 
     fn open(terminals: &Terminals, cwd: &Path, script: &str) -> u32 {

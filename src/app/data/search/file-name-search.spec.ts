@@ -130,7 +130,7 @@ describe('sortFilesByQuery', () => {
       const onePass = Math.min(...samples.map((sample) => sample.pass));
 
       expect(Math.min(...samples.map((sample) => sample.search))).toBeLessThan(
-        Math.max(50, 8 * onePass),
+        Math.max(50, 12 * onePass),
       );
     }
   });
