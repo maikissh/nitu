@@ -89,12 +89,19 @@ src/
         └── <feature>/
 ```
 
-- Cuando una carpeta mezcla temas o pasa de unos diez ficheros sin contar tests, se divide en carpetas por tema
-  (`logic/documents/`). En `settings/`, los grupos son las secciones de Ajustes.
+- Cuando una carpeta mezcla temas o pasa de 6 ficheros sin contar tests, se divide en carpetas por tema, con un nombre
+  concreto (`logic/documents/`). En `settings/`, los grupos son las secciones de Ajustes. Puede pasar de 6, como
+  excepción, si todos son de un solo tema (`texts/es/`, `texts/en/`). Cada test se mueve con su fichero.
 - Un fichero que pasa de unas 500 líneas o hace dos cosas se divide por lo que hace cada parte.
 - Se crean carpetas cuando tienen contenido. Los grupos de `values/` son los que hagan falta (por ejemplo, `numbers/`).
 - Código en inglés: carpetas y ficheros en kebab-case, clases en PascalCase.
 - Cada componente va en su propia carpeta `<name>/`.
+
+### Servicios
+
+- **Un servicio hace una sola cosa**, y su nombre la dice. Si hace dos, se divide.
+- **Lo que usan varios va en una pieza aparte**, que cada uno llama: una función pura o, si guarda estado, otro servicio.
+- El código se reparte inyectando piezas, no heredando clases.
 
 ### Dentro de una feature
 
