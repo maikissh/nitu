@@ -103,14 +103,12 @@ script). Bajan `SHA256SUMS` y la última versión publicada, y no cambian nada s
 - En un push a `develop` que cambie `release.yml` o `install-macos.sh`, solo hace la prueba en los Mac, sin secretos de
   firma y sin tocar las releases. Deja la captura y los registros como artefactos.
 - El botón para lanzarlo a mano no aparece en GitHub hasta que `release.yml` esté en `main`.
-- La prueba de arranque en Mac no se ha ejecutado nunca.
+- La prueba de arranque en Mac ha pasado en GitHub, en los dos Mac.
 - El repositorio es público. `main` es su rama principal y está vacía hasta la primera versión; se desarrolla en
   `develop`.
-- Las capturas de la app están en `raw/caps/en/` y `raw/caps/es/`.
 - El README está en inglés (`README.md`) y en español (`README.es.md`), con la misma estructura: un cambio en uno se
   lleva al otro. Sus imágenes propias están en `.github/readme/` (en `es/` y `en/`, las tarjetas del flujo de trabajo, que llevan el texto dentro de la imagen, y las copias de las capturas
-  con las esquinas redondeadas), y las capturas, en `raw/caps/`. Arriba llevan un
-  aviso marcado como `PROVISIONAL`, que se borra al publicar la primera versión.
+  con las esquinas redondeadas).
 - Todavía no hay versiones publicadas. Sin probar: el proceso en GitHub Actions y una actualización con
   una versión publicada.
 

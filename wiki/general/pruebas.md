@@ -98,13 +98,11 @@ Fase 14. No hay un Mac a mano: lo que se compruebe será en las máquinas de Git
 
 ### Comprobado en GitHub
 
-Nada todavía.
+Compilación y tests en Apple Silicon e Intel, y la prueba de arranque de `release.yml` en los dos.
 
 ### Sin probar
 
-- Compilación y tests, en Apple Silicon e Intel.
-- Instalación y publicación: `install-macos.sh`, el aviso de Apple, la firma ad hoc, `release.yml` y su prueba de
-  arranque.
+- Instalación y publicación: `install-macos.sh`, el aviso de Apple, la firma ad hoc, `release.yml` publicando.
 - La actualización sola.
 - Terminales y procesos: el shell de inicio de sesión, el cierre, el estado, el uso de un worktree y `git` con el
   `PATH`.
