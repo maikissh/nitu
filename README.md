@@ -6,10 +6,6 @@
 
 <sub><b>English</b> · <a href="README.es.md">Español</a> · <a href="https://maikissh.github.io/nitu/">Website</a></sub>
 
-<!-- PROVISIONAL: delete this block when the first release is published -->
-> No version has been published yet. The installers and install commands in this document will work from the first release on.
-<!-- END PROVISIONAL -->
-
 ## What is Nitu
 
 **Nitu** (*Native IDE for Terminal Users*) is a lightweight, open source IDE for working with coding agents.
@@ -134,7 +130,7 @@ The interface is built with Angular, using [CodeMirror](https://codemirror.net) 
 
 ## Building from source
 
-You need Node.js, Rust 1.94 or later and the Tauri dependencies for your system (guides, in Spanish, for [Linux](raw/so/linux.md) and [Windows](raw/so/windows.md)).
+You need Node.js, Rust 1.94 or later and the Tauri dependencies for your system ([how to install them](https://v2.tauri.app/start/prerequisites/)).
 
 ```sh
 git clone https://github.com/maikissh/nitu.git

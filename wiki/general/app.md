@@ -9,8 +9,8 @@ agentes de código en terminales. Con Tauri y Angular. El stack está en [stack.
 
 ## Lo que hace hoy
 
-La app está en la raíz del repositorio (`src/` y `src-tauri/`). Cómo arrancarla y compilarla, en
-[linux.md](../../raw/so/linux.md) y [windows.md](../../raw/so/windows.md). Sus estilos y piezas comunes, en el
+La app está en la raíz del repositorio (`src/` y `src-tauri/`). Se arranca con
+`npm run tauri dev`. Sus estilos y piezas comunes, en el
 [catálogo](../design-system/index.md).
 
 - Pone un icono en la bandeja del sistema con «Abrir», «Buscar actualizaciones» y «Cerrar» en el [idioma](idiomas.md) activo, con una línea tras «Abrir» (`tray.rs`). El icono se [elige](../features/settings/apariencia.md#icono-de-la-bandeja). La ✕ de la ventana la

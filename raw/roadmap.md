@@ -4,8 +4,7 @@ Qué es la app y su marca: [statement.md](statement.md).
 
 ## Fases
 
-Cada fase se hace y se prueba en Linux. Windows se adapta y se probará en la fase que lo requiera, con la app ya completa.\
-Sin firma de pago en Windows ni en Mac.
+Cada fase se hace y se prueba en Linux. Windows se adapta y se probará en la fase que lo requiera, con la app ya completa. Sin firma de pago en Windows ni en Mac.
 
 ### 0. Prueba rápida
 

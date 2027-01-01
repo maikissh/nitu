@@ -6,9 +6,8 @@ description: "Nitu y Nitu Beta, una sola instancia, plataformas, instaladores y 
 
 ## Las dos apps
 
-Del mismo código salen dos apps, para usar Nitu a diario mientras se cambia. Cómo instalar, actualizar y
-quitar la de diario, en [linux.md](../../raw/so/linux.md) y en
-[windows.md](../../raw/so/windows.md).
+Del mismo código salen dos apps, para usar Nitu a diario mientras se cambia. La de diario se instala y se
+actualiza con `npm run install:local`.
 
 | | Nitu (diario) | Nitu Beta (pruebas) |
 | --- | --- | --- |
@@ -107,8 +106,7 @@ script). Bajan `SHA256SUMS` y la última versión publicada, y no cambian nada s
 - La prueba de arranque en Mac no se ha ejecutado nunca.
 - El repositorio es público. `main` es su rama principal y está vacía hasta la primera versión; se desarrolla en
   `develop`.
-- Las capturas de la app están en `raw/caps/en/` y `raw/caps/es/`. Las rehace `scripts/caps/capture.sh`, con la Nitu instalada, un
-  proyecto inventado y Claude Code contra un servidor local; no toca los datos de la persona.
+- Las capturas de la app están en `raw/caps/en/` y `raw/caps/es/`.
 - El README está en inglés (`README.md`) y en español (`README.es.md`), con la misma estructura: un cambio en uno se
   lleva al otro. Sus imágenes propias están en `.github/readme/` (en `es/` y `en/`, las tarjetas del flujo de trabajo, que llevan el texto dentro de la imagen, y las copias de las capturas
   con las esquinas redondeadas), y las capturas, en `raw/caps/`. Arriba llevan un
