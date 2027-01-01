@@ -145,7 +145,10 @@ Usa `gh`, la herramienta oficial de GitHub, con la sesión de cada persona.
 
 Este plan debe partir del plan actual que se encuentra en `agents-plan`, para no repetir las 4 primeras tareas, ya hechas.
 
-- [ ] Adaptar a Windows lo hecho en las fases 1 a 12 y probarlo. Las terminales y las rutas se comportan distinto.
+- [x] Adaptar a Windows lo hecho en las fases 1 a 12 y probarlo. Las terminales y las rutas se comportan distinto.
+- [ ] Compilar y pasar los tests en Windows y Linux con cada push a `develop`, en GitHub Actions.
+- [x] En Windows, abrir CMD además de PowerShell desde el menú de pestaña nueva.
+- [x] Barra de título propia: siempre en Windows y, en Linux, a elegir en Ajustes (de partida, la del sistema).
 
 ### 14. macOS
 

@@ -4,7 +4,6 @@ description: "Lo decidido que aún no está hecho."
 
 # Pendiente
 
-- Saber por qué en Windows Claude pregunta por OSC 7501 pero no manda estados.
 - Cursor no avisa de que espera un permiso y sigue «Trabajando».
 - Antigravity puede decir «Ha terminado» con subagentes en marcha.
 - Cursor no permite distinguir los subagentes: sus avisos podrían cambiar el estado o la conversación guardada.

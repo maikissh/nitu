@@ -24,11 +24,11 @@ description: "Límites de la revisión de errores."
   `jsconfig.json`, sus errores salen en la lista.
 - El servidor de TypeScript instalado pide Node 22.22.2 o posterior; el de Angular, `^22.22.3`, `^24.15.0` o
   `>=26`.
-- Instalar pide internet y `npm`; Java, `curl`, `tar` y `sha256sum`.
+- Instalar pide internet y `npm`; Java, `curl`, `tar` y `sha256sum` (en Windows, `certutil`).
 - Sin internet, con Maven el error sale en el `pom.xml`; con Gradle, «No se ha podido cargar el proyecto de Java».
 - En un proyecto sin git, los cambios hechos fuera de Nitu probablemente no llegan a `jdtls`.
-- En Windows, los enlaces del espejo piden permisos y el demonio de Gradle no se cierra con `jdtls`: se verá en la
-  fase 13 del [roadmap](../../../raw/roadmap.md).
+- En Windows, si TypeScript se instala en el proyecto (`npm ci`) con él ya abierto, la lista sigue diciendo que no
+  está hasta reabrirlo. No se ha comparado con Linux.
 - Sin git, o con lo que git ignora (un `npm install` de tipos, por ejemplo), el servidor de TypeScript no se entera de los cambios en
   archivos que no están abiertos.
 - Renombrar el único archivo TypeScript o JavaScript abierto reinicia su servidor (~1 s).

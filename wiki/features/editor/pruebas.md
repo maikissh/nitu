@@ -18,7 +18,7 @@ La persona probó la fase 3 en Linux el 2026-12-27.
 Cambiar el nombre, arrastrar con animación y fijar pestañas: sin probar en la app de Tauri ni en Windows, y sin ver en
 pantalla con «Reducir animaciones».
 
-Sin probar en Windows, con un IME, con teclas muertas ni con un lector de pantalla.
+Sin probar con un IME, con teclas muertas ni con un lector de pantalla. En Windows, lo probado está [abajo](#windows).
 
 ## Markdown con formato: listas, menú y envío
 
@@ -29,7 +29,8 @@ Probado el 2026-12-30 en la app en Linux (X11, en Xvfb):
 - El diff de `.md` reales tras guardar: solo cambian los bloques tocados; al editar una celda, la tabla entera.
 - «Pegar», también en un Wayland aislado con KWin.
 
-Sin probar: Windows, GNOME, un lector de pantalla, un agente real, ni «Copiar» y «Cortar» en Wayland.
+Sin probar: GNOME, un lector de pantalla, un agente real, ni «Copiar» y «Cortar» en Wayland. En Windows, solo copiar,
+cortar y pegar ([abajo](#windows)).
 
 ## Ortografía
 
@@ -86,5 +87,11 @@ Probado el 2026-12-31 en la app en Linux (X11, en Xvfb). Sin probar: Wayland, Wi
 Probado el 2026-12-31 en la app en Linux (X11, en Xvfb), en claro y en oscuro: una `<img>` con ancho, una imagen con
 espacios en la ruta, dos de internet y una que no existe; un bloque centrado; la tarjeta de un enlace y
 `Ctrl` + clic en uno a un apartado. Al editar y guardar solo cambia la línea editada. Con tests, pero sin probar en la
-app: abrir una página en el navegador y otro archivo desde un enlace. Sin probar: Wayland, Windows y un lector de
-pantalla.
+app: abrir una página en el navegador y otro archivo desde un enlace. Sin probar: Wayland y un lector de pantalla. En
+Windows, [abajo](#windows).
+
+## Windows
+
+El 2027-01-01, en Nitu Beta en Windows 11: copiar, cortar y pegar en el código y en Markdown, pestañas, la vista previa
+de `.html` y `.svg`, imágenes y enlaces de Markdown. Siguen sin probar en Windows el IME, las teclas muertas y `AltGr`
+con un teclado real.

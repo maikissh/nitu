@@ -39,12 +39,12 @@ En Windows no se tomaron cifras.
 - `node scripts/measure-apps.mjs [segundos]` mide la memoria (PSS), la CPU y la GPU de la Nitu de diario y de
   Orca, abiertas, sin contar shells ni agentes. Solo en Linux.
 - Una carpeta con 5.000 archivos se lista en unos 100 ms como mucho.
-- Fase 1 cerrada el 26/12/2026, revisada por la persona en su sesión Wayland. Sin probar en Windows ni con un
-  lector de pantalla.
+- Fase 1 cerrada el 26/12/2026, revisada por la persona en su sesión Wayland. Sin probar con un lector de pantalla;
+  en Windows, [abajo](#windows).
 - Fase 2 (terminales) dada por cerrada por la persona el 26/12/2026, que ya trabaja desde Nitu. Lo que queda
   sin probar está en [terminales](../features/terminals/pruebas.md#medidas-y-pruebas).
-- Fase 3 (cambios) cerrada el 27/12/2026, probada por la persona en Linux. Sin probar en Windows ni con un
-  lector de pantalla.
+- Fase 3 (cambios) cerrada el 27/12/2026, probada por la persona en Linux. Sin probar con un lector de pantalla;
+  en Windows, [abajo](#windows).
 - Fase 4 (errores de TypeScript y JavaScript) dada por cerrada por la persona el 27/12/2026. Lo que queda sin probar
   está en [errores](../features/errors/pruebas.md#pruebas).
 - En una sesión real, en modo desarrollo y con recargas, la memoria del cgroup pasó de 900 MB, casi la mitad
@@ -60,9 +60,31 @@ En Windows no se tomaron cifras.
   - Enviar al agente, duplicar y, por D-Bus, el menú de la bandeja y sus dos opciones.
   - Sin probar: issues con una sesión real de GitHub (lista, tablero y formulario), las notificaciones del sistema,
     la bandeja a la vista en un escritorio real, el uso del agente, los errores de TypeScript con los textos de Rust,
-    los de Angular y Java, los fallos al instalar lenguajes, los pliegues al cambiar, el tema claro, el diálogo de
-    carpeta del sistema y Windows.
+    los de Angular y Java, los fallos al instalar lenguajes, los pliegues al cambiar, el tema claro y el diálogo de
+    carpeta del sistema. En Windows, [abajo](#windows).
 - La ventana tiene fondo negro para evitar un destello blanco al abrir. Con el tema claro se ve un instante
   oscuro.
 - El [botón central](../shared/mouse.md), probado el 2026-12-31 en la app en Linux (X11, en Xvfb). Sin probar en
   Wayland ni en Windows.
+
+## Windows
+
+Fase 13, hecha el 2027-01-01 en Windows 11 y sin revisar por la persona. Probada en Nitu Beta manejada por CDP, con la
+Nitu instalada y con Claude Code real; cada feature dice lo suyo en sus pruebas. **Nada de esta fase se ha compilado ni
+probado en Linux**, y `checks.yml` no se ha ejecutado en GitHub.
+
+La [barra de título propia](../features/settings/apariencia.md#barra-de-título), en Nitu Beta: minimizar, maximizar,
+restaurar y ✕ (la esconde en la bandeja) responden. Sin probar: arrastrarla, doble clic, redimensionar por los bordes,
+la primera apertura y el ajuste de Linux.
+
+Falta que lo pruebe la persona:
+
+- Terminales, editor, cambios, issues y Ajustes en claro y en oscuro.
+- Sonido y notificación al acabar un agente (en este equipo las notificaciones de Windows estaban desactivadas) y
+  pulsarla.
+- El icono de la bandeja, con los dos botones.
+- Pegar una captura en Claude y en OpenCode desde Nitu.
+- Tildes, `ñ`, `AltGr` y teclas muertas con un teclado real; `Shift + Intro` y `Esc` con Claude.
+- `Ctrl + R`, `F5`, `F12`, `F3` y `Ctrl + J` en la app instalada.
+- Emojis en una terminal y en el editor.
+- Crear, empezar (también en un worktree) y terminar una issue de verdad. Antes, `gh auth refresh -s project`.

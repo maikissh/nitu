@@ -21,6 +21,19 @@ En `src-tauri/src/`. Cómo encajan los avisos: [conexion.md](../features/termina
 | `claude_usage.rs` | El uso de Claude. |
 | `environment.rs` | El entorno original para los programas que lanza Nitu desde un AppImage. |
 
+## La shell y sus procesos
+
+- En Linux se abre la shell de la cuenta. En Windows, `pwsh.exe` si está y, si no, `powershell.exe`, con la ruta
+  completa: `portable-pty` usa el `PATH` del registro y no el de la app.
+- En Windows, `open_terminal` admite `shell: "cmd"` y abre el `cmd.exe` del sistema con su `PROMPT`; fuera de
+  Windows se ignora.
+- En Windows la shell dice su carpeta en cada línea ([cómo](../features/terminals/abrir.md#la-carpeta-de-una-shell-en-windows)),
+  y Rust la lee de la salida.
+- `busy` y `program` salen en Linux del grupo en primer plano; en Windows, de si la shell tiene algún hijo.
+- `windows_build` (`terminals.rs`) da el número de Windows para xterm.
+- En Windows, cerrar la terminal termina su Job Object. Si el programa sale solo, lo que deje en marcha se cierra tras
+  un margen.
+
 ## El entorno dentro del AppImage
 
 Un AppImage cambia variables de entorno y deja archivos suyos abiertos. Nada de eso llega a las terminales, los
@@ -48,8 +61,9 @@ Para [borrar un worktree](../features/projects/worktrees.md#cerrar-antes-de-borr
 - `close_folder_processes` cierra esas y las que se le pasen, mata los procesos suyos que sigan dentro y espera 3 s a
   que quede libre. Si no, `folderInUse`, con el nombre y el número de cada programa. No mata los que no son de sus
   terminales.
-- Esto es en Linux. En los demás sistemas cuenta la carpeta en la que arrancó cada terminal; Windows comprueba si
-  está en uso [de otra forma](windows.md) y macOS no lo comprueba.
+- Esto es en Linux. En Windows cuentan la carpeta en la que arrancó cada terminal y la que dice su shell, los procesos
+  salen de [Toolhelp](windows.md#procesos) y que la carpeta está en uso se comprueba
+  [antes de borrarla](git-y-github.md#borrar-un-worktree). macOS no lo comprueba.
 
 ## `agent_folder.rs`
 

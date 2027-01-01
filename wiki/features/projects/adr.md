@@ -4,6 +4,9 @@ description: "Decisiones vigentes y su porqué."
 
 # Decisiones
 
+- **2026-12-31** · Al crear y borrar worktrees en Windows, Nitu pasa `core.longpaths=true` en cada orden. Se descartó
+  avisar solo de que la ruta es demasiado larga.
+  *Por qué:* los worktrees alargan las rutas y Windows corta en 260; así no se cambia la configuración de git de nadie.
 - **2026-12-31** · «Nuevo worktree» no pregunta el agente. Se descartó proponer el último usado, con «Ninguno».
   *Por qué:* un worktree se abre como un proyecto, y ahí se abre lo que se quiera.
 - **2026-12-31** · Con varios worktrees, sus tarjetas cuelgan del proyecto con líneas de árbol.

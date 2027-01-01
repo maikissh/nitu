@@ -22,14 +22,25 @@ añade errores propios de Spring.
 - Se cierra al cambiar de proyecto, apagar la búsqueda, quitar el proyecto,
   [borrar su worktree](../projects/worktrees.md#cerrar-antes-de-borrar), desinstalar, recargar o salir. Si se
   cierra solo, se reintenta una vez; a la segunda se dice y «Actualizar» lo vuelve a intentar.
-- El demonio de Gradle que arranca es propio de Nitu: se cierra tras 30 s en reposo y, en Linux, con `jdtls`.
+- El demonio de Gradle que arranca es propio de Nitu: se cierra tras 30 s en reposo y con `jdtls`.
+- En Windows, antes de arrancar otro `jdtls` sobre los mismos datos (al reconstruir o tras una caída) se espera a que
+  acabe el anterior, y si no acaba se cierra (`windows/java_processes.rs`).
 
 **No escribe en el proyecto**
 
 `jdtls` deja carpetas de construcción (`target/`, `bin/`, `build/`, `.gradle/`), así que se le abre un espejo del
 proyecto en la caché de la app (`java/` dentro, en Linux, de `~/.cache/<identificador>/`): carpetas de verdad para los
 módulos y enlaces simbólicos a todo lo demás, sin esas salidas. Los datos de un proyecto se borran al quitarlo, y los
-de todos, al desinstalar Java.
+de todos, al desinstalar Java. Si no se pueden borrar, se dice.
+
+## La copia en Windows
+
+- Está en `%LOCALAPPDATA%\<identificador>.java`, fuera de las carpetas de la app: el desinstalador NSIS, con «borrar
+  datos», seguiría las uniones y borraría lo que hay detrás.
+- Las carpetas son uniones y los archivos sueltos, copias que se renuevan si cambian el tamaño o la fecha: los enlaces
+  simbólicos piden el Modo de desarrollador. Al limpiar nunca se sigue una unión.
+- `jdtls` puede devolver la ruta de la copia o la real, con otras mayúsculas: las dos valen, y en los mensajes se
+  cambia la de la copia por la del proyecto.
 
 **Qué se ve**
 

@@ -21,8 +21,9 @@ description: "Decisiones que afectan a toda la app."
   `inlineCritical` y las fuentes remotas.
   *Por qué:* con los nonces de Tauri se anula `'unsafe-inline'` y CodeMirror se rompe; las dos opciones de
   Angular chocan con la CSP.
-- **2026-12-24** · La ventana usa la barra de título del sistema.
-  *Por qué:* una propia da problemas en Wayland.
+- **2027-01-01** · En Windows la ventana usa una barra de título propia. En Linux, la del sistema, salvo que en
+  Ajustes se elija la de Nitu.
+  *Por qué:* la de Windows quedaba fea; en Linux una propia puede dar problemas en Wayland.
 - **2026-12-28** · El código y la wiki se ordenan en carpetas por tema, con los mismos nombres.
   *Por qué:* con tantos ficheros sueltos costaba mantenerlo y había que leer demasiado. Reglas en
   [frontend.md](../../schema/arch/frontend.md#carpetas) y [wiki.md](../../schema/arch/wiki.md).
@@ -36,6 +37,14 @@ description: "Decisiones que afectan a toda la app."
   *Por qué:* descargar el AppImage a mano son demasiados pasos y no deja Nitu en el menú de aplicaciones.
 - **2026-12-29** · El instalador de Windows no enseña pantalla de licencia.
   *Por qué:* lo ha decidido la persona.
+- **2026-12-31** · En Windows, la Nitu de diario se instala con el instalador; si está abierta, solo se cambia su
+  `nitu.exe`. Se descartó copiar el `.exe` y crear el acceso a mano, y cerrarla o pedir que se cierre.
+  *Por qué:* Nitu se cambia desde Nitu, y el instalador en silencio la cerraría con sus terminales y agentes.
+- **2026-12-31** · En Windows, Nitu se asegura solo en discos del equipo, no en carpetas de red ni de WSL.
+  *Por qué:* lo ha decidido la persona; nadie las usa hoy y Java y los worktrees ahí piden otro trabajo.
+- **2026-12-31** · GitHub compila y pasa los tests en Windows y Linux con cada push a `develop`. Se descartó hacerlo
+  solo al publicar o a mano.
+  *Por qué:* un fallo en el otro sistema se ve enseguida, y en un repositorio público es gratis.
 - **2026-12-29** · Las versiones se publican a mano desde `main` y salen en borrador.
   *Por qué:* la persona decide qué sale y cuándo.
 - **2026-12-31** · No hay release ni README hasta tener Linux, Windows y macOS; la de Mac saldrá como «Unstable». La

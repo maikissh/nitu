@@ -73,7 +73,8 @@ botones van debajo.
 - Los tableros de otro dueño no se ofrecen, aunque estén enlazados al repositorio.
 - Los tableros cerrados no se ofrecen; uno ya guardado que se cierre se sigue listando.
 - De cada issue se leen como mucho 20 asignados.
-- Sin probar en Windows ni con un lector de pantalla.
+- Sin probar con un lector de pantalla. En Windows, solo los avisos y la lista del tablero: crear, empezar y terminar,
+  sin probar. Sus tests usan el `sh` de Git para Windows.
 - Al crear, sin probar en la app (solo con tests): el tiempo vencido real, el fallo al poner la columna y la creación de
   una etiqueta que falte.
 - No se puede devolver una issue a «Por hacer», reabrirla, editarla ni comentarla: se hace en GitHub.

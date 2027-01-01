@@ -41,4 +41,5 @@ uno o dos pronombres queda un verbo del diccionario, y al volver a juntarlos sal
 ## Licencias
 
 Las licencias de los dos diccionarios se copian en los instaladores, en `licenses/`
-(`bundle.resources` de `tauri.conf.json`). Comprobado en el `.deb`; en el AppImage y en Windows, sin comprobar.
+(`bundle.resources` de `tauri.conf.json`). Comprobado en el `.deb` y en la instalación de Windows;
+en el AppImage, sin comprobar.

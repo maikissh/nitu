@@ -43,7 +43,8 @@ Después, en Linux con AppImage de prueba y un servidor local:
 - Instalar al cerrar Nitu.
 - Las terminales reciben el entorno original, sin el del AppImage.
 
-Sin probar: una actualización con una versión publicada en GitHub, Windows y el lector de pantalla.
+Sin probar: una actualización con una versión publicada en GitHub ni el lector de pantalla. En Windows,
+[abajo](#windows).
 
 ## Atajos
 
@@ -70,3 +71,8 @@ Probado el 29/12/2026 en Linux, con `Nitu Beta` aislada y en pantalla virtual:
 - Al cambiar el idioma, una terminal abierta sigue viva.
 
 Sin probar: Windows, un escritorio real, y los radios de idioma con lector de pantalla y con teclado.
+
+## Windows
+
+El 2027-01-01, en Windows 11: una actualización en local con dos instaladores de Nitu Beta y una clave de prueba (firma
+mala rechazada, «Reiniciar ahora» e instalar al cerrar). Los atajos reservados, con tests.

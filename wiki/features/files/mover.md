@@ -47,7 +47,8 @@ y sus 10 s siguen contando. Los lectores de pantalla lo oyen.
   carpeta dentro de sí misma.
 - De un enlace simbólico se mueve el enlace, no lo que señala.
 - A otro disco da error: no copia y borra.
-- En Windows (`MoveFileExW`) no está compilado ni probado.
+- Lo que otro programa o una terminal tiene en uso no se mueve ni se renombra, y se dice.
+- En Windows usa `MoveFileExW`.
 
 ## Lo que sigue a la ruta nueva
 

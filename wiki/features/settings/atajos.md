@@ -35,6 +35,8 @@ Reservadas:
 - `Ctrl` con `Z`, `Y`, `A`, `M`, `B`, `I`, `E`, `Enter` o `Borrar`, y `Ctrl + Shift + Z`.
 - `Ctrl` o `Alt` con las flechas.
 - `F2`, `F3` y `F8` sin modificadores.
+- En Windows, las que se queda el sistema: `Alt + F4`, `Alt + Espacio`, `Alt + Tab` y `Ctrl + Alt + Tab` (las cuatro
+  también con `Shift`) y `Ctrl + Alt + Supr`.
 
 Además:
 
@@ -48,4 +50,4 @@ Además:
 ## AltGr
 
 Mientras se escribe con `AltGr` no actúa ningún atajo, aunque el sistema lo dé como `Ctrl + Alt`, y al elegir teclas
-no cuenta como `Ctrl` ni como `Alt`.
+no cuenta como `Ctrl` ni como `Alt`. Sin probar con un teclado real en Windows.

@@ -11,6 +11,8 @@ description: "Pantalla, letra, teclado, portapapeles y enlaces."
 - Se ajusta al hueco, también con el zoom. WebGL solo en las que se ven; si falla, dibujo normal.
 - Los emojis y las tildes se miden con `addon-unicode-graphemes`
   ([lo que queda](../../general/avisos.md#lo-que-hay-que-tener-en-cuenta)).
+- En Windows, xterm recibe `windowsPty` (ConPTY y el número de compilación) para ajustar las líneas como la consola.
+- Lo que se teclea, y lo que contesta xterm, antes de que el proceso esté listo se guarda y se envía en orden.
 - Al cambiar de proyecto con el ratón, el foco se queda en la tarjeta.
 
 ## Letra y tamaño
@@ -39,7 +41,14 @@ Windows, `Ctrl`) o a un [proyecto o worktree](../projects/panel.md#tarjetas) (`C
 | `Ctrl + C` | Con selección, copia y la quita; sin ella, interrumpe |
 | `Ctrl + Shift + C` | Copia la selección |
 | `Ctrl + V`, `Ctrl + Shift + V` | Pega el texto |
-| `Ctrl + V` sin texto en el portapapeles | Se envía al programa, para que pegue él una imagen |
+| `Ctrl + V` sin texto en el portapapeles | Se envía al programa, para que pegue él una imagen. En Windows, a Claude se le manda `Alt + V` |
+
+En Windows:
+
+- `Esc` se envía como tecla de consola (`win32-input-mode`): la consola retenía el `Esc` suelto y Claude no se
+  interrumpía.
+- En una shell (sin agente ni pegado con corchetes), `Shift + Intro` y los saltos de un comando rápido mandan la tecla
+  `Shift + Intro` de la consola. Un texto de varias líneas pegado a mano se ejecuta línea a línea.
 
 El botón central dentro de la terminal pega el portapapeles, el de `Ctrl + C`, no el texto seleccionado. Fuera de
 ella y de los campos de texto [no pega nada](../../shared/mouse.md).

@@ -40,4 +40,4 @@ recarga al guardar, con «Actualizar» o cuando el propio archivo [cambia en el 
 - Se sirven por `preview:` en un `iframe` sin `sandbox` y sin la política de la vista previa, que bloquearían el
   visor. Van con `nosniff`, para que nunca se interpreten como página.
 - Con el foco dentro del visor, los atajos de Nitu no llegan.
-- Sin probar en Windows.
+- En Windows, el PDF sin probar.

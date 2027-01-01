@@ -12,18 +12,37 @@ adelante.
 
 - `Ctrl + T` abre la shell de la persona en la carpeta del proyecto, en la
   [zona activa](../projects/espacio-de-trabajo.md#zonas). En Linux es la de su cuenta (`getpwuid_r`) y, de reserva,
-  `$SHELL` y `/bin/sh`; en Windows, `powershell.exe`. El «+» de la barra abre el [menú](#menú-).
+  `$SHELL` y `/bin/sh`; en Windows, PowerShell 7 (`pwsh`) si está y, si no, la 5.1, con su ruta completa. El «+» de la barra abre el [menú](#menú-), donde en Windows
+  también se puede elegir [CMD](#cmd-en-windows).
 - La pestaña de una shell lleva su nombre; la de un agente, el del agente y su logo, con el título de la
   conversación al pasar el ratón. Con varias iguales en un proyecto, un número según su orden.
   Un [nombre elegido](../editor/ordenar-y-fijar.md#cambiar-el-nombre) sustituye a ese.
 - Si en una shell se escribe [un agente](catalogo.md#escritos-en-una-shell), su pestaña toma su nombre y su logo hasta
   que se sale. Se mira el programa en primer plano cuando la terminal escribe algo. Solo cambia la pestaña: no tiene estado, avisos
-  ni se retoma. Solo en Linux.
+  ni se retoma.
 - Si no se puede abrir, la vista dice por qué. Al salir de la shell se cierra su pestaña, sin preguntar.
 - Si un agente no se puede abrir, su pestaña pasa a ser una shell y lo dice. Con una conversación empezada sigue siendo
   del agente, con el motivo escrito, y lo vuelve a intentar al entrar otra vez en ella.
 - El aviso de un fallo al escribir o al abrir un enlace se quita al volver a escribir.
 - Siguen vivas, con su texto, al cambiar de pestaña o de proyecto.
+
+## La carpeta de una shell en Windows
+
+Windows no da la carpeta de otro proceso. Al abrir la shell, Nitu le pasa con `-NoExit -Command` un añadido que envuelve
+su `prompt`, después del perfil de la persona, y escribe la carpeta con una secuencia invisible (OSC 9;9) en cada línea
+(`windows/shell.rs`). Conserva lo que el `prompt` sabía de si falló la orden anterior. Sirve para reabrir la shell ahí y
+para saber si está dentro de un worktree que se borra. Con esto PowerShell ya no enseña su cabecera al abrirse.
+
+## CMD en Windows
+
+- Solo se abre desde el menú «+». `Ctrl + T`, los comandos rápidos y el resto siguen abriendo PowerShell, y no hay
+  ajuste para cambiarlo. En Linux no existe.
+- La pestaña se llama «cmd», con número si hay varias. Sigue siendo CMD al reabrir y al reintentar, y al dividir desde
+  ella sale otra CMD, en la carpeta del proyecto.
+- La carpeta se sigue como en PowerShell: la secuencia OSC 9;9 va en su `PROMPT`, delante del que tenga la persona, o
+  de `$P$G`.
+- `Shift + Intro` en CMD actúa como `Intro` y ejecuta la línea: CMD no puede bajar de línea sin ejecutar. Un programa
+  con pegado con corchetes abierto dentro sigue recibiendo el salto de línea.
 
 ## Menú «+»
 
@@ -31,7 +50,8 @@ Está junto a las pestañas, también sin ninguna; sin proyecto, desactivado.
 
 | Opción | Qué hace |
 | --- | --- |
-| «Nueva terminal» (icono) | Abre una shell |
+| «Nueva terminal» (icono, en Linux) | Abre una shell |
+| «PowerShell» y «CMD» (iconos, en Windows) | Abren esa shell; «PowerShell» sale seleccionada. El de CMD va dentro de un recuadro |
 | «Nuevo archivo» (icono) | Crea `sin-titulo.md` (o `sin-titulo-2.md`…; en inglés, `untitled.md`) en la carpeta del proyecto y lo abre |
 | «Ajustes de agentes» (icono) y «Ajustes de agentes…» | Abren [Ajustes](../settings/agentes-y-lenguajes.md#agentes) en «Agentes» |
 | [Los agentes](catalogo.md) | Abren uno en una pestaña. Solo salen los habilitados e instalados; mientras no se sabe cuáles lo están, todos los habilitados |
@@ -47,6 +67,8 @@ WebKitGTK, xterm repetía las letras anteriores.
 `Shift + Intro` baja de línea sin enviar (manda `Esc` `Intro`, como `Alt + Intro`).
 
 `Ctrl + Retroceso` borra la palabra anterior (manda `Ctrl + W` al programa).
+
+`Alt + F4` no llega al programa: hace lo mismo que la ✕ de la ventana.
 
 ## Comandos rápidos
 
@@ -72,8 +94,9 @@ Solo preguntan los [textos sin guardar](../editor/guardado.md#textos-sin-guardar
 [pestaña fijada](../editor/ordenar-y-fijar.md#fijar), quitar un proyecto y
 [borrar un worktree](../projects/worktrees.md#borrar).
 
-- Al cerrar se manda `SIGHUP` a toda la sesión de la shell y, si no basta, `SIGKILL`. También al salir de la
-  app y al recargarse la página.
+- En Linux, al cerrar se manda `SIGHUP` a toda la sesión de la shell y, si no basta, `SIGKILL`. En Windows se cierra
+  la consola y su [Job Object](../../rust/windows.md#procesos): muere todo lo lanzado desde la pestaña, también lo que
+  quedaba en segundo plano. También al salir de la app y al recargarse la página.
 
 ## Al reabrir
 
@@ -88,7 +111,7 @@ Solo preguntan los [textos sin guardar](../editor/guardado.md#textos-sin-guardar
 ## Datos
 
 Una pestaña de terminal va en `projects[].tabs` ([datos](../projects/datos.md#datos)) como
-`{ "kind": "terminal", "id", "cwd" }`, con `label` si la abrió un comando rápido, `name` si se le ha cambiado el nombre y `pinned` si está
+`{ "kind": "terminal", "id", "cwd" }`, con `shell: "cmd"` si es CMD, `label` si la abrió un comando rápido, `name` si se le ha cambiado el nombre y `pinned` si está
 fijada; la de un agente añade `agent` y, si el
 agente retoma, `conversation`, `hasMessages` y `title`. `conversation` está desde que se abre si el id lo pone Nitu
 (Claude, OpenCode y GitHub Copilot) y, en los demás, desde que ellos lo dan. En Pi es una ruta.

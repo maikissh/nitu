@@ -47,4 +47,5 @@ y su pestaña no guarda la conversación.
 
 Con cualquiera de los 15 escrito a mano, la pestaña [toma su nombre y su logo](abrir.md#abrir). Valen los nombres de
 «Se busca» y el del proceso: `zcode-cli` para ZCode y `dsh` para DeepSeek Harness, así que `dsh` a secas cuenta como
-él. Con un intérprete delante, solo se reconoce `node`.
+él. Con un intérprete delante, solo se reconoce `node`. En Windows valen también `.exe`, `.cmd`, `.bat` y `.ps1`, sin
+distinguir mayúsculas, y un `node` que ejecuta el paquete de npm del agente (`packages`).

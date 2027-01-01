@@ -19,6 +19,7 @@ En `src/app/features/settings/`. Datos: [ajustes](../../data/settings/index.md).
 | `about-settings` | `nt-about-settings`: el apartado [«Acerca de»](ventana.md#acerca-de). |
 | `license-dialog` | `nt-license-dialog`: la ventana con la licencia. |
 | `update-notice` | `nt-update-notice`: el [aviso de versión nueva](actualizaciones.md#buscar-sola-y-el-aviso). Lo pone `App`, que también empieza las búsquedas. |
+| `title-bar` | `nt-title-bar`: la [barra de título](apariencia.md#barra-de-título) de Nitu. La pone `App`. |
 | `welcome-intro` | `nt-welcome-intro`: la intro de la primera apertura, con la elección de idioma. |
 | `agents-choice` | `nt-agents-choice`: elegir agentes, o el aviso de que no hay ninguno. |
 | `languages-choice` | `nt-languages-choice`: elegir lenguajes. |

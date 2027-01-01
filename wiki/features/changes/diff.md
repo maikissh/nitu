@@ -43,3 +43,5 @@ lo mismo que la [lista](lista.md#mensajes).
 `Ctrl + L`, o clic derecho (también `Shift + F10` o la tecla de menú) y «Enviar al agente». El menú tiene además
 «Copiar». Se mandan líneas enteras; sin nada marcado, el bloque de cambios donde está el cursor o, si no está en
 ninguno, el más cercano. El [formato y a qué agente va](../terminals/enviar.md#enviar-al-agente), en terminales.
+
+En Windows el diff no cuenta los finales de línea como cambios ([cómo](../../rust/git-y-github.md#rutas-y-windows)).

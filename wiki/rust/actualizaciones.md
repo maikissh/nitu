@@ -46,4 +46,5 @@ El instalador termina la app desde la propia instalación (`on_before_exit`), en
 - Las terminales y los servidores se cierran antes de arrancar el instalador. Si este no arranca, se reinicia la
   versión actual.
 
-Sin compilar ni probar en Windows.
+Probado el 2027-01-01 en Windows 11 con dos instaladores de Nitu Beta, una clave de prueba y un servidor local: firma
+mala rechazada, «Reiniciar ahora» e instalar al cerrar. Sin probar con una versión publicada.

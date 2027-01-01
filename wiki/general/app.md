@@ -15,7 +15,9 @@ La app está en la raíz del repositorio (`src/` y `src-tauri/`). Cómo arrancar
 
 - Pone un icono en la bandeja del sistema con «Abrir», «Buscar actualizaciones» y «Cerrar» en el [idioma](idiomas.md) activo, con una línea tras «Abrir» (`tray.rs`). El icono se [elige](../features/settings/apariencia.md#icono-de-la-bandeja). La ✕ de la ventana la
   esconde ahí, con las terminales y los agentes en marcha; para salir, «Cerrar». Sin icono, la ✕ cierra la app.
-- Abre una ventana de 1280 × 800 (mínimo 900 × 500), con la barra del sistema.
+- Abre una ventana de 1280 × 800 (mínimo 900 × 500), con la [barra de título](../features/settings/apariencia.md#barra-de-título)
+  de Nitu en Windows y la del sistema en Linux. La interfaz no
+  rebota al seguir desplazando más allá del final (`s03_base/_reset.scss`).
 - Sin proyectos se ve el inicio; con alguno, el espacio de trabajo. Se abren y se quitan carpetas y se cambia
   entre ellas, también con `Ctrl + número` ([proyectos](../features/projects/index.md)).
 - Enseña los worktrees de Git de cada proyecto, y los [crea y los borra](../features/projects/worktrees.md).

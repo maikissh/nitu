@@ -29,7 +29,8 @@ en [Markdown con formato](../editor/markdown.md#menú-del-clic-derecho) y en el 
   agente. Su pestaña pasa a verse, con el foco.
 - Si el agente no ha arrancado, arranca y se pega cuando está listo, con 30 s de límite.
 - Listo es que acepta pegado (*bracketed paste*) y, además: en Claude y OpenCode, que ya ha mandado su estado por
-  OSC 7501 y lleva 1 s sin escribir (o han pasado 5 s); en los demás que ha escrito algo y lleva
+  OSC 7501 y lleva 1 s sin escribir (o han pasado 5 s); en Windows, si no ha llegado ningún estado, basta con que acepte
+  pegado y lleve 1 s sin escribir; en los demás que ha escrito algo y lleva
   1 s sin hacerlo.
 - En un agente cuyos avisos no llegan (Codex mientras no se confíe en ellos, o ZCode con sus hooks desactivados), no
   se sabe si hay una pregunta abierta: el texto se pega en ella, sin `Intro`.

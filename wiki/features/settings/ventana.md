@@ -16,7 +16,7 @@ desde el [menú «+»](../terminals/abrir.md#menú-), en «Agentes», y con «Ve
 
 | Apartado | Qué funciona |
 | --- | --- |
-| Apariencia | El [idioma](apariencia.md#idioma), el [tema](apariencia.md#tema), el [zoom](apariencia.md#zoom), [reducir animaciones](apariencia.md#reducir-animaciones) y el [icono de la bandeja](apariencia.md#icono-de-la-bandeja) |
+| Apariencia | El [idioma](apariencia.md#idioma), la [barra de título](apariencia.md#barra-de-título) (solo en Linux), el [tema](apariencia.md#tema), el [zoom](apariencia.md#zoom), [reducir animaciones](apariencia.md#reducir-animaciones) y el [icono de la bandeja](apariencia.md#icono-de-la-bandeja) |
 | Editor | Tamaño de letra, ajuste de línea, tabulación y ortografía: [editor](editor-y-terminales.md#editor) |
 | Terminales | Letra y tamaño de letra: [terminales](editor-y-terminales.md#terminales) |
 | Agentes | Los instalados, con [sus ajustes](agentes-y-lenguajes.md#agentes), y los no instalados, con su web |

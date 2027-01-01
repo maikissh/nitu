@@ -23,6 +23,8 @@ En `src-tauri/src/`.
 lenguaje y las instalaciones de lenguajes. Antes calla los avisos, y las terminales no cuentan que han terminado:
 si no, la ventana cerraría sus pestañas y no volverían al reabrir.
 
+En Windows, maximizar y minimizar no olvida que estaba maximizada: `window_size.rs` no guarda nada minimizada.
+
 Lo usan la salida de la app y el instalador de [Windows](actualizaciones.md#en-windows). Al salir, después se
 [instala](actualizaciones.md#reiniciar-y-salir) lo descargado.
 
@@ -32,3 +34,5 @@ El menú se crea en inglés, el idioma por defecto. Angular manda «Abrir», «B
 [idioma](../general/idiomas.md) (`set_tray_menu`), y el menú cambia sin crear otro icono. «Buscar actualizaciones» trae la ventana al frente y avisa a
 Angular (`update-check-requested`), que [busca](../features/settings/actualizaciones.md#desde-la-bandeja). Sin bandeja, los dos
 comandos no hacen nada.
+
+En Windows, el clic izquierdo en el icono abre Nitu y el derecho, el menú (`windows/tray.rs`). En Linux no cambia.

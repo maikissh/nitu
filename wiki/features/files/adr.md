@@ -4,6 +4,8 @@ description: "Decisiones vigentes y su porqué."
 
 # Decisiones
 
+- **2027-01-01** · La papelera de Windows usa `IFileOperation` y corta el borrado de lo que no vaya a ir a la papelera.
+  *Por qué:* Nitu no borra del todo, y sin cortarlo Windows elimina para siempre y sin preguntar lo que no cabe.
 - **2026-12-26** · Al mover o renombrar, las pestañas y los textos sin guardar pasan a la ruta nueva. Mover no
   pregunta ni pisa, y se puede deshacer.
   *Por qué:* cerrar pestañas o bloquear por no haber guardado corta el trabajo.

@@ -7,7 +7,7 @@ description: "Ajustes: qué hace, su código, decisiones y pruebas."
 - [actualizaciones.md](actualizaciones.md): Cómo busca, descarga e instala Nitu una versión nueva, y el aviso.
 - [adr.md](adr.md): Decisiones vigentes y su porqué.
 - [agentes-y-lenguajes.md](agentes-y-lenguajes.md): Ajustes de agentes y de lenguajes.
-- [apariencia.md](apariencia.md): Idioma, tema, zoom, reducir animaciones e icono de la bandeja.
+- [apariencia.md](apariencia.md): Idioma, barra de título, tema, zoom, reducir animaciones e icono de la bandeja.
 - [atajos.md](atajos.md): Cambiar los atajos: qué teclas valen, cuáles están reservadas y cómo se restablecen.
 - [codigo.md](codigo.md): Ficheros de código de ajustes.
 - [editor-y-terminales.md](editor-y-terminales.md): Ajustes del editor y de las terminales.

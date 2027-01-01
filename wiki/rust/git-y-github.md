@@ -14,6 +14,14 @@ En `src-tauri/src/`.
 | `github_cli.rs` | Buscar y ejecutar `gh`. |
 | `issues.rs` | Issues, tableros, crear, empezar y terminar. |
 
+## Rutas y Windows
+
+- Las rutas que se pasan a git salen de `folders::real`, sin `\\?\` ([Windows](windows.md#rutas)).
+- En Windows, crear y borrar worktrees y `git status` llevan `-c core.longpaths=true`, orden a orden.
+- En Windows, la comparación de un archivo con lo de git (`git diff --no-index`) lleva `--ignore-cr-at-eol`: con
+  `core.autocrlf` salían como cambiadas todas las líneas. Lo ignorado se compara sin distinguir mayúsculas.
+- `gh` y los `.cmd` se lanzan como en [Windows](windows.md#cmd).
+
 ## Crear el repositorio
 
 `git_init` (`changes.rs`) ejecuta `git init --quiet` en la carpeta.
@@ -55,5 +63,9 @@ un worktree enlazado de ese repositorio.
   otro worktree o los datos del repositorio (`worktreeHoldsRepository`).
 - Los archivos nuevos cuentan como cambios aunque Git esté configurado para no enseñarlos.
 - Si Git falla pero la carpeta ya no está, va bien. Si no, `worktreeNotRemoved`.
+- En Windows, antes de llamar a git se comprueba que la carpeta no está en uso, renombrándola a `.nitu-closing` y
+  devolviéndole su nombre (`folderInUse`). Si Nitu se corta entre los dos pasos, al listar los worktrees se recupera.
+- En Windows nunca sigue una unión ni un enlace: lo que hay detrás no se toca. Lo que git deje de la carpeta lo borra
+  Nitu, y si el borrado se queda a medias se restaura el registro del worktree para poder repetirlo.
 - `git_worktree_has_submodules` dice si tiene submódulos con datos: Git solo borra entonces con `--force`.
 

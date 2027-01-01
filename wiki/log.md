@@ -1,5 +1,35 @@
 # Registro
 
+## [2027-01-01] update | settings: icono de la bandeja en Windows
+- `apariencia.md`: sin el margen transparente, así que se ve más grande.
+
+## [2027-01-01] update | terminals: Alt + F4
+- `abrir.md`: dentro de una terminal ya cierra la ventana; antes se lo quedaba el programa.
+
+## [2027-01-01] update | instalador de Windows con el logo y editor
+- `general/apps-y-plataformas.md`: icono e imágenes propias en el asistente y «Daniel (@maikissh)» como editor.
+
+## [2027-01-01] update | settings: barra de título propia
+- En Windows, siempre; en Linux, a elegir en Apariencia. Cambia el ADR de la barra del sistema.
+
+## [2027-01-01] update | terminals: PowerShell y CMD como iconos
+- `abrir.md`: en el menú «+» de Windows son dos iconos, con el de CMD en un recuadro (`square-terminal`).
+
+## [2027-01-01] update | la ventana ya no rebota
+- `general/app.md`: la interfaz entera no se desplaza al hacer scroll más allá del final.
+
+## [2027-01-01] update | CMD en Windows
+- El menú «+» ofrece en Windows «PowerShell» y «CMD»: `features/terminals/abrir.md`, `rust/terminales.md` y
+  `rust/windows.md`.
+
+## [2027-01-01] update | fase 13: repaso de lo probado en Windows
+- Las páginas de pruebas y `rust/ortografia.md` ya no dan por sin probar en Windows lo probado en la fase 13.
+
+## [2027-01-01] update | fase 13: Nitu en Windows
+- Terminales, procesos, agentes, archivos, papelera, worktrees, lenguajes, Java, instalador, `install:local` y atajos en
+  Windows, con lo propio en `src-tauri/src/windows/`. Nueva página `terminals/hooks-en-windows.md`.
+- `checks.yml` comprueba cada push a `develop`. Sin revisar por la persona; Linux sin compilar ni probar.
+
 ## [2027-01-01] update | sin README por ahora
 - Retirados `README.md` y `README.es.md`; vuelve a estar pendiente para la fase 15. Las capturas y su script se quedan.
 

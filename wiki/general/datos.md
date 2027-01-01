@@ -6,7 +6,9 @@ description: "Dónde guarda Nitu sus datos."
 
 Se guardan en `data.json`, en la carpeta de datos de cada app, con el nombre de su
 [identificador](apps-y-plataformas.md#las-dos-apps) (en Linux, normalmente `~/.local/share/<identificador>/`). Ahí va también lo
-de la vista web. `data.json` no se crea hasta el primer cambio.
+de la vista web. En Windows los datos van en `%APPDATA%\<identificador>` y la caché, con la vista web, en
+`%LOCALAPPDATA%\<identificador>`; la copia de trabajo de Java, en
+[una carpeta aparte](../features/errors/java.md#la-copia-en-windows). `data.json` no se crea hasta el primer cambio.
 Los textos sin guardar van aparte, en `drafts/` ([editor](../features/editor/guardado.md#textos-sin-guardar)), y los
 paquetes de los lenguajes, en `packages/` ([errores](../features/errors/lenguajes.md#lenguajes-instalados)). Los datos de
 trabajo de Java van en la carpeta de caché de la app ([Java](../features/errors/java.md#java-y-spring-boot)).
@@ -16,6 +18,7 @@ trabajo de Java van en la carpeta de caché de la app ([Java](../features/errors
 | Versión del formato | `version` (1) |
 | Tema | `theme`: `dark`, `light` o `system` |
 | Idioma | `locale`: `en` o `es`. Si falta, español, así que `en` siempre se escribe |
+| Barra de título elegida en Linux | `titleBar`: `nitu`; si falta, la del sistema |
 | Zoom | `zoom` y `wheelZoom` |
 | Animaciones reducidas | `reduceMotion` |
 | Editor y ortografía | `editor`: `fontSize`, `lineWrapping`, `tabSize`, `spellCheck`, `spellingLanguage` y `ownWords` |
@@ -35,7 +38,8 @@ trabajo de Java van en la carpeta de caché de la app ([Java](../features/errors
 
 Las reglas de los proyectos, las pestañas y los anchos, en [proyectos](../features/projects/datos.md#datos).
 
-- Rust escribe un archivo temporal y lo renombra sobre `data.json` (`src-tauri/src/data_file.rs`).
+- Rust escribe un archivo temporal y lo renombra sobre `data.json` (`src-tauri/src/data_file.rs`). En Windows el
+  renombrado se reintenta, porque un antivirus puede tener el archivo abierto un instante.
 - Los cambios van en cola, uno detrás de otro. Si uno no se puede escribir, el estado no cambia.
 - Un archivo está dañado si no es JSON en UTF-8, no es un objeto o su `version` no es 1 (también si es más
   nueva). Se aparta como `data.damaged-<milisegundos>.json`, se avisa y se empieza de cero.

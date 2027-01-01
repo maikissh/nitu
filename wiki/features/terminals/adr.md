@@ -4,6 +4,18 @@ description: "Decisiones vigentes y su porqué."
 
 # Decisiones
 
+- **2026-12-31** · En Windows, `Ctrl + T` abre PowerShell 7 si está instalado y, si no, la 5.1. No se elige en Ajustes.
+  *Por qué:* la 7 va mejor con emojis y pegando varias líneas, y no todo el mundo la tiene.
+- **2026-12-31** · En Windows, la carpeta de una shell la dice PowerShell en cada línea, con un añadido que Nitu le pasa
+  al abrirla.
+  *Por qué:* Windows no da la carpeta de otro proceso de forma sencilla, y así no se toca el perfil de la persona.
+- **2027-01-01** · En Windows, sin ningún estado por OSC 7501, Claude y OpenCode se dan por listos cuando aceptan pegado
+  y su pantalla está quieta.
+  *Por qué:* es la reserva si se pierde la respuesta; esperar el estado dejaba sin funcionar «Enviar al agente», las
+  issues y los worktrees.
+- **2027-01-01** · En Windows, cada aviso se escribe para la consola con la que ese agente ejecuta sus hooks y, si no es
+  segura, como orden codificada.
+  *Por qué:* una orden de otra consola no se ejecuta y el fallo no se ve.
 - **2026-12-27** · Un texto para un agente recién abierto espera a que se conteste su pregunta, y si no se puede pegar,
   el aviso se queda, con «Copiar el texto». «Enviar al agente», en cambio, no pega y avisa en el acto.
   *Por qué:* al arrancar puede preguntar algo, y el texto de una issue no se puede volver a marcar y enviar como unas
@@ -64,8 +76,8 @@ description: "Decisiones vigentes y su porqué."
 - **2026-12-24** · El estado de Claude se sabe por hooks HTTP pasados con `--settings`.
   *Por qué:* no tocan los ajustes del usuario ni dependen de la shell, y `idle_prompt` tarda unos 60 s.
 - **2026-12-24** · Que se ha concedido un permiso se sabe por OSC 7501: ningún hook lo avisa.
-  *Por qué:* sin esto el estado sigue en «Esperando» hasta que acaba la herramienta. En Windows no llegan los
-  estados por OSC 7501 y está sin resolver.
+  *Por qué:* sin esto el estado sigue en «Esperando» hasta que acaba la herramienta. En Windows llegan si la
+  respuesta a su `?` se escribe tecla a tecla y de antemano ([cómo](conexion.md)).
 - **2026-12-24** · Una conversación de un agente nunca se abre en dos procesos a la vez.
   *Por qué:* comparten historial y se pierden mensajes.
 - **2026-12-24** · `Ctrl + C` copia si hay selección, y la quita, e interrumpe si no.

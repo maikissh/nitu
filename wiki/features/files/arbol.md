@@ -53,7 +53,8 @@ Con clic derecho: además de crear, «Abrir» (archivos), «Cortar» y «Pegar»
 pisa: `nombre copia`, o `nombre copy` en inglés), «Abrir carpeta contenedora», «Renombrar» y «Eliminar». En el hueco libre, «Nuevo archivo»,
 «Nueva carpeta» y «Pegar».
 
-- «Eliminar» manda a la papelera con `gio trash`, sin preguntar. No borra del todo. En Windows aún no está.
+- «Eliminar» manda a la papelera ([cómo](../../rust/archivos.md#en-windows)), sin preguntar. No borra del todo.
+- En Windows se rechazan los nombres que el sistema no admite. «Duplicar» avisa de los enlaces que no ha podido copiar.
 - «Renombrar» edita el nombre en la propia fila, con todo seleccionado menos la extensión. `Intro` confirma; `Esc` o
   pulsar fuera cancela. Las pestañas abiertas [pasan al nombre nuevo](mover.md#lo-que-sigue-a-la-ruta-nueva).
 - «Eliminar» se niega si dentro hay pestañas con cambios sin guardar. Las pestañas de archivo afectadas se cierran; la de
@@ -78,3 +79,7 @@ Las de cortar y pegar son del árbol: no salen en Ajustes, que lista los atajos 
 ## Carpetas grandes
 
 El árbol es propio y virtualizado: solo pinta las filas visibles, unas pocas de margen y la del cursor.
+
+## Probado en Windows
+
+El 2027-01-01, en Nitu Beta en Windows 11: crear, renombrar, mover, duplicar y eliminar.

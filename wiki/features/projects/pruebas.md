@@ -26,7 +26,7 @@ Probado el 31/12/2026 en Linux con X11 (Xvfb) y repositorios de prueba:
 - Comandos rápidos y color compartidos, aviso de OpenCode, `Ctrl + número` y la ✕.
 
 Sin probar en la app: «Buscar errores» en un worktree (solo tests), el aviso de Claude, el aviso en
-inglés, «Buscar», un lector de pantalla, un fallo pasajero de Git, Windows y Wayland.
+inglés, «Buscar», un lector de pantalla, un fallo pasajero de Git y Wayland. En Windows, [abajo](#windows).
 
 ## Crear y borrar worktrees
 
@@ -38,7 +38,7 @@ Probado el 31/12/2026 en Linux con X11 (Xvfb) y repositorios de prueba:
   el disco.
 - La papelera con `Tab`.
 
-Sin probar: Windows (`windows/folders.rs` y `copy_link` ni se han compilado), un proyecto sin Git al borrar y Wayland.
+Sin probar: un proyecto sin Git al borrar y Wayland.
 En la app, un fallo al copiar solo con un `.env` sin permiso de lectura.
 
 Visto:
@@ -58,3 +58,8 @@ Probado el 31/12/2026 en Linux con X11 (Xvfb), siempre con `gh` y agentes falsos
 
 Sin probar: una issue real en GitHub, agentes reales, Windows y Wayland. En este repaso no se volvió a unir un suelto
 a su original con el selector de carpetas.
+
+## Windows
+
+Probado el 2027-01-01 en Windows 11: crear un worktree en Nitu Beta, trabajar en él con una terminal dentro y borrarlo;
+con tests, rutas de más de 260 letras y que borrar no toque lo que hay detrás de una unión o un enlace.

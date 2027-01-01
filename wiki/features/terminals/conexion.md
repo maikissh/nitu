@@ -25,6 +25,11 @@ Los [15 agentes](catalogo.md) enseñan estado, avisan y retoman. Qué se ve, en
 | Muse | Hooks que llaman a Nitu, en [su carpeta](carpetas.md) | Sin id | `muse resume <id>` |
 | OpenCode 2 | Un plugin añadido en `OPENCODE_CONFIG_CONTENT` | Sin id | `--session <id>` |
 
+En Windows, Claude pregunta por OSC 7501 pero la consola contesta antes a la consulta que manda detrás, y además
+descarta las secuencias OSC de la entrada. Por eso, al abrirlo, Nitu deja la respuesta esperando (cada 8 ms hasta que
+pregunta, 15 s como mucho, en `windows/program_status.rs`), y a `?` se contesta tecla a tecla. Depende del momento en
+que lee Claude: con esperas de 25 ms falló una vez. OpenCode manda sus estados sin nada de esto.
+
 Sin id, lo da el propio agente en sus avisos. Solo Claude (el de la terminal) y OpenCode (por OSC 7501) tienen
 título.
 
@@ -32,6 +37,8 @@ Cada agente lo describe en su `launch` de `AGENTS` (`data/terminals/agents/agent
 cuáles se reserva y cómo se lee cada aviso (`hook` para los hooks, `report` para OSC 7501 y `progress` para OSC 9;4).
 
 ## Avisos por hooks
+
+En Windows cada agente ejecuta las órdenes con una consola distinta: ver [hooks en Windows](hooks-en-windows.md).
 
 - Todos menos OpenCode los entregan a un mismo servidor local (`agent_hooks.rs`), en `127.0.0.1` y con una clave.
   Cada lanzamiento tiene su dirección, y lo que llegue de uno terminado se ignora.
@@ -66,8 +73,8 @@ Code avisan ejecutando un programa: el propio Nitu, con `--nitu-hook` (`hook_mes
   una conversación nueva.
 - La documentación de Codex no menciona definir hooks con `-c`; su código sí los carga de ahí. Una versión nueva
   podría dejar de hacerlo.
-- Codex ejecuta el aviso con `$SHELL -lc`, así que con una shell que no lo admita, como nushell, no funciona.
-- En Windows, si `codex` es un `.cmd`, se abre sin avisos.
+- En Linux, Codex ejecuta el aviso con `$SHELL -lc`, así que con una shell que no lo admita, como nushell, no funciona.
+- En Windows también tiene avisos y retoma si `codex` es un `.cmd`.
 
 ### Gemini y Qwen Code
 

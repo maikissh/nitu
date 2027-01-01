@@ -1,5 +1,5 @@
 ---
-description: "Tema, idioma, animaciones, zoom, bandeja y tamaños de letra."
+description: "Tema, idioma, animaciones, zoom, barra de título, bandeja y tamaños de letra."
 ---
 
 # appearance
@@ -12,6 +12,8 @@ En `src/app/data/settings/appearance/`.
 | `motion.ts` | Reducir animaciones. |
 | `zoom.ts` | El zoom y su cambio con la rueda. |
 | `webview-zoom.ts` | Aplica el zoom a la ventana. |
+| `title-bar.ts` | La barra de título elegida y cuándo se usa la de Nitu. |
+| `window-frame.ts` | Pone o quita la barra del sistema, minimiza, maximiza y cierra. |
 | `tray-icon.ts` | El icono de la bandeja elegido y la imagen de cada uno. |
 | `system-tray.ts` | Pide a Rust que cambie el icono y los textos del menú, y escucha «Buscar actualizaciones». |
 | `font-sizes.ts` | Los tamaños de letra que se pueden elegir. |

@@ -69,11 +69,11 @@ En Nitu Beta, en Linux:
 cambiar el componente, `F8` y «Enviar al agente» desde un `.html`, los avisos de activar y de quitar TypeScript y
 Angular a la vez, desinstalar en marcha, que cambiar de proyecto cierra los servidores y salir sin dejar procesos.
 Sin probar: el mensaje «No hay Angular instalado en…», que el servidor de Angular se cierre solo, un monorepo,
-TypeScript 7, enviar desde la lista un error de un `.html`, `install:local` y Windows.
+TypeScript 7, enviar desde la lista un error de un `.html` ni `install:local`. En Windows, [abajo](#windows).
 
-[HTML, CSS y SCSS](angular-y-web.md#html-css-y-scss), probado en Nitu Beta (Linux, Xvfb, con tope de 2.500 MB). Sin probar: Windows,
+[HTML, CSS y SCSS](angular-y-web.md#html-css-y-scss), probado en Nitu Beta (Linux, Xvfb, con tope de 2.500 MB). Sin probar:
 `install:local`, un lector de pantalla, `F8`, desinstalar HTML, CSS o SCSS, cancelar, enviar un aviso desde el clic
-derecho, una plantilla Thymeleaf en la app y la salida normal de la app.
+derecho, una plantilla Thymeleaf en la app y la salida normal de la app. En Windows, [abajo](#windows).
 
 [Lenguajes](lenguajes.md#lenguajes-instalados), probado en Nitu Beta (Linux, Xvfb; pico de memoria de 870 MB): la ventana de
 programas saltada y completa, instalar y ver errores sin reiniciar, cancelar, sin internet, «Dejar de preguntar», un
@@ -90,7 +90,13 @@ dos temas. Sin probar con TypeScript 7 ni en la app compilada.
 escribir, cambios desde fuera y en las dependencias, Lombok, cambiar de proyecto, los mensajes de Java antiguo y de
 dos cierres, que TypeScript, Angular y CSS siguen igual y salir sin dejar procesos de Java. Sin probar en la app: sin
 internet, sin Java, desinstalar Java, quitar el proyecto, enviar al agente un error de Java, recargar, un proyecto
-grande, uno sin git y Windows.
+grande ni uno sin git. En Windows, [abajo](#windows).
 
-Sin probar: Windows, recargar la página, los paquetes deb, rpm y AppImage, un lector de pantalla y un agente real; en
+Sin probar: recargar la página, los paquetes deb, rpm y AppImage, un lector de pantalla y un agente real; en
 la app, tampoco sin Node ni con un fallo de `tsc`.
+
+## Windows
+
+Probado el 2027-01-01 en Windows 11, en Nitu Beta: instalar los ocho lenguajes desde Ajustes, errores reales de
+TypeScript, JavaScript, Angular, HTML, CSS, SCSS, Java con Maven, Lombok y Spring Boot, worktrees con sus errores, salir
+sin procesos `node` ni `java` y desinstalar todo. Sin probar: Java con Gradle (no estaba en el equipo).

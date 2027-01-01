@@ -24,7 +24,7 @@ puesto.
 
 - No se elige agente: el worktree se abre como un proyecto, y en él se abre lo que se quiera.
 - Los espacios del nombre pasan a guiones. La carpeta es `<raíz del repositorio original>.worktrees/<rama>`, con las
-  barras también como guiones. La ventana enseña la rama y la carpeta antes de crear.
+  barras también como guiones (en Windows, además, lo que no admite un nombre: `aux` queda `aux-`). La ventana enseña la rama y la carpeta antes de crear.
 - «Crear» o `Ctrl + Enter`. `Esc` cierra. Mientras crea no se puede repetir ni cerrar.
 - Si falla, la ventana sigue abierta con lo escrito y el motivo.
 - Sin Git, fuera de un repositorio o sin ningún commit, lo dice y no deja crear.
@@ -69,5 +69,6 @@ tiene; un worktree añadido como proyecto suelto, sí. La ventana está en `comp
 - Para los servidores de lenguaje, Java y la comprobación en curso de esa carpeta, y espera a que acaben.
 - Cierra sus terminales y agentes, y los de otros proyectos con algún proceso dentro. No cierra pestañas.
 - En la carpeta no arranca nada ni se releen archivos, cambios o errores.
-- Si otro programa la tiene como carpeta actual, no se borra y se dice cuál.
+- Si otro programa la tiene como carpeta actual, no se borra y se dice cuál. En Windows solo se dice que está en uso.
+- En Windows, borrar nunca sigue una unión ([cómo](../../rust/git-y-github.md#borrar-un-worktree)).
 - Al soltarla, haya ido bien o no, las terminales cerradas vuelven a arrancar cuando se ve su pestaña.

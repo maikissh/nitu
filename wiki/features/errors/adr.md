@@ -4,6 +4,10 @@ description: "Decisiones vigentes y su porqué."
 
 # Decisiones
 
+- **2026-12-31** · En Windows, la copia de Java usa uniones para las carpetas y copias al día para los archivos sueltos.
+  *Por qué:* los enlaces simbólicos piden el Modo de desarrollador.
+- **2027-01-01** · En Windows, la copia de Java va fuera de las carpetas de la app.
+  *Por qué:* el desinstalador, al borrar los datos, sigue las uniones y borraría el proyecto.
 - **2026-12-27** · `jdtls` está en marcha mientras el proyecto Java está activo, y de él salen la lista y el editor.
   *Por qué:* ya da los errores de todo el proyecto; cerrarlo dejaría la lista sin poner al día.
 - **2026-12-27** · `jdtls` trabaja sobre un espejo del proyecto en la caché de la app.
