@@ -1,21 +1,26 @@
-import { signal } from '@angular/core';
+import { inject, Injectable, signal } from '@angular/core';
 
+import { hasTab } from '../projects/workspace/tabs';
 import { findDraft, hasProjectDrafts, putDraft, removeDraft } from '../files/contents/drafts';
-import { Draft, PendingDraft } from '../models';
+import { Draft, PendingDraft, Project } from '../models';
 import { isAtOrInside, movePaths, movedPath } from '../projects/folders/moved-paths';
 import { isSamePath } from '../values/paths/file-paths';
-import { writeDataFile } from '../storage/data-file';
+import { copyDataFileAside, hasSetAsideData, writeDataFile } from '../storage/data-file';
 import { deleteDraftFile, readDraftFiles, writeDraftFile } from '../storage/draft-files';
-import { TerminalsStore } from './terminals-store';
+import { StoreState } from './store-state';
 
 export const DRAFT_DELAY_MS = 800;
 
-export abstract class DraftsStore extends TerminalsStore {
-  protected readonly draftsState = signal<readonly PendingDraft[]>([]);
-  protected readonly draftFailedState = signal(false);
-  protected unwritten: readonly PendingDraft[] = [];
-  protected draftTimer: ReturnType<typeof setTimeout> | null = null;
-  protected canWriteDrafts = false;
+export type StoredState = 'complete' | 'doubtful' | 'setAside';
+
+@Injectable({ providedIn: 'root' })
+export class DraftsStore {
+  private readonly state = inject(StoreState);
+  private readonly draftsState = signal<readonly PendingDraft[]>([]);
+  private readonly draftFailedState = signal(false);
+  private unwritten: readonly PendingDraft[] = [];
+  private draftTimer: ReturnType<typeof setTimeout> | null = null;
+  private canWriteDrafts = false;
   readonly draftFailed = this.draftFailedState.asReadonly();
 
   hasDraftsUnder(project: string, entry: string): boolean {
@@ -23,12 +28,12 @@ export abstract class DraftsStore extends TerminalsStore {
   }
 
   movePaths(project: string, from: string, to: string, moved: () => void): Promise<boolean> {
-    return this.enqueue(async () => {
-      const data = movePaths(this.dataState(), project, from, to);
+    return this.state.enqueue(async () => {
+      const data = movePaths(this.state.data(), project, from, to);
       const occupied = this.draftsState().some(
         (draft) => isDraftUnder(draft, project, to) && !isDraftUnder(draft, project, from),
       );
-      if (!data || occupied || !this.canSave) {
+      if (!data || occupied || !this.state.canSave) {
         return false;
       }
       const copies: Draft[] = [];
@@ -58,7 +63,7 @@ export abstract class DraftsStore extends TerminalsStore {
       if (renamed.length > 0) {
         this.draftTimer ??= setTimeout(() => void this.flushDrafts(), DRAFT_DELAY_MS);
       }
-      this.dataState.set(data);
+      this.state.data.set(data);
       moved();
       await deleteDraftFiles([
         ...left,
@@ -95,7 +100,7 @@ export abstract class DraftsStore extends TerminalsStore {
     }
     this.draftsState.update((drafts) => removeDraft(drafts, project, path));
     this.unwritten = removeDraft(this.unwritten, project, path);
-    return this.enqueue(async () => {
+    return this.state.enqueue(async () => {
       if (findDraft(this.draftsState(), project, path)) {
         return true;
       }
@@ -122,7 +127,7 @@ export abstract class DraftsStore extends TerminalsStore {
       clearTimeout(this.draftTimer);
       this.draftTimer = null;
     }
-    return this.enqueue(async () => {
+    return this.state.enqueue(async () => {
       if (!this.canWriteDrafts) {
         return this.unwritten.length === 0;
       }
@@ -147,7 +152,31 @@ export abstract class DraftsStore extends TerminalsStore {
     });
   }
 
-  protected async readDrafts(): Promise<void> {
+  async removeOrphanDrafts(projects: readonly Project[], stored: StoredState): Promise<void> {
+    const orphans = this.draftsState().filter(
+      ({ project, path }) => !hasTab(projects, project, path),
+    );
+    if (orphans.length === 0 || stored === 'setAside') {
+      return;
+    }
+    if (stored === 'doubtful') {
+      await copyDataFileAside();
+      return;
+    }
+    if (await hasSetAsideData().catch(() => true)) {
+      return;
+    }
+    for (const { project, path } of orphans) {
+      try {
+        await deleteDraftFile(project, path);
+      } catch {
+        continue;
+      }
+      this.draftsState.update((drafts) => removeDraft(drafts, project, path));
+    }
+  }
+
+  async readDrafts(): Promise<void> {
     try {
       const { drafts, damaged } = await readDraftFiles();
       this.draftsState.set(
@@ -155,11 +184,11 @@ export abstract class DraftsStore extends TerminalsStore {
       );
       this.canWriteDrafts = true;
       if (damaged.length > 0) {
-        this.loadProblemState.set({ kind: 'damagedDrafts', backupPaths: damaged });
+        this.state.loadProblem.set({ kind: 'damagedDrafts', backupPaths: damaged });
       }
     } catch (error) {
       this.canWriteDrafts = false;
-      this.loadProblemState.set({ kind: 'unreadableDrafts', reason: error });
+      this.state.loadProblem.set({ kind: 'unreadableDrafts', reason: error });
     }
   }
 }

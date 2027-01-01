@@ -17,7 +17,8 @@ import { Language } from '@codemirror/language';
 import { StateEffect } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 
-import { DataStore } from '../../../../data/data-store';
+import { SettingsStore } from '../../../../data/store/settings-store';
+import { TabsStore } from '../../../../data/store/tabs-store';
 import { parseDiff } from '../../../../data/files/git/diff-text';
 import { readFileDiff } from '../../../../data/files/git/git-changes';
 import { fontSizeKey } from '../../../../data/settings/appearance/scale/font-sizes';
@@ -63,7 +64,8 @@ interface Target {
   },
 })
 export class DiffView {
-  private readonly store = inject(DataStore);
+  private readonly settingsStore = inject(SettingsStore);
+  private readonly tabsStore = inject(TabsStore);
   private readonly changes = inject(ProjectChanges);
   private readonly diffs = inject(DiffViews);
   private readonly reveal = inject(EditorReveal);
@@ -81,8 +83,8 @@ export class DiffView {
     { equal: (one, other) => one.key === other.key },
   );
   private readonly behaviour = computed<EditorBehaviour>(() => ({
-    lineWrapping: this.store.lineWrapping(),
-    tabSize: this.store.tabSize(),
+    lineWrapping: this.settingsStore.lineWrapping(),
+    tabSize: this.settingsStore.tabSize(),
   }));
   private view: EditorView | null = null;
   private shown: Target | null = null;
@@ -103,7 +105,7 @@ export class DiffView {
       id: 'send',
       label: texts().shortcuts.labels['send-to-agent'],
       icon: 'bot',
-      shortcut: formatShortcutFor('send-to-agent', this.store.shortcuts(), this.system),
+      shortcut: formatShortcutFor('send-to-agent', this.settingsStore.shortcuts(), this.system),
       separated: true,
     },
   ]);
@@ -126,7 +128,7 @@ export class DiffView {
     }
   });
   protected readonly fontSize = computed(
-    () => `var(--nt-sys-font-size-${fontSizeKey(this.store.editorFontSize())})`,
+    () => `var(--nt-sys-font-size-${fontSizeKey(this.settingsStore.editorFontSize())})`,
   );
 
   constructor() {
@@ -175,7 +177,7 @@ export class DiffView {
   protected openFile(): void {
     const project = this.project();
     const path = this.path();
-    void this.store.openTab(project, path).then((opened) => {
+    void this.tabsStore.openTab(project, path).then((opened) => {
       if (opened) {
         this.reveal.request({ project, path, position: null });
       }
@@ -183,7 +185,7 @@ export class DiffView {
   }
 
   private onKeydown(event: KeyboardEvent): void {
-    if (shortcutFor(event, this.store.shortcuts(), this.system)?.id !== 'send-to-agent') {
+    if (shortcutFor(event, this.settingsStore.shortcuts(), this.system)?.id !== 'send-to-agent') {
       return;
     }
     event.preventDefault();

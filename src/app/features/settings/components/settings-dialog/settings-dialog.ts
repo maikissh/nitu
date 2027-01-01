@@ -17,6 +17,9 @@ import {
 } from '@angular/core';
 
 import { DataStore } from '../../../../data/data-store';
+import { ProjectsStore } from '../../../../data/store/projects-store';
+import { SettingsStore } from '../../../../data/store/settings-store';
+import { TabsStore } from '../../../../data/store/tabs-store';
 import {
   TITLE_BARS,
   needsRestartForTitleBar,
@@ -81,6 +84,9 @@ export class SettingsDialog {
   readonly project = input<string | null>(null);
   readonly closed = output<void>();
 
+  private readonly settingsStore = inject(SettingsStore);
+  private readonly projectsStore = inject(ProjectsStore);
+  private readonly tabsStore = inject(TabsStore);
   private readonly store = inject(DataStore);
   private readonly themeApplier = inject(ThemeApplier);
   private readonly injector = inject(Injector);
@@ -123,14 +129,14 @@ export class SettingsDialog {
   );
   protected readonly section = linkedSignal(() => this.initialSection());
   protected readonly title = computed(() => texts().settings.sections[this.section()]);
-  protected readonly theme = computed(() => this.store.theme());
+  protected readonly theme = computed(() => this.settingsStore.theme());
   protected readonly themeByKeyboard = signal(false);
   protected readonly trayByKeyboard = signal(false);
-  protected readonly wheelZoom = computed(() => this.store.wheelZoom());
-  protected readonly reduceMotion = computed(() => this.store.reduceMotion());
-  protected readonly trayIcon = computed(() => this.store.trayIcon());
+  protected readonly wheelZoom = computed(() => this.settingsStore.wheelZoom());
+  protected readonly reduceMotion = computed(() => this.settingsStore.reduceMotion());
+  protected readonly trayIcon = computed(() => this.settingsStore.trayIcon());
   protected readonly choosesTitleBar = systemFor(navigator.userAgent) === 'linux';
-  protected readonly titleBar = computed(() => this.store.titleBar());
+  protected readonly titleBar = computed(() => this.settingsStore.titleBar());
   private readonly decorated = signal<boolean | null>(null);
   protected readonly needsRestart = computed(() =>
     needsRestartForTitleBar(this.titleBar(), this.decorated()),
@@ -146,26 +152,26 @@ export class SettingsDialog {
     ...TAB_SIZES.map((size) => ({ value: `${size}`, label: `${size}` })),
   ]);
   protected readonly fontSize = computed(() =>
-    this.draft.read('editor.fontSize', this.store.editorFontSize()),
+    this.draft.read('editor.fontSize', this.settingsStore.editorFontSize()),
   );
   protected readonly asksToRemove = computed(() =>
-    this.draft.read('projects.asksToRemove', !this.store.removeProjectUnasked()),
+    this.draft.read('projects.asksToRemove', !this.projectsStore.removeProjectUnasked()),
   );
   protected readonly asksWithoutGit = computed(() =>
-    this.draft.read('projects.asksWithoutGit', !this.store.openWithoutGitUnasked()),
+    this.draft.read('projects.asksWithoutGit', !this.projectsStore.openWithoutGitUnasked()),
   );
   protected readonly asksToClosePinned = computed(() =>
-    this.draft.read('terminal.asksToClosePinned', !this.store.closePinnedUnasked()),
+    this.draft.read('terminal.asksToClosePinned', !this.tabsStore.closePinnedUnasked()),
   );
   protected readonly lineWrapping = computed(() =>
-    this.draft.read('editor.lineWrapping', this.store.lineWrapping()),
+    this.draft.read('editor.lineWrapping', this.settingsStore.lineWrapping()),
   );
-  protected readonly tabSize = computed(() => this.draft.read('editor.tabSize', this.store.tabSize()));
+  protected readonly tabSize = computed(() => this.draft.read('editor.tabSize', this.settingsStore.tabSize()));
   protected readonly spellCheck = computed(() =>
-    this.draft.read('editor.spellCheck', this.store.spellCheck()),
+    this.draft.read('editor.spellCheck', this.settingsStore.spellCheck()),
   );
   protected readonly spellingLanguage = computed(() =>
-    this.draft.read('editor.spellingLanguage', this.store.spellingLanguage()),
+    this.draft.read('editor.spellingLanguage', this.settingsStore.spellingLanguage()),
   );
   protected readonly spellingLanguageOptions = computed(() =>
     SPELLING_LANGUAGES.map((value) => ({ value, label: texts().settings.editor.spellingLanguages[value] })),
@@ -174,10 +180,10 @@ export class SettingsDialog {
     () => `var(--nt-sys-font-size-${fontSizeKey(this.fontSize())})`,
   );
   protected readonly terminalFont = computed(() =>
-    this.draft.read('terminal.font', this.store.terminalFont()),
+    this.draft.read('terminal.font', this.settingsStore.terminalFont()),
   );
   protected readonly terminalFontSize = computed(() =>
-    this.draft.read('terminal.fontSize', this.store.terminalFontSize()),
+    this.draft.read('terminal.fontSize', this.settingsStore.terminalFontSize()),
   );
   private readonly installedFonts = resource({
     params: () => (this.section() === 'terminals' ? true : undefined),
@@ -209,7 +215,7 @@ export class SettingsDialog {
   protected readonly boardProject = signal<string | null>(null);
 
   protected async chooseTitleBar(value: string): Promise<void> {
-    this.saveFailed.set(!(await this.store.setTitleBar(parseTitleBar(value))));
+    this.saveFailed.set(!(await this.settingsStore.setTitleBar(parseTitleBar(value))));
   }
 
   protected async restart(): Promise<void> {
@@ -223,98 +229,98 @@ export class SettingsDialog {
   }
 
   protected async chooseWheelZoom(enabled: boolean): Promise<void> {
-    this.saveFailed.set(!(await this.store.setWheelZoom(enabled)));
+    this.saveFailed.set(!(await this.settingsStore.setWheelZoom(enabled)));
   }
 
   protected chooseAsksToRemove(asks: boolean): void {
-    this.draft.stage('projects.asksToRemove', asks, !this.store.removeProjectUnasked(), () =>
-      this.store.setRemoveProjectUnasked(!asks),
+    this.draft.stage('projects.asksToRemove', asks, !this.projectsStore.removeProjectUnasked(), () =>
+      this.projectsStore.setRemoveProjectUnasked(!asks),
     );
   }
 
   protected chooseAsksWithoutGit(asks: boolean): void {
-    this.draft.stage('projects.asksWithoutGit', asks, !this.store.openWithoutGitUnasked(), () =>
-      this.store.setOpenWithoutGitUnasked(!asks),
+    this.draft.stage('projects.asksWithoutGit', asks, !this.projectsStore.openWithoutGitUnasked(), () =>
+      this.projectsStore.setOpenWithoutGitUnasked(!asks),
     );
   }
 
   protected chooseAsksToClosePinned(asks: boolean): void {
-    this.draft.stage('terminal.asksToClosePinned', asks, !this.store.closePinnedUnasked(), () =>
-      this.store.setClosePinnedUnasked(!asks),
+    this.draft.stage('terminal.asksToClosePinned', asks, !this.tabsStore.closePinnedUnasked(), () =>
+      this.tabsStore.setClosePinnedUnasked(!asks),
     );
   }
 
   protected async chooseLocale(chosen: string): Promise<void> {
-    this.saveFailed.set(!(await this.store.setLocale(chosen as Locale)));
+    this.saveFailed.set(!(await this.settingsStore.setLocale(chosen as Locale)));
   }
 
   protected async chooseReduceMotion(enabled: boolean): Promise<void> {
-    this.saveFailed.set(!(await this.store.setReduceMotion(enabled)));
+    this.saveFailed.set(!(await this.settingsStore.setReduceMotion(enabled)));
   }
 
   protected async chooseTrayIcon(icon: TrayIcon): Promise<void> {
-    this.saveFailed.set(!(await this.store.setTrayIcon(icon)));
+    this.saveFailed.set(!(await this.settingsStore.setTrayIcon(icon)));
   }
 
   protected chooseFontSize(value: string): void {
     const fontSize = Number(value);
-    this.draft.stage('editor.fontSize', fontSize, this.store.editorFontSize(), () =>
-      this.store.setEditorSettings({ fontSize }),
+    this.draft.stage('editor.fontSize', fontSize, this.settingsStore.editorFontSize(), () =>
+      this.settingsStore.setEditorSettings({ fontSize }),
     );
   }
 
   protected chooseLineWrapping(lineWrapping: boolean): void {
-    this.draft.stage('editor.lineWrapping', lineWrapping, this.store.lineWrapping(), () =>
-      this.store.setEditorSettings({ lineWrapping }),
+    this.draft.stage('editor.lineWrapping', lineWrapping, this.settingsStore.lineWrapping(), () =>
+      this.settingsStore.setEditorSettings({ lineWrapping }),
     );
   }
 
   protected chooseTabSize(value: string): void {
     const tabSize = value ? Number(value) : null;
-    this.draft.stage('editor.tabSize', tabSize, this.store.tabSize(), () =>
-      this.store.setEditorSettings({ tabSize }),
+    this.draft.stage('editor.tabSize', tabSize, this.settingsStore.tabSize(), () =>
+      this.settingsStore.setEditorSettings({ tabSize }),
     );
   }
 
   protected chooseSpellCheck(spellCheck: boolean): void {
-    this.draft.stage('editor.spellCheck', spellCheck, this.store.spellCheck(), () =>
-      this.store.setEditorSettings({ spellCheck }),
+    this.draft.stage('editor.spellCheck', spellCheck, this.settingsStore.spellCheck(), () =>
+      this.settingsStore.setEditorSettings({ spellCheck }),
     );
   }
 
   protected chooseSpellingLanguage(value: string): void {
     const spellingLanguage = value as SpellingLanguage;
-    this.draft.stage('editor.spellingLanguage', spellingLanguage, this.store.spellingLanguage(), () =>
-      this.store.setEditorSettings({ spellingLanguage }),
+    this.draft.stage('editor.spellingLanguage', spellingLanguage, this.settingsStore.spellingLanguage(), () =>
+      this.settingsStore.setEditorSettings({ spellingLanguage }),
     );
   }
 
   protected chooseTerminalFont(font: string): void {
-    this.draft.stage('terminal.font', font, this.store.terminalFont(), () =>
-      this.store.setTerminalSettings({ font }),
+    this.draft.stage('terminal.font', font, this.settingsStore.terminalFont(), () =>
+      this.settingsStore.setTerminalSettings({ font }),
     );
   }
 
   protected chooseTerminalFontSize(value: string): void {
     const fontSize = Number(value);
-    this.draft.stage('terminal.fontSize', fontSize, this.store.terminalFontSize(), () =>
-      this.store.setTerminalSettings({ fontSize }),
+    this.draft.stage('terminal.fontSize', fontSize, this.settingsStore.terminalFontSize(), () =>
+      this.settingsStore.setTerminalSettings({ fontSize }),
     );
   }
 
   protected boardOf(path: string): IssueBoard | null {
-    const stored = originalProject(this.store.projects(), path)?.issueBoard ?? null;
+    const stored = originalProject(this.projectsStore.projects(), path)?.issueBoard ?? null;
     return readIssueBoard(this.draft, path, stored);
   }
 
   protected chooseIssueBoard(path: string, board: IssueBoard): void {
-    stageIssueBoard(this.draft, this.store, path, board);
+    stageIssueBoard(this.draft, this.projectsStore, path, board);
     this.boardProject.set(null);
   }
 
   protected async chooseTheme(theme: Theme, from: Element): Promise<void> {
     this.themeApplier.revealFrom(from.closest('label') ?? from);
-    this.saveFailed.set(!(await this.store.setTheme(theme)));
+    this.saveFailed.set(!(await this.settingsStore.setTheme(theme)));
   }
 
   protected async apply(): Promise<boolean> {

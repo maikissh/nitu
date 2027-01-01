@@ -1,6 +1,7 @@
 import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 
-import { DataStore } from '../../../../data/data-store';
+import { ProjectsStore } from '../../../../data/store/projects-store';
+import { SettingsStore } from '../../../../data/store/settings-store';
 import { AgentId } from '../../../../data/models';
 import { findTerminal } from '../../../../data/projects/workspace/tabs';
 import { visibleTabs } from '../../../../data/projects/workspace/zones';
@@ -36,7 +37,8 @@ interface TabActivity {
 
 @Injectable({ providedIn: 'root' })
 export class AgentStates {
-  private readonly store = inject(DataStore);
+  private readonly projectsStore = inject(ProjectsStore);
+  private readonly settingsStore = inject(SettingsStore);
   private readonly tabs = signal<ReadonlyMap<string, TabActivity>>(new Map());
   private readonly focused = signal(document.hasFocus());
 
@@ -58,7 +60,7 @@ export class AgentStates {
     });
     effect(() => {
       const focused = this.focused();
-      const project = this.store.activeProject();
+      const project = this.projectsStore.activeProject();
       if (focused && project) {
         const ids = visibleTabs(project);
         untracked(() => ids.forEach((id) => this.acknowledge(id)));
@@ -85,7 +87,7 @@ export class AgentStates {
     agent: AgentId,
     change: (activity: AgentActivity) => AgentActivity,
   ): void {
-    if (!findTerminal(this.store.projects(), project, id)) {
+    if (!findTerminal(this.projectsStore.projects(), project, id)) {
       return;
     }
     const tab = this.tabs().get(id) ?? { project, activity: NO_ACTIVITY, alerted: null };
@@ -118,7 +120,7 @@ export class AgentStates {
   }
 
   private isSeen(project: string, id: string): boolean {
-    const active = this.store.activeProject();
+    const active = this.projectsStore.activeProject();
     return document.hasFocus() && !!active && isSamePath(active.path, project) && visibleTabs(active).includes(id);
   }
 
@@ -133,9 +135,9 @@ export class AgentStates {
     if (isRepeatedAlert(last, next)) {
       return last;
     }
-    const alerts = this.store.alerts();
-    const original = originalProject(this.store.projects(), project);
-    const inWorktree = findProject(this.store.projects(), project)?.worktreeOf !== undefined;
+    const alerts = this.settingsStore.alerts();
+    const original = originalProject(this.projectsStore.projects(), project);
+    const inWorktree = findProject(this.projectsStore.projects(), project)?.worktreeOf !== undefined;
     void playAlertSound(alertSoundFor(alerts, kind), alerts.volume).then(async (played) => {
       if (alertNotifies(alerts, kind)) {
         const branch = inWorktree ? await gitBranch(project).catch(() => null) : null;

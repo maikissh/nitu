@@ -7,7 +7,8 @@ import {
   signal,
 } from '@angular/core';
 
-import { DataStore } from '../../../../data/data-store';
+import { SettingsStore } from '../../../../data/store/settings-store';
+import { TerminalsStore } from '../../../../data/store/terminals-store';
 import {
   UsageWindow,
   formatDuration,
@@ -29,14 +30,15 @@ const READ_EVERY_MS = 10_000;
   host: { class: 'agent-usage' },
 })
 export class AgentUsage {
-  private readonly store = inject(DataStore);
+  private readonly settingsStore = inject(SettingsStore);
+  private readonly terminalsStore = inject(TerminalsStore);
   private readonly now = signal(Date.now());
 
   protected readonly texts = texts;
-  protected readonly shown = computed(() => !this.store.agentSettings().claude?.hidden);
-  protected readonly remaining = this.store.usageRemaining;
+  protected readonly shown = computed(() => !this.settingsStore.agentSettings().claude?.hidden);
+  protected readonly remaining = this.terminalsStore.usageRemaining;
   protected readonly windows = computed(() => {
-    const usage = this.store.claudeUsage();
+    const usage = this.terminalsStore.claudeUsage();
     const { fiveHours, week } = texts().terminals.usage;
     return usage
       ? [
@@ -46,7 +48,7 @@ export class AgentUsage {
       : [];
   });
   protected readonly age = computed(() => {
-    const usage = this.store.claudeUsage();
+    const usage = this.terminalsStore.claudeUsage();
     if (!usage) {
       return null;
     }
@@ -62,14 +64,14 @@ export class AgentUsage {
   }
 
   protected show(remaining: boolean): void {
-    void this.store.setUsageRemaining(remaining);
+    void this.terminalsStore.setUsageRemaining(remaining);
   }
 
   private async read(): Promise<void> {
     this.now.set(Date.now());
     const usage = await readClaudeUsage().catch(() => null);
-    if (usage && isNewReading(this.store.claudeUsage(), usage)) {
-      await this.store.setClaudeUsage(usage);
+    if (usage && isNewReading(this.terminalsStore.claudeUsage(), usage)) {
+      await this.terminalsStore.setClaudeUsage(usage);
     }
   }
 

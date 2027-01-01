@@ -8,7 +8,8 @@ import {
   signal,
 } from '@angular/core';
 
-import { DataStore } from '../../../../data/data-store';
+import { ProjectsStore } from '../../../../data/store/projects-store';
+import { SettingsStore } from '../../../../data/store/settings-store';
 import { ProjectColor, ProjectIcon } from '../../../../data/models';
 import {
   DEFAULT_PROJECT_ICON,
@@ -39,7 +40,8 @@ import { SettingsDraft } from '../../logic/settings-draft';
   },
 })
 export class ProjectSettingsList {
-  private readonly store = inject(DataStore);
+  private readonly projectsStore = inject(ProjectsStore);
+  private readonly settingsStore = inject(SettingsStore);
   private readonly draft = inject(SettingsDraft);
   readonly focused = input<string | null>(null);
   readonly boardRequested = output<string>();
@@ -60,10 +62,10 @@ export class ProjectSettingsList {
   );
   protected readonly focusedProject = computed(() => {
     const path = this.focused();
-    return path === null ? null : originalProject(this.store.projects(), path)?.path;
+    return path === null ? null : originalProject(this.projectsStore.projects(), path)?.path;
   });
   protected readonly projects = computed(() =>
-    this.store.projects().filter((project) => !project.worktreeOf).map((project) => {
+    this.projectsStore.projects().filter((project) => !project.worktreeOf).map((project) => {
       const { path, color: stored = null, icon: storedIcon = DEFAULT_PROJECT_ICON } = project;
       const color = this.draft.read<ProjectColor | null>(`project.${path}.color`, stored);
       const typed = this.draft.read(`project.${path}.name`, project.name ?? '');
@@ -75,7 +77,7 @@ export class ProjectSettingsList {
         color,
         checkErrors: this.draft.read(
           `project.${path}.checkErrors`,
-          errorCheckFor(project, this.store.askErrorCheck()) === true,
+          errorCheckFor(project, this.settingsStore.askErrorCheck()) === true,
         ),
         icon: this.draft.read<ProjectIcon>(`project.${path}.icon`, storedIcon),
         colorVar: projectColorVar(color),
@@ -86,35 +88,35 @@ export class ProjectSettingsList {
 
   protected chooseName(path: string, name: string): void {
     const stored = this.project(path)?.name ?? '';
-    this.draft.stage(`project.${path}.name`, name, stored, () => this.store.setProjectName(path, name));
+    this.draft.stage(`project.${path}.name`, name, stored, () => this.projectsStore.setProjectName(path, name));
   }
 
   protected chooseColor(path: string, color: ProjectColor | null): void {
     const stored = this.project(path)?.color ?? null;
     this.draft.stage(`project.${path}.color`, color, stored, () =>
-      this.store.setProjectAppearance(path, { color }),
+      this.projectsStore.setProjectAppearance(path, { color }),
     );
   }
 
   protected chooseIcon(path: string, icon: ProjectIcon): void {
     const stored = this.project(path)?.icon ?? DEFAULT_PROJECT_ICON;
     this.draft.stage(`project.${path}.icon`, icon, stored, () =>
-      this.store.setProjectAppearance(path, { icon }),
+      this.projectsStore.setProjectAppearance(path, { icon }),
     );
   }
 
   protected chooseErrorCheck(path: string, checkErrors: boolean): void {
-    const stored = errorCheckFor(this.project(path), this.store.askErrorCheck()) === true;
+    const stored = errorCheckFor(this.project(path), this.settingsStore.askErrorCheck()) === true;
     this.draft.stage(`project.${path}.checkErrors`, checkErrors, stored, () =>
-      this.store.setErrorCheck(path, checkErrors),
+      this.projectsStore.setErrorCheck(path, checkErrors),
     );
   }
 
   protected removeBoard(path: string): void {
-    stageIssueBoard(this.draft, this.store, path, null);
+    stageIssueBoard(this.draft, this.projectsStore, path, null);
   }
 
   private project(path: string) {
-    return originalProject(this.store.projects(), path);
+    return originalProject(this.projectsStore.projects(), path);
   }
 }

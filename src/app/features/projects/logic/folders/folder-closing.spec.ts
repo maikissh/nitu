@@ -3,8 +3,10 @@ import { Channel } from '@tauri-apps/api/core';
 import { clearMocks, mockIPC, mockWindows } from '@tauri-apps/api/mocks';
 
 import { DataStore } from '../../../../data/data-store';
+import { ProjectsStore } from '../../../../data/store/projects-store';
+import { TerminalsStore } from '../../../../data/store/terminals-store';
 import { findTerminal } from '../../../../data/projects/workspace/tabs';
-import { TerminalSession } from '../../../terminals/logic/sessions/terminal-session';
+import { TerminalSession } from '../../../terminals/logic/screen/terminal-session';
 import { TerminalSessions } from '../../../terminals/logic/sessions/terminal-sessions';
 import { FolderClosing } from './folder-closing';
 
@@ -15,6 +17,8 @@ describe('FolderClosing', () => {
   let failure: unknown;
   let opening: Promise<void>;
   let store: DataStore;
+  let projectsStore: ProjectsStore;
+  let terminalsStore: TerminalsStore;
   let sessions: TerminalSessions;
   let closing: FolderClosing;
 
@@ -68,12 +72,14 @@ describe('FolderClosing', () => {
       { shouldMockEvents: true },
     );
     store = TestBed.inject(DataStore);
+    projectsStore = TestBed.inject(ProjectsStore);
+    terminalsStore = TestBed.inject(TerminalsStore);
     sessions = TestBed.inject(TerminalSessions);
     closing = TestBed.inject(FolderClosing);
     await store.load();
-    await store.addProject('/p');
-    await store.openWorktree('/p', '/p.worktrees/w');
-    await store.addProject('/other');
+    await projectsStore.addProject('/p');
+    await projectsStore.openWorktree('/p', '/p.worktrees/w');
+    await projectsStore.addProject('/other');
   });
 
   afterEach(() => {
@@ -86,7 +92,7 @@ describe('FolderClosing', () => {
     sessions.show(project, id, document.createElement('div'));
 
   async function start(project: string, id: string): Promise<void> {
-    await store.openTerminal(project, id, project);
+    await terminalsStore.openTerminal(project, id, project);
     const before = opened.length;
     await show(project, id);
     await vi.waitFor(() => expect(sessions.find(id)?.processId).toBe(before + 1));
@@ -106,14 +112,14 @@ describe('FolderClosing', () => {
 
     expect([sessions.find('own'), sessions.find('visitor')]).toEqual([null, null]);
     expect(sessions.find('apart')?.running).toBe(true);
-    expect(findTerminal(store.projects(), '/p.worktrees/w', 'own')).not.toBeNull();
-    expect(findTerminal(store.projects(), '/other', 'visitor')).not.toBeNull();
+    expect(findTerminal(projectsStore.projects(), '/p.worktrees/w', 'own')).not.toBeNull();
+    expect(findTerminal(projectsStore.projects(), '/other', 'visitor')).not.toBeNull();
   });
 
   it('waits for a terminal that is still opening', async () => {
     let open!: () => void;
     opening = new Promise((resolve) => (open = resolve));
-    await store.openTerminal('/p.worktrees/w', 'slow', '/p.worktrees/w');
+    await terminalsStore.openTerminal('/p.worktrees/w', 'slow', '/p.worktrees/w');
     await show('/p.worktrees/w', 'slow');
     await vi.waitFor(() => expect(opened).toHaveLength(1));
     const task = vi.fn().mockResolvedValue(undefined);
@@ -131,7 +137,7 @@ describe('FolderClosing', () => {
 
   it('opens nothing in the folder until the task ends, and then lets it be opened again', async () => {
     await start('/p.worktrees/w', 'own');
-    await store.openTerminal('/other', 'saved', '/p.worktrees/w/app');
+    await terminalsStore.openTerminal('/other', 'saved', '/p.worktrees/w/app');
     const restarts = sessions.restarts();
 
     await closing.whileClosed('/p.worktrees/w', async () => {

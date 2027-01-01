@@ -1,6 +1,6 @@
 import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 
-import { DataStore } from '../../../data/data-store';
+import { ProjectsStore } from '../../../data/store/projects-store';
 import {
   BoardIssues,
   GithubProblem,
@@ -25,7 +25,7 @@ function keyOf(root: string | null, board: string | undefined): string {
 
 @Injectable({ providedIn: 'root' })
 export class ProjectIssues {
-  private readonly store = inject(DataStore);
+  private readonly projectsStore = inject(ProjectsStore);
   private readonly panel = inject(PanelView);
   private readonly states = signal<ReadonlyMap<string, IssuesState>>(new Map());
   private readonly running = signal<ReadonlySet<string>>(new Set());
@@ -33,11 +33,11 @@ export class ProjectIssues {
   private readonly unlisted = new Map<string, Issue[]>();
   private readonly outdated = new Set<string>();
 
-  readonly root = computed(() => this.store.activeProject()?.path ?? null);
-  readonly stored = computed(() => this.store.activeOriginal()?.issueBoard ?? null);
+  readonly root = computed(() => this.projectsStore.activeProject()?.path ?? null);
+  readonly stored = computed(() => this.projectsStore.activeOriginal()?.issueBoard ?? null);
   private readonly key = computed(() => keyOf(this.root(), this.stored()?.id));
   private readonly open = computed(
-    () => this.panel.view() === 'issues' && !this.store.hiddenPanels().includes('files'),
+    () => this.panel.view() === 'issues' && !this.projectsStore.hiddenPanels().includes('files'),
   );
   readonly current = computed(() => this.states().get(this.key()) ?? null);
   readonly loading = computed(() => this.running().has(this.key()));

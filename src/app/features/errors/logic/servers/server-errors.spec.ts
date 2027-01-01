@@ -3,7 +3,8 @@ import { TestBed } from '@angular/core/testing';
 import { Text } from '@codemirror/state';
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
 
-import { DataStore } from '../../../../data/data-store';
+import { ProjectsStore } from '../../../../data/store/projects-store';
+import { SettingsStore } from '../../../../data/store/settings-store';
 import { originalProject } from '../../../../data/projects/worktrees/original-project';
 import { ServerEvent } from '../../../../data/files/language/language-server';
 import { ErrorSource, LanguageId, Project } from '../../../../data/models';
@@ -12,7 +13,7 @@ import { EditorDocuments } from '../../../editor/logic/documents/registry/editor
 import { EditorProblem } from '../../../editor/logic/view/panels/editor-problems';
 import { HeldFolders } from '../../../projects/logic/folders/held-folders';
 import { LanguageInstalls } from '../../../settings/logic/language-installs';
-import { toProblems } from './language-text';
+import { toProblems } from './protocol/language-text';
 import {
   ANGULAR_SERVER,
   SERVER_KINDS,
@@ -117,14 +118,8 @@ describe('ServerErrors', () => {
       providers: [
         { provide: LanguageInstalls, useValue: { installed, usable: installed } },
         { provide: SERVER_KINDS, useValue: kinds },
-        {
-          provide: DataStore,
-          useValue: {
-            activeProject: () => projects().find((each) => each.path === activePath()) ?? null,
-            activeOriginal: () => originalProject(projects(), activePath()),
-            askErrorCheck: () => true,
-          },
-        },
+        { provide: ProjectsStore, useValue: { activeProject: () => projects().find((each) => each.path === activePath()) ?? null, activeOriginal: () => originalProject(projects(), activePath()) } },
+{ provide: SettingsStore, useValue: { askErrorCheck: () => true } },
         {
           provide: EditorDocuments,
           useValue: {

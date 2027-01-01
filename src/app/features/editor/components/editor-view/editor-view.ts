@@ -9,7 +9,7 @@ import {
   untracked,
 } from '@angular/core';
 
-import { DataStore } from '../../../../data/data-store';
+import { DraftsStore } from '../../../../data/store/drafts-store';
 import { Button } from '../../../../shared/button/button';
 import { Icon } from '../../../../shared/icon/icon';
 import { texts } from '../../../../texts/texts';
@@ -39,7 +39,7 @@ const COPIED_MS = 1500;
 })
 export class EditorView {
   protected readonly texts = texts;
-  private readonly store = inject(DataStore);
+  private readonly draftsStore = inject(DraftsStore);
   private readonly documents = inject(EditorDocuments);
   private readonly views = inject(EditorViews);
   private readonly saving = inject(DocumentSaving);
@@ -55,7 +55,7 @@ export class EditorView {
   protected readonly copied = signal<string | null>(null);
   protected readonly unsaved = computed(() => {
     const document = this.current();
-    return !!document && this.store.hasDraft(document.project, document.path);
+    return !!document && this.draftsStore.hasDraft(document.project, document.path);
   });
   protected readonly changedOnDisk = computed(
     () => this.unsaved() && !!this.current()?.changedOnDisk(),

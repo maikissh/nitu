@@ -12,7 +12,7 @@ import {
   viewChildren,
 } from '@angular/core';
 
-import { DataStore } from '../../../../data/data-store';
+import { SettingsStore } from '../../../../data/store/settings-store';
 import { Locale } from '../../../../data/models';
 import { Button } from '../../../../shared/button/button';
 import { Icon } from '../../../../shared/icon/icon';
@@ -29,7 +29,7 @@ export const FONT_CHANGE_MS = 260;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class WelcomeIntro {
-  private readonly store = inject(DataStore);
+  private readonly settingsStore = inject(SettingsStore);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   private readonly localeRadios = viewChildren<ElementRef<HTMLInputElement>>('localeRadio');
   private readonly step = signal(0);
@@ -48,7 +48,7 @@ export class WelcomeIntro {
       void document.fonts?.load(`600 1em "${family}"`);
     }
     const timer = setInterval(() => {
-      if (!this.store.reduceMotion() && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      if (!this.settingsStore.reduceMotion() && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
         this.step.update((step) => step + 1);
       }
     }, FONT_CHANGE_MS);
@@ -57,7 +57,7 @@ export class WelcomeIntro {
   }
 
   protected async chooseLocale(chosen: Locale): Promise<void> {
-    const saved = await this.store.setLocale(chosen);
+    const saved = await this.settingsStore.setLocale(chosen);
     this.saveFailed.set(!saved);
     if (!saved) {
       for (const radio of this.localeRadios()) {

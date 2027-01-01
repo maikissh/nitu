@@ -1,7 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
-import { DataStore } from '../../../../data/data-store';
+import { SettingsStore } from '../../../../data/store/settings-store';
 import { CustomShortcuts } from '../../../../data/models';
 import { SHORTCUTS } from '../../../../data/values/shortcuts/default-shortcuts';
 import { shortcutFor } from '../../../../shared/shortcuts/shortcuts';
@@ -15,10 +15,7 @@ describe('ShortcutSettingsList', () => {
     TestBed.configureTestingModule({
       providers: [
         SettingsDraft,
-        {
-          provide: DataStore,
-          useValue: { customShortcuts: signal(stored), setShortcuts: () => Promise.resolve(true) },
-        },
+        { provide: SettingsStore, useValue: { customShortcuts: signal(stored), setShortcuts: () => Promise.resolve(true) } },
       ],
     });
     const fixture = TestBed.createComponent(ShortcutSettingsList);

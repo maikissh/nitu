@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
 
-import { DataStore } from '../../../data/data-store';
+import { SettingsStore } from '../../../data/store/settings-store';
 import { LanguageId, PackageState } from '../../../data/models';
 import { LANGUAGES } from '../../../data/settings/languages/languages';
 import { LANGUAGE_CATALOG, LanguageInstalls } from './language-installs';
@@ -45,20 +45,13 @@ describe('LanguageInstalls', () => {
           provide: LANGUAGE_CATALOG,
           useFactory: () => LANGUAGES.filter(({ id }) => offered.includes(id)),
         },
-        {
-          provide: DataStore,
-          useValue: {
-            languages: chosen,
-            addLanguages: async (added: LanguageId[]) => {
+        { provide: SettingsStore, useValue: { languages: chosen, addLanguages: async (added: LanguageId[]) => {
               chosen.update((all) => [...all, ...added]);
               return true;
-            },
-            removeLanguages: async (removed: LanguageId[]) => {
+            }, removeLanguages: async (removed: LanguageId[]) => {
               chosen.update((all) => all.filter((id) => !removed.includes(id)));
               return true;
-            },
-          },
-        },
+            } } },
       ],
     });
   });

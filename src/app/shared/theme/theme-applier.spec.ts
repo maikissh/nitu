@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
 
 import { DataStore } from '../../data/data-store';
+import { SettingsStore } from '../../data/store/settings-store';
 import { ThemeApplier } from './theme-applier';
 
 describe('ThemeApplier', () => {
@@ -34,12 +35,13 @@ describe('ThemeApplier', () => {
 
   async function render() {
     const store = TestBed.inject(DataStore);
+    const settingsStore = TestBed.inject(SettingsStore);
     await store.load();
     const applier = TestBed.inject(ThemeApplier);
     applier.apply();
     const choose = async (theme: 'dark' | 'light' | 'system') => {
       applier.revealFrom(document.body);
-      await store.setTheme(theme);
+      await settingsStore.setTheme(theme);
       TestBed.tick();
     };
 
@@ -58,10 +60,11 @@ describe('ThemeApplier', () => {
 
   it('follows later theme changes', async () => {
     const store = TestBed.inject(DataStore);
+    const settingsStore = TestBed.inject(SettingsStore);
     await store.load();
     TestBed.inject(ThemeApplier);
 
-    await store.setTheme('system');
+    await settingsStore.setTheme('system');
     TestBed.tick();
 
     expect(document.documentElement.getAttribute('data-theme')).toBe('system');
@@ -106,8 +109,8 @@ describe('ThemeApplier', () => {
   it('does not animate with the animations reduced by the option', async () => {
     systemPrefers();
     const start = withTransitions();
-    const { store, choose } = await render();
-    await store.setReduceMotion(true);
+    const { choose } = await render();
+    await TestBed.inject(SettingsStore).setReduceMotion(true);
 
     await choose('dark');
 
@@ -140,9 +143,9 @@ describe('ThemeApplier', () => {
   it('does not animate a change that was not chosen in the app window', async () => {
     systemPrefers();
     const start = withTransitions();
-    const { store } = await render();
+    await render();
 
-    await store.setTheme('dark');
+    await TestBed.inject(SettingsStore).setTheme('dark');
     TestBed.tick();
 
     expect(start).not.toHaveBeenCalled();

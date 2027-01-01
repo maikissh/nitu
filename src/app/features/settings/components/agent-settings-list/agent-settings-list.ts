@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 
-import { DataStore } from '../../../../data/data-store';
+import { SettingsStore } from '../../../../data/store/settings-store';
 import { AgentId } from '../../../../data/models';
 import { parseAgentArguments } from '../../../../data/terminals/agents/agent-arguments';
 import { AGENTS, agentCommand } from '../../../../data/terminals/agents/agents';
@@ -18,7 +18,7 @@ import { SettingsDraft } from '../../logic/settings-draft';
   host: { class: 'l-flex l-flex--column l-flex--gap-6' },
 })
 export class AgentSettingsList {
-  private readonly store = inject(DataStore);
+  private readonly settingsStore = inject(SettingsStore);
   private readonly draft = inject(SettingsDraft);
   private readonly availability = inject(AgentAvailability);
   private readonly rejected = signal<Partial<Record<AgentId, string>>>({});
@@ -30,7 +30,7 @@ export class AgentSettingsList {
   protected readonly contactUrl = 'https://x.com/ilymaiki';
   protected readonly checking = computed(() => this.availability.installed() === null);
   protected readonly installed = computed(() => {
-    const settings = this.store.agentSettings();
+    const settings = this.settingsStore.agentSettings();
     const found = this.availability.installed();
     return AGENTS.filter(({ id }) => found === null || found.has(id)).map((agent) => ({
       id: agent.id,
@@ -65,8 +65,8 @@ export class AgentSettingsList {
 
   protected chooseShown(agent: AgentId, shown: boolean): void {
     const hidden = !shown;
-    this.draft.stage(`agent.${agent}.hidden`, hidden, !!this.store.agentSettings()[agent]?.hidden, () =>
-      this.store.setAgentSettings(agent, { hidden }),
+    this.draft.stage(`agent.${agent}.hidden`, hidden, !!this.settingsStore.agentSettings()[agent]?.hidden, () =>
+      this.settingsStore.setAgentSettings(agent, { hidden }),
     );
   }
 
@@ -78,8 +78,8 @@ export class AgentSettingsList {
       return;
     }
     this.rejected.update((rejected) => ({ ...rejected, [agent]: undefined }));
-    this.draft.stage(key, text, this.store.agentSettings()[agent]?.args ?? '', () =>
-      this.store.setAgentSettings(agent, { args: text.trim() }),
+    this.draft.stage(key, text, this.settingsStore.agentSettings()[agent]?.args ?? '', () =>
+      this.settingsStore.setAgentSettings(agent, { args: text.trim() }),
     );
   }
 

@@ -6,6 +6,7 @@ import { App } from './app';
 import { MENU_ABOUT_EVENT, MENU_SETTINGS_EVENT } from './data/settings/appearance/window/app-menu';
 import { TRAY_UPDATE_CHECK_EVENT } from './data/settings/appearance/window/system-tray';
 import { DataStore } from './data/data-store';
+import { SettingsStore } from './data/store/settings-store';
 import { SettingsDialog } from './features/settings/components/settings-dialog/settings-dialog';
 import { UpdateState } from './features/settings/logic/update-state';
 import { useLocale } from './texts/texts';
@@ -51,10 +52,10 @@ describe('App', () => {
   });
 
   it('applies the saved tray icon on start and each change at once', async () => {
-    const { fixture, icons, store } = await trayIcons({ trayIcon: 'logo-green' });
+    const { fixture, icons } = await trayIcons({ trayIcon: 'logo-green' });
     expect(icons).toEqual(['logo-green']);
 
-    expect(await store.setTrayIcon('normal')).toBe(true);
+    expect(await TestBed.inject(SettingsStore).setTrayIcon('normal')).toBe(true);
     await fixture.whenStable();
 
     expect(icons).toEqual(['logo-green', 'normal']);
@@ -216,6 +217,7 @@ describe('App', () => {
       return command === 'find_programs' ? [] : null;
     });
     const store = TestBed.inject(DataStore);
+    const settingsStore = TestBed.inject(SettingsStore);
     await store.load();
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
@@ -231,7 +233,7 @@ describe('App', () => {
     await vi.waitFor(() => expect(element.querySelector('nt-settings-dialog')).toBeNull());
 
     expect(element.querySelector('nt-agents-choice')).toBeNull();
-    expect(store.agentsChosen()).toBe(false);
+    expect(settingsStore.agentsChosen()).toBe(false);
   });
 
   async function renderWithUpdate(check: object) {

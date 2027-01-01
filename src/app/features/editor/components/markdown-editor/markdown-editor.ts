@@ -13,7 +13,8 @@ import {
   viewChild,
 } from '@angular/core';
 
-import { DataStore } from '../../../../data/data-store';
+import { SettingsStore } from '../../../../data/store/settings-store';
+import { TabsStore } from '../../../../data/store/tabs-store';
 import { openPreview } from '../../../../data/files/contents/preview';
 import { formatAgentMessage } from '../../../../data/terminals/agents/agent-message';
 import { isWebLink, openWebLink } from '../../../../data/terminals/session/web-links';
@@ -22,7 +23,7 @@ import { isOwnWord } from '../../../../data/settings/editor/spelling-settings';
 import { fileName } from '../../../../data/values/paths/file-paths';
 import { Button } from '../../../../shared/button/button';
 import { ContextMenu, MenuAction, MenuItem } from '../../../../shared/context-menu/context-menu';
-import { Icon, IconName } from '../../../../shared/icon/icon';
+import { Icon } from '../../../../shared/icon/icon';
 import { systemFor } from '../../../../data/values/system/system';
 import { isCommandKeyHeld } from '../../../../data/values/shortcuts/command-key';
 import { captureKeydown, shortcutFor } from '../../../../shared/shortcuts/shortcuts';
@@ -33,7 +34,6 @@ import { EditorDocument } from '../../logic/documents/contents/editor-document';
 import { EditorDocuments } from '../../logic/documents/registry/editor-documents';
 import { CheckedWords } from '../../logic/markdown/spelling/checked-words';
 import { splitFrontMatter } from '../../logic/markdown/blocks/front-matter';
-import { headingAt } from '../../logic/markdown/blocks/heading-anchor';
 import { linkedPath } from '../../logic/markdown/resources/linked-path';
 import {
   FormatAction,
@@ -61,34 +61,8 @@ interface ShownLink {
   place: DOMRect;
 }
 
-interface Tool {
-  action: FormatAction;
-  glyph?: string;
-  icon?: IconName;
-  starts?: boolean;
-}
-
-const TOOLS: readonly Tool[] = [
-  { action: 'paragraph', glyph: '¶' },
-  { action: 'heading-1', glyph: 'H1' },
-  { action: 'heading-2', glyph: 'H2' },
-  { action: 'heading-3', glyph: 'H3' },
-  { action: 'bold', starts: true },
-  { action: 'italic' },
-  { action: 'strike', glyph: 'S' },
-  { action: 'code', icon: 'code' },
-  { action: 'bullet-list', icon: 'list', starts: true },
-  { action: 'ordered-list', icon: 'list-ordered' },
-  { action: 'task-list', icon: 'square-check' },
-  { action: 'quote', icon: 'quote', starts: true },
-];
-
-function toolTexts(tool: Tool): Tool & { label: string; text?: string } {
-  const { code, tools, boldGlyph, italicGlyph } = texts().editor;
-  const label = tool.action === 'code' ? code : tools[tool.action];
-  const glyphs: Partial<Record<FormatAction, string>> = { bold: boldGlyph, italic: italicGlyph };
-  return { ...tool, label, text: tool.glyph ?? glyphs[tool.action] };
-}
+import { scrollToHeading } from './markdown-editor-headings';
+import { TOOLS, toolTexts } from './markdown-editor-tools';
 
 @Component({
   selector: 'nt-markdown-editor',
@@ -107,7 +81,8 @@ export class MarkdownEditor {
   private readonly documents = inject(EditorDocuments);
   private readonly page = viewChild.required<ElementRef<HTMLElement>>('page');
   private readonly sending = inject(AgentSending);
-  private readonly store = inject(DataStore);
+  private readonly settingsStore = inject(SettingsStore);
+  private readonly tabsStore = inject(TabsStore);
   private readonly checkedWords = inject(CheckedWords);
   private readonly system = systemFor(navigator.userAgent);
   private view: MarkdownDocument | null = null;
@@ -123,8 +98,8 @@ export class MarkdownEditor {
     texts().editor.contentOf(fileName(this.document().path)),
   );
   private readonly spelling = computed(() =>
-    this.store.spellCheck()
-      ? this.checkedWords.spellingFor(this.store.spellingLanguages(), this.store.ownWords())
+    this.settingsStore.spellCheck()
+      ? this.checkedWords.spellingFor(this.settingsStore.spellingLanguages(), this.settingsStore.ownWords())
       : null,
   );
   protected readonly failed = signal(false);
@@ -133,7 +108,7 @@ export class MarkdownEditor {
   protected readonly menuFailure = signal<string | null>(null);
   private readonly suggestions = signal<readonly string[]>([]);
   protected readonly menuItems = computed<MenuItem[]>(() => {
-    const [first, ...rest] = editorMenuItems(this.store.shortcuts(), this.system);
+    const [first, ...rest] = editorMenuItems(this.settingsStore.shortcuts(), this.system);
     const task: MenuItem = { id: 'task-list', label: texts().editor.tools['task-list'], icon: 'square-check' };
     return [task, { ...first, separated: true }, ...rest];
   });
@@ -189,7 +164,7 @@ export class MarkdownEditor {
 
   private onKeydown(event: KeyboardEvent): void {
     this.rightPressed = false;
-    if (shortcutFor(event, this.store.shortcuts(), this.system)?.id !== 'send-to-agent') {
+    if (shortcutFor(event, this.settingsStore.shortcuts(), this.system)?.id !== 'send-to-agent') {
       return;
     }
     event.preventDefault();
@@ -215,7 +190,7 @@ export class MarkdownEditor {
     this.menuFailure.set(null);
     const clicked = this.rightPressed ? { x: event.clientX, y: event.clientY } : undefined;
     const under = this.view.wordUnder(clicked);
-    const own = !!under && isOwnWord(this.store.ownWords(), under.text);
+    const own = !!under && isOwnWord(this.settingsStore.ownWords(), under.text);
     const word = own ? under : this.view.misspelledAt(this.rightPressed ? event.target : undefined);
     this.rightPressed = false;
     this.view.focus();
@@ -281,25 +256,16 @@ export class MarkdownEditor {
   private async openLink(address: string): Promise<void> {
     const { shown } = this;
     if (address.startsWith('#')) {
-      this.goToHeading(address);
+      scrollToHeading(this.page().nativeElement, address);
     } else if (isWebLink(address)) {
       await openWebLink(address);
     } else if (shown) {
       const path = linkedPath(shown.project, shown.path, address);
       if (path === null) {
         this.menuFailure.set(texts().editor.linkNotOpened(address));
-      } else if (!(await this.store.openTab(shown.project, path))) {
+      } else if (!(await this.tabsStore.openTab(shown.project, path))) {
         this.menuFailure.set(texts().editor.tabs.notSaved);
       }
-    }
-  }
-
-  private goToHeading(anchor: string): void {
-    const page = this.page().nativeElement;
-    const headings = [...page.querySelectorAll('h1, h2, h3, h4, h5, h6')];
-    const heading = headings[headingAt(headings.map(({ textContent }) => textContent ?? ''), anchor)];
-    if (heading) {
-      page.scrollTop += heading.getBoundingClientRect().top - page.getBoundingClientRect().top;
     }
   }
 
@@ -313,7 +279,7 @@ export class MarkdownEditor {
   private async suggest(menu: OpenMenu, word: SpelledWord): Promise<void> {
     const current = () => this.menu() === menu && this.view?.holdsWord(word);
     try {
-      const suggestions = await suggestSpelling(this.store.spellingLanguages(), word.text);
+      const suggestions = await suggestSpelling(this.settingsStore.spellingLanguages(), word.text);
       if (current()) {
         this.suggestions.set(suggestions.slice(0, MAX_SUGGESTIONS));
       }
@@ -325,13 +291,13 @@ export class MarkdownEditor {
   }
 
   private async addWord(word: string): Promise<void> {
-    if (!(await this.store.addOwnWord(word))) {
+    if (!(await this.settingsStore.addOwnWord(word))) {
       this.menuFailure.set(texts().editor.wordNotAdded(word));
     }
   }
 
   private async removeWord(word: string): Promise<void> {
-    if (!(await this.store.removeOwnWord(word))) {
+    if (!(await this.settingsStore.removeOwnWord(word))) {
       this.menuFailure.set(texts().editor.wordNotRemoved(word));
     }
   }

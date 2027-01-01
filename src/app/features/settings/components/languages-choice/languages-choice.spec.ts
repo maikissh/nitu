@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { DataStore } from '../../../../data/data-store';
+import { SettingsStore } from '../../../../data/store/settings-store';
 import { LanguageId } from '../../../../data/models';
 import { LANGUAGES } from '../../../../data/settings/languages/languages';
 import { LANGUAGE_CATALOG, LanguageInstalls } from '../../logic/language-installs';
@@ -24,7 +24,7 @@ describe('LanguagesChoice', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: LANGUAGE_CATALOG, useValue: catalog },
-        { provide: DataStore, useValue: { setLanguagesChosen: async () => ++answered > 0 } },
+        { provide: SettingsStore, useValue: { setLanguagesChosen: async () => ++answered > 0 } },
         {
           provide: LanguageInstalls,
           useValue: {

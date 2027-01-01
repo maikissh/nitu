@@ -1,8 +1,12 @@
 import { TestBed } from '@angular/core/testing';
+import { TabsStore } from './store/tabs-store';
+import { ProjectsStore } from './store/projects-store';
+import { DraftsStore } from './store/drafts-store';
 import { clearMocks, mockIPC, mockWindows } from '@tauri-apps/api/mocks';
 import { Window } from '@tauri-apps/api/window';
 
 import { DRAFT_DELAY_MS, DataStore } from './data-store';
+import { SettingsStore } from './store/settings-store';
 import { Draft, PendingDraft } from './models';
 import { CLOSE_LIMIT_MS } from './storage/app-closing';
 
@@ -88,99 +92,111 @@ describe('DataStore', () => {
   it('starts with the initial data when nothing is saved', async () => {
     const store = await reload();
 
-    expect(store.theme()).toBe('dark');
+    expect(TestBed.inject(SettingsStore).theme()).toBe('dark');
     expect(store.loadProblem()).toBeNull();
     expect(stored).toBeNull();
   });
 
   it('keeps the chosen theme after reloading', async () => {
-    const store = await reload();
+    await reload();
 
-    expect(await store.setTheme('light')).toBe(true);
+    expect(await TestBed.inject(SettingsStore).setTheme('light')).toBe(true);
 
-    expect((await reload()).theme()).toBe('light');
+    await reload();
+    expect(TestBed.inject(SettingsStore).theme()).toBe('light');
   });
 
   it('keeps the chosen tray icon after reloading, the white N at first', async () => {
-    const store = await reload();
-    expect(store.trayIcon()).toBe('normal');
+    await reload();
+    expect(TestBed.inject(SettingsStore).trayIcon()).toBe('normal');
 
-    expect(await store.setTrayIcon('logo-green')).toBe(true);
+    expect(await TestBed.inject(SettingsStore).setTrayIcon('logo-green')).toBe(true);
 
-    expect(store.trayIcon()).toBe('logo-green');
-    expect((await reload()).trayIcon()).toBe('logo-green');
+    expect(TestBed.inject(SettingsStore).trayIcon()).toBe('logo-green');
+    await reload();
+    expect(TestBed.inject(SettingsStore).trayIcon()).toBe('logo-green');
   });
 
   it('starts in English when nothing is saved', async () => {
-    expect((await reload()).locale()).toBe('en');
+    await reload();
+    expect(TestBed.inject(SettingsStore).locale()).toBe('en');
   });
 
   it.each(['en', 'es'])('keeps the saved language %s', async (locale) => {
     stored = JSON.stringify({ version: 1, ...(locale === 'en' ? { locale } : {}) });
-    const store = await reload();
-    expect(store.locale()).toBe(locale);
+    await reload();
+    expect(TestBed.inject(SettingsStore).locale()).toBe(locale);
 
-    expect(await store.setTheme('light')).toBe(true);
+    expect(await TestBed.inject(SettingsStore).setTheme('light')).toBe(true);
 
-    expect((await reload()).locale()).toBe(locale);
+    await reload();
+    expect(TestBed.inject(SettingsStore).locale()).toBe(locale);
   });
 
   it('reads saved data without a language as Spanish', async () => {
     stored = JSON.stringify({ version: 1, theme: 'light' });
 
-    expect((await reload()).locale()).toBe('es');
+    await reload();
+    expect(TestBed.inject(SettingsStore).locale()).toBe('es');
   });
 
   it('starts in English when the saved data is damaged', async () => {
     stored = '{ "theme": ';
 
-    expect((await reload()).locale()).toBe('en');
+    await reload();
+    expect(TestBed.inject(SettingsStore).locale()).toBe('en');
   });
 
   it('starts in English when the saved data cannot be read', async () => {
     stored = JSON.stringify({ version: 1 });
     failing = 'read_data_file';
 
-    expect((await reload()).locale()).toBe('en');
+    await reload();
+    expect(TestBed.inject(SettingsStore).locale()).toBe('en');
   });
 
   it('stays in English when a new user only changes the zoom', async () => {
-    const store = await reload();
+    await reload();
 
-    expect(await store.changeZoom('in')).toBe(true);
+    expect(await TestBed.inject(SettingsStore).changeZoom('in')).toBe(true);
 
-    expect((await reload()).locale()).toBe('en');
+    await reload();
+    expect(TestBed.inject(SettingsStore).locale()).toBe('en');
   });
 
   it('keeps the chosen language after reloading', async () => {
-    const store = await reload();
+    await reload();
 
-    expect(await store.setLocale('es')).toBe(true);
-    expect((await reload()).locale()).toBe('es');
+    expect(await TestBed.inject(SettingsStore).setLocale('es')).toBe(true);
+    await reload();
+    expect(TestBed.inject(SettingsStore).locale()).toBe('es');
 
-    expect(await (await reload()).setLocale('en')).toBe(true);
-    expect((await reload()).locale()).toBe('en');
+    await reload();
+    expect(await TestBed.inject(SettingsStore).setLocale('en')).toBe(true);
+    await reload();
+    expect(TestBed.inject(SettingsStore).locale()).toBe('en');
   });
 
   it('saves in the order of the changes', async () => {
-    const store = await reload();
+    await reload();
     delays = [20, 0];
 
-    await Promise.all([store.setTheme('light'), store.setTheme('system')]);
+    await Promise.all([TestBed.inject(SettingsStore).setTheme('light'), TestBed.inject(SettingsStore).setTheme('system')]);
 
-    expect(store.theme()).toBe('system');
-    expect((await reload()).theme()).toBe('system');
+    expect(TestBed.inject(SettingsStore).theme()).toBe('system');
+    await reload();
+    expect(TestBed.inject(SettingsStore).theme()).toBe('system');
   });
 
   it('keeps the previous theme when saving fails and saves the next change', async () => {
-    const store = await reload();
+    await reload();
     failing = 'write_data_file';
 
-    expect(await store.setTheme('light')).toBe(false);
-    expect(store.theme()).toBe('dark');
+    expect(await TestBed.inject(SettingsStore).setTheme('light')).toBe(false);
+    expect(TestBed.inject(SettingsStore).theme()).toBe('dark');
 
     failing = null;
-    expect(await store.setTheme('light')).toBe(true);
+    expect(await TestBed.inject(SettingsStore).setTheme('light')).toBe(true);
   });
 
   it('sets damaged data aside, reports it and saves again', async () => {
@@ -190,12 +206,12 @@ describe('DataStore', () => {
       const store = await reload();
 
       expect(backup).toBe(damaged);
-      expect(store.theme()).toBe('dark');
+      expect(TestBed.inject(SettingsStore).theme()).toBe('dark');
       expect(store.loadProblem()).toEqual({
         kind: 'damaged',
         backupPath: '/datos/data.damaged-1.json',
       });
-      expect(await store.setTheme('light')).toBe(true);
+      expect(await TestBed.inject(SettingsStore).setTheme('light')).toBe(true);
     }
   });
 
@@ -207,7 +223,7 @@ describe('DataStore', () => {
       const store = await reload();
 
       expect(store.loadProblem()).toEqual({ kind: 'unreadable', reason: 'sin permiso' });
-      expect(await store.setTheme('light')).toBe(false);
+      expect(await TestBed.inject(SettingsStore).setTheme('light')).toBe(false);
       expect(stored).toBe('not json');
     }
   });
@@ -215,41 +231,41 @@ describe('DataStore', () => {
   it('does not save before loading', async () => {
     stored = '{ "version": 1, "theme": "light" }';
 
-    expect(await TestBed.inject(DataStore).setTheme('system')).toBe(false);
+    expect(await TestBed.inject(SettingsStore).setTheme('system')).toBe(false);
     expect(stored).toBe('{ "version": 1, "theme": "light" }');
   });
 
   it('keeps the projects and the panel widths after reloading', async () => {
-    const store = await reload();
+    await reload();
 
-    await store.addProject('/code/a');
-    await store.addProject('/code/b');
-    await store.activateProject('/code/a');
-    await store.setPanelWidth('files', 30);
+    await TestBed.inject(ProjectsStore).addProject('/code/a');
+    await TestBed.inject(ProjectsStore).addProject('/code/b');
+    await TestBed.inject(ProjectsStore).activateProject('/code/a');
+    await TestBed.inject(ProjectsStore).setPanelWidth('files', 30);
 
-    const reloaded = await reload();
-    expect(reloaded.projects()).toEqual([
+    await reload();
+    expect(TestBed.inject(ProjectsStore).projects()).toEqual([
       { path: '/code/a', tabs: [], activeTab: null },
       { path: '/code/b', tabs: [], activeTab: null },
     ]);
-    expect(reloaded.activeProject()?.path).toBe('/code/a');
-    expect(reloaded.panelWidths()).toEqual({ projects: 22, files: 30 });
+    expect(TestBed.inject(ProjectsStore).activeProject()?.path).toBe('/code/a');
+    expect(TestBed.inject(ProjectsStore).panelWidths()).toEqual({ projects: 22, files: 30 });
   });
 
   it('has no active project after removing the last one', async () => {
-    const store = await reload();
-    await store.addProject('/code/a');
+    await reload();
+    await TestBed.inject(ProjectsStore).addProject('/code/a');
 
-    expect(await store.removeProject('/code/a')).toBe(true);
+    expect(await TestBed.inject(ProjectsStore).removeProject('/code/a')).toBe(true);
 
-    expect(store.projects()).toEqual([]);
-    expect(store.activeProject()).toBeNull();
+    expect(TestBed.inject(ProjectsStore).projects()).toEqual([]);
+    expect(TestBed.inject(ProjectsStore).activeProject()).toBeNull();
   });
 
   it('does not save an invalid change', async () => {
-    const store = await reload();
+    await reload();
 
-    expect(await store.addProject('relative')).toBe(false);
+    expect(await TestBed.inject(ProjectsStore).addProject('relative')).toBe(false);
     expect(stored).toBeNull();
   });
 
@@ -261,20 +277,21 @@ describe('DataStore', () => {
   });
 
   it('keeps the tabs of each project after reloading', async () => {
-    const store = await reload();
-    await store.addProject('/code/a');
-    await store.addProject('/code/b');
+    await reload();
+    await TestBed.inject(ProjectsStore).addProject('/code/a');
+    await TestBed.inject(ProjectsStore).addProject('/code/b');
 
-    await store.openTab('/code/a', '/code/a/1');
-    await store.openTab('/code/a', '/code/a/2');
-    await store.openTab('/code/a', '/code/a/3');
-    await store.openTab('/code/b', '/code/b/1');
-    await store.activateTabNumber('/code/a', 1);
-    await store.activateTab('/code/a', '/code/a/2');
-    await store.closeTab('/code/a', '/code/a/2');
-    await store.closeTab('/code/b', '/code/b/1');
+    await TestBed.inject(TabsStore).openTab('/code/a', '/code/a/1');
+    await TestBed.inject(TabsStore).openTab('/code/a', '/code/a/2');
+    await TestBed.inject(TabsStore).openTab('/code/a', '/code/a/3');
+    await TestBed.inject(TabsStore).openTab('/code/b', '/code/b/1');
+    await TestBed.inject(TabsStore).activateTabNumber('/code/a', 1);
+    await TestBed.inject(TabsStore).activateTab('/code/a', '/code/a/2');
+    await TestBed.inject(TabsStore).closeTab('/code/a', '/code/a/2');
+    await TestBed.inject(TabsStore).closeTab('/code/b', '/code/b/1');
 
-    const [a, b] = (await reload()).projects();
+    await reload();
+    const [a, b] = TestBed.inject(ProjectsStore).projects();
     expect(a).toMatchObject({ tabs: ['/code/a/1', '/code/a/3'], activeTab: '/code/a/3' });
     expect(b).toMatchObject({ tabs: [], activeTab: null });
   });
@@ -284,11 +301,11 @@ describe('DataStore', () => {
     afterEach(() => vi.useRealTimers());
 
     it('writes shortly after typing, once, with the latest text', async () => {
-      const store = await reload();
+      await reload();
 
-      store.setDraft(unsaved('/code', 'a'));
-      store.setDraft(unsaved('/code', 'ab'));
-      expect(store.draftFor('/code', '/code/web/a.ts')?.text).toBe('ab');
+      TestBed.inject(DraftsStore).setDraft(unsaved('/code', 'a'));
+      TestBed.inject(DraftsStore).setDraft(unsaved('/code', 'ab'));
+      expect(TestBed.inject(DraftsStore).draftFor('/code', '/code/web/a.ts')?.text).toBe('ab');
       expect(writes).toBe(0);
       await vi.advanceTimersByTimeAsync(DRAFT_DELAY_MS);
 
@@ -299,10 +316,10 @@ describe('DataStore', () => {
     });
 
     it('does not put off writing while the typing goes on', async () => {
-      const store = await reload();
+      await reload();
 
       for (let step = 0; step < 4; step += 1) {
-        store.setDraft(unsaved('/code', `${step}`));
+        TestBed.inject(DraftsStore).setDraft(unsaved('/code', `${step}`));
         await vi.advanceTimersByTimeAsync(DRAFT_DELAY_MS / 2);
       }
 
@@ -310,26 +327,26 @@ describe('DataStore', () => {
     });
 
     it('keeps apart the same file open in two projects', async () => {
-      const store = await reload();
-      store.setDraft(unsaved('/code', 'outer'));
-      store.setDraft(unsaved('/code/web', 'inner'));
-      await store.flushDrafts();
+      await reload();
+      TestBed.inject(DraftsStore).setDraft(unsaved('/code', 'outer'));
+      TestBed.inject(DraftsStore).setDraft(unsaved('/code/web', 'inner'));
+      await TestBed.inject(DraftsStore).flushDrafts();
 
-      const reloaded = await reload();
-      expect(reloaded.draftFor('/code', '/code/web/a.ts')?.text).toBe('outer');
-      expect(reloaded.draftFor('/code/web', '/code/web/a.ts')?.text).toBe('inner');
+      await reload();
+      expect(TestBed.inject(DraftsStore).draftFor('/code', '/code/web/a.ts')?.text).toBe('outer');
+      expect(TestBed.inject(DraftsStore).draftFor('/code/web', '/code/web/a.ts')?.text).toBe('inner');
 
-      expect(await reloaded.discardDraft('/code', '/code/web/a.ts')).toBe(true);
+      expect(await TestBed.inject(DraftsStore).discardDraft('/code', '/code/web/a.ts')).toBe(true);
 
-      expect(reloaded.hasDraft('/code', '/code/web/a.ts')).toBe(false);
+      expect(TestBed.inject(DraftsStore).hasDraft('/code', '/code/web/a.ts')).toBe(false);
       expect([...files.values()].map((draft) => draft.text)).toEqual(['inner']);
     });
 
     it('does not write a draft discarded before its turn', async () => {
-      const store = await reload();
-      store.setDraft(unsaved('/code', 'a'));
+      await reload();
+      TestBed.inject(DraftsStore).setDraft(unsaved('/code', 'a'));
 
-      await store.discardDraft('/code', '/code/web/a.ts');
+      await TestBed.inject(DraftsStore).discardDraft('/code', '/code/web/a.ts');
       await vi.advanceTimersByTimeAsync(DRAFT_DELAY_MS);
 
       expect(writes).toBe(0);
@@ -337,39 +354,39 @@ describe('DataStore', () => {
     });
 
     it('deletes a draft discarded while it is being written', async () => {
-      const store = await reload();
-      store.setDraft(unsaved('/code', 'a'));
+      await reload();
+      TestBed.inject(DraftsStore).setDraft(unsaved('/code', 'a'));
 
-      await Promise.all([store.flushDrafts(), store.discardDraft('/code', '/code/web/a.ts')]);
+      await Promise.all([TestBed.inject(DraftsStore).flushDrafts(), TestBed.inject(DraftsStore).discardDraft('/code', '/code/web/a.ts')]);
 
       expect(files.size).toBe(0);
     });
 
     it('discards all the drafts of one project', async () => {
-      const store = await reload();
-      store.setDraft(unsaved('/code', '1'));
-      store.setDraft(unsaved('/code', '2', '/code/b.ts'));
-      store.setDraft(unsaved('/code/web', '3'));
-      await store.flushDrafts();
-      expect(store.hasProjectDrafts('/code')).toBe(true);
+      await reload();
+      TestBed.inject(DraftsStore).setDraft(unsaved('/code', '1'));
+      TestBed.inject(DraftsStore).setDraft(unsaved('/code', '2', '/code/b.ts'));
+      TestBed.inject(DraftsStore).setDraft(unsaved('/code/web', '3'));
+      await TestBed.inject(DraftsStore).flushDrafts();
+      expect(TestBed.inject(DraftsStore).hasProjectDrafts('/code')).toBe(true);
 
-      expect(await store.discardProjectDrafts('/code')).toBe(true);
+      expect(await TestBed.inject(DraftsStore).discardProjectDrafts('/code')).toBe(true);
 
-      expect(store.hasProjectDrafts('/code')).toBe(false);
+      expect(TestBed.inject(DraftsStore).hasProjectDrafts('/code')).toBe(false);
       expect([...files.values()].map((draft) => draft.text)).toEqual(['3']);
     });
 
     it('reports a failed write and tries it again', async () => {
-      const store = await reload();
+      await reload();
       failing = 'write_draft';
-      store.setDraft(unsaved('/code', 'a'));
+      TestBed.inject(DraftsStore).setDraft(unsaved('/code', 'a'));
 
-      expect(await store.flushDrafts()).toBe(false);
-      expect(store.draftFailed()).toBe(true);
+      expect(await TestBed.inject(DraftsStore).flushDrafts()).toBe(false);
+      expect(TestBed.inject(DraftsStore).draftFailed()).toBe(true);
 
       failing = null;
-      expect(await store.flushDrafts()).toBe(true);
-      expect(store.draftFailed()).toBe(false);
+      expect(await TestBed.inject(DraftsStore).flushDrafts()).toBe(true);
+      expect(TestBed.inject(DraftsStore).draftFailed()).toBe(false);
       expect(files.size).toBe(1);
     });
 
@@ -380,8 +397,8 @@ describe('DataStore', () => {
         close = handler as (event: unknown) => Promise<void>;
         return () => undefined;
       });
-      const store = await reload();
-      store.setDraft(unsaved('/code', 'a'));
+      await reload();
+      TestBed.inject(DraftsStore).setDraft(unsaved('/code', 'a'));
 
       await close!({});
 
@@ -410,11 +427,11 @@ describe('DataStore', () => {
       it('are deleted when the data was read whole', async () => {
         stored = data([tab]);
 
-        const store = await reload();
+        await reload();
 
         expect(kept()).toEqual(['/code/a']);
-        expect(store.hasDraft('/code', '/code/b')).toBe(false);
-        expect(store.hasDraft('/code', '/code/a')).toBe(true);
+        expect(TestBed.inject(DraftsStore).hasDraft('/code', '/code/b')).toBe(false);
+        expect(TestBed.inject(DraftsStore).hasDraft('/code', '/code/a')).toBe(true);
       });
 
       it('are kept, also the next times, when something could not be read', async () => {
@@ -434,9 +451,9 @@ describe('DataStore', () => {
           expect(kept()).toHaveLength(3);
 
           stored = data([tab]);
-          const store = await reload();
+          await reload();
           expect(kept()).toHaveLength(3);
-          expect(store.hasDraft('/code', '/code/b')).toBe(true);
+          expect(TestBed.inject(DraftsStore).hasDraft('/code', '/code/b')).toBe(true);
         }
       });
 
@@ -510,30 +527,30 @@ describe('DataStore', () => {
       const store = await reload();
       expect(store.loadProblem()).toEqual({ kind: 'unreadableDrafts', reason: 'sin permiso' });
       failing = null;
-      store.setDraft(unsaved('/code', 'a'));
+      TestBed.inject(DraftsStore).setDraft(unsaved('/code', 'a'));
 
-      expect(await store.flushDrafts()).toBe(false);
+      expect(await TestBed.inject(DraftsStore).flushDrafts()).toBe(false);
       expect(writes).toBe(0);
     });
   });
 
   it('moves the tabs and their unsaved texts to the new path', async () => {
-    const store = await reload();
-    await store.addProject('/p');
-    await store.openTab('/p', '/p/src/a.ts');
-    store.setDraft({ project: '/p', path: '/p/src/a.ts', fingerprint: 'h1', readText: () => 'uno' });
-    await store.flushDrafts();
+    await reload();
+    await TestBed.inject(ProjectsStore).addProject('/p');
+    await TestBed.inject(TabsStore).openTab('/p', '/p/src/a.ts');
+    TestBed.inject(DraftsStore).setDraft({ project: '/p', path: '/p/src/a.ts', fingerprint: 'h1', readText: () => 'uno' });
+    await TestBed.inject(DraftsStore).flushDrafts();
     let moved = 0;
 
-    expect(await store.movePaths('/p', '/p/src', '/p/lib', () => (moved += 1))).toBe(true);
+    expect(await TestBed.inject(DraftsStore).movePaths('/p', '/p/src', '/p/lib', () => (moved += 1))).toBe(true);
 
     expect(moved).toBe(1);
     expect([...files.values()]).toEqual([
       { project: '/p', path: '/p/lib/a.ts', fingerprint: 'h1', text: 'uno' },
     ]);
-    const reloaded = await reload();
-    expect(reloaded.projects()[0].tabs).toEqual(['/p/lib/a.ts']);
-    expect(reloaded.draftFor('/p', '/p/lib/a.ts')?.text).toBe('uno');
+    await reload();
+    expect(TestBed.inject(ProjectsStore).projects()[0].tabs).toEqual(['/p/lib/a.ts']);
+    expect(TestBed.inject(DraftsStore).draftFor('/p', '/p/lib/a.ts')?.text).toBe('uno');
   });
 
   it('leaves tabs and unsaved texts alone when the move cannot be saved', async () => {
@@ -541,17 +558,17 @@ describe('DataStore', () => {
       files.clear();
       stored = null;
       failing = null;
-      const store = await reload();
-      await store.addProject('/p');
-      await store.openTab('/p', '/p/a.ts');
-      store.setDraft({ project: '/p', path: '/p/a.ts', fingerprint: 'h1', readText: () => 'uno' });
-      await store.flushDrafts();
+      await reload();
+      await TestBed.inject(ProjectsStore).addProject('/p');
+      await TestBed.inject(TabsStore).openTab('/p', '/p/a.ts');
+      TestBed.inject(DraftsStore).setDraft({ project: '/p', path: '/p/a.ts', fingerprint: 'h1', readText: () => 'uno' });
+      await TestBed.inject(DraftsStore).flushDrafts();
       failing = command;
 
-      expect(await store.movePaths('/p', '/p/a.ts', '/p/b.ts', () => undefined)).toBe(false);
+      expect(await TestBed.inject(DraftsStore).movePaths('/p', '/p/a.ts', '/p/b.ts', () => undefined)).toBe(false);
 
-      expect(store.projects()[0].tabs).toEqual(['/p/a.ts']);
-      expect(store.hasDraft('/p', '/p/a.ts')).toBe(true);
+      expect(TestBed.inject(ProjectsStore).projects()[0].tabs).toEqual(['/p/a.ts']);
+      expect(TestBed.inject(DraftsStore).hasDraft('/p', '/p/a.ts')).toBe(true);
       expect([...files.values()].map((draft) => draft.path)).toEqual(['/p/a.ts']);
     }
   });

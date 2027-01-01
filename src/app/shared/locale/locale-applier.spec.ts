@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
 
 import { DataStore } from '../../data/data-store';
+import { SettingsStore } from '../../data/store/settings-store';
 import { locale, useLocale } from '../../texts/texts';
 import { LocaleApplier } from './locale-applier';
 
@@ -29,10 +30,11 @@ describe('LocaleApplier', () => {
 
   it('follows later language changes', async () => {
     const store = TestBed.inject(DataStore);
+    const settingsStore = TestBed.inject(SettingsStore);
     await store.load();
     TestBed.inject(LocaleApplier);
 
-    await store.setLocale('es');
+    await settingsStore.setLocale('es');
     TestBed.tick();
 
     expect(locale()).toBe('es');

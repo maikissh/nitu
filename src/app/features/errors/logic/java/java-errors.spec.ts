@@ -3,7 +3,8 @@ import { TestBed } from '@angular/core/testing';
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
 import { Text } from '@codemirror/state';
 
-import { DataStore } from '../../../../data/data-store';
+import { ProjectsStore } from '../../../../data/store/projects-store';
+import { SettingsStore } from '../../../../data/store/settings-store';
 import { originalProject } from '../../../../data/projects/worktrees/original-project';
 import { ServerEvent } from '../../../../data/files/language/language-server';
 import { LanguageId, Project } from '../../../../data/models';
@@ -104,15 +105,8 @@ describe('JavaErrors', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: LanguageInstalls, useValue: { installed, usable: installed } },
-        {
-          provide: DataStore,
-          useValue: {
-            projects,
-            activeProject: () => projects().find((each) => each.path === activePath()) ?? null,
-            activeOriginal: () => originalProject(projects(), activePath()),
-            askErrorCheck: () => true,
-          },
-        },
+        { provide: ProjectsStore, useValue: { projects, activeProject: () => projects().find((each) => each.path === activePath()) ?? null, activeOriginal: () => originalProject(projects(), activePath()) } },
+{ provide: SettingsStore, useValue: { askErrorCheck: () => true } },
         {
           provide: EditorDocuments,
           useValue: {

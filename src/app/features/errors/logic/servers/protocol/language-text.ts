@@ -1,9 +1,9 @@
 import { Text } from '@codemirror/state';
 
-import { CodeError, ErrorSource } from '../../../../data/models';
-import { isWebProblem } from '../../../../texts/web-problems';
-import { findTextChange } from '../../../editor/logic/documents/contents/text-change';
-import { EditorProblem, problemLines } from '../../../editor/logic/view/panels/editor-problems';
+import { CodeError, ErrorSource } from '../../../../../data/models';
+import { isWebProblem } from '../../../../../texts/web-problems';
+import { findTextChange } from '../../../../editor/logic/documents/contents/text-change';
+import { EditorProblem, problemLines } from '../../../../editor/logic/view/panels/editor-problems';
 
 const ERROR_SEVERITY = 1;
 const WARNING_SEVERITY = 2;

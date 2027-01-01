@@ -1,5 +1,5 @@
 import { FileStamp } from '../../../../data/models';
-import { DiskChange } from '../servers/language-client';
+import { DiskChange } from '../servers/protocol/language-client';
 
 export type Signature = readonly (readonly [string, FileStamp | undefined])[];
 

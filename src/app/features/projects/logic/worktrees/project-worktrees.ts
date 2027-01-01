@@ -1,6 +1,8 @@
 import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 
 import { DataStore } from '../../../../data/data-store';
+import { DraftsStore } from '../../../../data/store/drafts-store';
+import { ProjectsStore } from '../../../../data/store/projects-store';
 import { folderExists, gitBranch } from '../../../../data/projects/folders/project-folders';
 import { findProject } from '../../../../data/projects/list/projects';
 import { readWorktrees } from '../../../../data/projects/worktrees/git-worktrees';
@@ -32,16 +34,18 @@ const REFRESH_MS = 2000;
 
 @Injectable({ providedIn: 'root' })
 export class ProjectWorktrees {
+  private readonly projectsStore = inject(ProjectsStore);
   private readonly store = inject(DataStore);
+  private readonly draftsStore = inject(DraftsStore);
   private readonly held = inject(HeldFolders);
   private readonly readings = signal<ReadonlyMap<string, WorktreeReading>>(new Map());
   private readonly running = new Map<string, Running>();
   private readonly watched = computed(() =>
-    JSON.stringify(this.store.projects().map(({ path, worktreeOf }) => [path, worktreeOf])),
+    JSON.stringify(this.projectsStore.projects().map(({ path, worktreeOf }) => [path, worktreeOf])),
   );
 
   readonly cards = computed<ReadonlyMap<string, readonly WorktreeCard[]>>(() => {
-    const projects = this.store.projects();
+    const projects = this.projectsStore.projects();
     const readings = this.readings();
     return new Map(
       projects
@@ -69,7 +73,7 @@ export class ProjectWorktrees {
   }
 
   async findCard(folder: string): Promise<FoundCard | null> {
-    const projects = untracked(this.store.projects);
+    const projects = untracked(this.projectsStore.projects);
     if (findProject(projects, folder)) {
       return null;
     }
@@ -92,7 +96,7 @@ export class ProjectWorktrees {
   }
 
   private originals(): string[] {
-    return untracked(this.store.projects)
+    return untracked(this.projectsStore.projects)
       .filter((project) => project.worktreeOf === undefined)
       .map((project) => project.path);
   }
@@ -130,7 +134,7 @@ export class ProjectWorktrees {
   }
 
   private async read(project: string): Promise<void> {
-    const projects = untracked(this.store.projects);
+    const projects = untracked(this.projectsStore.projects);
     const opened = worktreesOf(projects, project).map(({ path }) => path);
     const known = projects.map(({ path }) => path).filter((path) => path !== project);
     const [exists, fresh] = await Promise.all([
@@ -162,8 +166,8 @@ export class ProjectWorktrees {
   }
 
   private async joinLoose(project: string, { worktrees }: WorktreeReading): Promise<void> {
-    for (const path of looseWorktrees(untracked(this.store.projects), project, worktrees)) {
-      await this.store.joinWorktree(project, path);
+    for (const path of looseWorktrees(untracked(this.projectsStore.projects), project, worktrees)) {
+      await this.projectsStore.joinWorktree(project, path);
     }
   }
 
@@ -171,10 +175,10 @@ export class ProjectWorktrees {
     if (untracked(this.store.loadProblem)?.kind === 'unreadableDrafts') {
       return;
     }
-    for (const path of goneWorktrees(untracked(this.store.projects), project, reading)) {
-      const stillOpen = findProject(untracked(this.store.projects), path);
-      if (stillOpen && !this.held.isHeld(path) && !this.store.hasProjectDrafts(path)) {
-        await this.store.removeProject(path);
+    for (const path of goneWorktrees(untracked(this.projectsStore.projects), project, reading)) {
+      const stillOpen = findProject(untracked(this.projectsStore.projects), path);
+      if (stillOpen && !this.held.isHeld(path) && !this.draftsStore.hasProjectDrafts(path)) {
+        await this.projectsStore.removeProject(path);
       }
     }
   }

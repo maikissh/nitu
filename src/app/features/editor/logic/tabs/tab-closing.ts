@@ -1,6 +1,8 @@
 import { Injectable, inject, signal } from '@angular/core';
 
-import { DataStore } from '../../../../data/data-store';
+import { DraftsStore } from '../../../../data/store/drafts-store';
+import { ProjectsStore } from '../../../../data/store/projects-store';
+import { TabsStore } from '../../../../data/store/tabs-store';
 import { trashEntry } from '../../../../data/files/actions/file-actions';
 import { readTextFile } from '../../../../data/files/contents/text-files';
 import { findTerminal } from '../../../../data/projects/workspace/tabs';
@@ -19,7 +21,9 @@ interface PinnedQuestion {
 
 @Injectable({ providedIn: 'root' })
 export class TabClosing {
-  private readonly store = inject(DataStore);
+  private readonly projectsStore = inject(ProjectsStore);
+  private readonly tabsStore = inject(TabsStore);
+  private readonly draftsStore = inject(DraftsStore);
   private readonly saving = inject(DocumentSaving);
   private readonly questionState = signal<Question | null>(null);
 
@@ -31,12 +35,12 @@ export class TabClosing {
   readonly removedFiles = this.removedState.asReadonly();
 
   request(project: string, path: string, name = ''): Promise<boolean> {
-    const pinned = findTerminal(this.store.projects(), project, path)?.pinned;
-    if (pinned && !this.store.closePinnedUnasked()) {
+    const pinned = findTerminal(this.projectsStore.projects(), project, path)?.pinned;
+    if (pinned && !this.tabsStore.closePinnedUnasked()) {
       this.cancel();
       return new Promise((answer) => this.pinnedState.set({ project, id: path, name, answer }));
     }
-    if (!this.store.hasDraft(project, path)) {
+    if (!this.draftsStore.hasDraft(project, path)) {
       return this.close(project, path);
     }
     this.cancel();
@@ -50,7 +54,7 @@ export class TabClosing {
     }
     const { project, path, answer } = question;
     const saved = await this.saving.save(project, path);
-    const closable = saved && !this.store.hasDraft(project, path);
+    const closable = saved && !this.draftsStore.hasDraft(project, path);
     answer(closable ? await this.close(project, path) : true);
   }
 
@@ -60,9 +64,9 @@ export class TabClosing {
       return;
     }
     const { project, path, answer } = question;
-    const closed = await this.store.closeTab(project, path);
+    const closed = await this.tabsStore.closeTab(project, path);
     if (closed) {
-      await this.store.discardDraft(project, path);
+      await this.draftsStore.discardDraft(project, path);
       await this.removeIfEmpty(path);
     }
     answer(closed);
@@ -74,7 +78,7 @@ export class TabClosing {
       return;
     }
     const { project, id, answer } = question;
-    const remembered = !stopAsking || (await this.store.setClosePinnedUnasked(true));
+    const remembered = !stopAsking || (await this.tabsStore.setClosePinnedUnasked(true));
     answer((await this.close(project, id)) && remembered);
   }
 
@@ -84,7 +88,7 @@ export class TabClosing {
   }
 
   private async close(project: string, path: string): Promise<boolean> {
-    const closed = await this.store.closeTab(project, path);
+    const closed = await this.tabsStore.closeTab(project, path);
     if (closed) {
       await this.removeIfEmpty(path);
     }
@@ -92,10 +96,10 @@ export class TabClosing {
   }
 
   private async removeIfEmpty(path: string): Promise<void> {
-    if (!this.store.isNewFile(path)) {
+    if (!this.tabsStore.isNewFile(path)) {
       return;
     }
-    await this.store.forgetNewFile(path);
+    await this.tabsStore.forgetNewFile(path);
     try {
       const file = await readTextFile(path);
       if (file.kind === 'text' && !file.text.trim()) {

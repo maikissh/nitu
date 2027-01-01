@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 
-import { DataStore } from '../../../../data/data-store';
+import { ProjectsStore } from '../../../../data/store/projects-store';
+import { SettingsStore } from '../../../../data/store/settings-store';
 import { AgentId, ShortcutId } from '../../../../data/models';
 import { offeredAgents } from '../../../../data/terminals/agents/agents';
 import { Button } from '../../../../shared/button/button';
@@ -23,7 +24,8 @@ import { texts } from '../../../../texts/texts';
 })
 export class EmptyZone {
   protected readonly texts = texts;
-  private readonly store = inject(DataStore);
+  private readonly settingsStore = inject(SettingsStore);
+  private readonly projectsStore = inject(ProjectsStore);
   private readonly sessions = inject(TerminalSessions);
   private readonly search = inject(SearchRequests);
   private readonly availability = inject(AgentAvailability);
@@ -35,7 +37,7 @@ export class EmptyZone {
   }));
   protected readonly failed = signal(false);
   protected readonly agents = computed(() =>
-    offeredAgents(this.store.agentSettings(), this.availability.installed()),
+    offeredAgents(this.settingsStore.agentSettings(), this.availability.installed()),
   );
 
   constructor() {
@@ -43,21 +45,21 @@ export class EmptyZone {
   }
 
   protected async openTerminal(): Promise<void> {
-    const project = this.store.activeProject();
+    const project = this.projectsStore.activeProject();
     if (project) {
       this.failed.set(!(await this.sessions.openShell(project.path)));
     }
   }
 
   protected async openAgent(agent: AgentId): Promise<void> {
-    const project = this.store.activeProject();
+    const project = this.projectsStore.activeProject();
     if (project) {
       this.failed.set((await this.sessions.openAgent(project.path, agent)) === null);
     }
   }
 
   private keysOf(id: ShortcutId): string {
-    return formatShortcutFor(id, this.store.shortcuts(), this.system);
+    return formatShortcutFor(id, this.settingsStore.shortcuts(), this.system);
   }
 
   protected findFile(): void {

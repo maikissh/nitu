@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
 
-import { DataStore } from '../../../data/data-store';
+import { SettingsStore } from '../../../data/store/settings-store';
 import { Issue } from '../../../data/issues/github-issues';
 import { AgentAvailability } from '../../terminals/logic/agents/agent-availability';
 import { AgentSending } from '../../terminals/logic/agents/agent-sending';
@@ -45,7 +45,7 @@ describe('IssueActions', () => {
     });
     TestBed.configureTestingModule({
       providers: [
-        { provide: DataStore, useValue: { agentSettings: signal({}) } },
+        { provide: SettingsStore, useValue: { agentSettings: signal({}) } },
         {
           provide: AgentAvailability,
           useValue: { installed: () => installed, refresh: async () => undefined },

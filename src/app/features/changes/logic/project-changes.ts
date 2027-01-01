@@ -1,6 +1,6 @@
 import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 
-import { DataStore } from '../../../data/data-store';
+import { ProjectsStore } from '../../../data/store/projects-store';
 import { countChanges, readChangeList, readGitChanges } from '../../../data/files/git/git-changes';
 import { ChangeList, GitChange } from '../../../data/models';
 import { EditorDocuments } from '../../editor/logic/documents/registry/editor-documents';
@@ -23,12 +23,12 @@ const REFRESH_MS = 2000;
 
 @Injectable({ providedIn: 'root' })
 export class ProjectChanges {
-  private readonly store = inject(DataStore);
+  private readonly projectsStore = inject(ProjectsStore);
   private readonly documents = inject(EditorDocuments);
   private readonly panel = inject(PanelView);
   private readonly held = inject(HeldFolders);
   private readonly root = computed(() => {
-    const path = this.store.activeProject()?.path;
+    const path = this.projectsStore.activeProject()?.path;
     return path === undefined || this.held.isHeld(path) ? null : path;
   });
   private readonly marks = signal<{ root: string; changes: GitChange[] } | null>(null);
@@ -93,7 +93,7 @@ export class ProjectChanges {
   }
 
   private tick(): void {
-    const project = this.store.activeProject()?.path;
+    const project = this.projectsStore.activeProject()?.path;
     if (project !== undefined && this.held.isHeld(project)) {
       return;
     }

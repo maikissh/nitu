@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
 
-import { DataStore } from '../../../../data/data-store';
+import { SettingsStore } from '../../../../data/store/settings-store';
 import { AgentId, AgentSettings } from '../../../../data/models';
 import { AGENTS, findAgent } from '../../../../data/terminals/agents/agents';
 import { AgentAvailability } from '../../../terminals/logic/agents/agent-availability';
@@ -15,14 +15,8 @@ describe('AgentSettingsList', () => {
     TestBed.configureTestingModule({
       providers: [
         SettingsDraft,
-        {
-          provide: DataStore,
-          useValue: {
-            agentSettings: signal({}),
-            setAgentSettings: (agent: AgentId, settings: AgentSettings) =>
-              Promise.resolve(saved.push([agent, settings]) > 0),
-          },
-        },
+        { provide: SettingsStore, useValue: { agentSettings: signal({}), setAgentSettings: (agent: AgentId, settings: AgentSettings) =>
+              Promise.resolve(saved.push([agent, settings]) > 0) } },
         {
           provide: AgentAvailability,
           useValue: { installed: signal(null), refresh: () => Promise.resolve() },
@@ -62,7 +56,7 @@ describe('AgentSettingsList', () => {
     TestBed.configureTestingModule({
       providers: [
         SettingsDraft,
-        { provide: DataStore, useValue: { agentSettings: signal({}) } },
+        { provide: SettingsStore, useValue: { agentSettings: signal({}) } },
         {
           provide: AgentAvailability,
           useValue: { installed: signal(new Set<AgentId>(['claude'])), refresh: () => Promise.resolve() },
@@ -118,7 +112,7 @@ describe('AgentSettingsList', () => {
     TestBed.configureTestingModule({
       providers: [
         SettingsDraft,
-        { provide: DataStore, useValue: { agentSettings: signal({}) } },
+        { provide: SettingsStore, useValue: { agentSettings: signal({}) } },
         { provide: AgentAvailability, useValue: { installed, refresh: () => Promise.resolve() } },
       ],
     });

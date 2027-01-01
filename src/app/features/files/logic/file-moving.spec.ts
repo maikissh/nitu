@@ -2,11 +2,15 @@ import { TestBed } from '@angular/core/testing';
 import { clearMocks, mockIPC, mockWindows } from '@tauri-apps/api/mocks';
 
 import { DataStore } from '../../../data/data-store';
+import { ProjectsStore } from '../../../data/store/projects-store';
+import { TabsStore } from '../../../data/store/tabs-store';
 import { fileTabs } from '../../../data/projects/workspace/tabs';
 import { FileMoving, MOVE_NOTICE_MS } from './file-moving';
 
 describe('FileMoving', () => {
   let store: DataStore;
+  let projectsStore: ProjectsStore;
+  let tabsStore: TabsStore;
   let moving: FileMoving;
   let refusal: string | null;
   let calls: unknown[];
@@ -40,10 +44,12 @@ describe('FileMoving', () => {
       { shouldMockEvents: true },
     );
     store = TestBed.inject(DataStore);
+    projectsStore = TestBed.inject(ProjectsStore);
+    tabsStore = TestBed.inject(TabsStore);
     moving = TestBed.inject(FileMoving);
     await store.load();
-    await store.addProject('/code/p');
-    await store.openTab('/code/p', '/code/p/src/a.ts');
+    await projectsStore.addProject('/code/p');
+    await tabsStore.openTab('/code/p', '/code/p/src/a.ts');
   });
 
   afterEach(() => {
@@ -51,7 +57,7 @@ describe('FileMoving', () => {
     clearMocks();
   });
 
-  const tabs = () => fileTabs(store.projects()[0]);
+  const tabs = () => fileTabs(projectsStore.projects()[0]);
 
   it('moves an entry, says where and can take it back', async () => {
     await moving.move('/code/p', '/code/p/src/a.ts', '/code/p');

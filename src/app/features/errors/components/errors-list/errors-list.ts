@@ -16,12 +16,10 @@ import {
   viewChild,
 } from '@angular/core';
 
-import { DataStore } from '../../../../data/data-store';
-import { listProjectFiles } from '../../../../data/search/project-search';
-import { languagesUsedBy } from '../../../../data/settings/languages/languages';
-import { readTextFile } from '../../../../data/files/contents/text-files';
-import { formatErrorMessage } from '../../../../data/terminals/agents/agent-message';
-import { fileName, isSamePath, joinPath, parentFolder } from '../../../../data/values/paths/file-paths';
+import { ProjectsStore } from '../../../../data/store/projects-store';
+import { SettingsStore } from '../../../../data/store/settings-store';
+import { TabsStore } from '../../../../data/store/tabs-store';
+import { fileName, isSamePath, parentFolder } from '../../../../data/values/paths/file-paths';
 import { Button } from '../../../../shared/button/button';
 import { ContextMenu, MenuItem } from '../../../../shared/context-menu/context-menu';
 import { Icon } from '../../../../shared/icon/icon';
@@ -32,34 +30,20 @@ import {
 } from '../../../../shared/list-window/list-window';
 import { systemFor } from '../../../../data/values/system/system';
 import { formatShortcutFor, shortcutFor } from '../../../../shared/shortcuts/shortcuts';
-import { EditorDocuments } from '../../../editor/logic/documents/registry/editor-documents';
 import { EditorReveal } from '../../../editor/logic/view/panels/editor-reveal';
 import { fileIcon } from '../../../files/logic/file-icons';
 import { LanguageInstalls } from '../../../settings/logic/language-installs';
-import { AgentSending } from '../../../terminals/logic/agents/agent-sending';
 import { ProjectErrors } from '../../logic/project/project-errors';
-import { errorFileContent } from './errors-list-content';
+import { findUsedLanguages } from './detection/errors-list-used-languages';
+import { ErrorsListSending } from './errors-list-sending';
+import { ListState, errorsListState } from './errors-list-state';
 import { errorsListKeyAction } from './errors-list-keys';
-import { declaresAngular } from './errors-list-manifest';
-import { declaresSpringBoot, isJavaBuildFile } from '../../logic/java/java-diagnostics';
 import { ErrorRow, ErrorsListRow, buildErrorRows } from './errors-list-rows';
 import { LanguageId } from '../../../../data/models';
 import { failureText } from '../../../../texts/failures';
 import { texts } from '../../../../texts/texts';
 
 const NO_USED: ReadonlySet<LanguageId> = new Set();
-const WEB_LANGUAGES: readonly LanguageId[] = ['html', 'css', 'scss'];
-
-type ListState =
-  | 'checking'
-  | 'noneAtAll'
-  | 'noTypeScriptErrors'
-  | 'noJavaScriptErrors'
-  | 'nothingToCheck'
-  | 'noTypeScriptConfig'
-  | 'noTypeScript'
-  | 'noNode';
-
 const CLEAN_STATES: readonly ListState[] = ['noneAtAll', 'noTypeScriptErrors', 'noJavaScriptErrors'];
 
 interface RowMenu {
@@ -77,12 +61,13 @@ interface RowMenu {
   host: { class: 'l-flex l-flex--column l-flex--fill l-flex--gap-2' },
 })
 export class ErrorsList {
-  private readonly store = inject(DataStore);
+  private readonly settingsStore = inject(SettingsStore);
+  private readonly projectsStore = inject(ProjectsStore);
+  private readonly tabsStore = inject(TabsStore);
   private readonly errors = inject(ProjectErrors);
   private readonly languages = inject(LanguageInstalls);
   private readonly reveal = inject(EditorReveal);
-  private readonly documents = inject(EditorDocuments);
-  private readonly sending = inject(AgentSending);
+  private readonly sender = inject(ErrorsListSending);
   private readonly injector = inject(EnvironmentInjector);
   private readonly system = systemFor(navigator.userAgent);
   private readonly list = viewChild.required<ElementRef<HTMLElement>>('list');
@@ -102,7 +87,7 @@ export class ErrorsList {
       id: 'send',
       label: texts().shortcuts.labels['send-to-agent'],
       icon: 'bot',
-      shortcut: formatShortcutFor('send-to-agent', this.store.shortcuts(), this.system),
+      shortcut: formatShortcutFor('send-to-agent', this.settingsStore.shortcuts(), this.system),
     },
   ]);
   protected readonly menu = signal<RowMenu | null>(null);
@@ -150,55 +135,18 @@ export class ErrorsList {
       return null;
     }
     const current = this.errors.current();
-    const installed = this.languages.installed();
-    if (this.errors.preparingJava() && !this.errors.files().length) {
-      return null;
-    }
-    const checksJava = this.errors.javaActive();
-    if (![...WEB_LANGUAGES, 'typescript' as const, 'javascript' as const].some((id) => installed.has(id))) {
-      if (this.languages.rows().some(({ status }) => status === 'unknown')) {
-        return 'checking';
-      }
-      if (this.errors.files().length || this.offer().length) {
-        return null;
-      }
-      if (this.errors.checking()) {
-        return 'checking';
-      }
-      if (checksJava) {
-        return this.errors.serverFailures().length ? null : 'noneAtAll';
-      }
-      return 'nothingToCheck';
-    }
-    const checksWeb = WEB_LANGUAGES.some((language) => installed.has(language));
-    const checksOther = checksWeb || checksJava;
-    switch (current?.setup) {
-      case 'no-config':
-        if (checksOther) {
-          break;
-        }
-        return 'noTypeScriptConfig';
-      case 'no-typescript':
-        if (checksJava || (checksWeb && this.errors.files().length)) {
-          break;
-        }
-        return 'noTypeScript';
-      case 'no-node':
-        return 'noNode';
-    }
-    if (this.errors.files().length) {
-      return null;
-    }
-    if (this.errors.checking()) {
-      return 'checking';
-    }
-    if (current?.failure || (checksJava && this.errors.serverFailures().length)) {
-      return null;
-    }
-    if (installed.has('angular') || checksOther) {
-      return 'noneAtAll';
-    }
-    return installed.has('typescript') ? 'noTypeScriptErrors' : 'noJavaScriptErrors';
+    return errorsListState({
+      setup: current?.setup ?? null,
+      installed: this.languages.installed(),
+      checksJava: this.errors.javaActive(),
+      isPreparingJava: this.errors.preparingJava(),
+      isDetectingLanguages: this.languages.rows().some(({ status }) => status === 'unknown'),
+      isChecking: this.errors.checking(),
+      hasFiles: this.errors.files().length > 0,
+      hasOffer: this.offer().length > 0,
+      hasFailure: !!current?.failure,
+      hasServerFailures: this.errors.serverFailures().length > 0,
+    });
   });
   protected readonly message = computed(() => {
     const state = this.state();
@@ -283,52 +231,6 @@ export class ErrorsList {
     });
   }
 
-  private async look(root: string | null, isWanted: boolean): Promise<void> {
-    if (root === null || !isWanted) {
-      return;
-    }
-    const files = await listProjectFiles(root).catch(() => []);
-    const languages = new Set(languagesUsedBy(files));
-    const buildFiles = files.filter(isJavaBuildFile);
-    this.builds.set(buildFiles.length ? root : null);
-    if (buildFiles.length) {
-      languages.add('java');
-    }
-    if (
-      this.absent().some(({ id }) => id === 'spring-boot') &&
-      (await this.usesSpringBoot(root, buildFiles))
-    ) {
-      languages.add('spring-boot');
-    }
-    if (this.absent().some(({ id }) => id === 'angular') && (await this.usesAngular(root, files))) {
-      languages.add('angular');
-    }
-    this.used.set({ root, languages });
-  }
-
-  private async usesAngular(root: string, files: readonly string[]): Promise<boolean> {
-    const manifests = files.filter(
-      (each) => fileName(each) === 'package.json' && !each.includes('node_modules'),
-    );
-    for (const file of manifests) {
-      const content = await readTextFile(joinPath(root, file)).catch(() => null);
-      if (content?.kind === 'text' && declaresAngular(content.text)) {
-        return true;
-      }
-    }
-    return false;
-  }
-
-  private async usesSpringBoot(root: string, buildFiles: readonly string[]): Promise<boolean> {
-    for (const file of buildFiles) {
-      const content = await readTextFile(joinPath(root, file)).catch(() => null);
-      if (content?.kind === 'text' && declaresSpringBoot(content.text)) {
-        return true;
-      }
-    }
-    return false;
-  }
-
   private formatMissing(name: string, configs: readonly string[]): string | null {
     const root = this.root();
     if (root === null || !configs.length) {
@@ -348,14 +250,14 @@ export class ErrorsList {
   protected async check(): Promise<void> {
     const root = this.root();
     if (root !== null) {
-      this.saveFailed.set(!(await this.store.setErrorCheck(root, true)));
+      this.saveFailed.set(!(await this.projectsStore.setErrorCheck(root, true)));
     }
   }
 
   protected async stopAsking(): Promise<void> {
     const root = this.root();
     if (root !== null) {
-      this.saveFailed.set(!(await this.store.stopAskingErrorCheck(root)));
+      this.saveFailed.set(!(await this.projectsStore.stopAskingErrorCheck(root)));
     }
   }
 
@@ -386,7 +288,7 @@ export class ErrorsList {
     const menu = this.menu();
     this.menu.set(null);
     if (menu) {
-      afterNextRender(() => void this.send(menu.project, menu.row), { injector: this.injector });
+      afterNextRender(() => void this.sender.send(menu.project, menu.row), { injector: this.injector });
     }
   }
 
@@ -399,12 +301,12 @@ export class ErrorsList {
   }
 
   protected onKeydown(event: KeyboardEvent): void {
-    if (shortcutFor(event, this.store.shortcuts(), this.system)?.id === 'send-to-agent') {
+    if (shortcutFor(event, this.settingsStore.shortcuts(), this.system)?.id === 'send-to-agent') {
       event.preventDefault();
       const project = this.root();
       const row = this.rows()[this.cursorIndex()];
       if (!event.repeat && project !== null && row?.kind === 'error') {
-        void this.send(project, row);
+        void this.sender.send(project, row);
       }
       return;
     }
@@ -451,18 +353,6 @@ export class ErrorsList {
     }
   }
 
-  private async send(project: string, { path, error }: ErrorRow): Promise<void> {
-    const edited = this.documents
-      .openTexts()
-      .find((open) => isSamePath(open.project, project) && isSamePath(open.path, path));
-    const content = await errorFileContent(
-      edited?.text.toString() ?? null,
-      this.store.draftFor(project, path)?.text ?? null,
-      () => readTextFile(path),
-    );
-    await this.sending.send(project, formatErrorMessage(project, path, error, content));
-  }
-
   private fold(path: string): void {
     this.collapsed.update((collapsed) => {
       const next = new Set(collapsed);
@@ -473,9 +363,19 @@ export class ErrorsList {
     });
   }
 
+  private async look(root: string | null, isWanted: boolean): Promise<void> {
+    if (root === null || !isWanted) {
+      return;
+    }
+    const absent = new Set(this.absent().map(({ id }) => id));
+    const { languages, hasJavaBuild } = await findUsedLanguages(root, absent);
+    this.builds.set(hasJavaBuild ? root : null);
+    this.used.set({ root, languages });
+  }
+
   private async open({ path, line, column }: ErrorRow): Promise<void> {
     const project = this.root();
-    if (project !== null && (await this.store.openTab(project, path))) {
+    if (project !== null && (await this.tabsStore.openTab(project, path))) {
       this.reveal.request({ project, path, position: { line, column: column - 1 } });
     }
   }

@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 
-import { DataStore } from '../../../../data/data-store';
+import { SettingsStore } from '../../../../data/store/settings-store';
 import { Locale } from '../../../../data/models';
 import { useLocale } from '../../../../texts/texts';
 import { WelcomeIntro } from './welcome-intro';
@@ -15,19 +15,13 @@ describe('WelcomeIntro', () => {
     HTMLDialogElement.prototype.showModal = () => undefined;
     TestBed.configureTestingModule({
       providers: [
-        {
-          provide: DataStore,
-          useValue: {
-            reduceMotion: () => true,
-            setLocale: async (next: Locale) => {
+        { provide: SettingsStore, useValue: { reduceMotion: () => true, setLocale: async (next: Locale) => {
               saved.push(next);
               if (works) {
                 useLocale(next);
               }
               return works;
-            },
-          },
-        },
+            } } },
       ],
     });
     useLocale('en');

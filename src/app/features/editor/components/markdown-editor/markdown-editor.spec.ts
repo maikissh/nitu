@@ -5,6 +5,8 @@ import { Text } from '@codemirror/state';
 import { EditorView } from '@milkdown/kit/prose/view';
 
 import { DataStore } from '../../../../data/data-store';
+import { SettingsStore } from '../../../../data/store/settings-store';
+import { TabsStore } from '../../../../data/store/tabs-store';
 import { texts } from '../../../../texts/texts';
 import { AgentSending } from '../../../terminals/logic/agents/agent-sending';
 import { EditorDocument } from '../../logic/documents/contents/editor-document';
@@ -116,8 +118,8 @@ describe('MarkdownEditor', () => {
           opened.push((args as { url: string }).url);
         }
       });
-      const store = TestBed.inject(DataStore);
-      vi.spyOn(store, 'openTab').mockImplementation(async (project, path) => {
+      const tabsStore = TestBed.inject(TabsStore);
+      vi.spyOn(tabsStore, 'openTab').mockImplementation(async (project, path) => {
         opened.push([project, path]);
         return true;
       });
@@ -295,7 +297,7 @@ describe('MarkdownEditor', () => {
         editor.text().dispatchEvent(event);
       };
 
-      const saved = await TestBed.inject(DataStore).setShortcuts({
+      const saved = await TestBed.inject(SettingsStore).setShortcuts({
         'send-to-agent': ['Ctrl', 'Alt', '1'],
       });
       expect(saved).toBe(true);
@@ -377,8 +379,8 @@ describe('MarkdownEditor', () => {
           }
           return command === 'suggest_spelling' ? suggest() : undefined;
         });
-        vi.spyOn(TestBed.inject(DataStore), 'addOwnWord').mockImplementation(async () => saved);
-        vi.spyOn(TestBed.inject(DataStore), 'removeOwnWord').mockImplementation(async () => saved);
+        vi.spyOn(TestBed.inject(SettingsStore), 'addOwnWord').mockImplementation(async () => saved);
+        vi.spyOn(TestBed.inject(SettingsStore), 'removeOwnWord').mockImplementation(async () => saved);
       });
 
       afterEach(() => {
@@ -455,7 +457,7 @@ describe('MarkdownEditor', () => {
       });
 
       async function own(line: string) {
-        vi.spyOn(TestBed.inject(DataStore), 'ownWords').mockReturnValue(['Nitu']);
+        vi.spyOn(TestBed.inject(SettingsStore), 'ownWords').mockReturnValue(['Nitu']);
         const editor = await open(markdown('/p/a.md', [line]), 'linea');
         const host = editor.fixture.nativeElement as HTMLElement;
         document.body.append(host);
@@ -487,7 +489,7 @@ describe('MarkdownEditor', () => {
         expect(editor.lead()).toEqual(['Quitar del diccionario']);
         await editor.remove();
 
-        expect(TestBed.inject(DataStore).removeOwnWord).toHaveBeenCalledWith('nitu');
+        expect(TestBed.inject(SettingsStore).removeOwnWord).toHaveBeenCalledWith('nitu');
         expect(editor.host.querySelector('[role="alert"]')).toBeNull();
         editor.fixture.destroy();
       });

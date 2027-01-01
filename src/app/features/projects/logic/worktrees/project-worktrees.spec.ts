@@ -3,6 +3,8 @@ import { TestBed } from '@angular/core/testing';
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
 
 import { DataStore } from '../../../../data/data-store';
+import { DraftsStore } from '../../../../data/store/drafts-store';
+import { ProjectsStore } from '../../../../data/store/projects-store';
 import { AppData, Project, Worktree } from '../../../../data/models';
 import { joinWorktree, removeProject } from '../../../../data/projects/worktrees/worktrees';
 import { createInitialData } from '../../../../data/storage/initial-data';
@@ -53,17 +55,10 @@ describe('ProjectWorktrees', () => {
   async function create(): Promise<ProjectWorktrees> {
     TestBed.configureTestingModule({
       providers: [
-        {
-          provide: DataStore,
-          useValue: {
-            projects: computed(() => data().projects),
-            loadProblem: signal(null),
-            hasProjectDrafts: (path: string) => drafts.has(path),
-            joinWorktree: (original: string, path: string) =>
-              change(joinWorktree(data(), original, path)),
-            removeProject: (path: string) => change(removeProject(data(), path)),
-          },
-        },
+        { provide: ProjectsStore, useValue: { projects: computed(() => data().projects), joinWorktree: (original: string, path: string) =>
+              change(joinWorktree(data(), original, path)), removeProject: (path: string) => change(removeProject(data(), path)) } },
+{ provide: DataStore, useValue: { loadProblem: signal(null) } },
+{ provide: DraftsStore, useValue: { hasProjectDrafts: (path: string) => drafts.has(path) } },
       ],
     });
     const worktrees = TestBed.inject(ProjectWorktrees);
@@ -185,7 +180,8 @@ describe('ProjectWorktrees', () => {
     vi.spyOn(document, 'hasFocus').mockReturnValue(true);
     vi.useFakeTimers();
     TestBed.configureTestingModule({
-      providers: [{ provide: DataStore, useValue: { projects: computed(() => data().projects), loadProblem: signal(null) } }],
+      providers: [{ provide: ProjectsStore, useValue: { projects: computed(() => data().projects) } },
+{ provide: DataStore, useValue: { loadProblem: signal(null) } }],
     });
 
     TestBed.inject(ProjectWorktrees);
@@ -201,7 +197,8 @@ describe('ProjectWorktrees', () => {
     const focus = vi.spyOn(document, 'hasFocus').mockReturnValue(false);
     vi.useFakeTimers();
     TestBed.configureTestingModule({
-      providers: [{ provide: DataStore, useValue: { projects: computed(() => data().projects), loadProblem: signal(null) } }],
+      providers: [{ provide: ProjectsStore, useValue: { projects: computed(() => data().projects) } },
+{ provide: DataStore, useValue: { loadProblem: signal(null) } }],
     });
     TestBed.inject(ProjectWorktrees);
     TestBed.tick();

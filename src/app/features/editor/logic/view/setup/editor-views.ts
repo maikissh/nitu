@@ -1,6 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 
-import { DataStore } from '../../../../../data/data-store';
+import { TabsStore } from '../../../../../data/store/tabs-store';
 import { isFileInCode } from '../../../../../data/files/contents/code-files';
 import { movedPath } from '../../../../../data/projects/folders/moved-paths';
 import { isSamePath } from '../../../../../data/values/paths/file-paths';
@@ -8,7 +8,7 @@ import { viewKindOf } from './view-kind';
 
 @Injectable({ providedIn: 'root' })
 export class EditorViews {
-  private readonly store = inject(DataStore);
+  private readonly tabsStore = inject(TabsStore);
   private readonly rendered = signal<ReadonlySet<string>>(new Set());
   private readonly inCode = signal<ReadonlySet<string>>(new Set());
 
@@ -16,7 +16,7 @@ export class EditorViews {
     const key = viewKey(project, path);
     const kind = viewKindOf(path);
     if (kind === 'markdown') {
-      return !isFileInCode(this.store.codeFiles(), path) && !this.inCode().has(key);
+      return !isFileInCode(this.tabsStore.codeFiles(), path) && !this.inCode().has(key);
     }
     return kind === 'svg' ? !this.inCode().has(key) : this.rendered().has(key);
   }
@@ -27,7 +27,7 @@ export class EditorViews {
     const kind = viewKindOf(path);
     this.inCode.update((keys) => withKey(keys, key, !rendered && kind === 'svg'));
     if (kind === 'markdown') {
-      void this.store.setFileInCode(path, !rendered);
+      void this.tabsStore.setFileInCode(path, !rendered);
     }
   }
 

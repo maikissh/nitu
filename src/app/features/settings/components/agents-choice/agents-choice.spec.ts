@@ -1,7 +1,7 @@
 import { WritableSignal, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { DataStore } from '../../../../data/data-store';
+import { SettingsStore } from '../../../../data/store/settings-store';
 import { AgentId } from '../../../../data/models';
 import { AgentAvailability } from '../../../terminals/logic/agents/agent-availability';
 import { AgentsChoice } from './agents-choice';
@@ -24,13 +24,7 @@ describe('AgentsChoice', () => {
     HTMLDialogElement.prototype.showModal = () => undefined;
     TestBed.configureTestingModule({
       providers: [
-        {
-          provide: DataStore,
-          useValue: {
-            agentSettings: signal({}),
-            chooseAgents: (agents: AgentId[]) => Promise.resolve(saved.push([...agents]) > 0 && works),
-          },
-        },
+        { provide: SettingsStore, useValue: { agentSettings: signal({}), chooseAgents: (agents: AgentId[]) => Promise.resolve(saved.push([...agents]) > 0 && works) } },
         {
           provide: AgentAvailability,
           useValue: { installed, refresh: () => Promise.resolve() },

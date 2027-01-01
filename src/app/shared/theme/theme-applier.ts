@@ -1,6 +1,6 @@
 import { DOCUMENT, Injectable, effect, inject, untracked } from '@angular/core';
 
-import { DataStore } from '../../data/data-store';
+import { SettingsStore } from '../../data/store/settings-store';
 import { Theme } from '../../data/models';
 
 interface Point {
@@ -10,7 +10,7 @@ interface Point {
 
 @Injectable({ providedIn: 'root' })
 export class ThemeApplier {
-  private readonly store = inject(DataStore);
+  private readonly settingsStore = inject(SettingsStore);
   private readonly document = inject(DOCUMENT);
   private readonly root = this.document.documentElement;
   private origin: Point | null = null;
@@ -25,7 +25,7 @@ export class ThemeApplier {
   }
 
   apply(): void {
-    const theme = this.store.theme();
+    const theme = this.settingsStore.theme();
     const origin = this.origin;
     this.origin = null;
     if (!origin || !untracked(() => this.canReveal(theme))) {
@@ -43,7 +43,7 @@ export class ThemeApplier {
     const current = this.root.getAttribute('data-theme') as Theme | null;
     return (
       typeof this.document.startViewTransition === 'function' &&
-      !this.store.reduceMotion() &&
+      !this.settingsStore.reduceMotion() &&
       !matches('(prefers-reduced-motion: reduce)') &&
       current !== null &&
       shownColors(current) !== shownColors(theme)
@@ -56,7 +56,7 @@ export class ThemeApplier {
     this.root.style.setProperty('--theme-reveal-x', `${x}px`);
     this.root.style.setProperty('--theme-reveal-y', `${y}px`);
     this.root.style.setProperty('--theme-reveal-radius', `${radius}px`);
-    const change = () => this.put(untracked(() => this.store.theme()));
+    const change = () => this.put(untracked(() => this.settingsStore.theme()));
     try {
       const transition = this.document.startViewTransition(change);
       void transition.ready.catch(() => undefined);

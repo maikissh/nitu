@@ -15,7 +15,8 @@ import {
 } from '@angular/core';
 import { EditorView, closeHoverTooltips } from '@codemirror/view';
 
-import { DataStore } from '../../../../data/data-store';
+import { ProjectsStore } from '../../../../data/store/projects-store';
+import { SettingsStore } from '../../../../data/store/settings-store';
 import { readClipboard } from '../../../../data/files/contents/clipboard';
 import { fontSizeKey } from '../../../../data/settings/appearance/scale/font-sizes';
 import { formatAgentMessage, formatErrorMessage } from '../../../../data/terminals/agents/agent-message';
@@ -49,7 +50,8 @@ import { formatEditorProblem } from './code-editor-problem';
   },
 })
 export class CodeEditor {
-  private readonly store = inject(DataStore);
+  private readonly settingsStore = inject(SettingsStore);
+  private readonly projectsStore = inject(ProjectsStore);
   private readonly documents = inject(EditorDocuments);
   private readonly reveal = inject(EditorReveal);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
@@ -65,13 +67,13 @@ export class CodeEditor {
   readonly path = input.required<string>();
 
   protected readonly menuItems = computed(() =>
-    editorMenuItems(this.store.shortcuts(), this.system),
+    editorMenuItems(this.settingsStore.shortcuts(), this.system),
   );
   protected readonly menu = signal<{ x: number; y: number } | null>(null);
   protected readonly pasteFailure = signal<string | null>(null);
 
   protected readonly fontSize = computed(
-    () => `var(--nt-sys-font-size-${fontSizeKey(this.store.editorFontSize())})`,
+    () => `var(--nt-sys-font-size-${fontSizeKey(this.settingsStore.editorFontSize())})`,
   );
 
   protected readonly problem = computed(() => {
@@ -111,7 +113,7 @@ export class CodeEditor {
   }
 
   private onKeydown(event: KeyboardEvent): void {
-    if (shortcutFor(event, this.store.shortcuts(), this.system)?.id !== 'send-to-agent') {
+    if (shortcutFor(event, this.settingsStore.shortcuts(), this.system)?.id !== 'send-to-agent') {
       return;
     }
     event.preventDefault();
@@ -230,7 +232,7 @@ export class CodeEditor {
   }
 
   private revealTarget(document: EditorDocument | null, target: RevealTarget): void {
-    const project = this.store.activeProject();
+    const project = this.projectsStore.activeProject();
     const visible = project ? visibleTabs(project) : [];
     if (project?.path !== target.project || !visible.some((key) => isSamePath(key, target.path))) {
       this.reveal.finish();

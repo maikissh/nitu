@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
 
 import { DataStore } from '../../../../data/data-store';
+import { ProjectsStore } from '../../../../data/store/projects-store';
 import { WorktreeStep, WorktreeTask } from '../../logic/worktrees/worktree-task';
 import { WorktreeForm } from './worktree-form';
 
@@ -60,8 +61,9 @@ describe('WorktreeForm', () => {
 
   async function render(task: WorktreeTask | null = null) {
     const store = TestBed.inject(DataStore);
+    const projectsStore = TestBed.inject(ProjectsStore);
     await store.load();
-    await store.addProject('/code/a');
+    await projectsStore.addProject('/code/a');
     const fixture = TestBed.createComponent(WorktreeForm);
     fixture.componentRef.setInput('project', '/code/a');
     fixture.componentRef.setInput('task', task);
@@ -94,7 +96,7 @@ describe('WorktreeForm', () => {
   }
 
   it('shows the branch and folder and creates the worktree from the current branch', async () => {
-    const { store, element, write, press, request, created } = await render();
+    const { element, write, press, request, created } = await render();
     await write(' my task ');
 
     expect(element.textContent).toContain('Rama: my-task');
@@ -104,8 +106,8 @@ describe('WorktreeForm', () => {
     expect(request()).toEqual([
       { path: '/code/a', branch: { kind: 'new', name: 'my-task', base: { name: 'develop', remote: false } } },
     ]);
-    expect(store.activeProject()?.path).toBe('/code/a.worktrees/my-task');
-    expect(store.activeProject()?.worktreeOf).toBe('/code/a');
+    expect(TestBed.inject(ProjectsStore).activeProject()?.path).toBe('/code/a.worktrees/my-task');
+    expect(TestBed.inject(ProjectsStore).activeProject()?.worktreeOf).toBe('/code/a');
     expect(created()).toBe(1);
   });
 

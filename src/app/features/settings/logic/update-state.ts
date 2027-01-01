@@ -1,6 +1,7 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 
 import { DataStore } from '../../../data/data-store';
+import { ProjectsStore } from '../../../data/store/projects-store';
 import { isTerminalTab } from '../../../data/projects/workspace/tab-kinds';
 import {
   UpdateCheck,
@@ -27,6 +28,7 @@ export type UpdateMoment =
 
 @Injectable({ providedIn: 'root' })
 export class UpdateState {
+  private readonly projectsStore = inject(ProjectsStore);
   private readonly store = inject(DataStore);
   private readonly checkState = signal<UpdateCheck | null>(null);
   private readonly downloadState = signal<UpdateDownload>({ status: 'idle' });
@@ -75,7 +77,7 @@ export class UpdateState {
     return { kind: check?.status ?? 'unchecked' };
   });
   readonly hasOpenTerminals = computed(() =>
-    this.store.projects().some((project) => project.tabs.some(isTerminalTab)),
+    this.projectsStore.projects().some((project) => project.tabs.some(isTerminalTab)),
   );
   readonly noticeVersion = computed(() => {
     const check = this.checkState();

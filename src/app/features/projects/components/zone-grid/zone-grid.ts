@@ -7,7 +7,8 @@ import {
   output,
 } from '@angular/core';
 
-import { DataStore } from '../../../../data/data-store';
+import { ProjectsStore } from '../../../../data/store/projects-store';
+import { TabsStore } from '../../../../data/store/tabs-store';
 import { ZoneNode } from '../../../../data/models';
 import { diffTab, DIFF_TAB_KEY, findTerminal } from '../../../../data/projects/workspace/tabs';
 import {
@@ -41,7 +42,8 @@ const EMPTY_ZONE: ZoneNode = { id: MAIN_ZONE, tabs: [], active: null };
 })
 export class ZoneGrid {
   protected readonly texts = texts;
-  private readonly store = inject(DataStore);
+  private readonly projectsStore = inject(ProjectsStore);
+  private readonly tabsStore = inject(TabsStore);
   private readonly drag = inject(TabDrag);
 
   readonly agentSettingsChosen = output<void>();
@@ -51,7 +53,7 @@ export class ZoneGrid {
   protected readonly minSize = MIN_ZONE_SIZE;
   protected readonly maxSize = MAX_ZONE_SIZE;
   private readonly root = linkedSignal<ZoneNode>(() => {
-    const project = this.store.activeProject();
+    const project = this.projectsStore.activeProject();
     return project ? (project.zones ?? zonesOf(project)[0]) : EMPTY_ZONE;
   });
   private readonly layout = computed(() => zoneLayout(this.root()));
@@ -69,13 +71,13 @@ export class ZoneGrid {
     }),
   );
   protected readonly zones = computed(() => {
-    const project = this.store.activeProject();
+    const project = this.projectsStore.activeProject();
     const areas = this.layout().zones;
     const active = project ? activeZone(project).id : MAIN_ZONE;
     return areas.map(({ zone, x, y, width, height }, index) => {
       const terminal =
         project && zone.active !== null
-          ? findTerminal(this.store.projects(), project.path, zone.active)
+          ? findTerminal(this.projectsStore.projects(), project.path, zone.active)
           : null;
       const drop = this.drag.dragged()?.drop;
       const diff = project && zone.active === DIFF_TAB_KEY ? diffTab(project) : null;
@@ -100,9 +102,9 @@ export class ZoneGrid {
   });
 
   protected async activate(zone: string): Promise<void> {
-    const project = this.store.activeProject();
+    const project = this.projectsStore.activeProject();
     if (project) {
-      await this.store.activateZone(project.path, zone);
+      await this.tabsStore.activateZone(project.path, zone);
     }
   }
 
@@ -111,14 +113,14 @@ export class ZoneGrid {
   }
 
   protected async save({ path }: ZoneBorder, size: number): Promise<void> {
-    const project = this.store.activeProject();
+    const project = this.projectsStore.activeProject();
     if (!project) {
       return;
     }
-    const saved = await this.store.resizeZoneBorder(project.path, path, size);
+    const saved = await this.tabsStore.resizeZoneBorder(project.path, path, size);
     this.saveFailed.emit(!saved);
     if (!saved) {
-      this.root.set(this.store.activeProject()?.zones ?? EMPTY_ZONE);
+      this.root.set(this.projectsStore.activeProject()?.zones ?? EMPTY_ZONE);
     }
   }
 }

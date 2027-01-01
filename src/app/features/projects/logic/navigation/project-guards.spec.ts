@@ -2,7 +2,7 @@ import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 
-import { DataStore } from '../../../../data/data-store';
+import { ProjectsStore } from '../../../../data/store/projects-store';
 import { Project } from '../../../../data/models';
 import { requireNoProject, requireProject } from './project-guards';
 
@@ -18,7 +18,7 @@ async function visit(url: string, projects: Project[]): Promise<string> {
         { path: '', component: Blank, canActivate: [requireNoProject] },
         { path: 'workspace', component: Blank, canActivate: [requireProject] },
       ]),
-      { provide: DataStore, useValue: { projects: signal(projects) } },
+      { provide: ProjectsStore, useValue: { projects: signal(projects) } },
     ],
   });
   const router = TestBed.inject(Router);

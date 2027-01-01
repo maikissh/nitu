@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
 
-import { DataStore } from '../../../data/data-store';
+import { ProjectsStore } from '../../../data/store/projects-store';
 import { originalProject } from '../../../data/projects/worktrees/original-project';
 import { BoardIssues } from '../../../data/issues/github-issues';
 import { PanelSide, Project } from '../../../data/models';
@@ -43,14 +43,7 @@ describe('ProjectIssues', () => {
     );
     TestBed.configureTestingModule({
       providers: [
-        {
-          provide: DataStore,
-          useValue: {
-            activeProject: () => projects().find((each) => each.path === activePath()) ?? null,
-            activeOriginal: () => originalProject(projects(), activePath()),
-            hiddenPanels: hidden,
-          },
-        },
+        { provide: ProjectsStore, useValue: { activeProject: () => projects().find((each) => each.path === activePath()) ?? null, activeOriginal: () => originalProject(projects(), activePath()), hiddenPanels: hidden } },
       ],
     });
   });

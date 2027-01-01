@@ -1,8 +1,12 @@
 import { TestBed } from '@angular/core/testing';
+import { TabsStore } from '../../../data/store/tabs-store';
+import { DraftsStore } from '../../../data/store/drafts-store';
 import { emit } from '@tauri-apps/api/event';
 import { clearMocks, mockIPC, mockWindows } from '@tauri-apps/api/mocks';
 
 import { DataStore } from '../../../data/data-store';
+import { ProjectsStore } from '../../../data/store/projects-store';
+import { TerminalsStore } from '../../../data/store/terminals-store';
 import {
   UPDATE_DOWNLOAD_EVENT,
   UpdateCheck,
@@ -89,9 +93,11 @@ describe('UpdateState', () => {
 
   async function loadWithTerminal(): Promise<DataStore> {
     const store = TestBed.inject(DataStore);
+    const projectsStore = TestBed.inject(ProjectsStore);
+    const terminalsStore = TestBed.inject(TerminalsStore);
     await store.load();
-    await store.addProject('/work/nitu');
-    await store.openTerminal('/work/nitu', 'one', '/work/nitu');
+    await projectsStore.addProject('/work/nitu');
+    await terminalsStore.openTerminal('/work/nitu', 'one', '/work/nitu');
     return store;
   }
 
@@ -260,19 +266,19 @@ describe('UpdateState', () => {
     const state = TestBed.inject(UpdateState);
     expect(state.hasOpenTerminals()).toBe(false);
 
-    const store = await loadWithTerminal();
+    await loadWithTerminal();
     expect(state.hasOpenTerminals()).toBe(true);
 
-    await store.closeTab('/work/nitu', 'one');
+    await TestBed.inject(TabsStore).closeTab('/work/nitu', 'one');
     expect(state.hasOpenTerminals()).toBe(false);
   });
 
   it('saves folders, pending writes and drafts before installing', async () => {
     const store = await loadWithTerminal();
-    store.beforeClosing(() => store.setTerminalFolder('/work/nitu', 'one', '/work/nitu/src'));
+    store.beforeClosing(() => TestBed.inject(TabsStore).setTerminalFolder('/work/nitu', 'one', '/work/nitu/src'));
     let written: () => void = () => undefined;
     void store.holdClosing(new Promise<void>((resolve) => (written = resolve)));
-    store.setDraft({
+    TestBed.inject(DraftsStore).setDraft({
       project: '/work/nitu',
       path: '/work/nitu/a.ts',
       fingerprint: 'one',
@@ -304,7 +310,7 @@ describe('UpdateState', () => {
   });
 
   it('keeps working when the install fails and lets try again', async () => {
-    const store = await loadWithTerminal();
+    await loadWithTerminal();
     download = READY;
     installFails = true;
     const state = await start();
@@ -312,7 +318,7 @@ describe('UpdateState', () => {
     await state.restart();
     expect(state.moment()).toMatchObject({ kind: 'updateFailed' });
     expect(state.restarting()).toBe(false);
-    expect(await store.openTerminal('/work/nitu', 'two', '/work/nitu')).toBe(true);
+    expect(await TestBed.inject(TerminalsStore).openTerminal('/work/nitu', 'two', '/work/nitu')).toBe(true);
 
     await state.check();
     expect(state.moment()).toEqual({ kind: 'ready', version: '1.0.1' });

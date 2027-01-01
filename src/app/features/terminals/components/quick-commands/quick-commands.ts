@@ -9,7 +9,8 @@ import {
   viewChild,
 } from '@angular/core';
 
-import { DataStore } from '../../../../data/data-store';
+import { ProjectsStore } from '../../../../data/store/projects-store';
+import { TerminalsStore } from '../../../../data/store/terminals-store';
 import { QuickCommand } from '../../../../data/models';
 import { visibleQuickCommands } from '../../../../data/terminals/session/quick-commands';
 import { Button } from '../../../../shared/button/button';
@@ -30,7 +31,8 @@ import { QuickCommandForm } from '../quick-command-form/quick-command-form';
   },
 })
 export class QuickCommands {
-  private readonly store = inject(DataStore);
+  private readonly terminalsStore = inject(TerminalsStore);
+  private readonly projectsStore = inject(ProjectsStore);
   private readonly sessions = inject(TerminalSessions);
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly menu = viewChild<ElementRef<HTMLElement>>('menu');
@@ -41,11 +43,11 @@ export class QuickCommands {
   protected readonly editing = signal<QuickCommand | 'new' | null>(null);
   protected readonly failed = signal(false);
   protected readonly commands = computed(() =>
-    visibleQuickCommands(this.store.quickCommands(), this.owner()),
+    visibleQuickCommands(this.terminalsStore.quickCommands(), this.owner()),
   );
   protected readonly main = computed(
     () =>
-      this.commands().find((command) => command.id === this.store.lastQuickCommand()) ??
+      this.commands().find((command) => command.id === this.terminalsStore.lastQuickCommand()) ??
       this.commands()[0],
   );
 
@@ -94,8 +96,8 @@ export class QuickCommands {
     this.position.set(null);
     const opened = await this.sessions.runCommand(this.project(), command);
     const remembered =
-      command.id === this.store.lastQuickCommand() ||
-      (await this.store.setLastQuickCommand(command.id));
+      command.id === this.terminalsStore.lastQuickCommand() ||
+      (await this.terminalsStore.setLastQuickCommand(command.id));
     this.failed.set(!opened || !remembered);
   }
 
@@ -105,18 +107,18 @@ export class QuickCommands {
   }
 
   protected async duplicate(command: QuickCommand): Promise<void> {
-    this.failed.set(!(await this.store.duplicateQuickCommand(command.id, crypto.randomUUID())));
+    this.failed.set(!(await this.terminalsStore.duplicateQuickCommand(command.id, crypto.randomUUID())));
   }
 
   protected async remove(command: QuickCommand): Promise<void> {
-    this.failed.set(!(await this.store.deleteQuickCommand(command.id)));
+    this.failed.set(!(await this.terminalsStore.deleteQuickCommand(command.id)));
   }
 
   protected owner(): string {
-    return this.store.activeOriginal()?.path ?? '';
+    return this.projectsStore.activeOriginal()?.path ?? '';
   }
 
   private project(): string {
-    return this.store.activeProject()?.path ?? '';
+    return this.projectsStore.activeProject()?.path ?? '';
   }
 }

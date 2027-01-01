@@ -16,10 +16,10 @@ import {
   viewChild,
 } from '@angular/core';
 
-import { DataStore } from '../../../../data/data-store';
+import { DraftsStore } from '../../../../data/store/drafts-store';
+import { ProjectsStore } from '../../../../data/store/projects-store';
+import { TabsStore } from '../../../../data/store/tabs-store';
 import { activeFile } from '../../../../data/projects/workspace/tabs';
-import { duplicateEntry, trashEntry } from '../../../../data/files/actions/file-actions';
-import { createEntry } from '../../../../data/files/actions/new-entry';
 import { isAtOrInside } from '../../../../data/projects/folders/moved-paths';
 import { listFolder } from '../../../../data/projects/folders/project-folders';
 import { systemFor } from '../../../../data/values/system/system';
@@ -40,23 +40,22 @@ import { treeIcon } from './rows/file-tree-icons';
 import { EditorReveal } from '../../../editor/logic/view/panels/editor-reveal';
 import { visibleIndexes } from '../../../../shared/list-window/list-window';
 import { Entry, FileTreeDrag } from './drag/file-tree-drag';
-import { folderFor } from './drag/file-tree-drop';
-import { treeClipboardAction, treeKeyAction } from './actions/file-tree-keys';
 import { FileTreeListings } from './rows/file-tree-listings';
-import { TreeDraft, TreeRow, buildTreeRows } from './rows/file-tree-rows';
+import { TreeRow, buildTreeRows } from './rows/file-tree-rows';
 import { buildTreeMenu } from './actions/file-tree-menu';
 import { TreeCuts } from './actions/file-tree-cuts';
 import { markTreeEntry } from './rows/file-tree-marks';
 import { FileTreeViewport } from './rows/file-tree-viewport';
-import { runEntryAction } from './actions/file-tree-entry-actions';
-import { closeTabsUnder, hasUnsavedUnder } from './actions/file-tree-tabs';
 import { texts } from '../../../../texts/texts';
-import { failureText } from '../../../../texts/failures';
 
-type Failure =
-  | { kind: 'unsaved' }
-  | { kind: 'links'; names: string[] }
-  | { kind: 'error'; error: unknown };
+import { TreeFailure, treeFailureText } from './editing/file-tree-failure';
+import { TreeHost } from './editing/file-tree-host';
+import { TreeNaming } from './editing/file-tree-naming';
+import { TreeOperations } from './editing/file-tree-operations';
+
+import { blurOnBlankPress } from './pointer/file-tree-blank-press';
+import { TreeKeyboard } from './editing/file-tree-keyboard';
+import { treeMenuTarget } from './pointer/file-tree-menu-target';
 
 @Component({
   selector: 'nt-file-tree',
@@ -67,7 +66,9 @@ type Failure =
 })
 export class FileTree {
   protected readonly texts = texts;
-  private readonly store = inject(DataStore);
+  private readonly projectsStore = inject(ProjectsStore);
+  private readonly draftsStore = inject(DraftsStore);
+  private readonly tabsStore = inject(TabsStore);
   private readonly editorReveal = inject(EditorReveal);
   private readonly changes = inject(ProjectChanges);
   private readonly errors = inject(ProjectErrors);
@@ -75,7 +76,7 @@ export class FileTree {
   private readonly root = signal<string | null>(null);
   private readonly expanded = signal<ReadonlySet<string>>(new Set());
   private readonly activeFile = computed(() => {
-    const project = this.store.activeProject();
+    const project = this.projectsStore.activeProject();
     return project ? activeFile(project) : null;
   });
   private readonly cursor = linkedSignal<string | null, string | null>({
@@ -101,27 +102,46 @@ export class FileTree {
     rows: () => this.rows(),
     rowSize: () => this.viewport.rowSize(),
     expand: (folder) => this.setExpanded(folder, true),
-    drop: (source, folder) => void this.moveTo(source, folder),
+    drop: (source, folder) => void this.operations.moveTo(source, folder),
   });
   protected readonly dropTarget = computed(() => this.drag.current()?.folder ?? null);
   protected readonly dropsInRoot = computed(() => {
     const folder = this.dropTarget();
     return folder !== null && folder === this.root();
   });
-  protected readonly draft = signal<TreeDraft | null>(null);
-  protected readonly renaming = signal<Entry | null>(null);
-  private readonly failure = signal<Failure | null>(null);
-  protected readonly errorMessage = computed(() => {
-    const failure = this.failure();
-    if (!failure) {
-      return null;
-    }
-    if (failure.kind === 'links') {
-      return texts().files.linksMissing(failure.names.join(', '));
-    }
-    return failure.kind === 'unsaved' ? texts().files.unsaved : failureText(failure.error);
+  private readonly failure = signal<TreeFailure | null>(null);
+  private readonly host: TreeHost = {
+    root: () => this.root(),
+    fail: (failure) => this.failure.set(failure),
+    show: (path) => this.show(path),
+    unfold: (path) => this.unfold(path),
+    open: (path) => this.open(path),
+    refresh: () => this.refresh(),
+    follow: () => this.follow(),
+    focus: () => this.tree().nativeElement.focus(),
+  };
+  private readonly naming = new TreeNaming(this.moving, this.host);
+  private readonly operations = new TreeOperations(
+    { projects: this.projectsStore, drafts: this.draftsStore, tabs: this.tabsStore },
+    this.moving,
+    this.cuts,
+    this.host,
+  );
+  private readonly keyboard = new TreeKeyboard(this.cuts, this.system, {
+    rows: () => this.rows(),
+    cursorIndex: () => this.cursorIndex(),
+    root: () => this.root(),
+    fail: (failure) => this.failure.set(failure),
+    rename: (entry) => this.renaming.set(entry),
+    moveCursor: (id) => this.cursor.set(id),
+    paste: (folder) => this.operations.paste(folder),
+    choose: (path) => this.choose(path),
+    setExpanded: (path, expanded) => this.setExpanded(path, expanded),
+    reveal: (index) => this.viewport.reveal(index),
   });
-  private working = false;
+  protected readonly draft = this.naming.draft;
+  protected readonly renaming = this.naming.renaming;
+  protected readonly errorMessage = computed(() => treeFailureText(this.failure()));
   private refreshing = false;
   protected readonly rows = computed(() => {
     const root = this.root();
@@ -180,7 +200,7 @@ export class FileTree {
       untracked(() => this.follow());
     });
     effect(() => this.ghost()?.nativeElement.showPopover?.());
-    const target = computed(() => this.store.activeProject()?.path);
+    const target = computed(() => this.projectsStore.activeProject()?.path);
     effect(() => {
       target();
       this.shownInPanel();
@@ -238,14 +258,11 @@ export class FileTree {
     if (root === null) {
       return;
     }
-    let folder = root;
-    let entry: Entry | null = null;
-    if (row && (row.kind === 'file' || row.kind === 'folder')) {
+    const target = treeMenuTarget(root, row);
+    if (row && target.entry) {
       this.cursor.set(row.id);
-      folder = row.kind === 'folder' ? row.id : parentFolder(row.id);
-      entry = { path: row.id, name: row.name, isFolder: row.kind === 'folder' };
     }
-    this.menu.set({ x: event.clientX, y: event.clientY, folder, entry });
+    this.menu.set({ x: event.clientX, y: event.clientY, ...target });
   }
 
   protected async act(action: string): Promise<void> {
@@ -259,137 +276,30 @@ export class FileTree {
     if (action === 'new-file' || action === 'new-folder') {
       this.startDraft(folder, entry, action === 'new-folder');
     } else if (action === 'paste') {
-      await this.paste(folder);
+      await this.operations.paste(folder);
     } else if (entry && action === 'cut') {
       this.cuts.set(entry);
     } else if (entry && action === 'rename') {
       this.renaming.set(entry);
     } else if (entry && action === 'delete') {
-      if (this.canChange(entry)) {
-        await this.delete(entry);
+      if (this.operations.canChange(entry)) {
+        await this.operations.delete(entry);
       }
     } else if (entry) {
-      await this.run(action, entry);
+      await this.operations.run(action, entry);
     }
   }
 
-  protected async acceptName(event: Event, field: HTMLInputElement): Promise<void> {
-    event.preventDefault();
-    const draft = this.draft();
-    const renamed = this.renaming();
-    if (this.working || !field.value.trim()) {
-      return;
-    }
-    if (renamed?.name === field.value) {
-      this.cancelName(event);
-      return;
-    }
-    this.working = true;
-    this.failure.set(null);
-    try {
-      if (draft) {
-        await this.create(draft, field.value);
-      } else if (renamed) {
-        await this.rename(renamed, field.value);
-      }
-    } catch (error) {
-      this.failure.set({ kind: 'error', error });
-    } finally {
-      this.working = false;
-    }
+  protected acceptName(event: Event, field: HTMLInputElement): Promise<void> {
+    return this.naming.acceptName(event, field);
   }
 
   protected cancelName(event: Event): void {
-    event.preventDefault();
-    this.endNaming();
-    this.tree().nativeElement.focus();
+    this.naming.cancelName(event);
   }
 
-  protected async leaveName(field: HTMLInputElement): Promise<void> {
-    if (document.activeElement === field || this.working) {
-      return;
-    }
-    const draft = this.draft();
-    if (!draft || !field.value.trim()) {
-      this.endNaming();
-      return;
-    }
-    this.working = true;
-    this.failure.set(null);
-    try {
-      const path = await createEntry(draft.folder, field.value, draft.isFolder);
-      this.draft.set(null);
-      await this.unfold(path);
-    } catch (error) {
-      this.draft.set(null);
-      this.failure.set({ kind: 'error', error });
-    } finally {
-      this.working = false;
-    }
-  }
-
-  private endNaming(): void {
-    this.draft.set(null);
-    this.renaming.set(null);
-    this.failure.set(null);
-  }
-
-  private async create({ folder, isFolder }: TreeDraft, name: string): Promise<void> {
-    const path = await createEntry(folder, name, isFolder);
-    this.draft.set(null);
-    await this.show(path);
-    if (isFolder) {
-      this.tree().nativeElement.focus();
-    } else {
-      await this.open(path);
-    }
-  }
-
-  private canChange(entry: Entry): boolean {
-    const unsaved = hasUnsavedUnder(this.store, entry.path);
-    if (unsaved) {
-      this.failure.set({ kind: 'unsaved' });
-    }
-    return !unsaved;
-  }
-
-  private async rename(entry: Entry, name: string): Promise<void> {
-    const project = this.root();
-    if (project === null) {
-      return;
-    }
-    const path = await this.moving.rename(project, entry.path, name);
-    this.renaming.set(null);
-    this.follow();
-    await this.show(path);
-    this.tree().nativeElement.focus();
-  }
-
-  private async paste(folder: string): Promise<void> {
-    const cut = this.cuts.current();
-    if (!cut) {
-      return;
-    }
-    if (isSamePath(folder, parentFolder(cut.path))) {
-      this.cuts.set(null);
-    } else if (await this.moveTo(cut, folder)) {
-      this.cuts.set(null);
-    }
-  }
-
-  private async moveTo(source: Entry, folder: string): Promise<boolean> {
-    const project = this.root();
-    if (project === null) {
-      return false;
-    }
-    this.failure.set(null);
-    const moved = await this.moving.move(project, source.path, folder);
-    if (moved === null) {
-      return false;
-    }
-    this.follow();
-    await this.show(moved);
-    return true;
+  protected leaveName(field: HTMLInputElement): Promise<void> {
+    return this.naming.leaveName(field);
   }
 
   private follow(): void {
@@ -404,23 +314,9 @@ export class FileTree {
       return;
     }
     this.listings.keep((path) => !isAtOrInside(path, from));
-    this.expanded.set(new Set(this.store.activeProject()?.expanded ?? []));
+    this.expanded.set(new Set(this.projectsStore.activeProject()?.expanded ?? []));
     this.cursor.set(to);
     void this.refresh();
-  }
-
-  private async delete(entry: Entry): Promise<void> {
-    try {
-      await trashEntry(entry.path);
-      const cut = this.cuts.current();
-      if (cut && isAtOrInside(cut.path, entry.path)) {
-        this.cuts.set(null);
-      }
-      await closeTabsUnder(this.store, entry.path);
-    } catch (error) {
-      this.failure.set({ kind: 'error', error });
-    }
-    await this.refresh();
   }
 
   private startDraft(folder: string, entry: Entry | null, isFolder: boolean): void {
@@ -431,32 +327,9 @@ export class FileTree {
     this.draft.set({ folder, isFolder, place });
   }
 
-  private async run(action: string, entry: Entry): Promise<void> {
-    const root = this.store.activeProject()?.path ?? '';
-    try {
-      if (action === 'open') {
-        await this.open(entry.path);
-      } else if (action === 'duplicate') {
-        await this.duplicate(entry.path);
-      } else {
-        await runEntryAction(action, entry.path, root);
-      }
-    } catch (error) {
-      this.failure.set({ kind: 'error', error });
-    }
-  }
-
-  private async duplicate(source: string): Promise<void> {
-    const { path, missingLinks } = await duplicateEntry(source, texts().files.copyWord);
-    await this.show(path);
-    if (missingLinks.length > 0) {
-      this.failure.set({ kind: 'links', names: missingLinks });
-    }
-  }
-
   private async open(path: string): Promise<void> {
-    const project = this.store.activeProject()?.path;
-    if (project && (await this.store.openTab(project, path))) {
+    const project = this.projectsStore.activeProject()?.path;
+    if (project && (await this.tabsStore.openTab(project, path))) {
       this.editorReveal.request({ project, path, position: null });
     }
   }
@@ -479,7 +352,7 @@ export class FileTree {
   }
 
   protected async reread(): Promise<void> {
-    const root = this.store.activeProject()?.path ?? null;
+    const root = this.projectsStore.activeProject()?.path ?? null;
     if (root !== this.root()) {
       this.showRoot(root);
     }
@@ -526,51 +399,8 @@ export class FileTree {
     }
   }
 
-  private onClipboardKey(event: KeyboardEvent): boolean {
-    const action = treeClipboardAction(this.rows(), this.cursorIndex(), event, this.system);
-    const row = this.rows()[this.cursorIndex()];
-    const root = this.root();
-    if (!action || !row || root === null || (action === 'cancel' && !this.cuts.current())) {
-      return false;
-    }
-    event.preventDefault();
-    if (action === 'cancel') {
-      this.cuts.set(null);
-    } else if (action === 'cut') {
-      this.failure.set(null);
-      this.cuts.set({ path: row.id, name: row.name, isFolder: row.kind === 'folder' });
-    } else {
-      const folder = folderFor(root, row);
-      if (folder !== null && !event.repeat) {
-        void this.paste(folder);
-      }
-    }
-    return true;
-  }
-
   protected onKeydown(event: KeyboardEvent): void {
-    if (event.target === event.currentTarget && this.onClipboardKey(event)) {
-      return;
-    }
-    if (event.target !== event.currentTarget || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) {
-      return;
-    }
-    const action = treeKeyAction(this.rows(), this.cursorIndex(), event.key);
-    if (!action) {
-      return;
-    }
-    event.preventDefault();
-    const row = this.rows()[action.index];
-    this.cursor.set(row.id);
-    if (action.kind === 'rename') {
-      this.failure.set(null);
-      this.renaming.set({ path: row.id, name: row.name, isFolder: row.kind === 'folder' });
-    } else if (action.kind === 'open') {
-      this.choose(row.id);
-    } else if (action.kind !== 'move') {
-      this.setExpanded(row.id, action.kind === 'expand');
-    }
-    this.viewport.reveal(action.index);
+    this.keyboard.onKeydown(event);
   }
 
   protected readonly iconOf = treeIcon;
@@ -588,14 +418,7 @@ export class FileTree {
   }
 
   protected onBlankMouseDown(event: MouseEvent): void {
-    const tree = this.tree().nativeElement;
-    const target = event.target as Element;
-    const onScrollbar = target === tree && event.offsetX >= tree.clientWidth;
-    if (event.button !== 0 || onScrollbar || target.closest('.file-tree__row')) {
-      return;
-    }
-    event.preventDefault();
-    (document.activeElement as HTMLElement | null)?.blur();
+    blurOnBlankPress(event, this.tree().nativeElement);
   }
 
   protected onMouseDown(event: MouseEvent): void {
@@ -605,17 +428,17 @@ export class FileTree {
   }
 
   protected onAuxClick(event: MouseEvent, row: TreeRow): void {
-    const project = this.store.activeProject()?.path;
+    const project = this.projectsStore.activeProject()?.path;
     if (event.button === 1 && row.kind === 'file' && project) {
       event.preventDefault();
-      void this.store.openTabBehind(project, row.id);
+      void this.tabsStore.openTabBehind(project, row.id);
     }
   }
 
   private showRoot(root: string | null): void {
     this.drag.cancel();
     this.root.set(root);
-    const project = this.store.activeProject();
+    const project = this.projectsStore.activeProject();
     this.expanded.set(new Set(project?.expanded ?? []));
     this.draft.set(null);
     this.renaming.set(null);
@@ -629,9 +452,9 @@ export class FileTree {
   }
 
   private choose(path: string): void {
-    const project = this.store.activeProject();
+    const project = this.projectsStore.activeProject();
     if (project) {
-      void this.store.openTab(project.path, path);
+      void this.tabsStore.openTab(project.path, path);
     }
   }
 
@@ -647,7 +470,7 @@ export class FileTree {
     });
     const root = this.root();
     if (root !== null) {
-      void this.store.setExpandedFolders(root, [...this.expanded()]);
+      void this.projectsStore.setExpandedFolders(root, [...this.expanded()]);
     }
     if (expanded) {
       void this.listings.load(path);

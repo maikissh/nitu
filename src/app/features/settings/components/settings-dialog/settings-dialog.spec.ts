@@ -3,6 +3,9 @@ import { TestBed } from '@angular/core/testing';
 import { clearMocks, mockIPC, mockWindows } from '@tauri-apps/api/mocks';
 
 import { DataStore } from '../../../../data/data-store';
+import { ProjectsStore } from '../../../../data/store/projects-store';
+import { SettingsStore } from '../../../../data/store/settings-store';
+import { TabsStore } from '../../../../data/store/tabs-store';
 import { DEFAULT_ALERT_SETTINGS } from '../../../../data/settings/alerts/alert-settings';
 import { ShortcutChanges } from '../../../../data/settings/shortcuts/shortcut-settings';
 import { SHORTCUTS } from '../../../../data/values/shortcuts/default-shortcuts';
@@ -77,53 +80,19 @@ describe('SettingsDialog', () => {
     const chosenSpellingLanguage = signal(spellingLanguage);
     TestBed.configureTestingModule({
       providers: [
-        {
-          provide: DataStore,
-          useValue: {
-            theme: signal<Theme>('dark'),
-            zoom: signal(1),
-            wheelZoom: signal(false),
-            alerts: signal({ ...DEFAULT_ALERT_SETTINGS }),
-            agentSettings: signal({}),
-            projects: signal([]),
-            askErrorCheck: signal(true),
-            removeProjectUnasked: signal(false),
-            closePinnedUnasked: signal(false),
-            openWithoutGitUnasked: signal(false),
-            setOpenWithoutGitUnasked: (unasked: boolean) => afterRender(withoutGit.push(unasked) > 0 && saves),
-            reduceMotion: signal(false),
-            trayIcon: signal(trayIcon),
-            titleBar: signal('system'),
-            saveBeforeClosing: () => Promise.resolve(),
-            shortcuts: signal(SHORTCUTS),
-            customShortcuts: signal({}),
-            setShortcuts: (changes: ShortcutChanges) => afterRender(shortcutChanges.push(changes) > 0 && saves),
-            editorFontSize: signal(14),
-            lineWrapping: signal(true),
-            tabSize: signal<number | null>(null),
-            spellCheck: signal(spellCheck),
-            spellingLanguage: computed(() => chosenSpellingLanguage() ?? appLocale()),
-            terminalFont: signal(font),
-            terminalFontSize: signal(14),
-            setLocale: (next: Locale) => {
+        { provide: SettingsStore, useValue: { theme: signal<Theme>('dark'), zoom: signal(1), wheelZoom: signal(false), alerts: signal({ ...DEFAULT_ALERT_SETTINGS }), agentSettings: signal({}), askErrorCheck: signal(true), reduceMotion: signal(false), trayIcon: signal(trayIcon), titleBar: signal('system'), shortcuts: signal(SHORTCUTS), customShortcuts: signal({}), setShortcuts: (changes: ShortcutChanges) => afterRender(shortcutChanges.push(changes) > 0 && saves), editorFontSize: signal(14), lineWrapping: signal(true), tabSize: signal<number | null>(null), spellCheck: signal(spellCheck), spellingLanguage: computed(() => chosenSpellingLanguage() ?? appLocale()), terminalFont: signal(font), terminalFontSize: signal(14), setLocale: (next: Locale) => {
               if (saves) {
                 useLocale(next);
                 appLocale.set(next);
               }
               return afterRender(locales.push(next) > 0 && saves);
-            },
-            setWheelZoom: () => afterRender(saves),
-            setTerminalSettings: (changes: Partial<TerminalSettings>) =>
-              afterRender(terminal.push(changes) > 0 && saves),
-            setReduceMotion: (enabled: boolean) => afterRender(motion.push(enabled) > 0 && saves),
-            setTrayIcon: (icon: TrayIcon) => afterRender(trayIcons.push(icon) > 0 && saves),
-            setEditorSettings: (changes: Partial<EditorSettings>) =>
-              afterRender(editor.push(changes) > 0 && saves),
-            setTheme: (theme: Theme) => afterRender(themes.push(theme) > 0 && saves),
-            setAlerts: (changes: Partial<AlertSettings>) =>
-              afterRender(alerts.push(changes) > 0 && saves),
-          },
-        },
+            }, setWheelZoom: () => afterRender(saves), setTerminalSettings: (changes: Partial<TerminalSettings>) =>
+              afterRender(terminal.push(changes) > 0 && saves), setReduceMotion: (enabled: boolean) => afterRender(motion.push(enabled) > 0 && saves), setTrayIcon: (icon: TrayIcon) => afterRender(trayIcons.push(icon) > 0 && saves), setEditorSettings: (changes: Partial<EditorSettings>) =>
+              afterRender(editor.push(changes) > 0 && saves), setTheme: (theme: Theme) => afterRender(themes.push(theme) > 0 && saves), setAlerts: (changes: Partial<AlertSettings>) =>
+              afterRender(alerts.push(changes) > 0 && saves) } },
+{ provide: ProjectsStore, useValue: { projects: signal([]), removeProjectUnasked: signal(false), openWithoutGitUnasked: signal(false), setOpenWithoutGitUnasked: (unasked: boolean) => afterRender(withoutGit.push(unasked) > 0 && saves) } },
+{ provide: TabsStore, useValue: { closePinnedUnasked: signal(false) } },
+{ provide: DataStore, useValue: { saveBeforeClosing: () => Promise.resolve() } },
         {
           provide: ThemeApplier,
           useValue: { revealFrom: (from: Element) => revealed.push(from) },

@@ -1,7 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
-import { DataStore } from '../../../../data/data-store';
+import { SettingsStore } from '../../../../data/store/settings-store';
 import { AlertSettings } from '../../../../data/models';
 import { DEFAULT_ALERT_SETTINGS } from '../../../../data/settings/alerts/alert-settings';
 import { SettingsDraft } from '../../logic/settings-draft';
@@ -18,20 +18,14 @@ describe('AlertSettingsList', () => {
     TestBed.configureTestingModule({
       providers: [
         SettingsDraft,
-        {
-          provide: DataStore,
-          useValue: {
-            alerts,
-            setAlerts: async (change: Partial<AlertSettings>) => {
+        { provide: SettingsStore, useValue: { alerts, setAlerts: async (change: Partial<AlertSettings>) => {
               changes.push(change);
               await new Promise((resolve) => setTimeout(resolve, 20));
               if (saves) {
                 alerts.update((current) => ({ ...current, ...change }));
               }
               return saves;
-            },
-          },
-        },
+            } } },
       ],
     });
     const fixture = TestBed.createComponent(AlertSettingsList);

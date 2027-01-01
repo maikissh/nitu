@@ -1,24 +1,35 @@
-import { inject } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 
 import { statFiles } from '../../../../../data/files/contents/text-files';
 import { FileStamp } from '../../../../../data/models';
 import { hasTab } from '../../../../../data/projects/workspace/tabs';
+import { DraftsStore } from '../../../../../data/store/drafts-store';
+import { ProjectsStore } from '../../../../../data/store/projects-store';
+import { TabsStore } from '../../../../../data/store/tabs-store';
 import { isSamePath } from '../../../../../data/values/paths/file-paths';
 import { HeldFolders } from '../../../../projects/logic/folders/held-folders';
+import { DocumentUpdates } from '../contents/document-updates';
 import { EditorDocument } from '../contents/editor-document';
+import { DocumentQueue } from '../registry/document-queue';
+import { OpenDocuments } from '../registry/open-documents';
 import { formatStamp, isFolderThere, isMissing, readDisk } from './disk-reading';
-import { DocumentContents } from '../contents/document-contents';
+import { DocumentLoading } from './document-loading';
 
-export abstract class DocumentWatch extends DocumentContents {
+@Injectable({ providedIn: 'root' })
+export class DocumentWatch {
   private readonly held = inject(HeldFolders);
-
-  settled(): Promise<void> {
-    return this.enqueue(async () => undefined);
-  }
+  private readonly draftsStore = inject(DraftsStore);
+  private readonly projectsStore = inject(ProjectsStore);
+  private readonly tabsStore = inject(TabsStore);
+  private readonly documents = inject(OpenDocuments);
+  private readonly updates = inject(DocumentUpdates);
+  private readonly loading = inject(DocumentLoading);
+  private readonly queue = inject(DocumentQueue);
+  private checking: Promise<void> | null = null;
 
   refresh(): Promise<void> {
-    return this.enqueue(async () => {
-      for (const document of [...this.documents.values()]) {
+    return this.queue.enqueue(async () => {
+      for (const document of this.documents.all()) {
         if (!this.held.isHeld(document.project) && (await isFolderThere(document.project))) {
           await this.reread(document);
         }
@@ -27,25 +38,24 @@ export abstract class DocumentWatch extends DocumentContents {
   }
 
   check(): Promise<void> {
-    this.checking ??= this.enqueue(() => this.checkActiveProject()).finally(() => {
-      this.checking = null;
-    });
+    this.checking ??= this.queue
+      .enqueue(() => this.checkActiveProject())
+      .finally(() => {
+        this.checking = null;
+      });
     return this.checking;
   }
 
-  keepMine(document: EditorDocument): void {
-    document.dismissed = document.newerOnDisk;
-    document.changedOnDisk.set(false);
-  }
-
-  protected async checkActiveProject(): Promise<void> {
-    const project = this.store.activeProject()?.path;
+  private async checkActiveProject(): Promise<void> {
+    const project = this.projectsStore.activeProject()?.path;
     if (!project || this.held.isHeld(project)) {
       return;
     }
-    const loaded = [...this.documents.values()].filter(
-      (document) => isSamePath(document.project, project) && document.status() !== 'loading',
-    );
+    const loaded = this.documents
+      .all()
+      .filter(
+        (document) => isSamePath(document.project, project) && document.status() !== 'loading',
+      );
     if (loaded.length === 0 || !(await isFolderThere(project))) {
       return;
     }
@@ -55,7 +65,7 @@ export abstract class DocumentWatch extends DocumentContents {
     }
   }
 
-  protected async checkDocument(document: EditorDocument, stamp: FileStamp): Promise<void> {
+  private async checkDocument(document: EditorDocument, stamp: FileStamp): Promise<void> {
     const { project, path } = document;
     if (stamp.kind === 'missing') {
       await this.noteMissing(document);
@@ -65,46 +75,49 @@ export abstract class DocumentWatch extends DocumentContents {
     if (stamp.kind === 'unknown') {
       return;
     }
-    const outdated = document.newerOnDisk !== null && !this.store.hasDraft(project, path);
+    const outdated = document.newerOnDisk !== null && !this.draftsStore.hasDraft(project, path);
     if (formatStamp(stamp) === document.stamp && !outdated) {
       return;
     }
     const disk = await readDisk(path);
     if (isMissing(disk.file)) {
       await this.noteMissing(document);
-    } else if (this.store.hasDraft(project, path)) {
-      this.noteNewer(document, disk);
-    } else if (hasTab(this.store.projects(), project, path)) {
-      this.apply(document, disk);
+    } else if (this.draftsStore.hasDraft(project, path)) {
+      this.updates.noteNewer(document, disk);
+    } else if (hasTab(this.projectsStore.projects(), project, path)) {
+      this.updates.apply(document, disk);
     }
   }
 
-  protected async noteMissing(document: EditorDocument): Promise<void> {
+  private async noteMissing(document: EditorDocument): Promise<void> {
     document.stamp = null;
-    this.forgetNewer(document);
-    if (this.store.hasDraft(document.project, document.path)) {
+    this.updates.forgetNewer(document);
+    if (this.draftsStore.hasDraft(document.project, document.path)) {
       document.missed = false;
     } else if (!document.missed) {
       document.missed = true;
-    } else if (hasTab(this.store.projects(), document.project, document.path)) {
-      await this.closeIfDeleted(document);
+    } else if (hasTab(this.projectsStore.projects(), document.project, document.path)) {
+      await this.loading.closeIfDeleted(document);
     }
   }
 
-  protected async reread(document: EditorDocument): Promise<void> {
+  private async reread(document: EditorDocument): Promise<void> {
     const { project, path } = document;
-    if (this.store.hasDraft(project, path)) {
+    if (this.draftsStore.hasDraft(project, path)) {
       return;
     }
     await document.loading;
     const disk = await readDisk(path);
-    if (this.store.hasDraft(project, path) || !hasTab(this.store.projects(), project, path)) {
+    if (
+      this.draftsStore.hasDraft(project, path) ||
+      !hasTab(this.projectsStore.projects(), project, path)
+    ) {
       return;
     }
     if (isMissing(disk.file)) {
-      await this.store.closeTab(project, path);
+      await this.tabsStore.closeTab(project, path);
     } else {
-      this.apply(document, disk);
+      this.updates.apply(document, disk);
     }
   }
 }

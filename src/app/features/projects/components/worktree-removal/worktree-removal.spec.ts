@@ -2,6 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { clearMocks, mockIPC, mockWindows } from '@tauri-apps/api/mocks';
 
 import { DataStore } from '../../../../data/data-store';
+import { DraftsStore } from '../../../../data/store/drafts-store';
+import { ProjectsStore } from '../../../../data/store/projects-store';
 import { WorktreeRemoval } from './worktree-removal';
 
 const ORIGINAL = '/code/a';
@@ -78,11 +80,13 @@ describe('WorktreeRemoval', () => {
 
   async function render(draft = false) {
     const store = TestBed.inject(DataStore);
+    const projectsStore = TestBed.inject(ProjectsStore);
+    const draftsStore = TestBed.inject(DraftsStore);
     await store.load();
-    await store.addProject(ORIGINAL);
-    await store.openWorktree(ORIGINAL, FIX);
+    await projectsStore.addProject(ORIGINAL);
+    await projectsStore.openWorktree(ORIGINAL, FIX);
     if (draft) {
-      store.setDraft({ project: FIX, path: `${FIX}/a.txt`, fingerprint: '', readText: () => 'x' } as never);
+      draftsStore.setDraft({ project: FIX, path: `${FIX}/a.txt`, fingerprint: '', readText: () => 'x' } as never);
     }
     const fixture = TestBed.createComponent(WorktreeRemoval);
     fixture.componentRef.setInput('project', ORIGINAL);
@@ -105,12 +109,12 @@ describe('WorktreeRemoval', () => {
     };
     const removals = () =>
       calls.filter(({ command }) => command === 'git_remove_worktree').map(({ args }) => args);
-    const paths = () => store.projects().map((project) => project.path);
+    const paths = () => projectsStore.projects().map((project) => project.path);
     return { store, element, press, removals, paths, removed: () => removed, closed: () => closed };
   }
 
   it('asks with the folder and the branch and removes a clean worktree without forcing', async () => {
-    const { store, element, press, removals, paths, removed } = await render();
+    const { element, press, removals, paths, removed } = await render();
 
     expect(element.textContent).toContain(FIX);
     expect(element.textContent).toContain('Se queda la rama fix');
@@ -120,7 +124,7 @@ describe('WorktreeRemoval', () => {
 
     expect(removals()).toEqual([{ path: ORIGINAL, root: FIX, force: false }]);
     expect(paths()).toEqual([ORIGINAL]);
-    expect(store.activeProject()?.path).toBe(ORIGINAL);
+    expect(TestBed.inject(ProjectsStore).activeProject()?.path).toBe(ORIGINAL);
     expect(removed()).toBe(1);
   });
 
@@ -162,12 +166,12 @@ describe('WorktreeRemoval', () => {
   it('keeps the tabs and the unsaved text while Git has not deleted the folder', async () => {
     let fail: (reason: unknown) => void = () => undefined;
     removal = () => new Promise((_, reject) => (fail = reject));
-    const { store, element, press, removals, paths, closed, removed } = await render(true);
+    const { element, press, removals, paths, closed, removed } = await render(true);
 
     await press('Borrar y descartar');
     await press('Borrando…');
     await press('Cancelar');
-    expect(store.hasProjectDrafts(FIX)).toBe(true);
+    expect(TestBed.inject(DraftsStore).hasProjectDrafts(FIX)).toBe(true);
     fail({ code: 'worktreeNotRemoved', cause: { code: 'system', detail: 'busy' } });
     await new Promise((resolve) => setTimeout(resolve, 20));
     TestBed.tick();
@@ -176,16 +180,16 @@ describe('WorktreeRemoval', () => {
     expect(closed()).toBe(0);
     expect(removed()).toBe(0);
     expect(paths()).toEqual([ORIGINAL, FIX]);
-    expect(store.hasProjectDrafts(FIX)).toBe(true);
+    expect(TestBed.inject(DraftsStore).hasProjectDrafts(FIX)).toBe(true);
     expect(element.textContent).toContain('No se ha podido borrar el worktree: busy');
   });
 
   it('discards the unsaved text once the folder is deleted', async () => {
-    const { store, press } = await render(true);
+    const { press } = await render(true);
 
     await press('Borrar y descartar');
 
-    expect(store.hasProjectDrafts(FIX)).toBe(false);
+    expect(TestBed.inject(DraftsStore).hasProjectDrafts(FIX)).toBe(false);
   });
 
   it('shows why a locked worktree is not removed', async () => {

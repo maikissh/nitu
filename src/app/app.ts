@@ -12,6 +12,9 @@ import { RouterOutlet } from '@angular/router';
 
 import { formatLoadProblem } from './app-load-problem';
 import { DataStore } from './data/data-store';
+import { DraftsStore } from './data/store/drafts-store';
+import { ProjectsStore } from './data/store/projects-store';
+import { SettingsStore } from './data/store/settings-store';
 import { applyAppMenu, onMenuAbout, onMenuSettings } from './data/settings/appearance/window/app-menu';
 import { applyTrayIcon, applyTrayMenu, onTrayUpdateCheck } from './data/settings/appearance/window/system-tray';
 import { usesOwnTitleBar } from './data/settings/appearance/window/title-bar';
@@ -72,7 +75,10 @@ const ZOOM_SHORTCUTS: Partial<Record<ShortcutId, ZoomChange>> = {
   },
 })
 export class App {
+  private readonly settingsStore = inject(SettingsStore);
+  private readonly projectsStore = inject(ProjectsStore);
   private readonly store = inject(DataStore);
+  private readonly draftsStore = inject(DraftsStore);
   private readonly updates = inject(UpdateState);
   private readonly system = systemFor(navigator.userAgent);
 
@@ -80,11 +86,11 @@ export class App {
   protected readonly languages = inject(LanguageInstalls);
   private badgeTimer: ReturnType<typeof setTimeout> | undefined;
   protected readonly zoomBadge = signal(false);
-  protected readonly zoom = this.store.zoom;
+  protected readonly zoom = this.settingsStore.zoom;
   protected readonly newcomer =
-    !this.store.agentsChosen() &&
-    !this.store.languagesChosen() &&
-    this.store.projects().length === 0 &&
+    !this.settingsStore.agentsChosen() &&
+    !this.settingsStore.languagesChosen() &&
+    this.projectsStore.projects().length === 0 &&
     !this.dataLost();
   protected readonly step = signal<OnboardingStep>('intro');
   protected readonly revisitingIntro = signal(false);
@@ -101,7 +107,7 @@ export class App {
         (this.revisitingAgents() ||
           (this.newcomer
             ? this.step() === 'agents'
-            : !this.agentsAsked() && !this.store.agentsChosen() && !this.dataLost()))),
+            : !this.agentsAsked() && !this.settingsStore.agentsChosen() && !this.dataLost()))),
   );
   protected readonly languagesAsked = signal(false);
   protected readonly askLanguages = computed(() =>
@@ -109,11 +115,11 @@ export class App {
       ? this.step() === 'languages'
       : !this.languagesAsked() &&
         !this.askAgents() &&
-        !this.store.languagesChosen() &&
+        !this.settingsStore.languagesChosen() &&
         !this.dataLost(),
   );
   protected readonly askProject = computed(
-    () => this.newcomer && this.step() === 'project' && this.store.projects().length === 0,
+    () => this.newcomer && this.step() === 'project' && this.projectsStore.projects().length === 0,
   );
   protected readonly onboarding = computed(
     () => this.showIntro() || this.askAgents() || this.askLanguages() || this.askProject(),
@@ -128,7 +134,7 @@ export class App {
 
   protected readonly noticeMessage = computed(() => {
     const problem = this.store.loadProblem();
-    if (this.store.draftFailed()) {
+    if (this.draftsStore.draftFailed()) {
       return texts().notices.draftFailed;
     }
     return problem ? formatLoadProblem(problem) : null;
@@ -143,7 +149,7 @@ export class App {
     }
     effect(() => {
       const picked = this.pickedLanguages();
-      const over = this.step() === 'done' || this.store.projects().length > 0;
+      const over = this.step() === 'done' || this.projectsStore.projects().length > 0;
       if (this.newcomer && over && picked.length) {
         untracked(() => {
           this.pickedLanguages.set([]);
@@ -158,11 +164,11 @@ export class App {
         .then((decorated) => this.decorated.set(decorated))
         .catch(() => undefined);
     }
-    effect(() => void applyZoom(this.store.zoom()).catch(() => undefined));
-    effect(() => void applyTrayIcon(this.store.trayIcon()).catch(() => undefined));
+    effect(() => void applyZoom(this.settingsStore.zoom()).catch(() => undefined));
+    effect(() => void applyTrayIcon(this.settingsStore.trayIcon()).catch(() => undefined));
     effect(() => void applyTrayMenu(texts().tray).catch(() => undefined));
     const onWheel = (event: WheelEvent) => {
-      if (isCommandKeyHeld(event, this.system) && this.store.wheelZoom() && event.deltaY !== 0) {
+      if (isCommandKeyHeld(event, this.system) && this.settingsStore.wheelZoom() && event.deltaY !== 0) {
         event.preventDefault();
         event.stopPropagation();
         void this.changeZoom(event.deltaY < 0 ? 'in' : 'out');
@@ -256,7 +262,7 @@ export class App {
   }
 
   private onKeydown(event: KeyboardEvent): void {
-    const press = shortcutFor(event, this.store.shortcuts(), this.system);
+    const press = shortcutFor(event, this.settingsStore.shortcuts(), this.system);
     const change = press && ZOOM_SHORTCUTS[press.id];
     if (change) {
       event.preventDefault();
@@ -266,7 +272,7 @@ export class App {
   }
 
   private async changeZoom(change: ZoomChange): Promise<void> {
-    await this.store.changeZoom(change);
+    await this.settingsStore.changeZoom(change);
     this.zoomBadge.set(true);
     clearTimeout(this.badgeTimer);
     this.badgeTimer = setTimeout(() => this.zoomBadge.set(false), ZOOM_BADGE_MS);

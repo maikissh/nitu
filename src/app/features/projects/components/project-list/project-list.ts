@@ -11,7 +11,9 @@ import {
   signal,
 } from '@angular/core';
 
-import { DataStore } from '../../../../data/data-store';
+import { DraftsStore } from '../../../../data/store/drafts-store';
+import { ProjectsStore } from '../../../../data/store/projects-store';
+import { SettingsStore } from '../../../../data/store/settings-store';
 import { projectName } from '../../../../data/projects/list/project-name';
 import { worktreesOf } from '../../../../data/projects/worktrees/worktrees';
 import { findProject } from '../../../../data/projects/list/projects';
@@ -53,7 +55,9 @@ import { texts } from '../../../../texts/texts';
 })
 export class ProjectList {
   protected readonly texts = texts;
-  private readonly store = inject(DataStore);
+  private readonly projectsStore = inject(ProjectsStore);
+  private readonly settingsStore = inject(SettingsStore);
+  private readonly draftsStore = inject(DraftsStore);
   protected readonly states = inject(AgentStates);
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly injector = inject(Injector);
@@ -67,8 +71,8 @@ export class ProjectList {
 
   private readonly allRows = computed(() =>
     buildProjectRows(
-      this.store.projects(),
-      this.store.activeProject()?.path ?? null,
+      this.projectsStore.projects(),
+      this.projectsStore.activeProject()?.path ?? null,
       this.worktrees.cards(),
     ),
   );
@@ -110,7 +114,7 @@ export class ProjectList {
   protected readonly stopAsking = signal(false);
   protected readonly projectToRemoveName = computed(() => {
     const path = this.projectToRemove()?.path;
-    return path && projectName(path, findProject(this.store.projects(), path));
+    return path && projectName(path, findProject(this.projectsStore.projects(), path));
   });
 
   constructor() {
@@ -122,7 +126,7 @@ export class ProjectList {
   }
 
   private async onProjectShortcut(event: KeyboardEvent): Promise<void> {
-    const press = shortcutFor(event, this.store.shortcuts(), this.system);
+    const press = shortcutFor(event, this.settingsStore.shortcuts(), this.system);
     if (press?.id !== 'go-to-project' || press.number === null) {
       return;
     }
@@ -138,7 +142,7 @@ export class ProjectList {
   }
 
   private focusActiveTab(): void {
-    const project = this.store.activeProject();
+    const project = this.projectsStore.activeProject();
     const tab = project?.tabs.find((open) => tabKey(open) === project.activeTab);
     if (!project || !tab) {
       return;
@@ -180,8 +184,8 @@ export class ProjectList {
   }
 
   protected newWorktree(): void {
-    const active = this.store.activeProject()?.path;
-    const project = active && originalProject(this.store.projects(), active)?.path;
+    const active = this.projectsStore.activeProject()?.path;
+    const project = active && originalProject(this.projectsStore.projects(), active)?.path;
     this.worktreeProject.set(project || (this.rows()[0]?.path ?? null));
   }
 
@@ -252,7 +256,7 @@ export class ProjectList {
       this.dragged = false;
       return;
     }
-    this.report(await this.store.setProjectCollapsed(path, collapsed));
+    this.report(await this.projectsStore.setProjectCollapsed(path, collapsed));
   }
 
   protected projectStatus(row: ProjectRow) {
@@ -261,15 +265,15 @@ export class ProjectList {
 
   protected async choose(row: ProjectRow, card: ProjectCard): Promise<void> {
     if (card.open) {
-      this.report(await this.store.activateProject(card.path));
+      this.report(await this.projectsStore.activateProject(card.path));
     } else if (!card.missing) {
-      this.report(await this.store.openWorktree(row.path, card.path));
+      this.report(await this.projectsStore.openWorktree(row.path, card.path));
     }
   }
 
   protected async requestRemove(path: string): Promise<void> {
-    const drafts = this.projectPaths(path).some((own) => this.store.hasProjectDrafts(own));
-    if (!drafts && this.store.removeProjectUnasked()) {
+    const drafts = this.projectPaths(path).some((own) => this.draftsStore.hasProjectDrafts(own));
+    if (!drafts && this.projectsStore.removeProjectUnasked()) {
       return this.remove(path);
     }
     this.stopAsking.set(false);
@@ -283,7 +287,7 @@ export class ProjectList {
       return;
     }
     if (!asked.drafts && this.stopAsking()) {
-      this.report(await this.store.setRemoveProjectUnasked(true));
+      this.report(await this.projectsStore.setRemoveProjectUnasked(true));
     }
     await this.remove(asked.path);
   }
@@ -295,21 +299,21 @@ export class ProjectList {
   private async remove(path: string): Promise<void> {
     const index = this.rows().findIndex((row) => row.path === path);
     const paths = this.projectPaths(path);
-    const removed = await this.store.removeProject(path);
+    const removed = await this.projectsStore.removeProject(path);
     this.report(removed);
     if (removed) {
-      paths.forEach((own) => void this.store.discardProjectDrafts(own));
+      paths.forEach((own) => void this.draftsStore.discardProjectDrafts(own));
       afterNextRender(() => this.focusProject(index), { injector: this.injector });
     }
   }
 
   private projectPaths(path: string): string[] {
-    return [path, ...worktreesOf(this.store.projects(), path).map((worktree) => worktree.path)];
+    return [path, ...worktreesOf(this.projectsStore.projects(), path).map((worktree) => worktree.path)];
   }
 
   private async move(path: string, index: number): Promise<void> {
     if (this.allRows()[index]?.path !== path) {
-      this.report(await this.store.moveProject(path, index));
+      this.report(await this.projectsStore.moveProject(path, index));
     }
   }
 
@@ -318,7 +322,7 @@ export class ProjectList {
   }
 
   private focusNewWorktree(): void {
-    if (this.store.activeProject()?.activeTab) {
+    if (this.projectsStore.activeProject()?.activeTab) {
       this.focusActiveTab();
     } else {
       this.element.querySelector<HTMLElement>('.project-list__card--selected')?.focus();

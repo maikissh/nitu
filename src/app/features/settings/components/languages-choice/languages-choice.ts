@@ -9,7 +9,7 @@ import {
   signal,
 } from '@angular/core';
 
-import { DataStore } from '../../../../data/data-store';
+import { SettingsStore } from '../../../../data/store/settings-store';
 import { LanguageId } from '../../../../data/models';
 import {
   LANGUAGE_GROUPS,
@@ -40,7 +40,7 @@ interface Question {
 })
 export class LanguagesChoice {
   protected readonly texts = texts;
-  private readonly store = inject(DataStore);
+  private readonly settingsStore = inject(SettingsStore);
   private readonly catalog = inject(LANGUAGE_CATALOG);
   private readonly installs = inject(LanguageInstalls);
 
@@ -132,7 +132,7 @@ export class LanguagesChoice {
   }
 
   private async save(languages: readonly LanguageId[]): Promise<void> {
-    const saved = await this.store.setLanguagesChosen();
+    const saved = await this.settingsStore.setLanguagesChosen();
     this.saveFailed.set(!saved);
     if (saved) {
       if (this.deferred()) {

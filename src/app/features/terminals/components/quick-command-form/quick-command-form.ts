@@ -9,7 +9,8 @@ import {
   signal,
 } from '@angular/core';
 
-import { DataStore } from '../../../../data/data-store';
+import { ProjectsStore } from '../../../../data/store/projects-store';
+import { TerminalsStore } from '../../../../data/store/terminals-store';
 import { QuickCommand } from '../../../../data/models';
 import { cleanQuickCommand } from '../../../../data/terminals/session/quick-commands';
 import { projectName } from '../../../../data/projects/list/project-name';
@@ -27,7 +28,8 @@ import { texts } from '../../../../texts/texts';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class QuickCommandForm implements OnInit {
-  private readonly store = inject(DataStore);
+  private readonly projectsStore = inject(ProjectsStore);
+  private readonly terminalsStore = inject(TerminalsStore);
   private readonly system = systemFor(navigator.userAgent);
 
   protected readonly texts = texts;
@@ -42,7 +44,7 @@ export class QuickCommandForm implements OnInit {
   protected readonly shared = signal(false);
   protected readonly saveFailed = signal(false);
   protected readonly projectName = computed(() =>
-    projectName(this.project(), originalProject(this.store.projects(), this.project())),
+    projectName(this.project(), originalProject(this.projectsStore.projects(), this.project())),
   );
   private readonly id = crypto.randomUUID();
   private readonly draft = computed<QuickCommand>(() => ({
@@ -75,7 +77,7 @@ export class QuickCommandForm implements OnInit {
     if (!this.complete()) {
       return;
     }
-    if (await this.store.saveQuickCommand(this.draft())) {
+    if (await this.terminalsStore.saveQuickCommand(this.draft())) {
       this.closed.emit();
     } else {
       this.saveFailed.set(true);

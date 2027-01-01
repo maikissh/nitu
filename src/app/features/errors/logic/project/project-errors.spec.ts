@@ -2,7 +2,8 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
 
-import { DataStore } from '../../../../data/data-store';
+import { ProjectsStore } from '../../../../data/store/projects-store';
+import { SettingsStore } from '../../../../data/store/settings-store';
 import { originalProject } from '../../../../data/projects/worktrees/original-project';
 import { CodeError, GitChange, LanguageId, Project } from '../../../../data/models';
 import { ProjectChanges } from '../../../changes/logic/project-changes';
@@ -98,7 +99,8 @@ describe('ProjectErrors', () => {
   async function create(): Promise<ProjectErrors> {
     TestBed.configureTestingModule({
       providers: [
-        { provide: DataStore, useValue: { activeProject, activeOriginal, projects, askErrorCheck: ask } },
+        { provide: ProjectsStore, useValue: { activeProject, activeOriginal, projects } },
+{ provide: SettingsStore, useValue: { askErrorCheck: ask } },
         { provide: LanguageInstalls, useValue: { installed, usable: installed, loaded: Promise.resolve() } },
         { provide: EditorDocuments, useValue: { writes, changes: 0 } },
         {

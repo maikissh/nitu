@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 
-import { DataStore } from '../../../../data/data-store';
+import { SettingsStore } from '../../../../data/store/settings-store';
 import { LanguageId } from '../../../../data/models';
 import {
   LANGUAGE_GROUPS,
@@ -28,12 +28,12 @@ interface Question {
   host: { class: 'l-flex l-flex--column l-flex--gap-6' },
 })
 export class LanguageSettingsList {
-  private readonly store = inject(DataStore);
+  private readonly settingsStore = inject(SettingsStore);
   private readonly catalog = inject(LANGUAGE_CATALOG);
   protected readonly installs = inject(LanguageInstalls);
 
   protected readonly texts = texts;
-  protected readonly askErrorCheck = this.store.askErrorCheck;
+  protected readonly askErrorCheck = this.settingsStore.askErrorCheck;
   protected readonly saveFailed = signal(false);
   protected readonly question = signal<Question | null>(null);
   protected readonly statusNames = computed<Record<LanguageRow['status'], string>>(() => ({
@@ -60,7 +60,7 @@ export class LanguageSettingsList {
   );
 
   protected async chooseAsking(check: HTMLInputElement): Promise<void> {
-    const saved = await this.store.setAskErrorCheck(check.checked);
+    const saved = await this.settingsStore.setAskErrorCheck(check.checked);
     this.saveFailed.set(!saved);
     check.checked = this.askErrorCheck();
   }

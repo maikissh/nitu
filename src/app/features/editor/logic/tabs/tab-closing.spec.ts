@@ -2,6 +2,10 @@ import { TestBed } from '@angular/core/testing';
 import { clearMocks, mockIPC, mockWindows } from '@tauri-apps/api/mocks';
 
 import { DataStore } from '../../../../data/data-store';
+import { DraftsStore } from '../../../../data/store/drafts-store';
+import { ProjectsStore } from '../../../../data/store/projects-store';
+import { TabsStore } from '../../../../data/store/tabs-store';
+import { TerminalsStore } from '../../../../data/store/terminals-store';
 import { fileTabs, findTerminal } from '../../../../data/projects/workspace/tabs';
 import { DocumentSaving } from '../documents/disk/document-saving';
 import { TabClosing } from './tab-closing';
@@ -12,6 +16,10 @@ describe('TabClosing', () => {
   let contents: string;
   let trashed: string[];
   let store: DataStore;
+  let projectsStore: ProjectsStore;
+  let tabsStore: TabsStore;
+  let draftsStore: DraftsStore;
+  let terminalsStore: TerminalsStore;
   let closing: TabClosing;
   let saving: DocumentSaving;
 
@@ -48,21 +56,25 @@ describe('TabClosing', () => {
       { shouldMockEvents: true },
     );
     store = TestBed.inject(DataStore);
+    projectsStore = TestBed.inject(ProjectsStore);
+    tabsStore = TestBed.inject(TabsStore);
+    draftsStore = TestBed.inject(DraftsStore);
+    terminalsStore = TestBed.inject(TerminalsStore);
     closing = TestBed.inject(TabClosing);
     saving = TestBed.inject(DocumentSaving);
     await store.load();
-    await store.addProject('/p');
-    await store.openTab('/p', '/p/a.ts');
+    await projectsStore.addProject('/p');
+    await tabsStore.openTab('/p', '/p/a.ts');
   });
 
   afterEach(() => clearMocks());
 
   function tabs(): string[] {
-    return fileTabs(store.projects()[0]!);
+    return fileTabs(projectsStore.projects()[0]!);
   }
 
   it('closes a tab without changes without asking', async () => {
-    await store.discardDraft('/p', '/p/a.ts');
+    await draftsStore.discardDraft('/p', '/p/a.ts');
 
     expect(await closing.request('/p', '/p/a.ts')).toBe(true);
 
@@ -71,12 +83,12 @@ describe('TabClosing', () => {
   });
 
   it('closes an agent tab without asking', async () => {
-    await store.openAgent('/p', 'c', '/p', { agent: 'claude', conversation: 'x' });
+    await terminalsStore.openAgent('/p', 'c', '/p', { agent: 'claude', conversation: 'x' });
 
     expect(await closing.request('/p', 'c')).toBe(true);
 
     expect(closing.question()).toBeNull();
-    expect(findTerminal(store.projects(), '/p', 'c')).toBeNull();
+    expect(findTerminal(projectsStore.projects(), '/p', 'c')).toBeNull();
     expect(tabs()).toEqual(['/p/a.ts']);
   });
 
@@ -85,13 +97,13 @@ describe('TabClosing', () => {
     ['hola', []],
   ])('trashes a new file only when it is left empty: "%s"', async (text, expected) => {
     contents = text;
-    await store.markNewFile('/p/nuevo.md');
-    await store.openTab('/p', '/p/nuevo.md');
+    await tabsStore.markNewFile('/p/nuevo.md');
+    await tabsStore.openTab('/p', '/p/nuevo.md');
 
     await closing.request('/p', '/p/nuevo.md');
 
     expect(trashed).toEqual(expected);
-    expect(store.isNewFile('/p/nuevo.md')).toBe(false);
+    expect(tabsStore.isNewFile('/p/nuevo.md')).toBe(false);
   });
 
   it('keeps the tab and the text when cancelled', async () => {
@@ -101,7 +113,7 @@ describe('TabClosing', () => {
 
     expect(await closed).toBe(true);
     expect(tabs()).toEqual(['/p/a.ts']);
-    expect(store.draftFor('/p', '/p/a.ts')?.text).toBe('mío');
+    expect(draftsStore.draftFor('/p', '/p/a.ts')?.text).toBe('mío');
   });
 
   it('closes and drops the text when discarded', async () => {
@@ -111,7 +123,7 @@ describe('TabClosing', () => {
 
     expect(await closed).toBe(true);
     expect(tabs()).toEqual([]);
-    expect(store.hasDraft('/p', '/p/a.ts')).toBe(false);
+    expect(draftsStore.hasDraft('/p', '/p/a.ts')).toBe(false);
     expect(written).toBe(0);
   });
 
@@ -132,7 +144,7 @@ describe('TabClosing', () => {
     await closing.save();
 
     expect(tabs()).toEqual(['/p/a.ts']);
-    expect(store.hasDraft('/p', '/p/a.ts')).toBe(true);
+    expect(draftsStore.hasDraft('/p', '/p/a.ts')).toBe(true);
     expect(saving.failure()).toBe('No se ha podido guardar a.ts. No queda espacio en el disco');
   });
 
@@ -148,23 +160,23 @@ describe('TabClosing', () => {
     saving.cancel();
 
     expect(saving.conflict()).toBeNull();
-    expect(store.hasDraft('/p', '/p/a.ts')).toBe(true);
+    expect(draftsStore.hasDraft('/p', '/p/a.ts')).toBe(true);
   });
 
   it('asks before closing a pinned tab until told not to', async () => {
-    await store.openTerminal('/p', 't', '/p');
-    await store.setTabPinned('/p', 't', true);
+    await terminalsStore.openTerminal('/p', 't', '/p');
+    await tabsStore.setTabPinned('/p', 't', true);
 
     const cancelled = closing.request('/p', 't', 'fish');
     expect(closing.pinnedQuestion()?.name).toBe('fish');
     closing.cancel();
     expect(await cancelled).toBe(true);
-    expect(findTerminal(store.projects(), '/p', 't')).not.toBeNull();
+    expect(findTerminal(projectsStore.projects(), '/p', 't')).not.toBeNull();
 
     const closed = closing.request('/p', 't', 'fish');
     await closing.closePinned(true);
     expect(await closed).toBe(true);
-    expect(findTerminal(store.projects(), '/p', 't')).toBeNull();
-    expect(store.closePinnedUnasked()).toBe(true);
+    expect(findTerminal(projectsStore.projects(), '/p', 't')).toBeNull();
+    expect(tabsStore.closePinnedUnasked()).toBe(true);
   });
 });

@@ -23,16 +23,23 @@ En `src/app/features/editor/`. Datos: [contenido de archivos](../../data/files/c
 
 | Fichero | Qué hace |
 | --- | --- |
-| `registry/editor-documents` | `EditorDocuments`, lo que usan los demás: escribir, guardar, sobrescribir, recargar y mover. |
-| `disk/document-watch` | Parte de `EditorDocuments`: mirar qué ha cambiado en el disco. |
-| `contents/document-contents` | Parte de `EditorDocuments`: cargar un documento, ponerle el texto y guardar el borrador. |
-| `registry/document-registry` | Parte de `EditorDocuments`: los documentos abiertos, a quién se avisa y la cola. |
+| `registry/editor-documents` | `EditorDocuments`, lo que usan los demás; cada cosa la hace uno de los de abajo. |
+| `registry/open-documents` | `OpenDocuments`: los documentos abiertos y a quién se avisa. |
+| `registry/document-queue` | `DocumentQueue`: lo que toca disco, de uno en uno. |
+| `disk/document-watch` | `DocumentWatch`: mirar qué ha cambiado en el disco. |
+| `disk/document-loading` | `DocumentLoading`: abrir y cargar un documento. |
+| `disk/document-writing` | `DocumentWriting`: guardar, sobrescribir y volver a lo del disco. |
+| `contents/document-edits` | `DocumentEdits`: lo escrito y su borrador. |
+| `contents/document-states` | `DocumentStates`: el estado de CodeMirror de cada documento. |
+| `contents/document-updates` | `DocumentUpdates`: aplicar lo del disco y avisar si hay algo más nuevo. |
+| `contents/document-appearance` | `DocumentAppearance`: ajustes e idioma en los documentos abiertos. |
 | `contents/editor-document` | Los tipos (`EditorDocument`, `DiskOutcome`…) y `documentKey`. |
 | `disk/disk-reading` | Leer un archivo del disco con su sello y su lenguaje. |
 | `disk/document-saving` | `DocumentSaving`: guardar con sus preguntas. |
 | `contents/text-change` | Calcula el cambio mínimo entre dos textos. |
 | `disk/unreadable-reasons` | Texto de por qué no se puede abrir un archivo. |
-| `disk/relocate-failure` | `RelocateFailure`: por qué no se ha podido mover, con la frase en el idioma activo. |
+| `moving/document-moving` | `DocumentMoving`: llevar los documentos abiertos a su ruta nueva. |
+| `moving/relocate-failure` | `RelocateFailure`: por qué no se ha podido mover, con la frase en el idioma activo. |
 
 ## logic/tabs
 

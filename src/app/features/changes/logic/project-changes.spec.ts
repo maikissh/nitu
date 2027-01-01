@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
 
-import { DataStore } from '../../../data/data-store';
+import { ProjectsStore } from '../../../data/store/projects-store';
 import { EditorDocuments } from '../../editor/logic/documents/registry/editor-documents';
 import { PanelView } from '../../projects/logic/navigation/panel-view';
 import { ProjectChanges } from './project-changes';
@@ -16,7 +16,7 @@ describe('ProjectChanges', () => {
   function create(): ProjectChanges {
     TestBed.configureTestingModule({
       providers: [
-        { provide: DataStore, useValue: { activeProject: active } },
+        { provide: ProjectsStore, useValue: { activeProject: active } },
         { provide: EditorDocuments, useValue: { writes } },
       ],
     });

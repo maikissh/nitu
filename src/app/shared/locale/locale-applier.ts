@@ -1,11 +1,11 @@
 import { DOCUMENT, Injectable, effect, inject } from '@angular/core';
 
-import { DataStore } from '../../data/data-store';
+import { SettingsStore } from '../../data/store/settings-store';
 import { useLocale } from '../../texts/texts';
 
 @Injectable({ providedIn: 'root' })
 export class LocaleApplier {
-  private readonly store = inject(DataStore);
+  private readonly settingsStore = inject(SettingsStore);
   private readonly root = inject(DOCUMENT).documentElement;
 
   constructor() {
@@ -13,7 +13,7 @@ export class LocaleApplier {
   }
 
   apply(): void {
-    const locale = this.store.locale();
+    const locale = this.settingsStore.locale();
     useLocale(locale);
     this.root.lang = locale;
   }

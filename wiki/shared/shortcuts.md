@@ -4,7 +4,7 @@ description: "Reconocer y escribir los atajos de la app."
 
 # shortcuts
 
-En `src/app/shared/shortcuts/`. Las teclas vigentes las da `DataStore.shortcuts`; las de fábrica y sus reglas, en los
+En `src/app/shared/shortcuts/`. Las teclas vigentes las da `SettingsStore.shortcuts`; las de fábrica y sus reglas, en los
 [datos de atajos](../data/settings/shortcuts.md). Se cambian en [Ajustes](../features/settings/atajos.md).
 
 | Función | Qué hace |

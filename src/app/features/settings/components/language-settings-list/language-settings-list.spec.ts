@@ -1,7 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
-import { DataStore } from '../../../../data/data-store';
+import { SettingsStore } from '../../../../data/store/settings-store';
 import { LanguageId } from '../../../../data/models';
 import { LANGUAGES } from '../../../../data/settings/languages/languages';
 import { LANGUAGE_CATALOG, LanguageInstalls, LanguageRow } from '../../logic/language-installs';
@@ -26,13 +26,7 @@ describe('LanguageSettingsList', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: LANGUAGE_CATALOG, useValue: catalog },
-        {
-          provide: DataStore,
-          useValue: {
-            askErrorCheck: asking,
-            setAskErrorCheck: async (ask: boolean) => (asking.set(ask), true),
-          },
-        },
+        { provide: SettingsStore, useValue: { askErrorCheck: asking, setAskErrorCheck: async (ask: boolean) => (asking.set(ask), true) } },
         {
           provide: LanguageInstalls,
           useValue: {

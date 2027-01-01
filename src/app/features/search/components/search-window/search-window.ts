@@ -7,7 +7,9 @@ import {
   signal,
 } from '@angular/core';
 
-import { DataStore } from '../../../../data/data-store';
+import { ProjectsStore } from '../../../../data/store/projects-store';
+import { SettingsStore } from '../../../../data/store/settings-store';
+import { TabsStore } from '../../../../data/store/tabs-store';
 import { TextMatch } from '../../../../data/models';
 import { joinPath } from '../../../../data/values/paths/file-paths';
 import { Dialog } from '../../../../shared/dialog/dialog';
@@ -26,14 +28,16 @@ import { SearchPanel } from '../search-panel/search-panel';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SearchWindow {
-  private readonly store = inject(DataStore);
+  private readonly projectsStore = inject(ProjectsStore);
+  private readonly tabsStore = inject(TabsStore);
+  private readonly settingsStore = inject(SettingsStore);
   private readonly reveal = inject(EditorReveal);
   private readonly system = systemFor(navigator.userAgent);
   private opening = false;
 
   protected readonly texts = texts;
   protected readonly mode = inject(SearchRequests).mode;
-  protected readonly root = computed(() => this.store.activeProject()?.path ?? null);
+  protected readonly root = computed(() => this.projectsStore.activeProject()?.path ?? null);
   protected readonly openFailed = signal(false);
   protected readonly heading = computed(() => {
     const id = this.mode() === 'text' ? 'find-text' : 'find-file';
@@ -68,7 +72,7 @@ export class SearchWindow {
     }
     this.opening = true;
     const path = joinPath(project, relative);
-    const opened = await this.store.openTab(project, path);
+    const opened = await this.tabsStore.openTab(project, path);
     this.opening = false;
     if (this.mode() === null) {
       return;
@@ -82,10 +86,10 @@ export class SearchWindow {
   }
 
   private onShortcut(event: KeyboardEvent): void {
-    const press = shortcutFor(event, this.store.shortcuts(), this.system);
+    const press = shortcutFor(event, this.settingsStore.shortcuts(), this.system);
     if (
       (press?.id !== 'find-file' && press?.id !== 'find-text') ||
-      belongsToTerminal(event, this.store.shortcuts(), this.system)
+      belongsToTerminal(event, this.settingsStore.shortcuts(), this.system)
     ) {
       return;
     }

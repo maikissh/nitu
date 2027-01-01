@@ -1,7 +1,8 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
-import { DataStore } from '../../../../data/data-store';
+import { ProjectsStore } from '../../../../data/store/projects-store';
+import { TabsStore } from '../../../../data/store/tabs-store';
 import { Project } from '../../../../data/models';
 import { AgentSending } from './agent-sending';
 import { AgentStates } from './agent-states';
@@ -33,7 +34,8 @@ describe('AgentSending', () => {
     };
     TestBed.configureTestingModule({
       providers: [
-        { provide: DataStore, useValue: { projects, activateTab: () => Promise.resolve(shown) } },
+        { provide: ProjectsStore, useValue: { projects } },
+{ provide: TabsStore, useValue: { activateTab: () => Promise.resolve(shown) } },
         { provide: AgentStates, useValue: { isWaitingForAnswer: () => asking } },
         { provide: TerminalSessions, useValue: { focus: () => undefined, find: () => session } },
       ],

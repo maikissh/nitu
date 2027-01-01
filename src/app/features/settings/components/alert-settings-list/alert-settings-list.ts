@@ -6,7 +6,7 @@ import {
   linkedSignal,
 } from '@angular/core';
 
-import { DataStore } from '../../../../data/data-store';
+import { SettingsStore } from '../../../../data/store/settings-store';
 import { AlertSettings, AlertSoundChoice } from '../../../../data/models';
 import { ALERT_VOLUME_STEP } from '../../../../data/settings/alerts/alert-settings';
 import { playAlertSound } from '../../../../data/terminals/alerts/agent-alerts';
@@ -30,7 +30,7 @@ const CASES = [
   host: { class: 'l-flex l-flex--column l-flex--gap-6' },
 })
 export class AlertSettingsList {
-  private readonly store = inject(DataStore);
+  private readonly settingsStore = inject(SettingsStore);
   private readonly draft = inject(SettingsDraft);
 
   protected readonly texts = texts;
@@ -42,7 +42,7 @@ export class AlertSettingsList {
   );
   protected readonly volumeStep = ALERT_VOLUME_STEP;
   protected readonly alerts = computed(() => {
-    const stored = this.store.alerts();
+    const stored = this.settingsStore.alerts();
     const keys = Object.keys(stored) as (keyof AlertSettings)[];
     return Object.fromEntries(
       keys.map((key) => [key, this.draft.read(`alerts.${key}`, stored[key])]),
@@ -76,8 +76,8 @@ export class AlertSettingsList {
   }
 
   protected stage<K extends keyof AlertSettings>(key: K, value: AlertSettings[K]): void {
-    this.draft.stage(`alerts.${key}`, value, this.store.alerts()[key], () =>
-      this.store.setAlerts({ [key]: value }),
+    this.draft.stage(`alerts.${key}`, value, this.settingsStore.alerts()[key], () =>
+      this.settingsStore.setAlerts({ [key]: value }),
     );
   }
 

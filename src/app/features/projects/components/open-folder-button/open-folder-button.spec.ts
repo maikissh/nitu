@@ -2,6 +2,9 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
 
+import { DraftsStore } from '../../../../data/store/drafts-store';
+import { ProjectsStore } from '../../../../data/store/projects-store';
+import { SettingsStore } from '../../../../data/store/settings-store';
 import { DataStore } from '../../../../data/data-store';
 import { Project } from '../../../../data/models';
 import { useLocale } from '../../../../texts/texts';
@@ -47,7 +50,9 @@ describe('OpenFolderButton', () => {
       openWorktree: vi.fn(async () => true),
       setOpenWithoutGitUnasked: vi.fn(async () => true),
     };
-    TestBed.configureTestingModule({ providers: [{ provide: DataStore, useValue: store }] });
+    TestBed.configureTestingModule({
+      providers: [SettingsStore, ProjectsStore, DraftsStore, DataStore].map((provide) => ({ provide, useValue: store })),
+    });
     const fixture = TestBed.createComponent(OpenFolderButton);
     const element = fixture.nativeElement as HTMLElement;
     const settle = async () => {

@@ -3,13 +3,17 @@ import { Channel } from '@tauri-apps/api/core';
 import { clearMocks, mockIPC, mockWindows } from '@tauri-apps/api/mocks';
 
 import { DataStore } from '../../../../data/data-store';
+import { ProjectsStore } from '../../../../data/store/projects-store';
+import { SettingsStore } from '../../../../data/store/settings-store';
+import { TabsStore } from '../../../../data/store/tabs-store';
+import { TerminalsStore } from '../../../../data/store/terminals-store';
 import { AgentId, TerminalTab } from '../../../../data/models';
 import { findTerminal } from '../../../../data/projects/workspace/tabs';
 import { AGENTS, Agent, findAgent } from '../../../../data/terminals/agents/agents';
 import { AgentHook } from '../../../../data/terminals/session/terminal-processes';
 import { AgentSending } from '../agents/agent-sending';
 import { AgentStates } from '../agents/agent-states';
-import { TerminalSession } from './terminal-session';
+import { TerminalSession } from '../screen/terminal-session';
 import { TerminalSessions } from './terminal-sessions';
 
 interface Opened {
@@ -26,6 +30,10 @@ describe('TerminalSessions', () => {
   let shellFailing: boolean;
   let missing: boolean;
   let store: DataStore;
+  let projectsStore: ProjectsStore;
+  let terminalsStore: TerminalsStore;
+  let settingsStore: SettingsStore;
+  let tabsStore: TabsStore;
   let sessions: TerminalSessions;
   let states: AgentStates;
 
@@ -79,10 +87,14 @@ describe('TerminalSessions', () => {
       { shouldMockEvents: true },
     );
     store = TestBed.inject(DataStore);
+    projectsStore = TestBed.inject(ProjectsStore);
+    terminalsStore = TestBed.inject(TerminalsStore);
+    settingsStore = TestBed.inject(SettingsStore);
+    tabsStore = TestBed.inject(TabsStore);
     sessions = TestBed.inject(TerminalSessions);
     states = TestBed.inject(AgentStates);
     await store.load();
-    await store.addProject('/p');
+    await projectsStore.addProject('/p');
   });
 
   afterEach(() => {
@@ -91,10 +103,10 @@ describe('TerminalSessions', () => {
     vi.unstubAllGlobals();
   });
 
-  const tab = (id: string): TerminalTab | null => findTerminal(store.projects(), '/p', id);
+  const tab = (id: string): TerminalTab | null => findTerminal(projectsStore.projects(), '/p', id);
 
   async function openAgent(agent: AgentId, hasMessages = false): Promise<string> {
-    await store.openAgent('/p', 'a', '/p', { agent, conversation: 'before', hasMessages });
+    await terminalsStore.openAgent('/p', 'a', '/p', { agent, conversation: 'before', hasMessages });
     await sessions.show('/p', 'a', document.createElement('div'));
     await vi.waitFor(() => expect(sessions.find('a')?.running).toBe(true));
     await vi.waitFor(() => expect(opened).toHaveLength(1));
@@ -148,7 +160,7 @@ describe('TerminalSessions', () => {
   });
 
   it('resumes a conversation with messages, after the arguments of the settings', async () => {
-    await store.setAgentSettings('claude', { args: '--model "opus 5"' });
+    await settingsStore.setAgentSettings('claude', { args: '--model "opus 5"' });
 
     await openAgent('claude', true);
 
@@ -208,7 +220,7 @@ describe('TerminalSessions', () => {
 
   it('leaves a plain terminal when the agent cannot be opened', async () => {
     failing = true;
-    await store.openAgent('/p', 'a', '/p', { agent: 'claude', conversation: 'before' });
+    await terminalsStore.openAgent('/p', 'a', '/p', { agent: 'claude', conversation: 'before' });
 
     await sessions.show('/p', 'a', document.createElement('div'));
 
@@ -218,8 +230,8 @@ describe('TerminalSessions', () => {
 
   it('keeps the agent and its conversation when it cannot be opened again', async () => {
     failing = true;
-    await store.openAgent('/p', 'a', '/p', { agent: 'claude', conversation: 'before' });
-    await store.updateAgent('/p', 'a', { hasMessages: true });
+    await terminalsStore.openAgent('/p', 'a', '/p', { agent: 'claude', conversation: 'before' });
+    await terminalsStore.updateAgent('/p', 'a', { hasMessages: true });
 
     await sessions.show('/p', 'a', document.createElement('div'));
     await new Promise((resolve) => setTimeout(resolve, 20));
@@ -346,7 +358,7 @@ describe('TerminalSessions', () => {
     } as const;
     for (const [agent, args] of Object.entries(resumed)) {
       const id = `tab-${agent}`;
-      await store.openAgent('/p', id, '/p', {
+      await terminalsStore.openAgent('/p', id, '/p', {
         agent: agent as AgentId,
         conversation: 'before',
         hasMessages: true,
@@ -425,7 +437,7 @@ describe('TerminalSessions', () => {
 
     async function openShown(shell?: 'cmd'): Promise<string> {
       await sessions.openShell('/p', shell);
-      const id = store.projects()[0].tabs.map((item) => (item as TerminalTab).id).at(-1)!;
+      const id = projectsStore.projects()[0].tabs.map((item) => (item as TerminalTab).id).at(-1)!;
       await sessions.show('/p', id, document.createElement('div'));
       return id;
     }
@@ -443,7 +455,7 @@ describe('TerminalSessions', () => {
     it('opens CMD when a CMD tab is split', async () => {
       const id = await openShown('cmd');
       await sessions.splitShell('/p', 'main', 'right');
-      const other = store
+      const other = projectsStore
         .projects()[0]
         .tabs.map((item) => (item as TerminalTab).id)
         .find((item) => item !== id)!;
@@ -454,7 +466,7 @@ describe('TerminalSessions', () => {
     });
 
     it('opens CMD again for a saved CMD tab', async () => {
-      await store.openTerminal('/p', 'saved', '/p', undefined, 'cmd');
+      await terminalsStore.openTerminal('/p', 'saved', '/p', undefined, 'cmd');
 
       await sessions.show('/p', 'saved', document.createElement('div'));
 
@@ -478,7 +490,7 @@ describe('TerminalSessions', () => {
     await openAgent('claude');
     await new Promise((resolve) => setTimeout(resolve, 0));
 
-    await store.closeTab('/p', 'a');
+    await tabsStore.closeTab('/p', 'a');
     TestBed.tick();
 
     expect(sessions.find('a')).toBeNull();
@@ -487,7 +499,7 @@ describe('TerminalSessions', () => {
 
   it('follows a Claude typed by hand without turning the tab into an agent', async () => {
     const id = crypto.randomUUID();
-    await store.openTerminal('/p', id, '/p');
+    await terminalsStore.openTerminal('/p', id, '/p');
     await sessions.show('/p', id, document.createElement('div'));
     await vi.waitFor(() => expect(opened.length).toBe(1));
     const hook = (name: string) =>
@@ -512,7 +524,7 @@ describe('TerminalSessions', () => {
     hook('SessionEnd');
     expect(states.statusOf(id)).toBeNull();
 
-    const tab = findTerminal(store.projects(), '/p', id);
+    const tab = findTerminal(projectsStore.projects(), '/p', id);
     expect(tab).not.toHaveProperty('agent');
     expect(tab).not.toHaveProperty('conversation');
   });

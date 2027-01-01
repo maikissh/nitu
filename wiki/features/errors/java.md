@@ -5,7 +5,7 @@ description: "Errores de Java y Spring Boot."
 # Java y Spring Boot
 
 Los errores de Java de todo el proyecto y de lo abierto salen de un solo servidor, `jdtls` 1.64.0, con Lombok
-1.18.48 (`java-errors.ts` y `java-diagnostics.ts`; en Rust, `java_server.rs`). Spring Boot usa el mismo paquete: no
+1.18.48 (`errors/logic/java/`; en Rust, `java_server.rs`). Spring Boot usa el mismo paquete: no
 añade errores propios de Spring.
 
 **Qué pide**

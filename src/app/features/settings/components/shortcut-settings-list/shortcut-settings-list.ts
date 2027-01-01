@@ -9,7 +9,7 @@ import {
   viewChild,
 } from '@angular/core';
 
-import { DataStore } from '../../../../data/data-store';
+import { SettingsStore } from '../../../../data/store/settings-store';
 import { ShortcutId } from '../../../../data/models';
 import {
   ShortcutChanges,
@@ -40,7 +40,7 @@ const NO_CHANGES: ShortcutChanges = {};
 })
 export class ShortcutSettingsList {
   protected readonly texts = texts;
-  private readonly store = inject(DataStore);
+  private readonly settingsStore = inject(SettingsStore);
   private readonly draft = inject(SettingsDraft);
   private readonly system = systemFor(navigator.userAgent);
   private readonly firstKeys = viewChild<string, ElementRef<HTMLButtonElement>>('keys', { read: ElementRef });
@@ -52,7 +52,7 @@ export class ShortcutSettingsList {
 
   private readonly pending = computed(() => this.draft.read(DRAFT_KEY, NO_CHANGES));
   private readonly custom = computed(() =>
-    mergeShortcutChanges(this.store.customShortcuts(), this.pending(), this.system),
+    mergeShortcutChanges(this.settingsStore.customShortcuts(), this.pending(), this.system),
   );
   protected readonly anyChanged = computed(() => Object.keys(this.custom()).length > 0);
   private readonly rows = computed(() =>
@@ -132,7 +132,7 @@ export class ShortcutSettingsList {
     this.stopWaiting();
     this.problem.set(null);
     this.announcement.set('');
-    this.stage(restoreShortcuts(this.store.customShortcuts()));
+    this.stage(restoreShortcuts(this.settingsStore.customShortcuts()));
     this.firstKeys()?.nativeElement.focus();
   }
 
@@ -144,14 +144,14 @@ export class ShortcutSettingsList {
       return false;
     }
     this.problem.set(null);
-    this.stage(changeShortcut(this.store.customShortcuts(), this.pending(), id, change, this.system));
+    this.stage(changeShortcut(this.settingsStore.customShortcuts(), this.pending(), id, change, this.system));
     this.announce(id, this.rows().find((row) => row.id === id)!.keys);
     return true;
   }
 
   private stage(changes: ShortcutChanges): void {
     const staged = Object.keys(changes).length ? changes : NO_CHANGES;
-    this.draft.stage(DRAFT_KEY, staged, NO_CHANGES, () => this.store.setShortcuts(changes));
+    this.draft.stage(DRAFT_KEY, staged, NO_CHANGES, () => this.settingsStore.setShortcuts(changes));
   }
 
   private stopWaiting(): void {

@@ -1,8 +1,8 @@
 import { Text } from '@codemirror/state';
 
-import { isSamePath } from '../../../../data/values/paths/file-paths';
-import { pathToUri, uriToPath } from '../../../../data/values/paths/file-uris';
-import { texts } from '../../../../texts/texts';
+import { isSamePath } from '../../../../../data/values/paths/file-paths';
+import { pathToUri, uriToPath } from '../../../../../data/values/paths/file-uris';
+import { texts } from '../../../../../texts/texts';
 import { Diagnostic, contentChange } from './language-text';
 
 export type DiskChangeKind = 'created' | 'changed' | 'deleted';

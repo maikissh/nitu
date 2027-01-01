@@ -13,7 +13,7 @@ import {
   viewChild,
 } from '@angular/core';
 
-import { DataStore } from '../../../../data/data-store';
+import { ProjectsStore } from '../../../../data/store/projects-store';
 import { projectName } from '../../../../data/projects/list/project-name';
 import { findProject } from '../../../../data/projects/list/projects';
 import {
@@ -49,7 +49,7 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class WorktreeForm implements OnInit {
-  private readonly store = inject(DataStore);
+  private readonly projectsStore = inject(ProjectsStore);
   private readonly worktrees = inject(ProjectWorktrees);
   private readonly injector = inject(Injector);
   private readonly system = systemFor(navigator.userAgent);
@@ -78,7 +78,7 @@ export class WorktreeForm implements OnInit {
   });
 
   protected readonly projectOptions = computed<SelectOption[]>(() =>
-    this.store
+    this.projectsStore
       .projects()
       .filter((project) => project.worktreeOf === undefined)
       .map((project) => ({ value: project.path, label: projectName(project.path, project) })),
@@ -272,9 +272,9 @@ export class WorktreeForm implements OnInit {
       : [];
     const loose = this.worktrees.cards().get(project)?.[0]?.main === false;
     const saved = loose
-      ? await this.store.addProject(worktree.path)
-      : await this.store.openWorktree(project, worktree.path);
-    const path = findProject(this.store.projects(), worktree.path)?.path;
+      ? await this.projectsStore.addProject(worktree.path)
+      : await this.projectsStore.openWorktree(project, worktree.path);
+    const path = findProject(this.projectsStore.projects(), worktree.path)?.path;
     if (!saved || path === undefined) {
       return { messages: [...warnings, form.notSaved], retry: null };
     }

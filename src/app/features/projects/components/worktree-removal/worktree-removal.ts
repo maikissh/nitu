@@ -12,6 +12,8 @@ import {
 } from '@angular/core';
 
 import { DataStore } from '../../../../data/data-store';
+import { DraftsStore } from '../../../../data/store/drafts-store';
+import { ProjectsStore } from '../../../../data/store/projects-store';
 import { readChangeList } from '../../../../data/files/git/git-changes';
 import { terminalsInFolder } from '../../../../data/projects/folders/folder-processes';
 import { folderExists } from '../../../../data/projects/folders/project-folders';
@@ -46,6 +48,8 @@ import {
 })
 export class WorktreeRemoval implements OnInit {
   private readonly store = inject(DataStore);
+  private readonly projectsStore = inject(ProjectsStore);
+  private readonly draftsStore = inject(DraftsStore);
   private readonly closing = inject(FolderClosing);
   private readonly worktrees = inject(ProjectWorktrees);
   private readonly cancel = viewChild.required('cancelButton', { read: ElementRef });
@@ -153,14 +157,14 @@ export class WorktreeRemoval implements OnInit {
   }
 
   private async forget(): Promise<boolean> {
-    const saved = findProject(this.store.projects(), this.path());
+    const saved = findProject(this.projectsStore.projects(), this.path());
     if (!saved) {
       return true;
     }
-    if (!(await this.store.removeProject(saved.path))) {
+    if (!(await this.projectsStore.removeProject(saved.path))) {
       return false;
     }
-    await this.store.discardProjectDrafts(saved.path);
+    await this.draftsStore.discardProjectDrafts(saved.path);
     return true;
   }
 
@@ -175,9 +179,9 @@ export class WorktreeRemoval implements OnInit {
 
   private async read(): Promise<RemovalReading> {
     const path = this.path();
-    const saved = findProject(this.store.projects(), path);
+    const saved = findProject(this.projectsStore.projects(), path);
     const exists = await folderExists(path).catch(() => true);
-    const known = this.store
+    const known = this.projectsStore
       .projects()
       .map((project) => project.path)
       .filter((other) => other !== this.project());
@@ -188,7 +192,7 @@ export class WorktreeRemoval implements OnInit {
       return [];
     });
     const listed = findWorktree(worktrees, path);
-    const drafts = !!saved && this.store.hasProjectDrafts(saved.path);
+    const drafts = !!saved && this.draftsStore.hasProjectDrafts(saved.path);
     const base = {
       root: listed?.root ?? path,
       branch: listed?.branch ?? null,

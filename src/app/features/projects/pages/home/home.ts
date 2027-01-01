@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, effect, inject } from '@angular/core';
 import { Router } from '@angular/router';
 
-import { DataStore } from '../../../../data/data-store';
+import { ProjectsStore } from '../../../../data/store/projects-store';
 
 import { OpenFolderButton } from '../../components/open-folder-button/open-folder-button';
 
@@ -13,10 +13,10 @@ import { OpenFolderButton } from '../../components/open-folder-button/open-folde
 })
 export class Home {
   constructor() {
-    const store = inject(DataStore);
+    const projectsStore = inject(ProjectsStore);
     const router = inject(Router);
     effect(() => {
-      if (store.projects().length > 0) {
+      if (projectsStore.projects().length > 0) {
         void router.navigateByUrl('/workspace');
       }
     });

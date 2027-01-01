@@ -2,7 +2,9 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
 
-import { DataStore } from '../../../../data/data-store';
+import { ProjectsStore } from '../../../../data/store/projects-store';
+import { SettingsStore } from '../../../../data/store/settings-store';
+import { TabsStore } from '../../../../data/store/tabs-store';
 import { AgentId, AgentSettings } from '../../../../data/models';
 import { useLocale } from '../../../../texts/texts';
 import { AgentAvailability } from '../../logic/agents/agent-availability';
@@ -27,15 +29,9 @@ describe('NewTabMenu', () => {
     HTMLElement.prototype.scrollIntoView = () => undefined;
     TestBed.configureTestingModule({
       providers: [
-        {
-          provide: DataStore,
-          useValue: {
-            agentSettings: settings,
-            activeProject: signal({ path: '/p' }),
-            markNewFile: () => Promise.resolve(),
-            openTab: () => Promise.resolve(true),
-          },
-        },
+        { provide: SettingsStore, useValue: { agentSettings: settings } },
+{ provide: ProjectsStore, useValue: { activeProject: signal({ path: '/p' }) } },
+{ provide: TabsStore, useValue: { markNewFile: () => Promise.resolve(), openTab: () => Promise.resolve(true) } },
         { provide: AgentAvailability, useValue: { installed, refresh: () => Promise.resolve() } },
         {
           provide: TerminalSessions,

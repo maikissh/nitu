@@ -2,7 +2,8 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
 
-import { DataStore } from '../../../../data/data-store';
+import { ProjectsStore } from '../../../../data/store/projects-store';
+import { SettingsStore } from '../../../../data/store/settings-store';
 import { AlertSettings, Project } from '../../../../data/models';
 import { DEFAULT_ALERT_SETTINGS } from '../../../../data/settings/alerts/alert-settings';
 import { AgentStatus } from '../../../../data/terminals/agents/agent-status';
@@ -75,14 +76,8 @@ describe('AgentStates', () => {
     );
     TestBed.configureTestingModule({
       providers: [
-        {
-          provide: DataStore,
-          useValue: {
-            projects: projectList,
-            activeProject: signal(projects[0]),
-            alerts: () => alerts,
-          },
-        },
+        { provide: ProjectsStore, useValue: { projects: projectList, activeProject: signal(projects[0]) } },
+{ provide: SettingsStore, useValue: { alerts: () => alerts } },
       ],
     });
     states = TestBed.inject(AgentStates);

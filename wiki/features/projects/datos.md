@@ -5,7 +5,7 @@ description: "Datos guardados de los proyectos."
 # Datos
 
 Van en `data.json` (ver [Datos](../../general/datos.md#datos)). La lógica está en `data/projects/` y los cambios
-pasan por `DataStore`.
+pasan por `ProjectsStore`.
 
 | Campo | Qué es |
 | --- | --- |

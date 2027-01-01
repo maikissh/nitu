@@ -12,7 +12,9 @@ import {
   viewChild,
 } from '@angular/core';
 
-import { DataStore } from '../../../../data/data-store';
+import { ProjectsStore } from '../../../../data/store/projects-store';
+import { SettingsStore } from '../../../../data/store/settings-store';
+import { TabsStore } from '../../../../data/store/tabs-store';
 import { TerminalShell } from '../../../../data/models';
 import { createEntry } from '../../../../data/files/actions/new-entry';
 import { offeredAgents } from '../../../../data/terminals/agents/agents';
@@ -59,7 +61,9 @@ let menuCount = 0;
   },
 })
 export class NewTabMenu {
-  private readonly store = inject(DataStore);
+  private readonly settingsStore = inject(SettingsStore);
+  private readonly projectsStore = inject(ProjectsStore);
+  private readonly tabsStore = inject(TabsStore);
   private readonly sessions = inject(TerminalSessions);
   private readonly reveal = inject(EditorReveal);
   private readonly availability = inject(AgentAvailability);
@@ -148,7 +152,7 @@ export class NewTabMenu {
   }
 
   private start(): MenuGroup[] {
-    const agents = offeredAgents(this.store.agentSettings(), this.availability.installed());
+    const agents = offeredAgents(this.settingsStore.agentSettings(), this.availability.installed());
     const { newTab } = texts().terminals;
     const windows = this.system === 'windows';
     const groups: MenuGroup[] = [
@@ -210,12 +214,12 @@ export class NewTabMenu {
   }
 
   private project(): string {
-    return this.store.activeProject()?.path ?? '';
+    return this.projectsStore.activeProject()?.path ?? '';
   }
 
   private async openFile(path: string): Promise<boolean> {
     const project = this.project();
-    if (!(await this.store.openTab(project, path))) {
+    if (!(await this.tabsStore.openTab(project, path))) {
       return false;
     }
     this.reveal.request({ project, path, position: null });
@@ -229,7 +233,7 @@ export class NewTabMenu {
       try {
         const path = await createEntry(project, name, false);
         this.fileCreated.emit();
-        await this.store.markNewFile(path);
+        await this.tabsStore.markNewFile(path);
         return await this.openFile(path);
       } catch (error) {
         if (failureCode(error) !== 'nameTaken') {

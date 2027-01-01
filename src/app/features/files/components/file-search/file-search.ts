@@ -13,7 +13,7 @@ import {
   viewChild,
 } from '@angular/core';
 
-import { DataStore } from '../../../../data/data-store';
+import { TabsStore } from '../../../../data/store/tabs-store';
 import { listProjectFiles } from '../../../../data/search/project-search';
 import { sortFilesByQuery } from '../../../../data/search/file-name-search';
 import { joinPath, splitRelativePath } from '../../../../data/values/paths/file-paths';
@@ -33,7 +33,7 @@ type Failure = { kind: 'not-opened' } | { kind: 'error'; error: unknown };
 })
 export class FileSearch {
   protected readonly texts = texts;
-  private readonly store = inject(DataStore);
+  private readonly tabsStore = inject(TabsStore);
   private readonly reveal = inject(EditorReveal);
   private readonly field = viewChild.required<ElementRef<HTMLInputElement>>('field');
   private readonly files = signal<string[]>([]);
@@ -102,7 +102,7 @@ export class FileSearch {
       return;
     }
     const path = joinPath(project, relative);
-    if (!(await this.store.openTab(project, path))) {
+    if (!(await this.tabsStore.openTab(project, path))) {
       this.failure.set({ kind: 'not-opened' });
       return;
     }

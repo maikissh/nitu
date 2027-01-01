@@ -1,6 +1,6 @@
 import { Injectable, InjectionToken, computed, inject, signal } from '@angular/core';
 
-import { DataStore } from '../../../data/data-store';
+import { SettingsStore } from '../../../data/store/settings-store';
 import { LanguageId, PackageState } from '../../../data/models';
 import {
   InstallResult,
@@ -39,7 +39,7 @@ function reasonOf(failure: Failure): string {
 
 @Injectable({ providedIn: 'root' })
 export class LanguageInstalls {
-  private readonly store = inject(DataStore);
+  private readonly settingsStore = inject(SettingsStore);
   private readonly catalog = inject(LANGUAGE_CATALOG);
   private readonly states = signal<readonly PackageState[] | null>(null);
   private readonly running = signal<ReadonlyMap<string, ReadonlySet<LanguageId>>>(new Map());
@@ -56,7 +56,7 @@ export class LanguageInstalls {
     return failed.length ? failed.join(' ') : null;
   });
   readonly installed = computed<ReadonlySet<LanguageId>>(
-    () => new Set(this.store.languages().filter((id) => this.isUsable(id))),
+    () => new Set(this.settingsStore.languages().filter((id) => this.isUsable(id))),
     { equal: sameIds },
   );
   readonly usable = computed<ReadonlySet<LanguageId>>(
@@ -64,7 +64,7 @@ export class LanguageInstalls {
       const paused = this.replacing().flatMap((used) =>
         SHARED_SERVER.includes(used) ? SHARED_SERVER : [used],
       );
-      return new Set(this.store.languages().filter((id) => this.isUsable(id, paused)));
+      return new Set(this.settingsStore.languages().filter((id) => this.isUsable(id, paused)));
     },
     { equal: sameIds },
   );
@@ -130,7 +130,7 @@ export class LanguageInstalls {
   async uninstall(ids: readonly LanguageId[]): Promise<void> {
     this.forgetFailures(ids);
     await this.whileReplacing(ids.map((id) => this.packageOf(id)), async () => {
-      if (!(await this.store.removeLanguages(ids))) {
+      if (!(await this.settingsStore.removeLanguages(ids))) {
         this.fail(ids, SAVE_FAILURE);
         return;
       }
@@ -203,8 +203,8 @@ export class LanguageInstalls {
   }
 
   private async choose(ids: readonly LanguageId[]): Promise<void> {
-    const added = ids.filter((id) => !this.store.languages().includes(id));
-    if (added.length && !(await this.store.addLanguages(added))) {
+    const added = ids.filter((id) => !this.settingsStore.languages().includes(id));
+    if (added.length && !(await this.settingsStore.addLanguages(added))) {
       this.fail(added, SAVE_FAILURE);
     }
   }
@@ -218,7 +218,7 @@ export class LanguageInstalls {
     return (
       this.stateOf(id)?.installed != null &&
       !paused.includes(this.packageOf(id)) &&
-      (!required || (this.store.languages().includes(required) && this.isUsable(required, paused)))
+      (!required || (this.settingsStore.languages().includes(required) && this.isUsable(required, paused)))
     );
   }
 

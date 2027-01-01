@@ -13,7 +13,7 @@ import {
 
 import { Icon } from '../../../../shared/icon/icon';
 import { texts } from '../../../../texts/texts';
-import { TerminalSession } from '../../logic/sessions/terminal-session';
+import { TerminalSession } from '../../logic/screen/terminal-session';
 import { TerminalSessions } from '../../logic/sessions/terminal-sessions';
 
 @Component({

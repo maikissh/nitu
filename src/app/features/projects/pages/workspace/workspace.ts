@@ -14,7 +14,8 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 
-import { DataStore } from '../../../../data/data-store';
+import { ProjectsStore } from '../../../../data/store/projects-store';
+import { SettingsStore } from '../../../../data/store/settings-store';
 import { PanelSide, System } from '../../../../data/models';
 import { formatBadgeCount } from '../../../../data/values/text/badge-counts';
 import { MAX_PANEL_WIDTH, MIN_PANEL_WIDTH } from '../../../../data/projects/workspace/panel-widths';
@@ -76,7 +77,8 @@ function isEditorFind(event: KeyboardEvent, system: System): boolean {
 })
 export class Workspace {
   protected readonly texts = texts;
-  private readonly store = inject(DataStore);
+  private readonly projectsStore = inject(ProjectsStore);
+  private readonly settingsStore = inject(SettingsStore);
 
   private readonly changes = inject(ProjectChanges);
   private readonly errors = inject(ProjectErrors);
@@ -91,15 +93,15 @@ export class Workspace {
   protected readonly moving = inject(FileMoving);
   protected readonly minWidth = MIN_PANEL_WIDTH;
   protected readonly maxWidth = MAX_PANEL_WIDTH;
-  protected readonly widths = linkedSignal(() => this.store.panelWidths());
+  protected readonly widths = linkedSignal(() => this.projectsStore.panelWidths());
   protected readonly hidden = computed(() => ({
-    projects: this.store.hiddenPanels().includes('projects'),
-    files: this.store.hiddenPanels().includes('files'),
+    projects: this.projectsStore.hiddenPanels().includes('projects'),
+    files: this.projectsStore.hiddenPanels().includes('files'),
   }));
   protected readonly saveFailed = signal(false);
   protected readonly settings = signal<SettingsSection | null>(null);
   protected readonly settingsProject = signal<string | null>(null);
-  protected readonly projectRoot = computed(() => this.store.activeProject()?.path ?? null);
+  protected readonly projectRoot = computed(() => this.projectsStore.activeProject()?.path ?? null);
   protected readonly showingResults = linkedSignal({ source: this.projectRoot, computation: () => false });
   private readonly search = viewChild.required(FileSearch);
   private readonly injector = inject(Injector);
@@ -118,7 +120,7 @@ export class Workspace {
       }
     });
     effect(() => {
-      if (this.store.projects().length === 0) {
+      if (this.projectsStore.projects().length === 0) {
         void router.navigateByUrl('/');
       }
     });
@@ -140,7 +142,7 @@ export class Workspace {
   }
 
   private async onPanelShortcut(event: KeyboardEvent): Promise<void> {
-    const id = shortcutFor(event, this.store.shortcuts(), this.system)?.id;
+    const id = shortcutFor(event, this.settingsStore.shortcuts(), this.system)?.id;
     if (id === 'filter-files' && !isEditorFind(event, this.system)) {
       await this.filterFiles(event);
       return;
@@ -153,7 +155,7 @@ export class Workspace {
     const view = id && id in views ? views[id as keyof typeof views] : null;
     if (
       view === null ||
-      belongsToTerminal(event, this.store.shortcuts(), this.system) ||
+      belongsToTerminal(event, this.settingsStore.shortcuts(), this.system) ||
       document.querySelector('dialog[open]')
     ) {
       return;
@@ -185,7 +187,7 @@ export class Workspace {
     if (
       !event.defaultPrevented &&
       isEditorFind(event, this.system) &&
-      shortcutFor(event, this.store.shortcuts(), this.system)?.id === 'filter-files'
+      shortcutFor(event, this.settingsStore.shortcuts(), this.system)?.id === 'filter-files'
     ) {
       await this.filterFiles(event);
     }
@@ -193,7 +195,7 @@ export class Workspace {
 
   private async filterFiles(event: KeyboardEvent): Promise<void> {
     if (
-      belongsToTerminal(event, this.store.shortcuts(), this.system) ||
+      belongsToTerminal(event, this.settingsStore.shortcuts(), this.system) ||
       document.querySelector('dialog[open]')
     ) {
       return;
@@ -222,7 +224,7 @@ export class Workspace {
   }
 
   protected async toggle(side: PanelSide): Promise<void> {
-    this.saveFailed.set(!(await this.store.togglePanel(side)));
+    this.saveFailed.set(!(await this.projectsStore.togglePanel(side)));
   }
 
   protected onWidth(side: PanelSide, width: number): void {
@@ -230,10 +232,10 @@ export class Workspace {
   }
 
   protected async save(side: PanelSide, width: number): Promise<void> {
-    const saved = await this.store.setPanelWidth(side, width);
+    const saved = await this.projectsStore.setPanelWidth(side, width);
     this.saveFailed.set(!saved);
     if (!saved) {
-      this.widths.set(this.store.panelWidths());
+      this.widths.set(this.projectsStore.panelWidths());
     }
   }
 }

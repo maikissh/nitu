@@ -1,6 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 
-import { DataStore } from '../../../../../data/data-store';
+import { ProjectsStore } from '../../../../../data/store/projects-store';
 import { hasTab } from '../../../../../data/projects/workspace/tabs';
 import { fileName } from '../../../../../data/values/paths/file-paths';
 import { texts } from '../../../../../texts/texts';
@@ -23,7 +23,7 @@ interface Failure extends OpenFile {
 
 @Injectable({ providedIn: 'root' })
 export class DocumentSaving {
-  private readonly store = inject(DataStore);
+  private readonly projectsStore = inject(ProjectsStore);
   private readonly documents = inject(EditorDocuments);
   private readonly conflictState = signal<OpenFile | null>(null);
   private readonly failureState = signal<Failure | null>(null);
@@ -31,7 +31,7 @@ export class DocumentSaving {
   readonly conflict = this.conflictState.asReadonly();
   readonly failure = computed(() => {
     const failure = this.failureState();
-    return failure && hasTab(this.store.projects(), failure.project, failure.path)
+    return failure && hasTab(this.projectsStore.projects(), failure.project, failure.path)
       ? formatFailure(failure)
       : null;
   });

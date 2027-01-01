@@ -15,7 +15,8 @@ import {
   viewChild,
 } from '@angular/core';
 
-import { DataStore } from '../../../../data/data-store';
+import { ProjectsStore } from '../../../../data/store/projects-store';
+import { TabsStore } from '../../../../data/store/tabs-store';
 import { activeDiff, activeFile } from '../../../../data/projects/workspace/tabs';
 import { isSamePath } from '../../../../data/values/paths/file-paths';
 import { Icon } from '../../../../shared/icon/icon';
@@ -40,11 +41,12 @@ import { ChangeRow, buildChangeRows } from './changes-list-rows';
   host: { class: 'l-flex l-flex--column l-flex--fill l-flex--gap-2' },
 })
 export class ChangesList {
-  private readonly store = inject(DataStore);
+  private readonly projectsStore = inject(ProjectsStore);
+  private readonly tabsStore = inject(TabsStore);
   private readonly changes = inject(ProjectChanges);
   private readonly diffs = inject(DiffViews);
   private readonly list = viewChild.required<ElementRef<HTMLElement>>('list');
-  private readonly root = computed(() => this.store.activeProject()?.path ?? null);
+  private readonly root = computed(() => this.projectsStore.activeProject()?.path ?? null);
   private readonly scrollTop = signal(0);
   private readonly viewportSize = signal(0);
   private readonly rowSize = signal(0);
@@ -73,7 +75,7 @@ export class ChangesList {
     }
   });
   private readonly activeFile = computed(() => {
-    const project = this.store.activeProject();
+    const project = this.projectsStore.activeProject();
     return project ? (activeDiff(project)?.path ?? activeFile(project)) : null;
   });
   private readonly chosen = linkedSignal<string | null, string | null>({
@@ -185,7 +187,7 @@ export class ChangesList {
     if (focusDiff) {
       this.diffs.requestFocus(project, row.path);
     }
-    void this.store.openDiffTab(project, row.path, row.previousPath);
+    void this.tabsStore.openDiffTab(project, row.path, row.previousPath);
   }
 
   private reveal(index: number): void {

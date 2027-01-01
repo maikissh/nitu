@@ -14,7 +14,7 @@ import {
   viewChild,
 } from '@angular/core';
 
-import { DataStore } from '../../../../data/data-store';
+import { ProjectsStore } from '../../../../data/store/projects-store';
 import { Issue, IssueDestination } from '../../../../data/issues/github-issues';
 import { hasEveryColumn } from '../../../../data/issues/issue-board';
 import { AgentId, IssueBoard } from '../../../../data/models';
@@ -52,6 +52,8 @@ interface AgentMenu {
   choose: (agent: AgentId) => Promise<void>;
 }
 
+import { IssuesListScroll } from './issues-list-scroll';
+
 @Component({
   selector: 'nt-issues-list',
   imports: [
@@ -69,7 +71,7 @@ interface AgentMenu {
   host: { class: 'l-flex l-flex--column l-flex--fill l-flex--gap-2' },
 })
 export class IssuesList {
-  private readonly store = inject(DataStore);
+  private readonly projectsStore = inject(ProjectsStore);
   private readonly issues = inject(ProjectIssues);
   private readonly sessions = inject(TerminalSessions);
   private readonly actions = inject(IssueActions);
@@ -77,8 +79,10 @@ export class IssuesList {
   private readonly list = viewChild<ElementRef<HTMLElement>>('list');
   private readonly folded = signal<ReadonlySet<IssueGroupKind>>(new Set<IssueGroupKind>(['done']));
   private readonly opened = signal<ReadonlySet<string>>(new Set());
-  private anchor: { root: string; id: string; offset: number } | null = null;
-  private revealing: string | null = null;
+  private readonly scroll = new IssuesListScroll(
+    () => this.list()?.nativeElement,
+    () => this.root(),
+  );
 
   readonly agentSettingsChosen = output<void>();
 
@@ -154,8 +158,8 @@ export class IssuesList {
     afterRenderEffect(() => {
       this.rows();
       untracked(() => {
-        this.restoreScroll();
-        this.reveal();
+        this.scroll.restore();
+        this.scroll.reveal(() => this.focus());
       });
     });
   }
@@ -176,8 +180,9 @@ export class IssuesList {
     this.creating.set(null);
     if (this.root() === project && this.stored()?.id === destination.board) {
       this.folded.update((folded) => new Set([...folded].filter((kind) => kind !== 'todo')));
-      this.revealing = `issue-${issue.number}`;
-      this.chosen.set(this.revealing);
+      const id = `issue-${issue.number}`;
+      this.scroll.revealNext(id);
+      this.chosen.set(id);
     }
     this.issues.add(project, destination.board, issue);
   }
@@ -189,7 +194,7 @@ export class IssuesList {
 
   protected async keepBoard(project: string, board: IssueBoard): Promise<void> {
     this.choosing.set(null);
-    this.saveFailed.set(!(await this.store.setIssueBoard(project, board)));
+    this.saveFailed.set(!(await this.projectsStore.setIssueBoard(project, board)));
     void this.issues.load();
   }
 
@@ -232,7 +237,7 @@ export class IssuesList {
     if (!target || !doing || this.working() !== null) {
       return;
     }
-    const project = originalProject(this.store.projects(), target.project)?.path;
+    const project = originalProject(this.projectsStore.projects(), target.project)?.path;
     if (project === undefined) {
       return;
     }
@@ -252,7 +257,7 @@ export class IssuesList {
     this.worktreeStart.set(null);
     afterNextRender(
       () => {
-        const tab = this.store.activeProject()?.activeTab;
+        const tab = this.projectsStore.activeProject()?.activeTab;
         if (tab) {
           this.sessions.focus(tab);
         }
@@ -333,14 +338,7 @@ export class IssuesList {
   }
 
   protected onScroll(): void {
-    const element = this.list()!.nativeElement;
-    const top = element.getBoundingClientRect().top;
-    const first = [...element.querySelectorAll('[role="treeitem"]')].find(
-      (row) => row.getBoundingClientRect().bottom > top,
-    );
-    this.anchor = first
-      ? { root: this.root() ?? '', id: first.id, offset: first.getBoundingClientRect().top - top }
-      : null;
+    this.scroll.remember();
   }
 
   private async withAgent(
@@ -360,27 +358,6 @@ export class IssuesList {
     } else if (agents.length > 1) {
       const items = agents.map(({ id, name, icon }) => ({ id, label: name, icon }));
       this.menu.set({ x: left, y: bottom, items, choose });
-    }
-  }
-
-  private restoreScroll(): void {
-    const element = this.list()?.nativeElement;
-    if (!element || !this.anchor || this.anchor.root !== this.root() || element.scrollTop === 0) {
-      return;
-    }
-    const row = element.querySelector(`#${this.anchor.id}`);
-    if (row) {
-      element.scrollTop +=
-        row.getBoundingClientRect().top - element.getBoundingClientRect().top - this.anchor.offset;
-    }
-  }
-
-  private reveal(): void {
-    const row = this.list()?.nativeElement.querySelector(`#issues-list-${this.revealing}`);
-    if (row) {
-      this.revealing = null;
-      this.focus();
-      row.scrollIntoView?.({ block: 'nearest' });
     }
   }
 

@@ -1,6 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 
-import { DataStore } from '../../../data/data-store';
+import { SettingsStore } from '../../../data/store/settings-store';
 import {
   GithubProblem,
   Issue,
@@ -55,7 +55,7 @@ export function issueProblemText(problem: IssueProblem): string {
 
 @Injectable({ providedIn: 'root' })
 export class IssueActions {
-  private readonly store = inject(DataStore);
+  private readonly settingsStore = inject(SettingsStore);
   private readonly availability = inject(AgentAvailability);
   private readonly sessions = inject(TerminalSessions);
   private readonly sending = inject(AgentSending);
@@ -69,7 +69,7 @@ export class IssueActions {
   async findAgents(project: string, issue: Issue): Promise<Agent[]> {
     const found = await this.run(issue, async () => {
       await this.availability.refresh();
-      return offeredAgents(this.store.agentSettings(), this.availability.installed());
+      return offeredAgents(this.settingsStore.agentSettings(), this.availability.installed());
     });
     if (found?.length === 0) {
       this.noticeState.set({

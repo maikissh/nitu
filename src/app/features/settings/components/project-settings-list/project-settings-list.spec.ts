@@ -1,7 +1,8 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
-import { DataStore } from '../../../../data/data-store';
+import { ProjectsStore } from '../../../../data/store/projects-store';
+import { SettingsStore } from '../../../../data/store/settings-store';
 import { Project } from '../../../../data/models';
 import { ProjectAppearance, setProjectAppearance } from '../../../../data/projects/list/project-appearance';
 import { createInitialData } from '../../../../data/storage/initial-data';
@@ -20,20 +21,13 @@ describe('ProjectSettingsList', () => {
     TestBed.configureTestingModule({
       providers: [
         SettingsDraft,
-        {
-          provide: DataStore,
-          useValue: {
-            projects,
-            askErrorCheck: signal(true),
-            setIssueBoard: async (path: string, board: unknown) => {
+        { provide: ProjectsStore, useValue: { projects, setIssueBoard: async (path: string, board: unknown) => {
               boards.push([path, board]);
               return true;
-            },
-            setErrorCheck: async (path: string, checkErrors: boolean) => {
+            }, setErrorCheck: async (path: string, checkErrors: boolean) => {
               checks.push([path, checkErrors]);
               return true;
-            },
-            setProjectAppearance: async (path: string, change: Partial<ProjectAppearance>) => {
+            }, setProjectAppearance: async (path: string, change: Partial<ProjectAppearance>) => {
               changes.push([path, change]);
               await new Promise((resolve) => setTimeout(resolve, 20));
               if (saves) {
@@ -41,9 +35,8 @@ describe('ProjectSettingsList', () => {
                 projects.set(setProjectAppearance(data, path, change)!.projects);
               }
               return saves;
-            },
-          },
-        },
+            } } },
+{ provide: SettingsStore, useValue: { askErrorCheck: signal(true) } },
       ],
     });
     const fixture = TestBed.createComponent(ProjectSettingsList);

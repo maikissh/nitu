@@ -9,7 +9,7 @@ import {
   signal,
 } from '@angular/core';
 
-import { DataStore } from '../../../../data/data-store';
+import { SettingsStore } from '../../../../data/store/settings-store';
 import { AgentId } from '../../../../data/models';
 import { AGENTS } from '../../../../data/terminals/agents/agents';
 import { Button } from '../../../../shared/button/button';
@@ -27,7 +27,7 @@ import { texts } from '../../../../texts/texts';
 })
 export class AgentsChoice {
   protected readonly texts = texts;
-  private readonly store = inject(DataStore);
+  private readonly settingsStore = inject(SettingsStore);
   private readonly availability = inject(AgentAvailability);
 
   readonly canGoBack = input(false);
@@ -44,7 +44,7 @@ export class AgentsChoice {
   );
   protected readonly none = computed(() => this.installed().length === 0);
   private readonly chosen = linkedSignal(() =>
-    this.installed().filter((id) => !this.store.agentSettings()[id]?.hidden),
+    this.installed().filter((id) => !this.settingsStore.agentSettings()[id]?.hidden),
   );
   protected readonly agents = computed(() =>
     AGENTS.filter(({ id }) => this.installed().includes(id)).map(({ id, name, icon }) => ({
@@ -78,7 +78,7 @@ export class AgentsChoice {
   }
 
   private async save(agents: readonly AgentId[]): Promise<void> {
-    const saved = await this.store.chooseAgents(agents);
+    const saved = await this.settingsStore.chooseAgents(agents);
     this.saveFailed.set(!saved);
     if (saved) {
       this.finished.emit();

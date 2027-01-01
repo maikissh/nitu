@@ -1,7 +1,8 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
-import { DataStore } from '../../../../data/data-store';
+import { ProjectsStore } from '../../../../data/store/projects-store';
+import { SettingsStore } from '../../../../data/store/settings-store';
 import { Issue } from '../../../../data/issues/github-issues';
 import { Agent, AGENTS } from '../../../../data/terminals/agents/agents';
 import { TerminalSessions } from '../../../terminals/logic/sessions/terminal-sessions';
@@ -50,14 +51,8 @@ describe('IssuesList', () => {
     const agents = signal<Agent[]>(LAUNCHABLE_AGENTS.slice(0, 1));
     TestBed.configureTestingModule({
       providers: [
-        {
-          provide: DataStore,
-          useValue: {
-            projects: signal([{ path: '/code', tabs: [], activeTab: null }]),
-            activeProject: signal(null),
-            agentSettings: signal({}),
-          },
-        },
+        { provide: ProjectsStore, useValue: { projects: signal([{ path: '/code', tabs: [], activeTab: null }]), activeProject: signal(null) } },
+{ provide: SettingsStore, useValue: { agentSettings: signal({}) } },
         {
           provide: IssueActions,
           useValue: {

@@ -1,5 +1,5 @@
-import { DataStore } from '../../../data/data-store';
 import { isSameIssueBoard } from '../../../data/issues/issue-board';
+import { ProjectsStore } from '../../../data/store/projects-store';
 import { IssueBoard } from '../../../data/models';
 import { originalProject } from '../../../data/projects/worktrees/original-project';
 import { SettingsDraft } from './settings-draft';
@@ -10,12 +10,12 @@ export function readIssueBoard(draft: SettingsDraft, path: string, stored: Issue
 
 export function stageIssueBoard(
   draft: SettingsDraft,
-  store: DataStore,
+  projects: ProjectsStore,
   path: string,
   board: IssueBoard | null,
 ): void {
-  const stored = originalProject(store.projects(), path)?.issueBoard ?? null;
+  const stored = originalProject(projects.projects(), path)?.issueBoard ?? null;
   draft.stage(`project.${path}.issueBoard`, isSameIssueBoard(board, stored) ? stored : board, stored, () =>
-    store.setIssueBoard(path, board),
+    projects.setIssueBoard(path, board),
   );
 }

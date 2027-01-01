@@ -11,7 +11,7 @@ import { ErrorSource, LanguageId } from '../../../../data/models';
 import { languageOfPath } from '../../../../data/settings/languages/languages';
 import { EditorProblem } from '../../../editor/logic/view/panels/editor-problems';
 import { texts } from '../../../../texts/texts';
-import { Diagnostic, languageIdFor, toProblems } from './language-text';
+import { Diagnostic, languageIdFor, toProblems } from './protocol/language-text';
 
 export interface ServerKind {
   source: ErrorSource;

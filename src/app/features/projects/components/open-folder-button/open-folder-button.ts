@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, booleanAttribute, computed, inject, input, signal } from '@angular/core';
 
-import { DataStore } from '../../../../data/data-store';
+import { ProjectsStore } from '../../../../data/store/projects-store';
+import { SettingsStore } from '../../../../data/store/settings-store';
 import { createRepository, isGitRepository, pickFolder } from '../../../../data/projects/folders/project-folders';
 import { Button } from '../../../../shared/button/button';
 import { Dialog } from '../../../../shared/dialog/dialog';
@@ -21,7 +22,8 @@ type Failure = { kind: 'folder'; detail: unknown } | { kind: 'project' } | { kin
 })
 export class OpenFolderButton {
   protected readonly texts = texts;
-  private readonly store = inject(DataStore);
+  private readonly settingsStore = inject(SettingsStore);
+  private readonly projectsStore = inject(ProjectsStore);
   private readonly worktrees = inject(ProjectWorktrees);
   private opening = false;
 
@@ -58,12 +60,12 @@ export class OpenFolderButton {
     this.opening = true;
     this.failure.set(null);
     try {
-      const path = await pickFolder(this.store.theme());
+      const path = await pickFolder(this.settingsStore.theme());
       if (path === null) {
         return;
       }
-      const unasked = this.store.openWithoutGitUnasked();
-      if (await needsRepositoryQuestion(this.store.projects(), path, unasked, isGitRepository)) {
+      const unasked = this.projectsStore.openWithoutGitUnasked();
+      if (await needsRepositoryQuestion(this.projectsStore.projects(), path, unasked, isGitRepository)) {
         this.stopAsking.set(false);
         this.creationFailure.set(null);
         this.folderToConfirm.set(path);
@@ -109,7 +111,7 @@ export class OpenFolderButton {
   private async addAnswered(path: string): Promise<void> {
     const stopAsking = this.stopAsking();
     this.close();
-    if ((await this.add(path)) && stopAsking && !(await this.store.setOpenWithoutGitUnasked(true))) {
+    if ((await this.add(path)) && stopAsking && !(await this.projectsStore.setOpenWithoutGitUnasked(true))) {
       this.failure.set({ kind: 'setting' });
     }
   }
@@ -117,8 +119,8 @@ export class OpenFolderButton {
   private async add(path: string): Promise<boolean> {
     const card = await this.worktrees.findCard(path);
     const added = card
-      ? await this.store.openWorktree(card.project, card.path)
-      : await this.store.addProject(path);
+      ? await this.projectsStore.openWorktree(card.project, card.path)
+      : await this.projectsStore.addProject(path);
     if (!added) {
       this.failure.set({ kind: 'project' });
     }

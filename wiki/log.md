@@ -1,5 +1,14 @@
 # Registro
 
+## [2027-01-01] update | componentes y módulos grandes divididos
+- `rust/`, `errors/`, `issues/` y `terminals/`: rutas de los módulos de Rust que ahora son carpetas.
+
+## [2027-01-01] update | ficheros grandes divididos en piezas
+- `editor/codigo.md`, `terminals/codigo.md`, `errors/codigo.md`: terminales, documentos y errores, en servicios de una sola cosa.
+
+## [2027-01-01] update | el estado, en servicios independientes
+- `data/data-store.md`, `projects/datos.md`, `shared/shortcuts.md`: `StoreState` y un servicio por tema, sin herencia.
+
 ## [2027-01-01] update | carpetas por tema en Rust
 - Rutas al día tras repartir `src-tauri/src/` en carpetas, sin cambiar lo que hace Nitu.
 

@@ -1,4 +1,4 @@
-import { computed } from '@angular/core';
+import { computed, inject, Injectable } from '@angular/core';
 
 import { QuickCommand, TabAgent, TerminalShell } from '../models';
 import {
@@ -15,28 +15,30 @@ import {
   duplicateQuickCommand,
   saveQuickCommand,
 } from '../terminals/session/quick-commands';
-import { TabsStore } from './tabs-store';
+import { StoreState } from './store-state';
 
-export abstract class TerminalsStore extends TabsStore {
-  readonly claudeUsage = computed(() => this.dataState().claudeUsage);
-  readonly usageRemaining = computed(() => this.dataState().usageRemaining ?? false);
-  readonly quickCommands = computed(() => this.dataState().quickCommands ?? []);
-  readonly lastQuickCommand = computed(() => this.dataState().lastQuickCommand);
+@Injectable({ providedIn: 'root' })
+export class TerminalsStore {
+  private readonly state = inject(StoreState);
+  readonly claudeUsage = computed(() => this.state.data().claudeUsage);
+  readonly usageRemaining = computed(() => this.state.data().usageRemaining ?? false);
+  readonly quickCommands = computed(() => this.state.data().quickCommands ?? []);
+  readonly lastQuickCommand = computed(() => this.state.data().lastQuickCommand);
 
   setClaudeUsage(claudeUsage: ClaudeUsage): Promise<boolean> {
-    return this.commit((data) => ({ ...data, claudeUsage }));
+    return this.state.commit((data) => ({ ...data, claudeUsage }));
   }
 
   setUsageRemaining(usageRemaining: boolean): Promise<boolean> {
-    return this.commit((data) => ({ ...data, usageRemaining }));
+    return this.state.commit((data) => ({ ...data, usageRemaining }));
   }
 
   openAgent(project: string, id: string, cwd: string, agent: TabAgent): Promise<boolean> {
-    return this.commit((data) => openTerminalTab(data, project, id, cwd, agent));
+    return this.state.commit((data) => openTerminalTab(data, project, id, cwd, agent));
   }
 
   updateAgent(project: string, id: string, changes: Partial<TabAgent>): Promise<boolean> {
-    return this.commit((data) => {
+    return this.state.commit((data) => {
       const tab = findTerminal(data.projects, project, id);
       if (!tab || !isAgentTab(tab)) {
         return null;
@@ -48,11 +50,11 @@ export abstract class TerminalsStore extends TabsStore {
   }
 
   useAgent(project: string, id: string): Promise<boolean> {
-    return this.commit((data) => useAgentTab(data, project, id));
+    return this.state.commit((data) => useAgentTab(data, project, id));
   }
 
   endAgent(project: string, id: string): Promise<boolean> {
-    return this.commit((data) => endAgentTab(data, project, id));
+    return this.state.commit((data) => endAgentTab(data, project, id));
   }
 
   openTerminal(
@@ -62,22 +64,22 @@ export abstract class TerminalsStore extends TabsStore {
     label?: string,
     shell?: TerminalShell,
   ): Promise<boolean> {
-    return this.commit((data) => openTerminalTab(data, project, id, cwd, undefined, label, shell));
+    return this.state.commit((data) => openTerminalTab(data, project, id, cwd, undefined, label, shell));
   }
 
   saveQuickCommand(command: QuickCommand): Promise<boolean> {
-    return this.commit((data) => saveQuickCommand(data, command));
+    return this.state.commit((data) => saveQuickCommand(data, command));
   }
 
   duplicateQuickCommand(id: string, newId: string): Promise<boolean> {
-    return this.commit((data) => duplicateQuickCommand(data, id, newId));
+    return this.state.commit((data) => duplicateQuickCommand(data, id, newId));
   }
 
   deleteQuickCommand(id: string): Promise<boolean> {
-    return this.commit((data) => deleteQuickCommand(data, id));
+    return this.state.commit((data) => deleteQuickCommand(data, id));
   }
 
   setLastQuickCommand(lastQuickCommand: string): Promise<boolean> {
-    return this.commit((data) => ({ ...data, lastQuickCommand }));
+    return this.state.commit((data) => ({ ...data, lastQuickCommand }));
   }
 }

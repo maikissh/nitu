@@ -1,94 +1,58 @@
-import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
+import { DestroyRef, Injectable, computed, effect, inject, untracked } from '@angular/core';
 
-import { DataStore } from '../../../../data/data-store';
-import { statFiles } from '../../../../data/files/contents/text-files';
-import {
-  buildErrorMarks,
-  cancelTypeCheck,
-  checkTypeConfig,
-  checkWebFiles,
-  findTypeConfigs,
-  mergeErrors,
-} from '../../../../data/files/language/type-errors';
-import { CodeError, ErrorSource, LanguageId, TypeSetup } from '../../../../data/models';
+import { buildErrorMarks, mergeErrors } from '../../../../data/files/language/type-errors';
+import { ErrorSource, LanguageId } from '../../../../data/models';
+import { isGitRepository } from '../../../../data/projects/folders/project-folders';
 import { errorCheckFor } from '../../../../data/projects/list/error-check';
 import { originalProject } from '../../../../data/projects/worktrees/original-project';
 import { languageOfPath } from '../../../../data/settings/languages/languages';
-import { isGitRepository } from '../../../../data/projects/folders/project-folders';
-import { listProjectFiles } from '../../../../data/search/project-search';
-import { isSamePath, joinPath } from '../../../../data/values/paths/file-paths';
+import { ProjectsStore } from '../../../../data/store/projects-store';
+import { SettingsStore } from '../../../../data/store/settings-store';
+import { isSamePath } from '../../../../data/values/paths/file-paths';
 import { ProjectChanges } from '../../../changes/logic/project-changes';
 import { EditorDocuments } from '../../../editor/logic/documents/registry/editor-documents';
-import { LanguageInstalls } from '../../../settings/logic/language-installs';
 import { HeldFolders } from '../../../projects/logic/folders/held-folders';
-import { Signature, diskChanges } from './disk-changes';
+import { LanguageInstalls } from '../../../settings/logic/language-installs';
 import { JavaErrors } from '../java/java-errors';
 import { ServerErrors } from '../servers/server-errors';
+import { Delay } from '../timing/delay';
+import { CheckRunner } from './check-runner';
+import { DiskSignatures } from './disk-signatures';
+import { CheckedProject } from './type-check';
 
+export type { CheckedProject };
 export const CHANGES_PAUSE_MS = 2500;
-
-export interface CheckedProject {
-  setup: TypeSetup['status'] | 'off' | null;
-  results: ReadonlyMap<string, readonly CodeError[]>;
-  missing: readonly string[];
-  angularMissing: readonly string[];
-  web: readonly CodeError[];
-  failure: unknown;
-}
-
-type Typed = Omit<CheckedProject, 'web'>;
-
-const WEB_LANGUAGES: readonly LanguageId[] = ['html', 'css', 'scss'];
-const NOTHING_TYPED: Typed = {
-  setup: 'off',
-  results: new Map(),
-  missing: [],
-  angularMissing: [],
-  failure: null,
-};
-
-interface Run {
-  root: string;
-  id: number;
-  cancelled: boolean;
-  typed: boolean;
-}
 
 @Injectable({ providedIn: 'root' })
 export class ProjectErrors {
-  private readonly store = inject(DataStore);
+  private readonly projectsStore = inject(ProjectsStore);
+  private readonly settingsStore = inject(SettingsStore);
   private readonly changes = inject(ProjectChanges);
   private readonly documents = inject(EditorDocuments);
   private readonly server = inject(ServerErrors);
   private readonly languages = inject(LanguageInstalls);
   private readonly java = inject(JavaErrors);
   private readonly held = inject(HeldFolders);
-  private readonly states = signal<ReadonlyMap<string, CheckedProject>>(new Map());
-  private readonly signatures = new Map<string, string>();
+  private readonly runner = inject(CheckRunner);
+  private readonly disk = inject(DiskSignatures);
   private readonly reading = new Set<string>();
   private readonly readAgain = new Set<string>();
-  private run: Run | null = null;
-  private wanted = false;
-  private draining = false;
-  private drained: Promise<void> = Promise.resolve();
+  private readonly pause = new Delay(CHANGES_PAUSE_MS);
   private observing = false;
-  private lastId = Date.now();
-  private pause: ReturnType<typeof setTimeout> | null = null;
 
   readonly root = computed(() => {
-    const path = this.store.activeProject()?.path;
+    const path = this.projectsStore.activeProject()?.path;
     return path === undefined || this.held.affects(path) ? null : path;
   });
   readonly enabled = computed(() =>
-    errorCheckFor(this.store.activeOriginal(), this.store.askErrorCheck()),
+    errorCheckFor(this.projectsStore.activeOriginal(), this.settingsStore.askErrorCheck()),
   );
   readonly current = computed(() => {
     const root = this.root();
-    return root !== null && this.enabled() === true ? (this.states().get(root) ?? null) : null;
+    return root !== null && this.enabled() === true ? (this.runner.states().get(root) ?? null) : null;
   });
-  private readonly checkingRoot = signal<string | null>(null);
   readonly checking = computed(
-    () => this.enabled() === true && (this.current() === null || this.checkingRoot() === this.root()),
+    () => this.enabled() === true && (this.current() === null || this.runner.checkingRoot() === this.root()),
   );
   readonly javaActive = this.java.active;
   readonly preparingJava = this.java.preparing;
@@ -129,10 +93,10 @@ export class ProjectErrors {
       untracked(() => this.follow(root, enabled === true));
     });
     effect(() => {
-      const projects = this.store.projects();
-      const ask = this.store.askErrorCheck();
+      const projects = this.projectsStore.projects();
+      const ask = this.settingsStore.askErrorCheck();
       untracked(() =>
-        this.forget((root) =>
+        this.runner.forget((root) =>
           projects.some((project) => isSamePath(project.path, root)) &&
           errorCheckFor(originalProject(projects, root), ask) === true,
         ),
@@ -161,16 +125,16 @@ export class ProjectErrors {
     window.addEventListener('focus', onFocus);
     inject(DestroyRef).onDestroy(() => {
       window.removeEventListener('focus', onFocus);
-      this.stopWaiting();
+      this.pause.stop();
     });
   }
 
   async stop(): Promise<void> {
-    const run = this.run;
+    const run = this.runner.current;
     if (run && this.held.affects(run.root)) {
-      this.stopWaiting();
-      await this.cancel(run);
-      await this.drained;
+      this.pause.stop();
+      await this.runner.cancel(run);
+      await this.runner.finished;
     }
   }
 
@@ -180,36 +144,26 @@ export class ProjectErrors {
   }
 
   private follow(root: string | null, enabled: boolean): void {
-    this.stopWaiting();
-    if (this.run && (!enabled || this.run.root !== root)) {
-      void this.cancel(this.run);
+    this.pause.stop();
+    const run = this.runner.current;
+    if (run && (!enabled || run.root !== root)) {
+      void this.runner.cancel(run);
     }
     if (root === null) {
       return;
     }
-    this.signatures.delete(root);
+    this.disk.forget(root);
     if (enabled) {
       void this.recheck();
     }
   }
 
   private reinstalled(hasTypeScript: boolean): void {
-    if (this.run && !hasTypeScript && this.run.typed) {
-      void this.cancel(this.run);
+    const run = this.runner.current;
+    if (run && !hasTypeScript && run.typed) {
+      void this.runner.cancel(run);
     }
     void this.recheck();
-  }
-
-  private forget(isKept: (root: string) => boolean): void {
-    if (this.run && !isKept(this.run.root)) {
-      void this.cancel(this.run);
-    }
-    this.states.update((states) => new Map([...states].filter(([root]) => isKept(root))));
-  }
-
-  private cancel(run: Run): Promise<void> {
-    run.cancelled = true;
-    return cancelTypeCheck(run.id).catch(() => undefined);
   }
 
   private async onFocus(): Promise<void> {
@@ -235,10 +189,10 @@ export class ProjectErrors {
       if (signature === null || root !== this.root() || this.reading.has(root)) {
         return;
       }
-      const previous = this.remember(root, signature);
+      const previous = this.disk.remember(root, signature);
       if (previous !== undefined && previous !== signature) {
-        this.stopWaiting();
-        this.pause = setTimeout(() => void this.recheck(), CHANGES_PAUSE_MS);
+        this.pause.stop();
+        this.pause.start(() => void this.recheck());
       }
     } finally {
       this.observing = false;
@@ -250,7 +204,7 @@ export class ProjectErrors {
     if (root === null || this.enabled() !== true) {
       return;
     }
-    this.stopWaiting();
+    this.pause.stop();
     if (this.reading.has(root)) {
       this.readAgain.add(root);
       return;
@@ -262,176 +216,18 @@ export class ProjectErrors {
         await this.changes.refresh();
         const signature = await this.signatureFor(root);
         if (signature !== null && root === this.root()) {
-          this.remember(root, signature);
+          this.disk.remember(root, signature);
         }
       } while (this.readAgain.has(root));
     } finally {
       this.reading.delete(root);
     }
     if (root === this.root()) {
-      this.wanted = true;
-      await this.drain();
+      await this.runner.request(() => (this.enabled() === true ? this.root() : null));
     }
-  }
-
-  private remember(root: string, signature: string): string | undefined {
-    const previous = this.signatures.get(root);
-    this.signatures.set(root, signature);
-    if (previous !== undefined && previous !== signature) {
-      void this.tellServers(root, JSON.parse(previous), JSON.parse(signature));
-    }
-    return previous;
-  }
-
-  private async tellServers(root: string, previous: Signature, current: Signature): Promise<void> {
-    const { changes, gone } = diskChanges(previous, current);
-    const stamps = gone.length ? await statFiles(gone).catch(() => []) : [];
-    const all = [
-      ...changes,
-      ...gone.map((path, index) => ({
-        path,
-        kind: stamps[index]?.kind === 'missing' ? ('deleted' as const) : ('changed' as const),
-      })),
-    ];
-    this.server.filesChanged(root, all);
-    this.java.filesChanged(root, all);
   }
 
   private async signatureFor(root: string): Promise<string | null> {
-    if (root !== this.root()) {
-      return null;
-    }
-    const listed = await Promise.all(
-      this.changes.changes().map(({ path, kind }) =>
-        kind === 'new'
-          ? listProjectFiles(path).then(
-              (files) => files.map((file) => joinPath(path, file)),
-              () => [path],
-            )
-          : Promise.resolve([path]),
-      ),
-    );
-    const paths = listed.flat();
-    const stamps = paths.length ? await statFiles(paths).catch(() => null) : [];
-    return stamps && JSON.stringify(paths.map((path, index) => [path, stamps[index]]));
-  }
-
-  private stopWaiting(): void {
-    if (this.pause !== null) {
-      clearTimeout(this.pause);
-      this.pause = null;
-    }
-  }
-
-  private async drain(): Promise<void> {
-    if (this.draining) {
-      return;
-    }
-    this.draining = true;
-    try {
-      while (this.wanted) {
-        this.wanted = false;
-        const root = this.root();
-        if (root !== null && this.enabled() === true) {
-          this.drained = this.check(root);
-          await this.drained;
-        }
-      }
-    } finally {
-      this.draining = false;
-    }
-  }
-
-  private async check(root: string): Promise<void> {
-    const run: Run = { root, id: ++this.lastId, cancelled: false, typed: false };
-    this.run = run;
-    this.checkingRoot.set(root);
-    const change = this.documents.changes;
-    const previous = this.states().get(root);
-    try {
-      await this.languages.loaded;
-      if (run.cancelled) {
-        return;
-      }
-      const installed = this.languages.usable();
-      run.typed = installed.has('typescript');
-      const typed = run.typed ? await this.checkTypes(run, previous) : NOTHING_TYPED;
-      if (!typed) {
-        return;
-      }
-      let { failure } = typed;
-      let web: readonly CodeError[] = [];
-      if (WEB_LANGUAGES.some((language) => installed.has(language))) {
-        try {
-          const result = await checkWebFiles(root, run.id);
-          if (run.cancelled || result.status === 'cancelled') {
-            return;
-          }
-          web = result.errors;
-        } catch (error) {
-          if (run.cancelled) {
-            return;
-          }
-          failure ??= error;
-          web = previous?.web ?? [];
-        }
-      }
-      this.keep(root, { ...typed, web, failure });
-      this.server.checked(change);
-      this.java.checked(root);
-    } catch (error) {
-      if (!run.cancelled) {
-        this.keep(root, {
-          setup: previous?.setup ?? null,
-          results: previous?.results ?? new Map(),
-          missing: previous?.missing ?? [],
-          angularMissing: previous?.angularMissing ?? [],
-          web: previous?.web ?? [],
-          failure: error,
-        });
-        this.server.checked(change);
-        this.java.checked(root);
-      }
-    } finally {
-      this.run = null;
-      this.checkingRoot.set(null);
-    }
-  }
-
-  private async checkTypes(run: Run, previous: CheckedProject | undefined): Promise<Typed | null> {
-    const setup = await findTypeConfigs(run.root);
-    if (run.cancelled) {
-      return null;
-    }
-    if (setup.status !== 'ready') {
-      const missing = setup.status === 'no-typescript' ? setup.missing : [];
-      return { ...NOTHING_TYPED, setup: setup.status, missing };
-    }
-    const results = new Map<string, readonly CodeError[]>();
-    let failure: unknown = null;
-    for (const config of setup.configs) {
-      try {
-        const result = await checkTypeConfig(run.root, config, run.id);
-        if (run.cancelled || result.status === 'cancelled') {
-          return null;
-        }
-        results.set(config, result.errors);
-      } catch (error) {
-        if (run.cancelled) {
-          return null;
-        }
-        failure ??= error;
-        const before = previous?.results.get(config);
-        if (before) {
-          results.set(config, before);
-        }
-      }
-    }
-    const { missing, angularMissing } = setup;
-    return { setup: 'ready', results, missing, angularMissing, failure };
-  }
-
-  private keep(root: string, checked: CheckedProject): void {
-    this.states.update((states) => new Map(states).set(root, checked));
+    return root === this.root() ? this.disk.read() : null;
   }
 }

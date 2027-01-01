@@ -25,7 +25,7 @@ Nitu no trae ninguno: se instalan desde [Ajustes](../settings/agentes-y-lenguaje
   Angular, por si algún `package.json` suyo declara `@angular/core`; Java, por sus
   archivos de construcción, y Spring Boot, por si alguno nombra `org.springframework.boot`.
 
-**Cómo se instalan** (`language_packages.rs`)
+**Cómo se instalan** (`language_packages/`)
 
 - Cada paquete va en `packages/<paquete>/`, en la carpeta de datos de cada app, con su versión en `nitu-version`.
   Hay seis:
@@ -41,9 +41,9 @@ Nitu no trae ninguno: se instalan desde [Ajustes](../settings/agentes-y-lenguaje
 
 - Angular no cuenta como instalado si falta TypeScript.
 - Para los de `npm` se usa el `npm` de la persona: `npm ci --ignore-scripts`, con el `package.json` y el `package-lock.json` que van
-  dentro de Nitu. La versión está en esos dos archivos y en `language_packages.rs`.
+  dentro de Nitu. La versión está en esos dos archivos y en `language_packages/`.
 - El de Java se descarga con `curl`, solo por HTTPS, se comprueba con `sha256sum` (en macOS, `shasum`; en Windows, `certutil`) (su SHA-256 va en
-  `language_packages.rs`) y se abre con `tar`.
+  `language_packages/`) y se abre con `tar`.
 - Se instala en una carpeta temporal que se renombra al final: una descarga cortada no parece instalada, y al
   actualizar la anterior se queda hasta que la nueva está entera.
 - Al actualizar o quitar un paquete, antes se cierran sus servidores; mientras, ese lenguaje no cuenta como usable

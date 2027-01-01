@@ -1,14 +1,14 @@
-import { JavaModule } from '../../../../data/files/language/language-server';
-import { CodeError } from '../../../../data/models';
+import { JavaModule } from '../../../../../data/files/language/language-server';
+import { CodeError } from '../../../../../data/models';
 import {
   isPathInside,
   isSamePath,
   isWindowsPath,
   joinPath,
   relativePath,
-} from '../../../../data/values/paths/file-paths';
-import { pathToUri, uriToPath } from '../../../../data/values/paths/file-uris';
-import { Diagnostic } from '../servers/language-text';
+} from '../../../../../data/values/paths/file-paths';
+import { pathToUri, uriToPath } from '../../../../../data/values/paths/file-uris';
+import { Diagnostic } from '../../servers/protocol/language-text';
 
 const ERROR_SEVERITY = 1;
 const TOP = { start: { line: 0, character: 0 }, end: { line: 0, character: 0 } };

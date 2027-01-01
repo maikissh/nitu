@@ -1,10 +1,10 @@
 import { DOCUMENT, Injectable, effect, inject } from '@angular/core';
 
-import { DataStore } from '../../data/data-store';
+import { SettingsStore } from '../../data/store/settings-store';
 
 @Injectable({ providedIn: 'root' })
 export class ReduceMotionApplier {
-  private readonly store = inject(DataStore);
+  private readonly settingsStore = inject(SettingsStore);
   private readonly root = inject(DOCUMENT).documentElement;
 
   constructor() {
@@ -12,6 +12,6 @@ export class ReduceMotionApplier {
   }
 
   apply(): void {
-    this.root.classList.toggle('reduce-motion', this.store.reduceMotion());
+    this.root.classList.toggle('reduce-motion', this.settingsStore.reduceMotion());
   }
 }

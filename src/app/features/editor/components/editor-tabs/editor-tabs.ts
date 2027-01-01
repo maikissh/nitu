@@ -15,20 +15,22 @@ import {
   viewChild,
 } from '@angular/core';
 
-import { DataStore } from '../../../../data/data-store';
+import { DraftsStore } from '../../../../data/store/drafts-store';
+import { ProjectsStore } from '../../../../data/store/projects-store';
+import { SettingsStore } from '../../../../data/store/settings-store';
+import { TabsStore } from '../../../../data/store/tabs-store';
 import { SplitDirection } from '../../../../data/models';
-import { errorCountAt, hasOnlyWarnings } from '../../../../data/files/language/type-errors';
-import { MAX_TAB_NAME, activeFile, isTerminalTab, tabKey } from '../../../../data/projects/workspace/tabs';
+import { MAX_TAB_NAME, activeFile } from '../../../../data/projects/workspace/tabs';
 import { MAX_ZONES, activeZone, zonesOf } from '../../../../data/projects/workspace/zones';
 import { ContextMenu, MenuItem } from '../../../../shared/context-menu/context-menu';
 import { Button } from '../../../../shared/button/button';
-import { DRAG_THRESHOLD } from '../../../../shared/drag/drag-threshold';
 import { Icon } from '../../../../shared/icon/icon';
 import { systemFor } from '../../../../data/values/system/system';
-import { belongsToTerminal, shortcutFor } from '../../../../shared/shortcuts/shortcuts';
 import { texts } from '../../../../texts/texts';
 import { DocumentSaving } from '../../logic/documents/disk/document-saving';
-import { editorPanelId, editorTabId } from '../../logic/tabs/editor-panel-ids';
+import { EditorTabsPress } from './drag/editor-tabs-press';
+import { tabsShortcutFor } from './actions/editor-tabs-shortcut';
+import { editorPanelId } from '../../logic/tabs/editor-panel-ids';
 import { ProjectErrors } from '../../../errors/logic/project/project-errors';
 import { NewTabMenu } from '../../../terminals/components/new-tab-menu/new-tab-menu';
 import { AgentStatusMark } from '../../../terminals/components/agent-status-mark/agent-status-mark';
@@ -36,10 +38,8 @@ import { QuickCommands } from '../../../terminals/components/quick-commands/quic
 import { AgentStates } from '../../../terminals/logic/agents/agent-states';
 import { TerminalSessions } from '../../../terminals/logic/sessions/terminal-sessions';
 import { TabClosing } from '../../logic/tabs/tab-closing';
-import { TabDrag, tabShift, zoneGap, edgeScroll } from '../../logic/tabs/tab-drag';
-import { allowedDrop, barDrop, bodyDrop } from '../../logic/tabs/tab-drop';
+import { TabDrag, tabShift, zoneGap } from '../../logic/tabs/tab-drag';
 import { tabKeyTarget } from './editor-tabs-keys';
-import { tabItems } from './editor-tabs-labels';
 import { tabMenuItems } from './editor-tabs-menu';
 
 interface ZoneMenu {
@@ -50,6 +50,10 @@ interface ZoneMenu {
   zones: number;
   full: boolean;
 }
+
+import { listTabs } from './editor-tabs-listed';
+import { EditorTabsRename } from './actions/editor-tabs-rename';
+import { moveTabByMenu } from './actions/editor-tabs-zone-move';
 
 @Component({
   selector: 'nt-editor-tabs',
@@ -66,7 +70,10 @@ interface ZoneMenu {
 })
 export class EditorTabs {
   protected readonly texts = texts;
-  private readonly store = inject(DataStore);
+  private readonly projectsStore = inject(ProjectsStore);
+  private readonly draftsStore = inject(DraftsStore);
+  private readonly tabsStore = inject(TabsStore);
+  private readonly settingsStore = inject(SettingsStore);
   private readonly errors = inject(ProjectErrors);
   private readonly closing = inject(TabClosing);
   private readonly saving = inject(DocumentSaving);
@@ -77,9 +84,14 @@ export class EditorTabs {
   private readonly list = viewChild.required<ElementRef<HTMLElement>>('list');
   private readonly system = systemFor(navigator.userAgent);
 
-  private press: { key: string; x: number; y: number } | null = null;
-  private dragged = false;
-  private scrollFrame: number | undefined;
+  private readonly press = new EditorTabsPress(this.drag, this.projectsStore, this.tabsStore, {
+    zone: () => this.zone(),
+    zones: () => this.zones(),
+    full: () => this.full(),
+    list: () => this.list().nativeElement,
+    listed: () => this.listed(),
+    saved: (saved) => this.saveFailed.set(!saved),
+  });
 
   readonly zone = input.required<string>();
   readonly agentSettingsChosen = output<void>();
@@ -93,53 +105,51 @@ export class EditorTabs {
     ] as const;
   });
   protected readonly maxName = MAX_TAB_NAME;
-  protected readonly renaming = signal<string | null>(null);
+  private readonly rename = new EditorTabsRename(
+    this.projectsStore,
+    this.tabsStore,
+    this.injector,
+    {
+      list: () => this.list().nativeElement,
+      focusTab: (selector) => this.focusTab(selector),
+      saved: (saved) => this.saveFailed.set(!saved),
+    },
+  );
+  protected readonly renaming = this.rename.renaming;
   protected readonly menu = signal<{ x: number; y: number } | null>(null);
   protected readonly zoneMenu = signal<ZoneMenu | null>(null);
   protected readonly zoneMenuItems = computed<MenuItem[]>(() => {
     const menu = this.zoneMenu();
     return menu ? tabMenuItems(menu.tab, menu.zones, menu.full) : [];
   });
-  protected readonly hasProject = computed(() => this.store.activeProject() !== null);
+  protected readonly hasProject = computed(() => this.projectsStore.activeProject() !== null);
   protected readonly panelId = computed(() => editorPanelId(this.zone()));
   protected readonly saveFailed = signal(false);
   protected readonly fileFailure = this.saving.failure;
   private readonly zones = computed(() => {
-    const project = this.store.activeProject();
+    const project = this.projectsStore.activeProject();
     return project ? zonesOf(project) : [];
   });
   protected readonly active = computed(() => {
-    const project = this.store.activeProject();
+    const project = this.projectsStore.activeProject();
     return !project || activeZone(project).id === this.zone();
   });
   protected readonly full = computed(() => this.zones().length >= MAX_ZONES);
   private readonly listed = computed(() => {
-    const project = this.store.activeProject();
+    const project = this.projectsStore.activeProject();
     const zone = this.zones().find((each) => each.id === this.zone());
     if (!project || !zone) {
       return [];
     }
-    const items = new Map(
-      tabItems(project.tabs, this.sessions.shell(), this.sessions.typedAgents()).map((item) => [item.key, item]),
-    );
-    return zone.tabs.map((key, index) => ({
-      ...items.get(key)!,
-      id: editorTabId(zone.id, index),
-      status: this.states.statusOf(key),
-      active: key === zone.active,
-      unsaved:
-        !items.get(key)!.terminal &&
-        !items.get(key)!.diff &&
-        this.store.hasDraft(project.path, key),
-      failing:
-        !items.get(key)!.terminal &&
-        !items.get(key)!.diff &&
-        errorCountAt(this.errors.marks(), key) > 0,
-      warned:
-        !items.get(key)!.terminal &&
-        !items.get(key)!.diff &&
-        hasOnlyWarnings(this.errors.marks(), key),
-    }));
+    return listTabs({
+      project,
+      zone,
+      shell: this.sessions.shell(),
+      typedAgents: this.sessions.typedAgents(),
+      statusOf: (key) => this.states.statusOf(key),
+      hasDraft: (key) => this.draftsStore.hasDraft(project.path, key),
+      marks: this.errors.marks(),
+    });
   });
   protected readonly sorting = computed(() => this.drag.dragged() !== null);
   protected readonly hiddenKey = computed(
@@ -167,7 +177,7 @@ export class EditorTabs {
 
   constructor() {
     const shown = computed(() => {
-      const project = this.store.activeProject();
+      const project = this.projectsStore.activeProject();
       return JSON.stringify([project?.path, project?.tabs, project?.activeTab]);
     });
     afterRenderEffect(() => {
@@ -176,7 +186,7 @@ export class EditorTabs {
     });
 
     const destroyRef = inject(DestroyRef);
-    destroyRef.onDestroy(() => this.cancelPress());
+    destroyRef.onDestroy(() => this.press.cancelPress());
     const onShortcut = (event: KeyboardEvent) => this.onShortcut(event);
     window.addEventListener('keydown', onShortcut, { capture: true });
     destroyRef.onDestroy(() =>
@@ -190,103 +200,11 @@ export class EditorTabs {
   }
 
   protected onClick(event: MouseEvent, key: string): void {
-    if (this.dragged && event.detail > 0) {
-      this.dragged = false;
+    if (this.press.dragged && event.detail > 0) {
+      this.press.dragged = false;
       return;
     }
     void this.choose(key);
-  }
-
-  protected startPress(event: PointerEvent, key: string): void {
-    this.dragged = false;
-    if (event.button !== 0) {
-      return;
-    }
-    this.press = { key, x: event.clientX, y: event.clientY };
-    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
-  }
-
-  protected movePress(event: PointerEvent): void {
-    const press = this.press;
-    const far =
-      !!press && Math.hypot(event.clientX - press.x, event.clientY - press.y) >= DRAG_THRESHOLD;
-    if (!press || (!this.drag.dragged() && !far)) {
-      return;
-    }
-    this.dragged = true;
-    if (!this.drag.dragged()) {
-      this.lift(event.currentTarget as HTMLElement, press);
-    }
-    this.dragOver(press.key, event.clientX, event.clientY);
-  }
-
-  private dragOver(key: string, x: number, y: number): void {
-    this.stopScrolling();
-    const ghost = this.drag.follow(x, y);
-    const bar = document
-      .elementsFromPoint(x, y)
-      .find((each) => !each.closest('.editor-tabs__item--dragged'))
-      ?.closest<HTMLElement>('[data-zone-bar]');
-    const zones = this.zones();
-    const drop = bar
-      ? barDrop(bar, this.drag.dragged()!, ghost)
-      : bodyDrop(zones, key, x, y, this.full());
-    this.drag.move(drop && allowedDrop(this.store.activeProject()!, key, drop));
-    if (bar) {
-      this.scrollNear(bar, key, x, y);
-    }
-  }
-
-  private scrollNear(bar: HTMLElement, key: string, x: number, y: number): void {
-    const list = bar.querySelector<HTMLElement>('.editor-tabs__list')!;
-    const before = list.scrollLeft;
-    list.scrollLeft += edgeScroll(list.getBoundingClientRect(), x);
-    if (list.scrollLeft !== before) {
-      this.scrollFrame = requestAnimationFrame(() => this.dragOver(key, x, y));
-    }
-  }
-
-  private stopScrolling(): void {
-    if (this.scrollFrame !== undefined) {
-      cancelAnimationFrame(this.scrollFrame);
-      this.scrollFrame = undefined;
-    }
-  }
-
-  protected async endPress(): Promise<void> {
-    this.stopScrolling();
-    const dragged = this.press && this.drag.dragged();
-    this.press = null;
-    if (!dragged) {
-      return;
-    }
-    const project = this.store.activeProject();
-    if (!project || !dragged.drop) {
-      await this.drag.back();
-      return;
-    }
-    const { zone, index, split } = dragged.drop;
-    const saved = split
-      ? await this.store.splitWithTab(project.path, zone, split, crypto.randomUUID(), dragged.key)
-      : await this.store.moveTab(project.path, dragged.key, zone, index);
-    this.saveFailed.set(!saved);
-    this.drag.settle(dragged);
-  }
-
-  protected cancelPress(): void {
-    this.stopScrolling();
-    if (this.press) {
-      this.press = null;
-      void this.drag.back();
-    }
-  }
-
-  private lift(tab: HTMLElement, press: { key: string; x: number; y: number }): void {
-    const item = tab.closest<HTMLElement>('.editor-tabs__item')!;
-    const gap = parseFloat(getComputedStyle(this.list().nativeElement).columnGap) || 0;
-    const fromIndex = this.listed().findIndex((each) => each.key === press.key);
-    const room = item.offsetWidth + gap;
-    this.drag.lift(item, { key: press.key, from: this.zone(), fromIndex, room }, press.x, press.y);
   }
 
   protected openTabMenu(event: Event, key: string): void {
@@ -305,6 +223,22 @@ export class EditorTabs {
     });
   }
 
+  protected startPress(event: PointerEvent, key: string): void {
+    this.press.startPress(event, key);
+  }
+
+  protected movePress(event: PointerEvent): void {
+    this.press.movePress(event);
+  }
+
+  protected endPress(): Promise<void> {
+    return this.press.endPress();
+  }
+
+  protected cancelPress(): void {
+    this.press.cancelPress();
+  }
+
   protected chooseInZoneMenu(action: string): void {
     const menu = this.zoneMenu();
     this.zoneMenu.set(null);
@@ -314,33 +248,11 @@ export class EditorTabs {
   }
 
   protected onRenameKeydown(event: KeyboardEvent, key: string, current: string): void {
-    event.stopPropagation();
-    if (event.key !== 'Enter' && event.key !== 'Escape') {
-      return;
-    }
-    event.preventDefault();
-    if (event.key === 'Enter') {
-      void this.finishRename(key, (event.target as HTMLInputElement).value, current);
-    } else {
-      this.renaming.set(null);
-    }
-    this.focusTab(`[data-key="${CSS.escape(key)}"] [role="tab"]`);
+    this.rename.onRenameKeydown(event, key, current);
   }
 
-  protected async finishRename(key: string, value: string, current: string): Promise<void> {
-    const project = this.store.activeProject();
-    if (this.renaming() !== key) {
-      return;
-    }
-    this.renaming.set(null);
-    const tab = project?.tabs.find((each) => tabKey(each) === key);
-    if (!project || !tab || !isTerminalTab(tab)) {
-      return;
-    }
-    const chosen = value.trim();
-    if (chosen !== current && chosen !== (tab.name ?? '')) {
-      this.saveFailed.set(!(await this.store.renameTab(project.path, key, chosen)));
-    }
+  protected finishRename(key: string, value: string, current: string): Promise<void> {
+    return this.rename.finishRename(key, value, current);
   }
 
   protected async unpin(key: string): Promise<void> {
@@ -348,18 +260,10 @@ export class EditorTabs {
   }
 
   private async pin(key: string, pinned: boolean): Promise<void> {
-    const project = this.store.activeProject();
+    const project = this.projectsStore.activeProject();
     if (project) {
-      this.saveFailed.set(!(await this.store.setTabPinned(project.path, key, pinned)));
+      this.saveFailed.set(!(await this.tabsStore.setTabPinned(project.path, key, pinned)));
     }
-  }
-
-  private startRename(key: string): void {
-    this.renaming.set(key);
-    afterNextRender(
-      () => this.list().nativeElement.querySelector<HTMLInputElement>('.editor-tabs__name')?.select(),
-      { injector: this.injector },
-    );
   }
 
   protected choose(key: string): Promise<void> {
@@ -370,14 +274,14 @@ export class EditorTabs {
   }
 
   protected async openTerminal(): Promise<void> {
-    const project = this.store.activeProject();
+    const project = this.projectsStore.activeProject();
     if (project) {
       this.saveFailed.set(!(await this.sessions.openShell(project.path)));
     }
   }
 
   protected async openTerminalAside(direction: SplitDirection): Promise<void> {
-    const project = this.store.activeProject();
+    const project = this.projectsStore.activeProject();
     if (project) {
       const opened = this.tabs().length
         ? this.sessions.splitShell(project.path, this.zone(), direction)
@@ -392,14 +296,14 @@ export class EditorTabs {
   }
 
   protected async activate(path: string): Promise<void> {
-    const project = this.store.activeProject();
+    const project = this.projectsStore.activeProject();
     if (project) {
-      this.saveFailed.set(!(await this.store.activateTab(project.path, path)));
+      this.saveFailed.set(!(await this.tabsStore.activateTab(project.path, path)));
     }
   }
 
   protected async close(path: string): Promise<void> {
-    const project = this.store.activeProject();
+    const project = this.projectsStore.activeProject();
     if (project) {
       const name = this.listed().find((tab) => tab.key === path)?.name;
       this.saveFailed.set(!(await this.closing.request(project.path, path, name)));
@@ -445,12 +349,12 @@ export class EditorTabs {
   }
 
   private async runZoneAction(action: string, key: string): Promise<void> {
-    const project = this.store.activeProject();
+    const project = this.projectsStore.activeProject();
     if (!project) {
       return;
     }
     if (action === 'rename') {
-      this.startRename(key);
+      this.rename.startRename(key);
       return;
     }
     if (action === 'pin' || action === 'unpin') {
@@ -458,19 +362,14 @@ export class EditorTabs {
       this.focusTab(`[data-key="${CSS.escape(key)}"] [role="tab"]`);
       return;
     }
-    const zones = this.zones();
-    const at = zones.findIndex((zone) => zone.id === this.zone());
-    let saved: boolean;
-    if (action === 'next') {
-      const next = zones[(at + 1) % zones.length];
-      saved = await this.store.moveTab(project.path, key, next.id, next.tabs.length);
-    } else {
-      const direction = action as SplitDirection;
-      saved =
-        zones[at].tabs.length > 1
-          ? await this.store.splitWithTab(project.path, this.zone(), direction, crypto.randomUUID(), key)
-          : await this.sessions.splitShell(project.path, this.zone(), direction);
-    }
+    const saved = await moveTabByMenu(
+      { tabs: this.tabsStore, sessions: this.sessions },
+      project,
+      this.zones(),
+      this.zone(),
+      key,
+      action,
+    );
     this.saveFailed.set(!saved);
     this.focusTab(`[data-key="${CSS.escape(key)}"] [role="tab"]`);
   }
@@ -482,30 +381,23 @@ export class EditorTabs {
   }
 
   private onShortcut(event: KeyboardEvent): void {
-    if (event.key === 'Escape' && this.press && this.drag.dragged()) {
+    if (event.key === 'Escape' && this.press.pressing && this.drag.dragged()) {
       event.preventDefault();
       event.stopImmediatePropagation();
-      this.cancelPress();
+      this.press.cancelPress();
       return;
     }
-    const press = shortcutFor(event, this.store.shortcuts(), this.system);
-    if (
-      (press?.id !== 'save' &&
-        press?.id !== 'new-terminal' &&
-        press?.id !== 'close-tab' &&
-        press?.id !== 'go-to-tab') ||
-      belongsToTerminal(event, this.store.shortcuts(), this.system) ||
-      !this.active()
-    ) {
+    const press = tabsShortcutFor(event, this.settingsStore.shortcuts(), this.system);
+    if (!press || !this.active()) {
       return;
     }
     event.preventDefault();
     event.stopPropagation();
-    const project = this.store.activeProject();
+    const project = this.projectsStore.activeProject();
     if (!project || document.querySelector('dialog[open]')) {
       return;
     }
-    if (press.id === 'new-terminal') {
+    if (press.kind === 'new-terminal') {
       if (!event.repeat) {
         void this.openTerminal();
       }
@@ -514,12 +406,12 @@ export class EditorTabs {
     if (!project.activeTab) {
       return;
     }
-    if (press.id === 'save') {
+    if (press.kind === 'save') {
       const path = activeFile(project);
       if (path !== null && !event.repeat) {
         void this.saving.save(project.path, path);
       }
-    } else if (press.number !== null) {
+    } else if (press.kind === 'go-to-tab') {
       const tab = this.tabs()[press.number - 1];
       if (tab) {
         if (this.hasFocus()) {

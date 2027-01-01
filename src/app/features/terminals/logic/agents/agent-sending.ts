@@ -1,6 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 
-import { DataStore } from '../../../../data/data-store';
+import { ProjectsStore } from '../../../../data/store/projects-store';
+import { TabsStore } from '../../../../data/store/tabs-store';
 import { agentToSendTo, findTerminal, isAgentTab } from '../../../../data/projects/workspace/tabs';
 import { findProject } from '../../../../data/projects/list/projects';
 import { findAgent } from '../../../../data/terminals/agents/agents';
@@ -23,7 +24,8 @@ interface Unsent {
 
 @Injectable({ providedIn: 'root' })
 export class AgentSending {
-  private readonly store = inject(DataStore);
+  private readonly projectsStore = inject(ProjectsStore);
+  private readonly tabsStore = inject(TabsStore);
   private readonly sessions = inject(TerminalSessions);
   private readonly states = inject(AgentStates);
   private readonly noticeState = signal<Notice | null>(null);
@@ -42,7 +44,7 @@ export class AgentSending {
   async send(project: string, message: string): Promise<void> {
     const attempt = ++this.attempt;
     this.noticeState.set(null);
-    const found = findProject(this.store.projects(), project);
+    const found = findProject(this.projectsStore.projects(), project);
     const tab = found && agentToSendTo(found);
     if (!tab) {
       this.warn((sending) => sending.noAgent);
@@ -55,14 +57,14 @@ export class AgentSending {
       this.warn(question);
       return;
     }
-    if (!(await this.store.activateTab(project, id))) {
+    if (!(await this.tabsStore.activateTab(project, id))) {
       this.warn((sending) => sending.notShown(name));
       return;
     }
     this.sessions.focus(id);
     const deadline = Date.now() + READY_TIMEOUT_MS;
     while (attempt === this.attempt) {
-      const current = findTerminal(this.store.projects(), project, id);
+      const current = findTerminal(this.projectsStore.projects(), project, id);
       if (!current || !isAgentTab(current)) {
         this.warn((sending) => sending.closed(name));
         return;
@@ -84,12 +86,12 @@ export class AgentSending {
   }
 
   async sendToTab(project: string, id: string, message: string): Promise<void> {
-    const tab = findTerminal(this.store.projects(), project, id);
+    const tab = findTerminal(this.projectsStore.projects(), project, id);
     const agent = tab && isAgentTab(tab) ? findAgent(tab.agent)!.name : null;
     let deadline: number | null = null;
     let answeredAt = 0;
     while (true) {
-      const current = findTerminal(this.store.projects(), project, id);
+      const current = findTerminal(this.projectsStore.projects(), project, id);
       if (!current || !isAgentTab(current)) {
         this.keep((sending) => sending.gone(agent ?? sending.theAgent), message);
         return;
